@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Training Tracker — BJJ &amp; Gym</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <h1>Training Tracker</h1>
+  <div class="topbar-actions">
+    <button id="export-btn" type="button" class="ghost">Export</button>
+    <button id="import-btn" type="button" class="ghost">Import</button>
+    <input id="import-file" type="file" accept="application/json" hidden />
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Log a session</h2>
+    <form id="log-form" class="log-form">
+      <div class="field">
+        <label>Activity</label>
+        <div class="seg" role="radiogroup" aria-label="Activity">
+          <input type="radio" id="type-bjj" name="type" value="bjj" checked />
+          <label for="type-bjj">BJJ</label>
+          <input type="radio" id="type-gym" name="type" value="gym" />
+          <label for="type-gym">Gym</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="date">Date</label>
+        <input type="date" id="date" required />
+      </div>
+      <div class="field">
+        <label for="duration">Duration (min)</label>
+        <input type="number" id="duration" min="1" max="600" step="1" placeholder="60" />
+      </div>
+      <div class="field grow">
+        <label for="notes">Notes</label>
+        <input type="text" id="notes" maxlength="200" placeholder="rolled with X, focused on guard…" />
+      </div>
+      <button type="submit" class="primary">Add session</button>
+    </form>
+  </section>
+
+  <section class="grid">
+    <div class="card stat-card" data-activity="all">
+      <h3>All sessions</h3>
+      <div class="stat-row">
+        <div><span class="num" data-stat="week-all">0</span><span class="lbl">this week</span></div>
+        <div><span class="num" data-stat="month-all">0</span><span class="lbl">this month</span></div>
+        <div><span class="num" data-stat="year-all">0</span><span class="lbl">this year</span></div>
+      </div>
+    </div>
+    <div class="card stat-card bjj" data-activity="bjj">
+      <h3>BJJ</h3>
+      <div class="stat-row">
+        <div><span class="num" data-stat="week-bjj">0</span><span class="lbl">this week</span></div>
+        <div><span class="num" data-stat="month-bjj">0</span><span class="lbl">this month</span></div>
+        <div><span class="num" data-stat="year-bjj">0</span><span class="lbl">this year</span></div>
+      </div>
+      <div class="streaks">
+        <span><strong data-stat="current-bjj">0</strong> day current streak</span>
+        <span><strong data-stat="longest-bjj">0</strong> day best</span>
+      </div>
+    </div>
+    <div class="card stat-card gym" data-activity="gym">
+      <h3>Gym</h3>
+      <div class="stat-row">
+        <div><span class="num" data-stat="week-gym">0</span><span class="lbl">this week</span></div>
+        <div><span class="num" data-stat="month-gym">0</span><span class="lbl">this month</span></div>
+        <div><span class="num" data-stat="year-gym">0</span><span class="lbl">this year</span></div>
+      </div>
+      <div class="streaks">
+        <span><strong data-stat="current-gym">0</strong> day current streak</span>
+        <span><strong data-stat="longest-gym">0</strong> day best</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Last 12 months</h2>
+      <div class="legend">
+        <span class="dot bjj"></span>BJJ
+        <span class="dot gym"></span>Gym
+        <span class="dot both"></span>Both
+      </div>
+    </div>
+    <div id="heatmap" class="heatmap" aria-label="Training heatmap"></div>
+    <div id="tooltip" class="tooltip" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>History</h2>
+      <span id="history-count" class="muted">0 sessions</span>
+    </div>
+    <ul id="history" class="history"></ul>
+    <p id="history-empty" class="muted empty">No sessions yet — log your first one above.</p>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
