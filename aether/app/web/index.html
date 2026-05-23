@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether Realty Systems — Mission Control</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">&#9650;</span> Aether Realty Systems</div>
+    <div class="nav-right">Mission Control</div>
+  </header>
+
+  <main class="grid">
+    <section class="panel">
+      <h2>Agent Roster</h2>
+      <p class="muted">Active between active AI agents</p>
+      <div id="agent-list"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Human-in-the-Loop Approval Queue (<span id="approval-count">0</span>)</h2>
+      <p class="muted">Context cards waiting for realtor review</p>
+      <div id="approval-list"></div>
+    </section>
+
+    <section class="panel metrics">
+      <h2>Performance Metrics</h2>
+      <div class="metric-card">
+        <div class="metric-label">Leads Engaged (7-day)</div>
+        <svg id="spark" width="100%" height="60" viewBox="0 0 200 60" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Hours Saved This Week</div>
+        <div class="metric-value" id="hours-saved">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Open House Leads Processed</div>
+        <div class="metric-value" id="open-house">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Active Escrow Dates Tracked</div>
+        <div class="metric-value" id="active-escrow">—</div>
+      </div>
+      <div class="metric-card status">
+        <div class="metric-label">Integration Status</div>
+        <div class="metric-value ok" id="integration">—</div>
+        <div class="muted" id="engine">—</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
