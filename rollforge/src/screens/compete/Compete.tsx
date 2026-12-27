@@ -143,7 +143,7 @@ function HubBody({ tournaments, matches, onMatch }: { tournaments: Tournament[];
       <RecordBlock record={record} />
 
       <section className="stack">
-        <div className="section-h"><h2>Tournaments</h2><a href={href('/compete/t/new')}>Add</a></div>
+        <div className="section-h"><h2>Tournaments</h2><a className="cp-tap" href={href('/compete/t/new')} aria-label="Add a tournament">Add</a></div>
         {tournaments.length === 0 && <p className="muted small">No tournaments yet. Matches below were logged on their own.</p>}
         {buckets.overdue.length > 0 && (
           <TournamentList title="Date has passed" hint="Mark each one done or withdrawn." list={buckets.overdue} today={today} byTournament={byTournament} />
@@ -153,7 +153,7 @@ function HubBody({ tournaments, matches, onMatch }: { tournaments: Tournament[];
       </section>
 
       <section className="stack">
-        <div className="section-h"><h2>Other matches</h2><button className="linkish" onClick={() => onMatch({})}>Add</button></div>
+        <div className="section-h"><h2>Other matches</h2><button className="linkish cp-tap" onClick={() => onMatch({})} aria-label="Add a match">Add</button></div>
         {loose.length === 0 ? (
           <p className="muted small">Matches logged without a tournament show up here: in-house comps, superfights, a friendly at another gym.</p>
         ) : (

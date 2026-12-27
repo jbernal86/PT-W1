@@ -68,6 +68,12 @@
 .cp-table td.n, .cp-table th.n { text-align: right; white-space: nowrap; }
 .cp-table td.n { font-family: var(--f-display); font-weight: 800; font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .cp-table .sub { display: block; font-size: 13px; color: var(--text-3); margin-top: 2px; }
+/* small text controls keep a 44 px hit area */
+.cp-tap { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: flex-end; }
+.section-h > .cp-tap { margin: -10px 0; }
+.btn.sm.cp-tap { justify-content: center; min-height: 44px; }
+.cp-factlink { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin: -10px 0; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+.cp-jump .chip { min-height: 44px; }
 .cp-jump { position: sticky; top: 0; z-index: 3; background: var(--ob-0); padding: 6px 0; border-bottom: 1px solid var(--line); }
 .cp-group { font-family: var(--f-label); font-weight: 700; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); padding: 10px 0 6px; }
 .cp-ill { padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
@@ -139,13 +145,15 @@
 .cp-console.cp-full .cp-pad::-webkit-scrollbar { display: none; }
 @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
   .cp-console.cp-full { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100%; }
-  .cp-console.cp-full .cp-board { align-self: stretch; align-items: center; }
-  .cp-console.cp-full .cp-pts { font-size: clamp(96px, min(38cqw, 46vh), 320px); }
+  /* the board takes whatever height is left, and the numerals size to it so nothing spills when a button is added below */
+  .cp-console.cp-full .cp-board { align-self: stretch; align-items: stretch; container-type: size; overflow: hidden; }
+  .cp-console.cp-full .cp-side { justify-content: center; }
+  .cp-console.cp-full .cp-pts { font-size: clamp(56px, min(38cqw, calc((100cqh - 92px) / 0.86)), 320px); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .cp-console .cp-clockrow .time { font-size: 36px; }
   .cp-console .cp-side { padding: 8px 6px 6px; }
-  .cp-console .cp-pts { font-size: clamp(88px, min(38cqw, 40vh), 250px); }
+  .cp-console:not(.cp-full) .cp-pts { font-size: clamp(88px, min(38cqw, 40vh), 250px); }
   .cp-console .cp-act { min-height: 50px; }
   .cp-console .cp-status { min-height: 36px; padding: 5px 10px; font-size: 13.5px; }
   .cp-console .cp-end .btn { min-height: 44px; }

@@ -15,6 +15,9 @@ import { Canvas, EdgeSwatch, KindSwatch, nodeSub, type CanvasHandle } from './Ca
 import { IConnect, IFit, IFold, IMinus, ISwap, IUnfold } from './icons';
 import { copyPlan, docOf, exportPlan, loadView, removePlan, saveView, useHistory, type Doc, type PlanView } from './store';
 
+/** above this many nodes on screen the editor offers the folded overview */
+const BIG_PLAN = 48;
+
 type Selection = { type: 'node' | 'edge'; id: string } | null;
 type SheetName = null | 'add' | 'find' | 'plan' | 'node' | 'edge' | 'link' | 'delete';
 type LoadState = { status: 'loading' } | { status: 'missing' } | { status: 'error'; message: string } | { status: 'ready'; plan: GamePlan; view: PlanView };
@@ -58,6 +61,13 @@ function expandBranches(d: Doc, open: string[], direction: LayoutDirection): { d
   return { doc: { ...d, nodes, collapsed }, tidied: clash };
 }
 
+/** In auto layout mode, arrange what is visible; otherwise leave positions alone. */
+function tidy(d: Doc, direction: LayoutDirection): Doc {
+  if (!d.auto || !d.nodes.length) return d;
+  const nodes = applyPositions(d.nodes, layoutVisible(d.nodes, d.edges, d.collapsed, { direction }));
+  return nodes.some((n, i) => n !== d.nodes[i]) ? { ...d, nodes } : d;
+}
+
 function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const toast = useToast();
   const hist = useHistory<Doc>(docOf(plan, view0));
@@ -68,6 +78,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const [focus, setFocus] = useState(false);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
+  const [hintDismissed, setHintDismissed] = useState(false);
   const canvas = useRef<CanvasHandle>(null);
 
   // ---------------------------------------------------------------- derived graph state
@@ -104,7 +115,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     try {
       await db.transaction('rw', db.gamePlans, db.kv, async () => {
         if (prev.doc !== snapshot.doc) await db.gamePlans.put(planOf(plan, snapshot.doc));
-        await saveView(plan.id, { collapsed: snapshot.doc.collapsed, direction: snapshot.direction, minimap: snapshot.minimap });
+        await saveView(plan.id, { collapsed: snapshot.doc.collapsed, direction: snapshot.direction, minimap: snapshot.minimap, auto: snapshot.doc.auto });
       });
       if (lastSaved.current.doc === cur.current.doc) setSaveState('saved');
     } catch (e) {
@@ -141,6 +152,22 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
 
   // ---------------------------------------------------------------- actions
   const { set } = hist;
+  const shownOf = (d: Doc) => { const vis = visibleNodeIds(d.nodes, d.edges, d.collapsed); return d.nodes.filter((n) => vis.has(n.id)); };
+
+  /**
+   * Commit a structural change. In auto layout mode the visible tree is re-tidied in the same undo step, and the view
+   * is shifted so `anchorId` stays where it was on screen.
+   */
+  const commit = useCallback((next: Doc, anchorId?: string | null): Doc => {
+    const before = anchorId ? cur.current.ix.byId.get(anchorId) : undefined;
+    const d = tidy(next, cur.current.direction);
+    set(d);
+    if (before && d.auto) {
+      const after = d.nodes.find((n) => n.id === anchorId);
+      if (after) canvas.current?.panWorld(after.x - before.x, after.y - before.y);
+    }
+    return d;
+  }, [set]);
 
   const connect = useCallback((from: string, to: string) => {
     const d = cur.current.doc;
@@ -149,9 +176,9 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     if (existing) { setSel({ type: 'edge', id: existing.id }); toast('Already connected'); return; }
     const id = uid();
     const kind = defaultEdgeKind(cur.current.ix.byId.get(from) ?? null);
-    set({ ...d, edges: [...d.edges, { id, from, to, kind }] });
+    commit({ ...d, edges: [...d.edges, { id, from, to, kind }] }, from);
     setSel({ type: 'edge', id });
-  }, [set, toast]);
+  }, [commit, toast]);
 
   const onNodeTap = useCallback((id: string) => {
     const from = cur.current.connectFrom;
@@ -166,6 +193,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const onBackgroundTap = useCallback(() => { if (cur.current.connectFrom) setConnectFrom(null); else setSel(null); }, []);
 
   const onMove = useCallback((id: string, x: number, y: number) => {
+    if (cur.current.doc.auto) toast('Auto layout off. Positions are yours now');
     set((d) => {
       const n = d.nodes.find((m) => m.id === id);
       if (!n) return d;
@@ -176,38 +204,41 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
         const vis = visibleNodeIds(d.nodes, d.edges, d.collapsed);
         for (const h of descendants(id, buildIndex(d.nodes, d.edges))) if (!vis.has(h)) movers.add(h);
       }
-      return { ...d, nodes: d.nodes.map((m) => (movers.has(m.id) ? { ...m, x: m.x + dx, y: m.y + dy } : m)) };
+      // moving a node by hand hands the layout over to the user
+      return { ...d, auto: false, nodes: d.nodes.map((m) => (movers.has(m.id) ? { ...m, x: m.x + dx, y: m.y + dy } : m)) };
     });
-  }, [set]);
+  }, [set, toast]);
+
+  /** open collapsed branches; returns the new doc */
+  const openBranches = useCallback((ids: string[], anchorId?: string | null): Doc => {
+    const c = cur.current;
+    if (c.doc.auto) return commit({ ...c.doc, collapsed: c.doc.collapsed.filter((x) => !ids.includes(x)) }, anchorId);
+    const r = expandBranches(c.doc, ids, c.direction);
+    set(r.doc);
+    if (r.tidied) { canvas.current?.fitPoints(shownOf(r.doc)); toast('Layout tidied to make room'); }
+    return r.doc;
+  }, [commit, set, toast]);
 
   const toggleFold = useCallback((id: string) => {
     const c = cur.current;
-    if (c.collapsed.has(id)) {
-      const r = expandBranches(c.doc, [id], c.direction);
-      set(r.doc);
-      if (r.tidied) {
-        const vis = visibleNodeIds(r.doc.nodes, r.doc.edges, r.doc.collapsed);
-        canvas.current?.fitPoints(r.doc.nodes.filter((n) => vis.has(n.id)));
-        toast('Layout tidied to make room');
-      }
-    } else if (c.parents.has(id)) {
-      set({ ...c.doc, collapsed: [...c.doc.collapsed, id] });
+    if (c.collapsed.has(id)) openBranches([id], id);
+    else if (c.parents.has(id)) {
+      commit({ ...c.doc, collapsed: [...c.doc.collapsed, id] }, id);
       setSel({ type: 'node', id });
     }
-  }, [set, toast]);
+  }, [commit, openBranches]);
 
   const addNode = (spec: NewNodeSpec, attach: Attach | null) => {
     const c = cur.current;
     let d = c.doc;
-    if (attach && c.collapsed.has(attach.parentId)) d = expandBranches(d, [attach.parentId], c.direction).doc;
-    const vis = visibleNodeIds(d.nodes, d.edges, d.collapsed);
-    const shown = d.nodes.filter((n) => vis.has(n.id));
+    if (attach && c.collapsed.has(attach.parentId)) d = d.auto ? { ...d, collapsed: d.collapsed.filter((x) => x !== attach.parentId) } : expandBranches(d, [attach.parentId], c.direction).doc;
+    const shown = shownOf(d);
     const centre = canvas.current?.viewCenter() ?? { x: 0, y: 0 };
     const p: Point = attach ? placeChild(attach.parentId, shown, d.edges, c.direction) : freeSpot({ x: Math.round(centre.x), y: Math.round(centre.y) }, shown, c.direction);
     const id = uid();
     const node: GameNode = { id, kind: spec.kind, label: spec.label, x: p.x, y: p.y, ...(spec.techniqueId ? { techniqueId: spec.techniqueId } : {}) };
     const edges = attach ? [...d.edges, { id: uid(), from: attach.parentId, to: id, kind: attach.edgeKind }] : d.edges;
-    set({ ...d, nodes: [...d.nodes, node], edges });
+    commit({ ...d, nodes: [...d.nodes, node], edges }, attach?.parentId);
     setSheet(null);
     setSel({ type: 'node', id });
   };
@@ -231,7 +262,8 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     setSheet(null);
   };
   const deleteNode = (id: string) => {
-    set((d) => ({ ...d, nodes: d.nodes.filter((n) => n.id !== id), edges: d.edges.filter((e) => e.from !== id && e.to !== id), collapsed: d.collapsed.filter((c) => c !== id) }));
+    const d = cur.current.doc;
+    commit({ ...d, nodes: d.nodes.filter((n) => n.id !== id), edges: d.edges.filter((e) => e.from !== id && e.to !== id), collapsed: d.collapsed.filter((c) => c !== id) });
     setSel(null);
     setSheet(null);
   };
@@ -251,10 +283,12 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     const e = d.edges.find((x) => x.id === id);
     if (!e) return;
     if (d.edges.some((x) => x.from === e.to && x.to === e.from)) { toast('Already connected the other way'); return; }
-    set({ ...d, edges: d.edges.map((x) => (x.id === id ? { ...x, from: e.to, to: e.from } : x)) });
+    commit({ ...d, edges: d.edges.map((x) => (x.id === id ? { ...x, from: e.to, to: e.from } : x)) }, e.from);
   };
   const deleteEdge = (id: string) => {
-    set((d) => ({ ...d, edges: d.edges.filter((e) => e.id !== id) }));
+    const d = cur.current.doc;
+    const e = d.edges.find((x) => x.id === id);
+    commit({ ...d, edges: d.edges.filter((x) => x.id !== id) }, e?.from);
     setSel(null);
     setSheet(null);
   };
@@ -264,41 +298,49 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     else if (s?.type === 'edge') deleteEdge(s.id);
   };
 
-  const runLayout = (dir: LayoutDirection = cur.current.direction) => {
+  const fitShown = (d: Doc) => {
+    const litNow = focus && selNodeId ? lineage(selNodeId, buildIndex(d.nodes, d.edges)) : null;
+    const shown = shownOf(d);
+    const pts = litNow ? shown.filter((n) => litNow.has(n.id)) : shown;
+    canvas.current?.fitPoints(pts.length ? pts : shown);
+  };
+  /** The Layout button: arrange the tree now and keep it tidy from here on; press again to hand positions back. */
+  const toggleAuto = () => {
     const d = cur.current.doc;
     if (!d.nodes.length) { toast('Add a node first'); return; }
-    const nodes = applyPositions(d.nodes, layoutVisible(d.nodes, d.edges, d.collapsed, { direction: dir }));
-    const changed = nodes.some((n, i) => n !== d.nodes[i]);
-    if (changed) set({ ...d, nodes });
-    const vis = visibleNodeIds(nodes, d.edges, d.collapsed);
-    const litNow = focus && selNodeId ? lineage(selNodeId, cur.current.ix) : null;
-    canvas.current?.fitPoints(nodes.filter((n) => vis.has(n.id) && (!litNow || litNow.has(n.id))));
-    toast(changed ? 'Layout tidied' : 'Already tidy');
+    if (d.auto) { set({ ...d, auto: false }); toast('Auto layout off. Nodes stay where you put them'); return; }
+    const next = tidy({ ...d, auto: true }, cur.current.direction);
+    set(next);
+    fitShown(next);
+    toast('Auto layout on. The tree stays tidy as you edit');
   };
-  const changeDirection = (dir: LayoutDirection) => { setDirection(dir); runLayout(dir); };
-  const collapseAll = () => {
+  const changeDirection = (dir: LayoutDirection) => {
+    setDirection(dir);
+    const d = cur.current.doc;
+    if (!d.nodes.length) return;
+    const next = tidy({ ...d, auto: true }, dir);
+    set(next);
+    fitShown(next);
+  };
+  const collapseAll = (forceAuto = false) => {
     const d = cur.current.doc;
     const ids = collapseBelow(d.nodes, d.edges, 1);
     if (!ids.length) { toast('Nothing to collapse'); return; }
-    set({ ...d, collapsed: ids });
+    const next = commit({ ...d, collapsed: ids, auto: d.auto || forceAuto });
     setSheet(null);
-    const vis = visibleNodeIds(d.nodes, d.edges, ids);
-    canvas.current?.fitPoints(d.nodes.filter((n) => vis.has(n.id)));
+    canvas.current?.fitPoints(shownOf(next));
   };
   const expandAll = () => {
     const c = cur.current;
     if (!c.doc.collapsed.length) { toast('Everything is already open'); return; }
-    const r = expandBranches(c.doc, c.doc.collapsed, c.direction);
-    set(r.doc);
+    const next = openBranches(c.doc.collapsed);
     setSheet(null);
-    canvas.current?.fitPoints(r.doc.nodes);
-    if (r.tidied) toast('Layout tidied to make room');
+    canvas.current?.fitPoints(next.nodes);
   };
   const reveal = (id: string) => {
     const c = cur.current;
     const open = collapsedAbove(id, c.doc.collapsed, c.ix);
-    let d = c.doc;
-    if (open.length) { d = expandBranches(d, open, c.direction).doc; set(d); }
+    const d = open.length ? openBranches(open) : c.doc;
     const n = d.nodes.find((x) => x.id === id);
     setSheet(null);
     setSel({ type: 'node', id });
@@ -391,7 +433,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
         </div>
         <div className="gp-tools" role="toolbar" aria-label="Plan tools">
           <button type="button" className="gp-tool add" onClick={() => setSheet('add')} aria-label="Add node"><IPlus size={20} />Add</button>
-          <button type="button" className="gp-tool" onClick={() => runLayout()} aria-label="Auto layout" title="Auto layout: arrange the tree automatically"><ITree size={20} />Layout</button>
+          <button type="button" className="gp-tool" aria-pressed={doc.auto} onClick={toggleAuto} aria-label="Auto layout" title="Auto layout: arrange the tree and keep it tidy as you edit"><ITree size={20} />Layout</button>
           <button type="button" className="gp-tool" aria-pressed={focus} onClick={toggleFocus} aria-label="Focus mode" title="Focus: show only the selected node's branch"><ITarget size={20} />Focus</button>
           <button type="button" className="gp-tool" onClick={() => setSheet('find')} aria-label="Find a node"><ISearch size={20} />Find</button>
           <a className="gp-tool" href={href(`/game/${plan.id}/play`)} aria-disabled={doc.nodes.length === 0} aria-label="What happens next? walkthrough" onClick={() => { void flush(); }}><IPlay size={20} />Play</a>
@@ -412,6 +454,12 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
               </div>
             ) : focus ? (
               <div className="gp-focus-tag"><i />{selNode ? 'Focus: this branch only' : 'Focus: select a node'}</div>
+            ) : visNodes.length > BIG_PLAN && !hintDismissed ? (
+              <div className="gp-banner quiet" role="status">
+                <div className="grow"><b>{visNodes.length} nodes on screen.</b> Overview folds every branch and tidies the layout, so you can open one line at a time.</div>
+                <button type="button" className="gp-act" onClick={() => { collapseAll(true); setHintDismissed(true); }}>Overview</button>
+                <button type="button" className="icon-btn" aria-label="Dismiss" onClick={() => setHintDismissed(true)}><IClose size={20} /></button>
+              </div>
             ) : null}
             {doc.nodes.length === 0 && (
               <div className="gp-start">
@@ -422,7 +470,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
                   <ol className="gp-steps">
                     <li><span className="n">01</span><div><b>Add</b><span>Start with a position you reach often, then add what you do from it.</span></div></li>
                     <li><span className="n">02</span><div><b>Connect</b><span>Select a node, press Connect and tap what follows: if it works, if they defend, their counter.</span></div></li>
-                    <li><span className="n">03</span><div><b>Auto layout</b><span>Press Layout to arrange the tree. Drag any node to fine-tune it.</span></div></li>
+                    <li><span className="n">03</span><div><b>Auto layout</b><span>Layout keeps the tree tidy while you build. Drag a node to take over and place things by hand.</span></div></li>
                   </ol>
                   <button type="button" className="btn primary block" onClick={() => setSheet('add')}><IPlus size={18} />Add first node</button>
                 </div>
@@ -514,7 +562,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
                 <div className="stat"><span className="num" style={{ fontSize: 26 }}>{doc.nodes.length - visible.size}</span><span className="stat-n">hidden</span></div>
               </div>
               <button type="button" className="btn sm" style={{ minHeight: 44 }} onClick={() => setSheet('plan')}><IEdit size={16} />Plan options</button>
-              <div className="note">Select a node to edit it, add the next step or connect it. Drag the background to move around; scroll to zoom.</div>
+              <div className="note">Select a node to edit it, add the next step or connect it. Drag the background to move around; scroll to zoom. {doc.auto ? 'Auto layout is on: the tree re-arranges as you edit.' : 'Auto layout is off: nodes stay where you put them.'}</div>
               <span className="label hr-label">Legend</span>
               <Legend />
             </>
@@ -550,10 +598,10 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
           <span className="label hr-label">View</span>
           <div className="field"><span className="field-l">Auto layout direction</span>
             <Seg<LayoutDirection> value={direction} onChange={changeDirection} label="Auto layout direction" options={[{ value: 'TB', label: 'Top down' }, { value: 'LR', label: 'Left to right' }]} />
-            <small className="tiny dim">Changing this re-runs auto layout. Left to right packs large plans tighter.</small>
+            <small className="tiny dim">Changing this turns auto layout on and re-arranges the tree. Left to right packs large plans tighter.</small>
           </div>
           <div className="grid-2">
-            <button type="button" className="gp-act" onClick={collapseAll}><IFold size={16} />Collapse all</button>
+            <button type="button" className="gp-act" onClick={() => collapseAll()}><IFold size={16} />Collapse all</button>
             <button type="button" className="gp-act" onClick={expandAll}><IUnfold size={16} />Expand all</button>
           </div>
           <button type="button" className="gp-switch" aria-pressed={minimap} onClick={() => setMinimap(!minimap)}>Minimap<i /></button>

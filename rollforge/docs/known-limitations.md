@@ -1,0 +1,84 @@
+# Known limitations
+
+Written to be read before trusting the app with anything that matters. Nothing here is hidden elsewhere.
+
+## Content accuracy
+
+- **No instructor has reviewed anything.** All 71 technique records, the 26-stage curriculum, every coaching cue and every 3D
+  animation were written by the developer from general, widely taught knowledge. Every record and demo is marked Draft, and the
+  app says so on each one. Treat details as a study aid to check against your own coach, not as instruction.
+- **Open technical questions** are listed per record in `docs/technique-database.md` ("Open questions for instructor review").
+  The least certain record is `bow-and-arrow-choke`.
+- **Alternative names** in Portuguese and Japanese were written from memory and need a native-speaker check.
+- **3D demos show the shape of a technique, not its fine detail.** Grips are approximate attachments, not finger-accurate.
+  There is no cloth simulation: the gi is part of the body surface, so collar and sleeve grips are shown at anchor points.
+  Bodies can visibly intersect where limbs are tightly entangled (closed guard, back control).
+- **Two demos have minor validator warnings** (a limb 4–5 cm below the mat for a moment): Americana from mount and scissor sweep.
+- **Only 5 techniques and 5 positions have 3D demos.** The other 66 records show "No 3D animation yet". No placeholder
+  animation is ever shown.
+
+## Rules and curriculum
+
+- **Competition rules change.** Rulesets were checked against official sources on the date shown in the app
+  (`RULES_ACCESSED_ON`). IBJJF rules book v6.1 applies until 31 December 2026 and v7.0 from 1 January 2027; the app notes
+  where the two differ on items it models. Always read the organiser's current rules before competing.
+- **NAGA, SJJIF and EBI rulesets are marked Unverified.** NAGA and SJJIF numbers were read from rules documents on the
+  organisers' own sites, but their current rules pages refused automated access, so it could not be confirmed those
+  documents are the current editions. EBI details come from secondary sources only. Each is shown with an Unverified
+  label and its reason.
+- **Minimum age for black belt (19)** is inferred from the IBJJF graduation table rather than quoted directly.
+- **The curriculum is a study suggestion.** Only the items labelled Official come from a federation document, and those are
+  minimum time-in-grade and age rules. Everything else is labelled suggested, academy or personal. The app never awards,
+  predicts or implies eligibility for a belt or stripe.
+- **Youth content** is the adult encyclopedia mapped to youth belts by a simple heuristic (white/grey/yellow see white-level
+  material, orange/green see blue-level). It has not been reviewed for age-appropriateness. Submissions restricted for
+  children under competition rules are not filtered out of the library.
+
+## Coach and analytics
+
+- **The coach is a rules engine, not an AI.** It reads only what you logged and applies 10 fixed rules you can read on the
+  "How it works" page. It cannot see technique, it does not know your academy's syllabus, and it does not replace a coach.
+- **Small samples.** Strengths and weaknesses stay silent below 5 mat sessions in the window. Everything shows its `n`.
+  With a few weeks of data the numbers are descriptive at best.
+- **The belt-level heuristics** behind "category gap" suggestions (which categories matter at which belt) are the developer's.
+- **Quiz distractors** are other techniques' real details filtered only for exact duplicates, so an answer marked wrong can
+  occasionally also be true of the technique in question.
+- **External AI coach is not wired.** The app builds a redacted summary (`buildCoachContext`) that such a feature could use,
+  but nothing calls it and no network request is ever made.
+
+## Platform
+
+- **Not tested on a real phone.** All testing was in headless desktop Chromium at phone and laptop viewport sizes with
+  software WebGL. Real Android performance, touch feel, battery use and thermal behaviour are unmeasured. The graphics
+  setting (Auto/Low/Med/High) exists to adapt, but its thresholds are untuned on real hardware.
+- **Install needs HTTPS or localhost.** The PWA installs and works offline when served from `localhost` (tested) or any HTTPS
+  host. Opening it from another device on your home network over plain `http://192.168…` will run but will not install or
+  work offline. Putting it on a phone therefore needs either a private HTTPS host or USB port forwarding from the laptop;
+  neither has been set up, because publishing is a decision for the owner.
+- **Safari / iOS and Firefox are untested.** Dictation uses the Web Speech API, which Firefox lacks.
+- **Dictation may use a cloud service.** In Chrome the browser's speech recognition sends audio to Google. It is therefore
+  off by default, explained in Settings, and never starts on its own. "Fill from notes" (typed text) is fully local.
+- **Data lives in one browser profile on one device.** Clearing site data deletes it. There is no sync. Export a backup file
+  regularly; the app requests persistent storage but the browser may refuse.
+- **Backups are plain JSON, not encrypted.** Anyone with the file can read your journal.
+- **No video.** There is no video fallback or video attachment yet.
+
+## Editor, game plans and competition
+
+- **The pose editor is a developer tool.** It edits joint targets and keyframes with numeric fields and drag handles; it is not
+  a full animation package (no curve editor, no inverse-kinematics ragdoll dragging of the whole body).
+- **Dragging in the game tree and editor has no keyboard-only equivalent** for free positioning.
+- **The scoring simulator applies the points tables** of the selected ruleset. It does not judge whether a position was held
+  for the required three seconds; you tell it what happened.
+- **Timer audio** depends on the browser allowing sound after a user gesture; the screen may sleep on some phones if the
+  wake-lock API is unavailable.
+
+## Accessibility
+
+- Contrast is checked by script (AA or better for all text pairs). A real screen-reader pass has not been done.
+- The 3D view is described by step text, but the motion itself has no non-visual equivalent.
+
+## Process
+
+- The build environment could not fetch several competitor and federation websites directly; where a claim could not be
+  checked it is marked "inferred" in `docs/research/competitive-analysis.md` or "unverified" in the rules data.

@@ -220,21 +220,33 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
   // ---- autosave (debounced) ----------------------------------------------------------------------
   const [save, setSave] = useState<SaveState>('saved');
   const savedDemo = useRef(initial);
+  const writes = useRef(0);
+  const retry = useRef(0);
   const flush = useCallback(async () => {
     const d = histRef.current.present;
-    if (d === savedDemo.current) return;
+    if (d === savedDemo.current) { if (!writes.current) setSave('saved'); return; }
+    writes.current++;
     setSave('saving');
+    let failed = false;
     try {
       await db.customDemos.put({ id, demo: d, updatedAt: localIso() });
       savedDemo.current = d;
-      setSave(histRef.current.present === d ? 'saved' : 'dirty');
     } catch (e) {
       console.error('[editor] autosave failed', e);
-      setSave('error');
+      failed = true;
+    }
+    writes.current--;
+    if (failed) { setSave('error'); return; }
+    if (histRef.current.present === d) setSave('saved');
+    else if (!writes.current) {
+      // the demo changed while this write was in flight (an edit, or an undo back to an older state): save again
+      setSave('dirty');
+      window.clearTimeout(retry.current);
+      retry.current = window.setTimeout(() => { void flush(); }, AUTOSAVE_MS);
     }
   }, [id]);
   useEffect(() => {
-    if (demo === savedDemo.current) return;
+    if (demo === savedDemo.current) { if (!writes.current) setSave('saved'); return; }
     setSave('dirty');
     const h = window.setTimeout(flush, AUTOSAVE_MS);
     return () => window.clearTimeout(h);
@@ -246,6 +258,7 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
     return () => {
       window.removeEventListener('pagehide', onHide);
       document.removeEventListener('visibilitychange', onHide);
+      window.clearTimeout(retry.current);
       void flush(); // leaving the editor: write whatever is pending
     };
   }, [flush]);

@@ -11,7 +11,7 @@ import {
   EDGE_KIND_LABEL, EDGE_KIND_SHORT, NODE_H, NODE_KIND_LABEL, NODE_W, boundsOf, clampZoom, fitViewport, routeEdge,
   type Box, type EdgeRoute, type LayoutDirection, type Point, type Viewport,
 } from '../../logic/gametree';
-import { EDGE_FONT, farLine, labelLines, textWidth, useFontEpoch } from './measure';
+import { EDGE_FONT, farLines, labelLines, textWidth, useFontEpoch } from './measure';
 
 const HW = NODE_W / 2, HH = NODE_H / 2;
 
@@ -86,6 +86,7 @@ interface NodeViewProps {
 }
 const NodeView = memo(function NodeView({ node, selected, source, dim, hidden, canFold, direction }: NodeViewProps) {
   const lines = labelLines(node.label);
+  const far = farLines(node.label);
   const sub = nodeSub(node);
   const tx = -HW + (node.kind === 'reaction' ? 19 : 14);
   const hx = direction === 'TB' ? 0 : HW, hy = direction === 'TB' ? HH : 0;
@@ -103,7 +104,9 @@ const NodeView = memo(function NodeView({ node, selected, source, dim, hidden, c
       <text className="gp-label" x={tx}>
         {lines.map((l, i) => <tspan key={i} x={tx} y={lines.length > 1 ? 5 + i * 17 : 10}>{l}</tspan>)}
       </text>
-      <text className="gp-far" x={tx} y={9}>{farLine(node.label)}</text>
+      <text className="gp-far" x={tx}>
+        {far.map((l, i) => <tspan key={i} x={tx} y={far.length > 1 ? -3 + i * 23 : 8}>{l}</tspan>)}
+      </text>
       {hidden > 0 ? (
         <g className="gp-badge" data-handle-id={node.id} transform={`translate(${hx} ${hy})`}>
           <rect className="gp-touch" x={-22} y={-22} width={44} height={44} />
@@ -224,6 +227,8 @@ export interface CanvasHandle {
   centerOn(p: Point, minK?: number): void;
   /** pan just enough to bring the node box at `p` into view */
   ensureVisible(p: Point): void;
+  /** shift the view by a world-space offset (keeps a node under the finger when the layout moves it) */
+  panWorld(dx: number, dy: number): void;
   /** world coordinates of the middle of the view */
   viewCenter(): Point;
   viewport(): Viewport;
@@ -286,7 +291,7 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
     worldRef.current?.setAttribute('transform', `translate(${x} ${y}) scale(${k})`);
     gridRef.current?.setAttribute('patternTransform', `translate(${x} ${y}) scale(${k})`);
     if (gridRectRef.current) gridRectRef.current.style.opacity = k < 0.4 ? '0' : '1';
-    if (svgRef.current) svgRef.current.dataset.lod = k < 0.42 ? 'far' : k < 0.64 ? 'mid' : 'near';
+    if (svgRef.current) svgRef.current.dataset.lod = k < 0.5 ? 'far' : k < 0.7 ? 'mid' : 'near';
     miniApi.current?.(vp.current, size.current);
   }, []);
   const paintDrag = useCallback(() => {
@@ -317,12 +322,19 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
     setVp({ k: nk, x: sx - wx * nk, y: sy - wy * nk });
   }, [setVp]);
 
-  const fitPoints = useCallback((points: Point[], maxK = 1) => {
+  /** fit into the part of the view that the minimap does not cover */
+  const fitInto = useCallback((points: Point[], maxK = 1): Viewport => {
+    const el = wrapRef.current;
+    if (el) { const r = el.getBoundingClientRect(); size.current = { w: r.width, h: r.height }; }
     const { w, h } = size.current;
-    if (!w || !h) return;
-    const pad = Math.min(56, Math.max(20, w * 0.06));
-    setVp(fitViewport(boundsOf(points), w, h, pad, maxK));
-  }, [setVp]);
+    const mini = el?.querySelector('.gp-mini')?.getBoundingClientRect().height ?? 0;
+    const reserve = mini && h > mini * 3 ? mini + 14 : 0;
+    return fitViewport(boundsOf(points), w, h - reserve, Math.min(48, Math.max(18, w * 0.05)), maxK);
+  }, []);
+  const fitPoints = useCallback((points: Point[], maxK = 1) => {
+    if (!size.current.w || !size.current.h) return;
+    setVp(fitInto(points, maxK));
+  }, [setVp, fitInto]);
 
   useImperativeHandle(ref, () => ({
     fitAll() {
@@ -337,6 +349,8 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
       setVp({ k, x: size.current.w / 2 - p.x * k, y: size.current.h / 2 - p.y * k });
     },
     ensureVisible(p) {
+      const el = wrapRef.current;
+      if (el) { const r = el.getBoundingClientRect(); size.current = { w: r.width, h: r.height }; }
       const v = vp.current, { w, h } = size.current;
       if (!w || !h) return;
       const m = 14;
@@ -346,6 +360,7 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
       if (y1 - y0 > h - m * 2) dy = h / 2 - (y0 + y1) / 2; else if (y0 < m) dy = m - y0; else if (y1 > h - m) dy = h - m - y1;
       if (dx || dy) setVp({ k: v.k, x: v.x + dx, y: v.y + dy });
     },
+    panWorld(dx, dy) { const v = vp.current; if (dx || dy) setVp({ k: v.k, x: v.x - dx * v.k, y: v.y - dy * v.k }); },
     viewCenter() { const v = vp.current; return { x: (size.current.w / 2 - v.x) / v.k, y: (size.current.h / 2 - v.y) / v.k }; },
     viewport() { return vp.current; },
   }), [fitPoints, setVp, zoomAt]);
@@ -360,7 +375,7 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
       if (!fitted.current && r.width > 0 && r.height > 0) {
         fitted.current = true;
         const p = live.current;
-        vp.current = p.nodes.length ? fitViewport(boundsOf(p.nodes), r.width, r.height, Math.min(56, Math.max(20, r.width * 0.06)), 1) : { x: r.width / 2, y: r.height / 2, k: 1 };
+        vp.current = p.nodes.length ? fitInto(p.nodes) : { x: r.width / 2, y: r.height / 2, k: 1 };
       }
       applyVp();
     };
@@ -368,7 +383,7 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => { ro.disconnect(); cancelAnimationFrame(frame.current); frame.current = 0; };
-  }, [applyVp]);
+  }, [applyVp, fitInto]);
 
   // wheel zoom (needs a non-passive listener to stop the page from scrolling)
   useEffect(() => {

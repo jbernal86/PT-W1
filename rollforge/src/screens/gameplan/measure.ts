@@ -5,7 +5,7 @@ import { NODE_W, wrapText } from '../../logic/gametree';
 
 const FAMILY = `'Barlow Condensed', 'Arial Narrow', sans-serif`;
 export const LABEL_FONT = { css: `600 16px ${FAMILY}`, size: 16, spacing: 0.32 };
-export const FAR_FONT = { css: `700 27px ${FAMILY}`, size: 27, spacing: 0.27 };
+export const FAR_FONT = { css: `700 22px ${FAMILY}`, size: 22, spacing: 0.22 };
 export const EDGE_FONT = { css: `700 10.5px ${FAMILY}`, size: 10.5, spacing: 1.05 };
 export const LABEL_MAX_W = NODE_W - 28;
 
@@ -45,12 +45,12 @@ export function labelLines(label: string): string[] {
   if (!l) { l = wrapText(label || 'Untitled', LABEL_MAX_W, 2, (s) => textWidth(s, LABEL_FONT)); wraps.set(label, l); }
   return l;
 }
-/** One big line for the zoomed-out view. */
-export function farLine(label: string): string {
+/** Two big lines for the zoomed-out view (the small print is dropped there). */
+export function farLines(label: string): string[] {
   const key = '\u0000far|' + label;
   let l = wraps.get(key);
-  if (!l) { l = wrapText(label || 'Untitled', LABEL_MAX_W, 1, (s) => textWidth(s, FAR_FONT)); wraps.set(key, l); }
-  return l[0] ?? '';
+  if (!l) { l = wrapText(label || 'Untitled', LABEL_MAX_W, 2, (s) => textWidth(s, FAR_FONT)); wraps.set(key, l); }
+  return l;
 }
 
 /** Re-render when font metrics change. */

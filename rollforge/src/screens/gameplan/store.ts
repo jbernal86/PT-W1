@@ -8,9 +8,15 @@ import { blankPlan, buildTemplate, duplicatePlan, parsePlanFile, planToFile, tem
 // ------------------------------------------------------------------------------------------------
 // Per-plan view settings (not part of the plan itself: kept in the kv table so they travel in backups)
 
-export interface PlanView { collapsed: string[]; direction: LayoutDirection; minimap: boolean }
+export interface PlanView {
+  collapsed: string[];
+  direction: LayoutDirection;
+  minimap: boolean;
+  /** auto layout mode: the tree is re-tidied after every structural edit until the user drags a node */
+  auto: boolean;
+}
 export const viewKey = (planId: string) => `gameplan-view:${planId}`;
-export const DEFAULT_VIEW: PlanView = { collapsed: [], direction: 'TB', minimap: true };
+export const DEFAULT_VIEW: PlanView = { collapsed: [], direction: 'TB', minimap: true, auto: true };
 
 export async function loadView(planId: string): Promise<PlanView> {
   const v = await kvGet<Partial<PlanView> | null>(viewKey(planId), null);
@@ -18,6 +24,8 @@ export async function loadView(planId: string): Promise<PlanView> {
     collapsed: Array.isArray(v?.collapsed) ? v.collapsed.filter((x): x is string => typeof x === 'string') : [],
     direction: v?.direction === 'LR' ? 'LR' : 'TB',
     minimap: v?.minimap !== false,
+    // a plan with no saved view (an import, a restore from an older backup) keeps the positions it came with
+    auto: v?.auto === true,
   };
 }
 export const saveView = (planId: string, view: PlanView) => db.kv.put({ key: viewKey(planId), value: view });
@@ -31,7 +39,10 @@ export async function createPlan(opts: { name?: string; attire?: Attire; templat
   const plan = t
     ? { ...buildTemplate(t, { ...ctx, name: opts.name?.trim() || undefined, hasTechnique: (id) => !!techniqueById(id) }), ...(opts.attire ? { attire: opts.attire } : {}) }
     : blankPlan({ ...ctx, name: opts.name, attire: opts.attire });
-  await db.gamePlans.put(plan);
+  await db.transaction('rw', db.gamePlans, db.kv, async () => {
+    await db.gamePlans.put(plan);
+    await saveView(plan.id, DEFAULT_VIEW);
+  });
   return plan;
 }
 
@@ -80,11 +91,12 @@ export interface Doc {
   nodes: GameNode[];
   edges: GameEdge[];
   collapsed: string[];
+  auto: boolean;
 }
 
 export const docOf = (plan: GamePlan, view: PlanView): Doc => {
   const ids = new Set(plan.nodes.map((n) => n.id));
-  return { name: plan.name, description: plan.description ?? '', attire: plan.attire, nodes: plan.nodes, edges: plan.edges, collapsed: view.collapsed.filter((c) => ids.has(c)) };
+  return { name: plan.name, description: plan.description ?? '', attire: plan.attire, nodes: plan.nodes, edges: plan.edges, collapsed: view.collapsed.filter((c) => ids.has(c)), auto: view.auto };
 };
 
 export const HISTORY_LIMIT = 100;

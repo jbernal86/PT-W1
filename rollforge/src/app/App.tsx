@@ -39,7 +39,7 @@ const TABS = [
   { id: 'progress', label: 'PROGRESS', Icon: IProgress },
 ] as const;
 
-const tabOf = (p0: string | undefined) => (p0 === 'game' || p0 === 'compete' ? 'progress' : p0 === 'settings' || !p0 ? 'home' : p0);
+const tabOf = (p0: string | undefined) => (p0 === 'game' || p0 === 'compete' ? 'progress' : p0 === 'settings' ? '' : !p0 ? 'home' : p0);
 
 class Boundary extends Component<{ children: ReactNode; resetKey: string }, { error: Error | null }> {
   state = { error: null as Error | null };

@@ -140,7 +140,7 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
       <dl className="cp-facts" style={{ margin: 0 }}>
         <div>
           <dt>Ruleset</dt>
-          <dd>{ruleset ? <a href={href(`/compete/rules/${ruleset.id}`)} style={{ textDecoration: 'underline', textDecorationColor: 'var(--line-2)', textUnderlineOffset: 4 }}>{shortName(ruleset.name)}</a> : t.rulesetId}</dd>
+          <dd>{ruleset ? <a className="cp-factlink" href={href(`/compete/rules/${ruleset.id}`)}>{shortName(ruleset.name)}</a> : t.rulesetId}</dd>
         </div>
         <div><dt>Attire</dt><dd>{t.attire === 'gi' ? 'Gi' : 'No-gi'}</dd></div>
         <div><dt>Division</dt><dd>{t.division || <span className="dim">Not set</span>}</dd></div>
@@ -155,7 +155,7 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
       </div>
 
       <section className="stack">
-        <div className="section-h"><h2>Game plan</h2><a href={href(`/compete/t/${t.id}?edit=1`)}>{plan ? 'Change' : 'Link one'}</a></div>
+        <div className="section-h"><h2>Game plan</h2><a className="cp-tap" href={href(`/compete/t/${t.id}?edit=1`)}>{plan ? 'Change' : 'Link one'}</a></div>
         {plan ? (
           <div className="list">
             <a className="item" href={href(`/game/${plan.id}`)} data-testid="game-plan-link">

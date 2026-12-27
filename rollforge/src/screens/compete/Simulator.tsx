@@ -352,7 +352,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
             <div className="cond" style={{ textTransform: 'uppercase' }}>{shortName(ruleset.name)} · {formatClock(durationSec * 1000)}{setup.final ? ' · final' : ''}{setup.under15 ? ' · under 15' : ''}</div>
             <div className="tiny dim">{lengthLabel}</div>
           </div>
-          <button className={`btn sm${armNew ? ' danger' : ''}`} onClick={onNewMatch} data-testid="sim-new">{armNew ? 'Clear the score?' : 'New match'}</button>
+          <button className={`btn sm cp-tap${armNew ? ' danger' : ''}`} onClick={onNewMatch} data-testid="sim-new">{armNew ? 'Clear the score?' : 'New match'}</button>
         </div>
       ) : (
         <section className="panel stack" data-testid="sim-setup">

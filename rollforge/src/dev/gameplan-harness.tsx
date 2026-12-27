@@ -37,7 +37,7 @@ async function seed(n: number, lr: boolean): Promise<string> {
   const now = localIso();
   const plan: GamePlan = { id, name: `Generated ${n}-node plan`, description: 'Built by the dev harness to test readability at scale.', attire: 'both', nodes, edges, createdAt: now, updatedAt: now };
   await db.gamePlans.put(plan);
-  await db.kv.put({ key: `gameplan-view:${id}`, value: { collapsed: [], direction: lr ? 'LR' : 'TB', minimap: true } });
+  await db.kv.put({ key: `gameplan-view:${id}`, value: { collapsed: [], direction: lr ? 'LR' : 'TB', minimap: true, auto: true } });
   return id;
 }
 

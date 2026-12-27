@@ -47,7 +47,7 @@
 .gp-node .gp-stack { fill: none; stroke: var(--line-2); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
 .gp-node .gp-sub { font-family: var(--f-label); font-weight: 600; font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; fill: var(--text-3); pointer-events: none; }
 .gp-node .gp-label { font-family: var(--f-label); font-weight: 600; font-size: 16px; letter-spacing: 0.02em; fill: var(--text); pointer-events: none; }
-.gp-node .gp-far { display: none; font-family: var(--f-label); font-weight: 700; font-size: 27px; letter-spacing: 0.01em; fill: var(--text); pointer-events: none; }
+.gp-node .gp-far { display: none; font-family: var(--f-label); font-weight: 700; font-size: 22px; letter-spacing: 0.01em; fill: var(--text); pointer-events: none; }
 /* position: heavy frame, lifted surface */
 .gp-node.k-position .gp-shape { fill: var(--ob-3); stroke: var(--ti-2); stroke-width: 2.25; }
 /* technique: hairline frame with a machined bar on the leading edge */
@@ -82,7 +82,7 @@
 .gp-edge .gp-line { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
 .gp-edge .gp-arrow { fill: currentColor; pointer-events: none; }
 .gp-edge.k-if-success { color: var(--ti-3); }
-.gp-edge.k-if-success .gp-line { stroke-width: 2.75; }
+.gp-edge.k-if-success .gp-line { stroke-width: 2.25; }
 .gp-edge.k-if-defended .gp-line { stroke-dasharray: 8 5; }
 .gp-edge.k-counter .gp-line { stroke-width: 2.25; stroke-dasharray: 1 6; stroke-linecap: round; }
 .gp-edge.is-selected { color: var(--red); }
@@ -98,6 +98,8 @@
 .gp-svg[data-lod='mid'] .gp-sub, .gp-svg[data-lod='far'] .gp-sub { display: none; }
 .gp-svg[data-lod='far'] .gp-label, .gp-svg[data-lod='far'] .gp-elabel { display: none; }
 .gp-svg[data-lod='far'] .gp-far { display: block; }
+.gp-svg[data-lod='far'] .gp-edge .gp-line { stroke-width: 1; }
+.gp-svg[data-lod='far'] .gp-edge.k-if-success .gp-line, .gp-svg[data-lod='far'] .gp-edge.is-selected .gp-line { stroke-width: 1.75; }
 
 /* ---------- canvas overlays ---------- */
 .gp-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; background: var(--ob-1); border: 1px solid var(--line-2); border-radius: var(--r-1); z-index: 2; }
@@ -114,6 +116,8 @@
 @media (min-width: 960px) { .gp-mini { width: 176px; height: 124px; } }
 .gp-banner { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 3; display: flex; align-items: center; gap: var(--s-3); padding: 6px 6px 6px 12px; background: var(--ob-1); border: 1px solid var(--line-2); border-left: 3px solid var(--red); border-radius: var(--r-1); font-size: 14.5px; }
 .gp-banner b { font-weight: 600; }
+.gp-banner.quiet { border-left-color: var(--ti-1); padding-right: 0; gap: var(--s-2); font-size: 14px; color: var(--text-2); }
+.gp-banner.quiet b { color: var(--text); }
 @media (min-width: 960px) { .gp-banner { left: 50%; right: auto; transform: translateX(-50%); min-width: 420px; max-width: 80%; } }
 .gp-focus-tag { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; background: var(--ob-1); border: 1px solid var(--line-2); border-radius: var(--r-1); font-family: var(--f-label); font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); pointer-events: none; }
 .gp-focus-tag i { width: 6px; height: 6px; background: var(--red); }

@@ -221,7 +221,7 @@ export function boundsOf(points: Point[], size: Size = { w: NODE_W, h: NODE_H })
 }
 
 export interface Viewport { x: number; y: number; k: number }
-export const MIN_ZOOM = 0.08;
+export const MIN_ZOOM = 0.03;
 export const MAX_ZOOM = 2.5;
 export const clampZoom = (k: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, k));
 
@@ -719,29 +719,25 @@ export const TEMPLATES: PlanTemplate[] = [
       { key: 'scissor', kind: 'technique', label: 'Scissor sweep', techniqueId: 'scissor-sweep' },
       { key: 'mount', kind: 'position', label: 'Mount', techniqueId: 'mount-position' },
       { key: 'americana', kind: 'technique', label: 'Americana from mount', techniqueId: 'americana-from-mount' },
-      { key: 'tap', kind: 'goal', label: 'Submission' },
+      { key: 'tap', kind: 'goal', label: 'Finish from mount' },
       { key: 'note', kind: 'note', label: 'Break their posture before every attack' },
     ],
     edges: [
       { from: 'cg', to: 'hip', kind: 'then' },
-      { from: 'cg', to: 'armbar', kind: 'then' },
       { from: 'cg', to: 'scissor', kind: 'then' },
-      { from: 'hip', to: 'mount', kind: 'if-success' },
+      { from: 'cg', to: 'armbar', kind: 'then' },
       { from: 'hip', to: 'post', kind: 'if-defended' },
       { from: 'hip', to: 'drive', kind: 'if-defended' },
+      { from: 'hip', to: 'mount', kind: 'if-success' },
       { from: 'post', to: 'kimura', kind: 'then' },
       { from: 'drive', to: 'guillotine', kind: 'then' },
-      { from: 'armbar', to: 'tap', kind: 'if-success' },
-      { from: 'armbar', to: 'pull', kind: 'if-defended' },
-      { from: 'pull', to: 'triangle', kind: 'then' },
-      { from: 'triangle', to: 'tap', kind: 'if-success' },
-      { from: 'triangle', to: 'posture', kind: 'if-defended' },
-      { from: 'posture', to: 'omoplata', kind: 'then' },
       { from: 'scissor', to: 'mount', kind: 'if-success' },
       { from: 'mount', to: 'americana', kind: 'then' },
       { from: 'americana', to: 'tap', kind: 'if-success' },
-      { from: 'kimura', to: 'tap', kind: 'if-success' },
-      { from: 'guillotine', to: 'tap', kind: 'if-success' },
+      { from: 'armbar', to: 'pull', kind: 'if-defended' },
+      { from: 'pull', to: 'triangle', kind: 'then' },
+      { from: 'triangle', to: 'posture', kind: 'if-defended' },
+      { from: 'posture', to: 'omoplata', kind: 'then' },
     ],
   },
   {
