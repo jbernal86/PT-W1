@@ -68,7 +68,20 @@ export interface SolveIssue {
   message: string;
 }
 
+/**
+ * Planned control for one limb (see motion.ts): where the end goes in world space and which way the
+ * elbow / knee points. When given, it replaces the authored target and pole.
+ */
+export interface LimbControl {
+  t: Vector3;
+  pole: Vector3;
+  /** arms: 0 = `t` is the palm, 1 = the hand lies flat and `t` is the wrist; in between while it changes */
+  flat?: number;
+}
+
 export interface SolvedAthlete {
+  /** scale of the shared mat space: the mean of both athletes, so a tall and a short partner still meet where the pose says */
+  mat?: number;
   rig: Rig;
   pos: Vector3[];
   quat: Quaternion[];
@@ -120,7 +133,11 @@ export function targetWorld(t: Target, self: SolvedAthlete, opp: SolvedAthlete, 
   }
   const a = t.a;
   const k = self.rig.s;
-  if (!a || a === 'world') return out.set(t.p[0] * k, t.p[1] * k, t.p[2] * k);
+  if (!a || a === 'world') {
+    const m = self.mat ?? k;
+    // heights near the mat are the athlete's own (ankle, knee), everything else is shared space
+    return out.set(t.p[0] * m, t.p[1] * (t.p[1] < 0.14 ? k : m), t.p[2] * m);
+  }
   const [who, name] = a.split(':');
   const body = who === 'opp' ? opp : self;
   const an = resolveAnchor(name);
@@ -214,14 +231,15 @@ function twoBone(S: Vector3, T: Vector3, l1: number, l2: number, pole: Vector3, 
   return raw - d; // >0: target out of reach, <0: too close
 }
 
-export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: SolvedAthlete, issues?: SolveIssue[], who: AthleteId = 'A') {
+export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: SolvedAthlete, issues?: SolveIssue[], who: AthleteId = 'A', ctl?: LimbControl) {
   const I = BONE_INDEX;
   const arm = side === 'L' ? pose.armL : pose.armR;
   const sg = side === 'L' ? 1 : -1;
   const rig = s.rig;
   const iC = I['clav' + side], iU = I['upperArm' + side], iF = I['forearm' + side], iH = I['hand' + side];
   const chest = s.quat[I.spine2];
-  targetWorld(arm.t, s, opp, _T);
+  if (ctl) _T.copy(ctl.t);
+  else targetWorld(arm.t, s, opp, _T);
   const shape = arm.hand ?? 'relaxed';
   const flat = shape === 'flat';
   // flat hand on a surface: the wrist sits a little behind and above the palm centre
@@ -233,8 +251,10 @@ export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
     else flatDir.subVectors(_T, s.pos[iU]).setY(0);
     if (flatDir.lengthSq() < 1e-6) flatDir.copy(Z).applyQuaternion(chest).setY(0);
     flatDir.normalize();
-    _T.addScaledVector(flatDir, -palmLen * 0.9);
-    _T.y += 0.03 * rig.s;
+    if (!ctl) {
+      _T.addScaledVector(flatDir, -palmLen * 0.9);
+      _T.y += 0.03 * rig.s;
+    }
   }
   if (_T.y < 0.028 * rig.s) _T.y = 0.028 * rig.s;
 
@@ -252,11 +272,12 @@ export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
   _S.copy(s.pos[iU]);
 
   const pole = _d2;
-  if (arm.pole) {
+  if (ctl) pole.copy(ctl.pole);
+  else if (arm.pole) {
     pole.set(arm.pole[0], arm.pole[1], arm.pole[2]);
     if (!arm.poleWorld) pole.applyQuaternion(chest);
   } else pole.set(sg * 0.55, -0.75, -0.4).applyQuaternion(chest);
-  const l2 = rig.len.forearm + (flat ? 0 : palmLen);
+  const l2 = rig.len.forearm + palmLen * (1 - (ctl?.flat ?? (flat ? 1 : 0)));
   const end = new Vector3();
   const err = twoBone(_S, _T, rig.len.upperArm, l2, pole, _mid, end, _hinge);
   if (issues && err > 0.03) issues.push({ athlete: who, kind: 'reach', part: 'arm' + side, amount: err, message: `${side === 'L' ? 'Left' : 'Right'} hand cannot reach its target (${(err * 100).toFixed(0)} cm short)` });
@@ -324,19 +345,21 @@ export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
   s.quat[I['thumbB' + side]].copy(s.quat[I['thumbA' + side]]).multiply(_q.setFromAxisAngle(tAxis, -curl[3] * 0.6 * DEG));
 }
 
-export function solveLeg(side: Side, pose: AthletePose, s: SolvedAthlete, opp: SolvedAthlete, issues?: SolveIssue[], who: AthleteId = 'A') {
+export function solveLeg(side: Side, pose: AthletePose, s: SolvedAthlete, opp: SolvedAthlete, issues?: SolveIssue[], who: AthleteId = 'A', ctl?: LimbControl) {
   const I = BONE_INDEX;
   const leg = side === 'L' ? pose.legL : pose.legR;
   const sg = side === 'L' ? 1 : -1;
   const rig = s.rig;
   const iT = I['thigh' + side], iS = I['shin' + side], iF = I['foot' + side], iToe = I['toe' + side];
   const pelvis = s.quat[I.pelvis];
-  targetWorld(leg.t, s, opp, _T);
+  if (ctl) _T.copy(ctl.t);
+  else targetWorld(leg.t, s, opp, _T);
   const floor = rig.len.ankleH * 0.62;
   if (_T.y < floor) _T.y = floor;
   _S.copy(s.pos[iT]);
   const pole = _d2;
-  if (leg.pole) {
+  if (ctl) pole.copy(ctl.pole);
+  else if (leg.pole) {
     pole.set(leg.pole[0], leg.pole[1], leg.pole[2]);
     if (!leg.poleWorld) pole.applyQuaternion(pelvis);
   } else pole.set(sg * 0.22, 0.1, 1).applyQuaternion(pelvis);
@@ -389,6 +412,19 @@ export function solveLeg(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
     fq.premultiply(_q.setFromAxisAngle(_hinge, pitch * DEG));
     if (rot[1]) fq.premultiply(_q.setFromAxisAngle(shinDir, -sg * rot[1] * DEG));
   }
+  if (mode !== 'flat' && mode !== 'ball') {
+    // a relaxed foot rests on the mat instead of going through it
+    const toe = _S.set(0, r['toe' + side][1] - r['foot' + side][1], r['toe' + side][2] - r['foot' + side][2]).applyQuaternion(fq);
+    const min = 0.02 * rig.s - end.y;
+    if (toe.y < min) {
+      const h = Math.hypot(toe.x, toe.z), len = toe.length();
+      if (h > 1e-4) {
+        const want = Math.asin(MathUtils.clamp(min / len, -1, 1)), cur = Math.atan2(toe.y, h);
+        _d1.set(-toe.z / h, 0, toe.x / h); // axis that raises the toe
+        fq.premultiply(_q.setFromAxisAngle(_d1, want - cur));
+      }
+    }
+  }
   setChild(s, 'toe' + side, 'foot' + side);
   s.quat[iToe].copy(fq);
   if (toeBend) s.quat[iToe].multiply(_q.setFromAxisAngle(X, toeBend));
@@ -433,7 +469,7 @@ function blendTarget(a: Target, b: Target, t: number, step = false): BlendT {
     if (step && (!a.a || a.a === 'world') && a.p[1] < 0.16 && b.p[1] < 0.16) {
       // a planted foot that changes position steps (lifts) instead of sliding
       const d = Math.hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]);
-      if (d > 0.05) p[1] += Math.sin(Math.PI * t) * Math.min(0.13, d * 0.4);
+      if (d > 0.05) p[1] += Math.sin(Math.PI * t) ** 0.7 * Math.min(0.13, d * 0.4);
     }
     return { a: a.a, p };
   }

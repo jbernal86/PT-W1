@@ -10,7 +10,7 @@ export interface DemoKey {
   /** seconds */
   t: number;
   pose: PairPose;
-  /** easing INTO this key from the previous one */
+  /** easing INTO this key from the previous one. Left out: the movement flows through keys and only settles where the pose holds. */
   ease?: Ease;
   label?: string;
 }
@@ -74,6 +74,17 @@ function ease(kind: Ease | undefined, x: number): number {
   }
 }
 
+/** True where the exchange rests: clip ends and either side of a hold. */
+function restsAt(k: DemoKey[], i: number): boolean {
+  return i <= 0 || i >= k.length - 1 || k[i].pose === k[i - 1].pose || k[i].pose === k[i + 1].pose;
+}
+/** Carry speed through intermediate keys (cubic Hermite with end slopes), so a move does not stop at every key. */
+const FLOW = 0.8;
+function flow(x: number, m0: number, m1: number): number {
+  const x2 = x * x, x3 = x2 * x;
+  return (x3 - 2 * x2 + x) * m0 + (3 * x2 - 2 * x3) + (x3 - x2) * m1;
+}
+
 /** Evaluate the paired pose of a demo at time t. */
 export function samplePose(d: TechniqueDemo, t: number, mirror = false): PairPose {
   const k = d.keys;
@@ -85,7 +96,7 @@ export function samplePose(d: TechniqueDemo, t: number, mirror = false): PairPos
     while (k[i].t < t) i++;
     const a = k[i - 1], b = k[i];
     const x = (t - a.t) / Math.max(b.t - a.t, 1e-6);
-    pose = blendPair(a.pose, b.pose, ease(b.ease, x));
+    pose = blendPair(a.pose, b.pose, b.ease ? ease(b.ease, x) : flow(x, restsAt(k, i - 1) ? 0 : FLOW, restsAt(k, i) ? 0 : FLOW));
   }
   return mirror ? mirrorPair(pose) : pose;
 }

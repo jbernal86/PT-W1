@@ -80,6 +80,7 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
     st.demo = d;
     st.B.group.visible = !d.solo;
     st.seek(t);
+    void st.plan(350);
     if (st.time !== timeRef.current) setTime(st.time);
     setIssues(st.issues);
   }, [setTime]);

@@ -1,128 +1,128 @@
 // Core positions. Authored by the dev team from widely taught fundamentals — NOT yet reviewed by a qualified instructor.
+// World: metres, Y up. A supine athlete lies with the head toward −Z and the feet toward +Z; their right side is −X.
 import type { TechniqueDemo } from '../engine/demo';
-import type { AthletePose, PairPose, Target } from '../engine/pose';
-
-export const w = (x: number, y: number, z: number): Target => ({ p: [x, y, z] });
-export const on = (a: string, x = 0, y = 0, z = 0): Target => ({ a, p: [x, y, z] });
+import { arm, leg, on, pose, w, type Body, type Pair } from './author';
 
 /** Supine athlete, head toward -Z, feet toward +Z, knees up, feet planted. */
-export const supine = (over: Partial<AthletePose> = {}): AthletePose => ({
+export const supine = (over: Partial<Body> = {}): Body => ({
   root: { p: [0, 0.165, 0], r: [0, -90, 0] },
   spine: [6, 0, 0],
   head: [14, 0, 0],
-  armL: { t: on('self:pelvis', 0.3, 0.2, 0.12), hand: 'relaxed' },
-  armR: { t: on('self:pelvis', -0.3, 0.2, 0.12), hand: 'relaxed' },
-  legL: { t: w(0.2, 0.085, 0.66) },
-  legR: { t: w(-0.2, 0.085, 0.66) },
+  armL: arm(on('self:pelvis', 0.3, 0.2, 0.12)),
+  armR: arm(on('self:pelvis', -0.3, 0.2, 0.12)),
+  legL: leg(w(0.2, 0.085, 0.66)),
+  legR: leg(w(-0.2, 0.085, 0.66)),
   ...over,
 });
 
 // ---------------------------------------------------------------------------------------------
-export const STANCE: PairPose = {
+/** Same-side collar tie and elbow control, mirrored for both. */
+export const STANCE: Pair = {
   A: {
     root: { p: [0.07, 0.8, -0.5], r: [0, 26, 0] },
-    spine: [16, 0, 0],
-    head: [-28, 12, 0],
-    armR: { t: on('opp:nape', 0, 0.01, -0.02), hand: 'grip', pole: [-0.35, -1, 0.1], palm: [0, 0, -1] },
-    armL: { t: on('opp:tricepR', 0, -0.06, 0), hand: 'grip', pole: [0.6, -0.8, -0.2], palm: [-1, 0.2, 0] },
-    legR: { t: w(-0.17, 0.085, -0.25) },
-    legL: { t: w(0.22, 0.085, -0.7), footRot: [0, 25] },
+    spine: [16, 0, 0], head: [-28, 12, 0],
+    armR: arm(on('opp:nape', 0.05, 0, 0.02), undefined, 'grip', { pole: [-0.35, -1, 0.1], palm: [0, 0, -1] }),
+    armL: arm(on('opp:tricepR', 0, -0.06, 0), undefined, 'grip', { pole: [0.6, -0.8, -0.2], palm: [-1, 0.2, 0] }),
+    legR: leg(w(-0.17, 0.085, -0.25)),
+    legL: leg(w(0.22, 0.085, -0.7), undefined, undefined, { footRot: [0, 25] }),
   },
   B: {
     root: { p: [-0.07, 0.8, 0.5], r: [180, 26, 0] },
-    spine: [16, 0, 0],
-    head: [-28, 12, 0],
-    armR: { t: on('opp:nape', 0, 0.01, -0.02), hand: 'grip', pole: [-0.35, -1, 0.1], palm: [0, 0, 1] },
-    armL: { t: on('opp:tricepR', 0, -0.06, 0), hand: 'grip', pole: [0.6, -0.8, -0.2], palm: [1, 0.2, 0] },
-    legR: { t: w(0.17, 0.085, 0.25) },
-    legL: { t: w(-0.22, 0.085, 0.7), footRot: [0, 25] },
+    spine: [16, 0, 0], head: [-28, 12, 0],
+    armR: arm(on('opp:nape', 0.05, 0, 0.02), undefined, 'grip', { pole: [-0.35, -1, 0.1], palm: [0, 0, 1] }),
+    armL: arm(on('opp:tricepR', 0, -0.06, 0), undefined, 'grip', { pole: [0.6, -0.8, -0.2], palm: [1, 0.2, 0] }),
+    legR: leg(w(0.17, 0.085, 0.25)),
+    legL: leg(w(-0.22, 0.085, 0.7), undefined, undefined, { footRot: [0, 25] }),
   },
 };
 
-/** A = bottom (guard player), B = top (inside the guard). */
-export const CLOSED_GUARD: PairPose = {
+/** A = bottom (guard player), B = top, kneeling inside the guard, posture broken by the collar grip, hands on the belt line. */
+export const CLOSED_GUARD: Pair = {
   A: supine({
-    spine: [20, 0, 0],
-    head: [22, 0, 0],
-    armR: { t: on('opp:lapelR', 0.05, -0.04, 0.03), hand: 'grip', pole: [-0.8, -0.3, 0.2] },
-    armL: { t: on('opp:sleeveR', 0, 0, 0), hand: 'grip', pole: [0.9, -0.3, 0.1] },
-    legL: { t: on('opp:pelvis', 0.03, 0.12, -0.17), pole: [1, 0.25, 0.45], foot: 'flex' },
-    legR: { t: on('opp:pelvis', -0.03, 0.17, -0.2), pole: [-1, 0.25, 0.45], foot: 'flex' },
+    root: { p: [0, 0.17, 0.02], r: [0, -90, 0] },
+    spine: [22, 0, 0], head: [24, 0, 0],
+    // right hand deep in B's right collar across the body, left hand on B's right sleeve
+    armR: arm(on('opp:lapelR', 0.02, -0.05, 0.02), w(-0.3, 0.2, -0.22), 'grip'),
+    armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.42, 0.24, -0.2), 'grip'),
+    // thighs clamp the waist, shins run across the lower back, ankles crossed
+    legL: leg(on('opp:pelvis', -0.02, 0.1, -0.25), w(0.4, 0.4, 0.38), 'flex'),
+    legR: leg(on('opp:pelvis', 0.02, 0.19, -0.26), w(-0.4, 0.42, 0.38), 'flex'),
   }),
   B: {
-    root: { p: [0, 0.4, 0.46], r: [180, 41, 0] },
-    spine: [18, 0, 0],
-    head: [-10, 0, 0],
-    armL: { t: on('opp:belly', -0.06, 0.1, 0.03), hand: 'open', palm: [0, -1, 0], pole: [0.8, -0.2, -0.5] },
-    armR: { t: on('opp:belly', 0.05, 0, 0.03), hand: 'open', palm: [0, -1, 0], pole: [-0.8, -0.2, -0.5] },
-    legL: { t: w(-0.15, 0.055, 0.63), pole: [0.4, -0.4, 1] },
-    legR: { t: w(0.15, 0.055, 0.63), pole: [-0.4, -0.4, 1] },
+    root: { p: [0, 0.39, 0.46], r: [180, 46, 0] },
+    spine: [22, 0, 0], head: [-22, 0, 0],
+    armL: arm(on('opp:beltFront', -0.09, 0.02, 0.02), w(-0.34, 0.34, 0.1), 'open', { palm: [0, -1, 0] }),
+    armR: arm(on('opp:beltFront', 0.09, 0.02, 0.02), w(0.34, 0.34, 0.1), 'open', { palm: [0, -1, 0] }),
+    legL: leg(w(-0.16, 0.055, 0.72), w(-0.24, 0.05, 0.3)),
+    legR: leg(w(0.16, 0.055, 0.72), w(0.24, 0.05, 0.3)),
   },
 };
 
-/** A = top, chest across B from B's right side. B = bottom. */
-export const SIDE_CONTROL: PairPose = {
+/** A = top, chest across B from B's right side. B = bottom with both frames in. */
+export const SIDE_CONTROL: Pair = {
   A: {
-    root: { p: [-0.3, 0.3, -0.25], r: [90, 72, 0] },
-    spine: [8, 0, 0],
-    head: [-18, -30, 0],
-    armL: { t: on('opp:shoulderL', 0.02, 0.0, -0.1), hand: 'grip', pole: [0, 1, -0.6], poleWorld: true },
-    armR: { t: on('opp:hipL', 0.1, 0.02, -0.09), hand: 'flat', dir: [1, 0, 0], pole: [0.2, 0.6, 1], poleWorld: true },
-    legR: { t: w(-0.63, 0.06, 0.12), pole: [0.8, -0.3, 0.6], poleWorld: true },
-    legL: { t: w(-1.06, 0.09, -0.46), pole: [0.2, -1, 0], poleWorld: true, foot: 'ball' },
+    root: { p: [-0.44, 0.3, -0.27], r: [90, 72, 0] },
+    spine: [8, 0, 0], head: [-14, -28, 0],
+    // head-side arm under the neck, hand cupping the far shoulder; hip-side hand blocks the far hip
+    armL: arm(w(0.19, 0.11, -0.6), w(-0.14, 0.1, -0.64), 'grip', { palm: [0.3, 1, 0.6] }),
+    armR: arm(w(0.3, 0.03, -0.02), w(0.22, 0.3, 0.12), 'flat', { dir: [1, 0, 0.2] }),
+    // near knee on the mat against the hip, other leg sprawled on the ball of the foot
+    legR: leg(w(-0.72, 0.06, 0.2), w(-0.32, 0.06, 0.12)),
+    legL: leg(w(-1.2, 0.09, -0.42), w(-0.82, 0.12, -0.38), 'ball'),
   },
   B: supine({
-    head: [10, 25, 0],
-    armR: { t: on('opp:hipR', 0, 0.02, 0.05), hand: 'open', pole: [-0.6, -0.6, 0.3] },
-    armL: { t: on('opp:upperBack', 0.05, -0.02, -0.02), hand: 'open', pole: [0.9, -0.2, 0.2] },
+    head: [10, 22, 0],
+    // near forearm frames on A's hip, far forearm frames under A's neck and shoulder
+    armR: arm(on('opp:hipR', 0.05, 0.05, 0.07), w(-0.36, 0.08, -0.22), 'open'),
+    armL: arm(on('opp:shoulderL', -0.1, 0.0, 0.08), w(0.38, 0.25, -0.3), 'open'),
   }),
 };
 
-/** A = top (mounted), B = bottom. */
-export const MOUNT: PairPose = {
+/** A = top (mounted, hips on the belly, shins along B's sides), B = bottom, elbows in, hands framing on the thighs. */
+export const MOUNT: Pair = {
   A: {
-    root: { a: 'opp:spine1', p: [0, 0.0, 0.3], r: [180, 30, 0] },
-    spine: [14, 0, 0],
-    head: [12, 0, 0],
-    armL: { t: on('opp:sternum', 0.08, 0.02, 0.025), hand: 'open', palm: [0, -1, 0], pole: [0.8, 0.1, -0.5] },
-    armR: { t: on('opp:sternum', -0.08, 0.02, 0.025), hand: 'open', palm: [0, -1, 0], pole: [-0.8, 0.1, -0.5] },
-    legL: { t: on('opp:pelvis', -0.2, -0.1, -0.105), pole: [0.5, -0.5, 1] },
-    legR: { t: on('opp:pelvis', 0.2, -0.1, -0.105), pole: [-0.5, -0.5, 1] },
+    root: { p: [0, 0.45, -0.1], r: [180, 30, 0] },
+    spine: [14, 0, 0], head: [12, 0, 0],
+    armL: arm(on('opp:sternum', 0.08, 0.02, 0.02), w(-0.34, 0.55, -0.3), 'open', { palm: [0, -1, 0] }),
+    armR: arm(on('opp:sternum', -0.08, 0.02, 0.02), w(0.34, 0.55, -0.3), 'open', { palm: [0, -1, 0] }),
+    legL: leg(w(-0.2, 0.055, 0.1), w(-0.3, 0.08, -0.31), 'point'),
+    legR: leg(w(0.2, 0.055, 0.1), w(0.3, 0.08, -0.31), 'point'),
   },
   B: supine({
-    armL: { t: on('opp:hipR', 0, 0.03, 0.04), hand: 'open', pole: [0.8, -0.5, 0.1] },
-    armR: { t: on('opp:hipL', 0, 0.03, 0.04), hand: 'open', pole: [-0.8, -0.5, 0.1] },
+    armL: arm(on('opp:thighR', -0.03, -0.24, 0.1), w(0.42, 0.14, -0.52), 'open'),
+    armR: arm(on('opp:thighL', 0.03, -0.24, 0.1), w(-0.42, 0.14, -0.52), 'open'),
   }),
 };
 
-/** A = on the back with hooks and a seatbelt, B = defending in front. */
-export const BACK_CONTROL: PairPose = {
+/** A = on the back with hooks and a seatbelt (right arm over, left arm under), B = seated in front, two hands on the choking arm. */
+export const BACK_CONTROL: Pair = {
   A: {
-    root: { p: [0, 0.15, -0.2], r: [0, -20, 0] },
-    spine: [22, 0, 0],
-    head: [10, 18, 0],
-    armR: { t: on('opp:sternum', 0.03, -0.03, 0.03), hand: 'grip', pole: [-0.2, 1, 0.3] },
-    armL: { t: on('opp:sternum', -0.02, -0.05, 0.04), hand: 'grip', pole: [0.8, -0.7, 0.1] },
-    legL: { t: on('opp:thighL', -0.08, 0.1, -0.02), pole: [1, 0.3, 0.5], foot: 'flex' },
-    legR: { t: on('opp:thighR', 0.08, 0.1, -0.02), pole: [-1, 0.3, 0.5], foot: 'flex' },
+    root: { p: [0, 0.15, -0.22], r: [0, -20, 0] },
+    spine: [22, 0, 0], head: [10, 18, -6],
+    armR: arm(on('opp:sternum', 0.05, -0.02, 0.05), w(-0.22, 0.66, 0.08), 'grip'),
+    armL: arm(on('opp:sternum', 0.0, -0.09, 0.06), w(0.33, 0.36, 0.0), 'grip'),
+    // hooks: shins over the top of the thighs, feet inside
+    legL: leg(on('opp:thighL', -0.07, -0.21, 0.12), w(0.4, 0.36, 0.06), 'flex'),
+    legR: leg(on('opp:thighR', 0.07, -0.21, 0.12), w(-0.4, 0.36, 0.06), 'flex'),
   },
   B: {
     root: { p: [0, 0.15, 0.1], r: [0, -26, 0] },
-    spine: [26, 0, 0],
-    head: [18, 0, 0],
-    armL: { t: on('opp:wristR', 0, 0, 0.03), hand: 'grip', pole: [0.8, -0.6, 0] },
-    armR: { t: on('opp:wristR', 0, 0.05, 0.03), hand: 'grip', pole: [-0.8, -0.6, 0] },
-    legL: { t: w(0.26, 0.085, 0.78) },
-    legR: { t: w(-0.26, 0.085, 0.78) },
+    spine: [26, 0, 0], head: [18, 0, 0],
+    armL: arm(on('opp:wristR', 0.03, 0.03, 0.06), w(0.32, 0.34, 0.24), 'grip'),
+    armR: arm(on('opp:wristR', -0.03, -0.03, 0.06), w(-0.34, 0.34, 0.22), 'grip'),
+    legL: leg(w(0.36, 0.085, 0.72)),
+    legR: leg(w(-0.36, 0.085, 0.72)),
   },
 };
 
-const still = (id: string, name: string, pose: PairPose, roles: { A: string; B: string }, cue: string, details: string[], extra: Partial<TechniqueDemo['steps'][number]> = {}): TechniqueDemo => ({
-  id, name, kind: 'position', attire: 'both', roles, review: 'draft',
-  keys: [{ t: 0, pose }, { t: 2, pose }],
-  steps: [{ title: name, from: 0, to: 2, cue, details, ...extra }],
-});
-
+const still = (id: string, name: string, p: Pair, roles: { A: string; B: string }, cue: string, details: string[], extra: Partial<TechniqueDemo['steps'][number]> = {}): TechniqueDemo => {
+  const k = pose(p);
+  return {
+    id, name, kind: 'position', attire: 'both', roles, review: 'draft',
+    keys: [{ t: 0, pose: k }, { t: 2, pose: k }],
+    steps: [{ title: name, from: 0, to: 2, cue, details, ...extra }],
+  };
+};
 export const POSITION_DEMOS: TechniqueDemo[] = [
   still('pos-stance', 'Standing — collar tie', STANCE, { A: 'Athlete one', B: 'Athlete two' }, 'Hips back, head up, one hand behind the neck and one controlling the elbow.',
     ['Staggered feet, weight on the balls of the feet', 'Elbows in — do not reach with straight arms', 'Forehead level with your partner’s, never looking at the mat'],
@@ -143,8 +143,8 @@ export const POSITION_DEMOS: TechniqueDemo[] = [
 
 // ---------------------------------------------------------------------------------------------
 // Solo idle used for the profile avatar (dashboard, onboarding, customisation preview). Not a technique.
-const PARKED: AthletePose = supine({ root: { p: [3, 0.165, 3], r: [0, -90, 0] }, legL: { t: on('self:pelvis', 0.2, -0.5, 0.3) }, legR: { t: on('self:pelvis', -0.2, -0.5, 0.3) } });
-const idle = (sink: number, sway: number): PairPose => ({
+const PARKED = supine({ root: { p: [3, 0.165, 3], r: [0, -90, 0] }, legL: { t: on('self:pelvis', 0.2, -0.5, 0.3) }, legR: { t: on('self:pelvis', -0.2, -0.5, 0.3) } });
+const idle = (sink: number, sway: number) => pose({
   A: {
     root: { p: [sway, 0.87 - sink, 0], r: [-12 + sway * 60, 6 + sink * 60, 0] },
     spine: [8 + sink * 40, 0, 0],

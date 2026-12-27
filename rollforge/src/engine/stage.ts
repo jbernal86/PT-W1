@@ -13,6 +13,8 @@ import { solvePair, targetWorld, type AthleteId, type PairPose, type SolveIssue 
 import { demoDuration, mirrorParts, mirrorTargetSpec, samplePose, stepAt, type CameraPreset, type DemoStep, type TechniqueDemo } from './demo';
 import { BONE_INDEX } from './skeleton';
 import { ContactShadows } from './contactShadow';
+import { clipKey, requestClip } from './clips';
+import { sampleClip, type BakeOptions, type MotionClip } from './motion';
 
 export type Quality = 'low' | 'medium' | 'high';
 const QUALITY: Record<Quality, { voxel: number; dpr: number; shadow: number }> = {
@@ -158,8 +160,9 @@ export class Stage {
     this.raf = requestAnimationFrame(this.loop);
   }
 
+  /** Athletes built and, when a demo is loaded, its movement planned. */
   get ready(): Promise<void> {
-    return Promise.all([this.A.ready, this.B.ready]).then(() => undefined);
+    return Promise.all([this.A.ready, this.B.ready, this.planned]).then(() => undefined);
   }
 
   invalidate() {
@@ -222,8 +225,57 @@ export class Stage {
 
   async setLooks(a?: AthleteLook, b?: AthleteLook) {
     await Promise.all([a ? this.A.setLook(a) : null, b ? this.B.setLook(b) : null]);
-    if (this.pose) this.applyPose(this.pose);
+    if (this.demo) { this.seek(this.time); void this.plan(); }
+    else if (this.pose) this.applyPose(this.pose);
     this.invalidate();
+  }
+
+  // ---- planned movement ------------------------------------------------------------------------
+  private clip: { demo: TechniqueDemo; key: string; clip: MotionClip } | null = null;
+  private planned: Promise<void> = Promise.resolve();
+  private planToken = 0;
+  private planTimer = 0;
+  private wantPlay = false;
+  private planDone: (() => void) | null = null;
+  /** true while the movement of the current demo is being worked out */
+  planning = false;
+
+  private bakeOptions(): BakeOptions {
+    return { bodyA: this.A.look.body, bodyB: this.B.look.body };
+  }
+  private clipId() {
+    return clipKey(this.bakeOptions()) + (this.mirror ? '|mirror' : '');
+  }
+  private hasClip() {
+    return !!this.clip && this.clip.demo === this.demo && this.clip.key === this.clipId();
+  }
+
+  /** Make sure the clip for the current demo, bodies and side exists. `delay` groups rapid edits (pose editor). */
+  plan(delay = 0): Promise<void> {
+    const demo = this.demo;
+    if (!demo || this.hasClip()) { this.planning = false; return this.planned; }
+    const token = ++this.planToken;
+    this.planning = true;
+    window.clearTimeout(this.planTimer);
+    this.planDone?.(); // whoever waited for the superseded plan carries on
+    this.planned = new Promise<void>((done) => {
+      this.planDone = done;
+      const run = () => {
+        const key = this.clipId();
+        requestClip(demo, this.bakeOptions(), this.mirror).then((clip) => {
+          done();
+          if (token !== this.planToken || this.disposed) return;
+          this.clip = { demo, key, clip };
+          this.planning = false;
+          this.seek(this.time);
+          if (this.wantPlay) { this.wantPlay = false; this.play(); }
+          this.emit(true);
+        });
+      };
+      if (delay) this.planTimer = window.setTimeout(() => { if (token === this.planToken) run(); else done(); }, delay);
+      else run();
+    });
+    return this.planned;
   }
 
   // ---- posing ---------------------------------------------------------------------------------
@@ -311,8 +363,11 @@ export class Stage {
     this.B.group.visible = !demo.solo && !this.soloStage;
     this.time = 0;
     this.lastStep = -1;
-    this.playing = !!opts.autoplay;
+    this.playing = false;
+    this.wantPlay = !!opts.autoplay;
     this.seek(0);
+    void this.plan();
+    if (this.hasClip() && this.wantPlay) { this.wantPlay = false; this.playing = true; }
     if (opts.camera !== false) this.setCamera(demo.steps[0]?.camera ?? demo.camera ?? 'iso', false);
     this.emit(true);
   }
@@ -331,11 +386,13 @@ export class Stage {
   play() {
     if (!this.demo) return;
     if (this.time >= demoDuration(this.demo) - 1e-3) this.time = 0;
+    if (!this.hasClip()) { this.wantPlay = true; void this.plan(); return; }
     this.playing = true;
     this.emit(true);
     this.invalidate();
   }
   pause() {
+    this.wantPlay = false;
     this.playing = false;
     this.emit(true);
   }
@@ -348,7 +405,11 @@ export class Stage {
   }
   setMirror(m: boolean) {
     this.mirror = m;
+    this.wantPlay = this.playing;
+    if (this.playing) this.playing = false;
     this.seek(this.time);
+    void this.plan();
+    if (this.hasClip() && this.wantPlay) { this.wantPlay = false; this.playing = true; }
     this.lastStep = -1;
     this.refreshStep();
     this.emit(true);
@@ -372,7 +433,13 @@ export class Stage {
   seek(t: number) {
     if (!this.demo) return;
     this.time = Math.max(0, Math.min(demoDuration(this.demo), t));
-    this.applyPose(samplePose(this.demo, this.time, this.mirror));
+    if (this.hasClip()) {
+      sampleClip(this.clip!.clip, this.time, this.A.solved, this.B.solved);
+      this.issues = this.clip!.clip.issues.filter((x) => Math.abs(x.t - this.time) < 0.02).map((x) => x.issue);
+      this.A.sync();
+      this.B.sync();
+      this.invalidate();
+    } else this.applyPose(samplePose(this.demo, this.time, this.mirror));
     this.refreshStep();
     this.emit();
   }

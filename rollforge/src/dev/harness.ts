@@ -18,6 +18,7 @@ const api = {
     const d = [...ALL_DEMOS, AVATAR_IDLE].find((x) => x.id === id)!;
     if (stage.demo !== d) stage.loadDemo(d, { camera: false });
     stage.mirror = mirror;
+    await stage.plan();
     stage.seek(t);
     stage.refreshVisuals();
     stage.setCamera(cam, false);

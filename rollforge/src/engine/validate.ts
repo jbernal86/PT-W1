@@ -4,10 +4,11 @@
 import { DEFAULT_BODY, BONES, buildRig, type BodyParams } from './skeleton';
 import { newSolved, solvePair, type SolveIssue } from './pose';
 import { demoDuration, samplePose, type TechniqueDemo } from './demo';
+import { newCapsules, pairOverlaps, updateCapsules } from './collide';
 
 export interface DemoWarning {
   severity: 'error' | 'warn' | 'info';
-  kind: 'reach' | 'ground' | 'timing' | 'structure';
+  kind: 'reach' | 'ground' | 'timing' | 'structure' | 'overlap';
   t?: number;
   who?: 'A' | 'B';
   part?: string;
@@ -26,6 +27,18 @@ export interface ValidateOptions {
 }
 
 const GROUND_TOL = -0.035;
+// Body-through-body limits, measured on the contact capsules after the solver has resolved what it can.
+// A grip or a tight pin overlaps a few centimetres; a limb passing through the other body overlaps far more.
+const OVERLAP_WARN = 0.045;
+const OVERLAP_ERROR = 0.07;
+const OVERLAP_GRIP = 0.06;
+const END_PART = /^(hand|foot)/;
+const OVERLAP_ERROR_RATIO = 0.45;
+const PART_LABEL: Record<string, string> = {
+  hips: 'hips', waist: 'waist', ribs: 'ribs', chest: 'chest', neck: 'neck', head: 'head',
+  upperArmL: 'left upper arm', upperArmR: 'right upper arm', forearmL: 'left forearm', forearmR: 'right forearm', handL: 'left hand', handR: 'right hand',
+  thighL: 'left thigh', thighR: 'right thigh', shinL: 'left shin', shinR: 'right shin', footL: 'left foot', footR: 'right foot',
+};
 
 export function validateDemo(d: TechniqueDemo, o: ValidateOptions = {}): DemoWarning[] {
   const out: DemoWarning[] = [];
@@ -48,6 +61,7 @@ export function validateDemo(d: TechniqueDemo, o: ValidateOptions = {}): DemoWar
   // ---- mechanics: solve the whole timeline
   const A = newSolved(buildRig(o.bodyA ?? DEFAULT_BODY));
   const B = newSolved(buildRig(o.bodyB ?? DEFAULT_BODY));
+  const capsA = newCapsules(), capsB = newCapsules();
   const worst = new Map<string, DemoWarning>();
   const note = (w: DemoWarning) => {
     const k = `${w.kind}:${w.who}:${w.part}`;
@@ -62,6 +76,17 @@ export function validateDemo(d: TechniqueDemo, o: ValidateOptions = {}): DemoWar
       if (is.kind === 'reach' && is.amount >= reachWarn) {
         note({ severity: is.amount >= reachError ? 'error' : 'warn', kind: 'reach', t, who: is.athlete, part: is.part, amount: is.amount,
           message: `${is.athlete} ${is.part} cannot reach its target (${(is.amount * 100).toFixed(0)} cm short) at ${t.toFixed(1)} s.` });
+      }
+    }
+    if (!d.solo) {
+      updateCapsules(A, capsA);
+      updateCapsules(B, capsB);
+      for (const o of pairOverlaps(capsA, capsB, OVERLAP_WARN)) {
+        // a hand or foot holding on sits a little inside what it holds
+        if (o.depth < OVERLAP_GRIP && (END_PART.test(o.a) || END_PART.test(o.b))) continue;
+        const bad = o.depth >= OVERLAP_ERROR && o.ratio >= OVERLAP_ERROR_RATIO;
+        note({ severity: bad ? 'error' : 'warn', kind: 'overlap', t, who: 'A', part: `${o.a}/${o.b}`, amount: o.depth,
+          message: `A ${PART_LABEL[o.a] ?? o.a} is ${(o.depth * 100).toFixed(0)} cm inside B ${PART_LABEL[o.b] ?? o.b} at ${t.toFixed(1)} s.` });
       }
     }
     for (const [who, s] of [['A', A], ['B', B]] as const) {

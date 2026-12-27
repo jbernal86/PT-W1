@@ -79,7 +79,8 @@ export function StageView(p: StageViewProps) {
       });
     };
     let alive = true;
-    stage.ready.then(() => { if (alive) { setReady(true); stage.invalidate(); } });
+    // asked twice: the first wait covers the bodies, the second the movement plan of a demo loaded meanwhile
+    stage.ready.then(() => stage.ready).then(() => { if (alive) { setReady(true); stage.invalidate(); } });
     cb.current.onStage?.(stage);
     const onVis = () => { if (document.hidden) stage.pause(); };
     document.addEventListener('visibilitychange', onVis);
