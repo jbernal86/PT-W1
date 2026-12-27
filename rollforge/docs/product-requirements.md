@@ -94,7 +94,7 @@ see `docs/feature-registry.md` for how each feature was or was not verified.
 | Animation editor | In progress | `src/screens/editor/` (12 files) and `src/logic/editorState.ts` exist and are routed at `/lab/editor`. Other agents were still editing this folder at the time of writing |
 | Belt and stripe curriculum | Built (draft content) | `src/data/curriculum.ts`: 26 stages; `src/screens/Curriculum.tsx`. Suggested milestones are the development team's, not an instructor's |
 | Technique encyclopedia | Built (draft content) | `src/data/techniques/`: 71 records, all `reviewStatus: 'draft'`; `Learn.tsx`, `TechniqueDetail.tsx` |
-| Game tree | In progress | `src/logic/gametree.ts` and `src/screens/gameplan/` (editor, canvas, play screen, store) exist. The entry file the app shell loads, `src/screens/gameplan/GamePlans.tsx`, was not on disk at the time of writing, so `/game` shows "Not in this build" |
+| Game tree | In progress | `src/logic/gametree.ts` and `src/screens/gameplan/` (route entry, plan list, tree editor, canvas, play screen, store), routed at `/game`. Other agents were still editing this folder at the time of writing; the route entry `GamePlans.tsx` was added while this document was being written |
 | Coach | Built | `src/logic/coach.ts` (10 rules), `src/app/useCoach.ts`, `Home.tsx`, `Progress.tsx` (`/progress/coach`). External AI coach: Not built, deliberately |
 | Training journal | Built | `src/screens/QuickLog.tsx`, `Train.tsx`, `src/data/actions.ts`, `src/logic/voiceParse.ts` |
 | Proficiency, spaced repetition and quizzes | Built | `src/logic/srs.ts` (SM-2 style, not FSRS), `src/logic/quiz.ts`, `Train.tsx` (`/train/review`, `/train/quiz`), proficiency control in `TechniqueDetail.tsx` |
@@ -112,7 +112,7 @@ see `docs/feature-registry.md` for how each feature was or was not verified.
 | Curriculum | Built (draft content) | Official items are transcribed from the cited IBJJF documents; suggested milestones are unreviewed |
 | Encyclopedia | Built (draft content) | All 71 records are `draft`; none cites a source; open questions are listed in `docs/technique-database.md` |
 | Animation editor | In progress | Under active edit when this was written |
-| Game tree | In progress | Route entry file missing; `/game` falls back to "Not in this build" |
+| Game tree | In progress | Under active edit when this was written; the route entry appeared during writing |
 | Competition mode | In progress | Under active edit when this was written |
 | Mobile / PWA / offline | Partial | Configuration and build output present; no device test |
 | QA | Partial | Tests exist but were not run here; no device or instructor review |

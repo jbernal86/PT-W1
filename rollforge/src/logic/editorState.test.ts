@@ -380,6 +380,20 @@ describe('steps and properties', () => {
     expect(collapsed.steps[1]).toMatchObject({ from: 2.2, to: 3.4 });
     const pulledBack = setStepRange(d, 2, { to: 2.2 });
     expect(pulledBack.steps[2]).toMatchObject({ from: 0.8, to: 2.2 });
+
+    // a shared boundary moves with the step, so neighbours stay contiguous
+    const later = setStepRange(d, 3, { to: 5.4 });
+    expect(later.steps[3]).toMatchObject({ from: 3.4, to: 5.4 });
+    expect(later.steps[4]).toMatchObject({ from: 5.4, to: 6.4 });
+    expect(later.steps[2]).toBe(d.steps[2]);
+    const earlier = setStepRange(later, 4, { from: 4.3 });
+    expect(earlier.steps[3]).toMatchObject({ from: 3.4, to: 4.3 });
+    expect(earlier.steps[4]).toMatchObject({ from: 4.3, to: 6.4 });
+    expect(validateDemo(later).filter((w) => /Gap or overlap/.test(w.message))).toEqual([]);
+    // ...but a neighbour is never squeezed to nothing
+    const swallow = setStepRange(d, 0, { to: 2.2 });
+    expect(swallow.steps[0].to).toBe(2.2);
+    expect(swallow.steps[1]).toBe(d.steps[1]);
   });
 
   it('meta edits keep the demo a draft', () => {

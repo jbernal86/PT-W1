@@ -32,10 +32,10 @@ There is no backend. Nothing under `src/` calls `fetch`, `XMLHttpRequest`, `send
 | `src/ui/` | `kit.tsx` (shared components), `icons.tsx` (inline SVG icons and the logo), `StageView.tsx` (viewport and demo player), `AthleteCustomizer.tsx` |
 | `src/app/` | `App.tsx` (shell, tabs, routes, error boundary), `router.ts`, `store.ts`, `useCoach.ts`, `pwa.ts` |
 | `src/styles/` | `app.css` (design tokens and classes), `fonts.ts` (self-hosted font imports) |
-| `src/dev/` | Entry scripts for harness pages: `harness.ts` (engine, exposes `window.RF`), `compete-harness.tsx`, `editor-harness.tsx` |
-| `dev/` | Harness HTML pages served only by the dev server: `compete.html`, `editor.html` |
+| `src/dev/` | Entry scripts for harness pages: `harness.ts` (engine, exposes `window.RF`), `compete-harness.tsx`, `editor-harness.tsx`, `gameplan-harness.tsx` |
+| `dev/` | Harness HTML pages served only by the dev server: `compete.html`, `editor.html`, `gameplan.html` |
 | `scripts/` | `check-demos.ts` (validate every demo), `contrast.mjs` (WCAG contrast of the tokens), `meshbench.ts` (mesher timing), `shots.mjs` (Playwright screenshots of `lab.html`) |
-| `docs/` | This documentation, `design-system.md`, `ui-guide.md`, `design/` (concept board), `research/` (competitive analysis, rules and curriculum research, `rulesets.json`) |
+| `docs/` | This documentation, `design-system.md`, `ui-guide.md`, `progress.md`, `known-limitations.md`, `design/` (concept board), `research/` (competitive analysis, rules and curriculum research, `rulesets.json`) |
 | `public/` | `favicon.svg` and four PNG app icons. Nothing else |
 | `tests/` | Empty. Tests live beside the code they cover |
 
@@ -105,7 +105,9 @@ Until onboarding is complete the shell renders `Onboarding` instead of any route
 | `/train/log` | Opens the log sheet, then replaces the route with `/train` | |
 | `/progress` | `Progress.tsx` | |
 | `/progress/coach` | `CoachPage` in `Progress.tsx` | |
-| `/game…` | `gameplan/GamePlans.tsx` (expected) | File not on disk at time of writing; the shell shows "Not in this build" |
+| `/game` | `gameplan/GamePlans.tsx` → `PlanList` | In progress at time of writing |
+| `/game/:id` | `gameplan/Editor.tsx` | In progress at time of writing |
+| `/game/:id/play` | `gameplan/Play.tsx` | Optional `?from=<nodeId>&mode=study\|recall` |
 | `/compete` | `compete/Compete.tsx` hub | In progress at time of writing |
 | `/compete/t/new`, `/compete/t/:id` (`?edit=1`) | `compete/Tournament.tsx` | |
 | `/compete/rules`, `/compete/rules/:id` | `compete/Rules.tsx` | |
@@ -332,8 +334,8 @@ and both exited 0. There are no component or end-to-end tests in the repository.
 
 | Where | What |
 |---|---|
-| `src/app/App.tsx` | Expects `src/screens/gameplan/GamePlans.tsx` exporting `GamePlansScreen`. The folder had `Editor.tsx`, `Play.tsx`, `Canvas.tsx`, `AddNodeSheet.tsx`, `store.ts`, `measure.ts`, `icons.tsx` and `gameplan.css`, but no `GamePlans.tsx` |
-| `dev/README.md` | Gives `dev/gameplan.html` as an example. Only `dev/compete.html` and `dev/editor.html` exist |
+| `dist/` | The build output present at the time of writing was made at 07:02, one minute before `src/screens/gameplan/GamePlans.tsx` was created. It contains no game-plan chunk, so that build shows "Not in this build" at `/game`. Rebuild before testing game plans |
 | `scripts/check-demos.ts` | Does not validate `avatar-idle` (it is not in `ALL_DEMOS`) |
 | `Progress.tsx` coach page | Says the external AI coach "stays off unless you set it up in Settings"; Settings offers no way to set it up |
-| `CLAUDE.md` | Points to `docs/testing-report.md`, `docs/known-limitations.md` and `docs/progress.md`, which did not exist at the time of writing |
+| `CLAUDE.md`, `docs/progress.md` | Point to `docs/testing-report.md`, which did not exist at the time of writing |
+| `docs/known-limitations.md` | Says "Only 5 techniques and 5 positions have 3D demos. The other 66 records show 'No 3D animation yet'". By `demoForTechnique`, 9 records have a demo (four of the position demos are linked to position records), so 62 records show the message |

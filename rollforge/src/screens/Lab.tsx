@@ -53,7 +53,7 @@ export function Lab({ demoId }: { demoId?: string }) {
 
       <div className="split">
         <div className="stack">
-          <DemoPlayer key={demo.id + (swap ? ':s' : '')} demo={demo} lookA={a} lookB={b} environment={profile?.environment} quality={profile?.quality} autoplay={demo.kind !== 'position'} />
+          <DemoPlayer key={demo.id + (swap ? ':s' : '')} demo={demo} lookA={a} lookB={b} environment={profile?.environment} quality={profile?.quality} autoplay={demo.kind !== 'position'} mirror={profile?.dominantSide === 'left'} />
           <div className="row wrap" style={{ gap: 6 }}>
             <span className="tag draft">Draft animation</span>
             <span className="tiny dim">Hand-authored by the development team. Not yet reviewed by a qualified instructor.</span>

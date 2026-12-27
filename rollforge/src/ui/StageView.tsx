@@ -146,9 +146,11 @@ export interface DemoPlayerProps {
   onStage?: (s: Stage | null) => void;
   /** hide the step list (compact embed) */
   compact?: boolean;
+  /** start mirrored (demos are authored right-sided; left-dominant athletes see the other side by default) */
+  mirror?: boolean;
 }
 
-export function DemoPlayer({ demo, lookA, lookB, environment, quality, height = 'min(54dvh, 560px)', autoplay, onStage, compact }: DemoPlayerProps) {
+export function DemoPlayer({ demo, lookA, lookB, environment, quality, height = 'min(54dvh, 560px)', autoplay, onStage, compact, mirror = false }: DemoPlayerProps) {
   const [stage, setStage] = useState<Stage | null>(null);
   const [st, setSt] = useState<PlaybackState>({ time: 0, duration: 1, playing: false, speed: 1, step: 0, loopStep: false, mirror: false });
   const [cam, setCam] = useState<CameraPreset>(demo.camera ?? 'iso');
@@ -171,6 +173,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height = 
     }
   }, [st.step, stage, demo, autoCam]);
   useEffect(() => { lastStep.current = -1; }, [demo]);
+  useEffect(() => { if (stage && stage.mirror !== mirror) stage.setMirror(mirror); }, [stage, demo.id, mirror]);
 
   useEffect(() => {
     if (!stage) return;

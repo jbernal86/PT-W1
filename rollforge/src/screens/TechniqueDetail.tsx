@@ -89,7 +89,7 @@ export function TechniqueDetail({ id }: { id: string }) {
       <div className="split">
         <div className="stack">
           {demo ? (
-            <DemoPlayer demo={demo} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} />
+            <DemoPlayer demo={demo} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
           ) : (
             <div className="panel stack tight" style={{ borderStyle: 'dashed' }}>
               <div className="row"><IInfo size={18} /><span className="item-t">No 3D animation yet</span></div>

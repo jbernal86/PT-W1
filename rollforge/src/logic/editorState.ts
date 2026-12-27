@@ -555,7 +555,12 @@ export function updateStep(d: TechniqueDemo, i: number, patch: Partial<DemoStep>
   return withSteps(d, d.steps.map((s, j) => (j === i ? cleanStep({ ...s, ...patch }) : s)));
 }
 
-/** Set a step's time range, snapped to keyframe times (from < to whenever the timeline allows it). */
+/**
+ * Set a step's time range, snapped to keyframe times (from < to whenever the timeline allows it).
+ * A boundary shared with the neighbouring step moves with it, so contiguous steps stay contiguous —
+ * unless that would leave the neighbour with no time at all, in which case the neighbour is left alone
+ * and the validator reports the overlap.
+ */
 export function setStepRange(d: TechniqueDemo, i: number, range: { from?: number; to?: number }): TechniqueDemo {
   const s = d.steps[i];
   if (!s) return d;
@@ -565,7 +570,15 @@ export function setStepRange(d: TechniqueDemo, i: number, range: { from?: number
     if (range.from !== undefined && range.to === undefined) to = d.keys.find((k) => k.t > from)?.t ?? from;
     else from = [...d.keys].reverse().find((k) => k.t < to)?.t ?? to;
   }
-  return updateStep(d, i, { from, to });
+  const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+  const prev = d.steps[i - 1], next = d.steps[i + 1];
+  const steps = d.steps.map((x, j) => {
+    if (j === i) return cleanStep({ ...x, from, to });
+    if (j === i - 1 && prev && !same(from, s.from) && same(prev.to, s.from) && from > prev.from + 1e-6) return { ...x, to: from };
+    if (j === i + 1 && next && !same(to, s.to) && same(next.from, s.to) && to < next.to - 1e-6) return { ...x, from: to };
+    return x;
+  });
+  return withSteps(d, steps);
 }
 
 /**

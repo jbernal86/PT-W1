@@ -55,7 +55,7 @@ All technique content and all animations are draft. None has been reviewed by a 
 | Due-review card | `Home.tsx`, `src/logic/srs.ts` | Built | `srs.test.ts` |
 | "Work on next": top three coach recommendations with evidence and n | `Home.tsx`, `src/app/useCoach.ts` | Built | `coach.test.ts` |
 | Study plan card with "study guide only" wording | `Home.tsx`, `src/data/curriculum.ts` | Built | `curriculum.test.ts` |
-| Shortcuts grid (3D Lab, Library, My game, Quiz, Round timer, Compete) | `Home.tsx` | Built | not yet verified. The My game link leads to "Not in this build" at time of writing |
+| Shortcuts grid (3D Lab, Library, My game, Quiz, Round timer, Compete) | `Home.tsx` | Built | not yet verified |
 | Last session card | `Home.tsx` | Built | not yet verified |
 
 ## Learn: encyclopedia (`/learn`, `/learn/t/:id`)
@@ -166,17 +166,16 @@ In progress at time of writing. The rows describe the files on disk.
 
 ## My game: game plans (`/game…`)
 
-In progress at time of writing. `src/app/App.tsx` loads `src/screens/gameplan/GamePlans.tsx`, which was not on disk, so the
-route shows "Not in this build". The pieces below exist but were not reachable from the app shell.
+In progress at time of writing. The rows describe the files on disk. The route entry `GamePlans.tsx` and the plan list were
+added while this document was being written.
 
 | Feature | Where | Status | How verified |
 |---|---|---|---|
-| Plan list and route entry | `src/screens/gameplan/GamePlans.tsx` (missing) | In progress | not yet verified |
-| Plan storage: create (blank or from template), rename, copy, delete, export and import as JSON | `gameplan/store.ts` | In progress | `gametree.test.ts` (template, duplicate, file parsing) |
+| Saved plans list with thumbnails (`/game`): open, create blank or from a starter template, rename, duplicate, export and import as JSON, delete | `src/screens/gameplan/GamePlans.tsx`, `PlanList.tsx`, `store.ts` | In progress | `gametree.test.ts` (template, duplicate, file parsing) |
 | Two starter templates (`closed-guard-attack-chain`, `escape-first`) | `src/logic/gametree.ts` `TEMPLATES` | In progress | `gametree.test.ts` |
-| Tree editor: pan, zoom, drag nodes, add node from the encyclopedia or free text, connect, collapse, auto-layout (top-down or left-right), find, undo and redo, autosave | `gameplan/Editor.tsx`, `Canvas.tsx`, `AddNodeSheet.tsx` | In progress | `gametree.test.ts` (graph, layout, collapse, routing) |
+| Tree editor (`/game/:id`): pan, zoom, drag nodes, add node from the encyclopedia or free text, connect, collapse, auto-layout (top-down or left-right), find, undo and redo, autosave | `gameplan/Editor.tsx`, `Canvas.tsx`, `AddNodeSheet.tsx` | In progress | `gametree.test.ts` (graph, layout, collapse, routing) |
 | Node kinds (position, technique, reaction, goal, note) and edge kinds (then, if-success, if-defended, counter) | `src/logic/gametree.ts` | In progress | `gametree.test.ts` |
-| "What happens next?" walk-through with study and recall modes; self-marked tally is not stored | `gameplan/Play.tsx` | In progress | not yet verified |
+| "What happens next?" walk-through (`/game/:id/play`) with study and recall modes; self-marked tally is not stored | `gameplan/Play.tsx` | In progress | not yet verified |
 
 ## Compete (`/compete…`)
 

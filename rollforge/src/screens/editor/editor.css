@@ -3,7 +3,7 @@
    Desktop (>= 960 px): viewport left, inspector right, timeline docked along the bottom. */
 
 .ed {
-  height: 100%; min-height: 560px; display: grid; background: var(--ob-0);
+  height: 100%; min-height: 560px; display: grid; background: var(--ob-0); overflow: hidden;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 45% auto minmax(0, 1fr);
   grid-template-areas: 'bar' 'view' 'time' 'insp';
@@ -103,7 +103,7 @@
   .ed-clock .tag { margin-left: 2px; }
 }
 
-.ed-track-wrap { padding: 2px 18px 8px; }
+.ed-track-wrap { padding: 2px 18px 12px; overflow: hidden; }
 .ed-track { position: relative; height: 66px; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .ed-track:focus-visible { outline-offset: 4px; }
 .ed-ruler { position: absolute; left: 0; right: 0; top: 0; height: 18px; border-bottom: 1px solid var(--line-2); }
