@@ -1,13 +1,16 @@
-// npm run check:demos [id part] [--bodies]
+// npm run check:demos [id part] [--bodies] [--part 1/3]
 // Mechanical validation of every authored demo on its planned movement: reach, body pass-through, mat, joints, jerks, feet, grips.
 // --bodies repeats it for every pair in src/demos/bodies.ts. Contacts a movement depends on (src/demos/holds.ts) must be kept in every case.
+// --part i/n checks every n-th body pair only, so that n runs side by side cover all of them.
 import { ALL_DEMOS, AVATAR_IDLE } from '../src/demos';
 import { HOLDS } from '../src/demos/holds';
 import { BODY_PAIRS } from '../src/demos/bodies';
 import { validateDemo } from '../src/engine/validate';
 
-const args = process.argv.slice(2), only = args.find((a) => !a.startsWith('--'));
-const pairs = args.includes('--bodies') ? BODY_PAIRS : BODY_PAIRS.slice(0, 1);
+const args = process.argv.slice(2), only = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--part');
+const [part, parts] = args.includes('--part') ? args[args.indexOf('--part') + 1].split('/').map(Number) : [1, 1];
+if (!(part >= 1 && part <= parts)) { console.error('--part is written i/n, for example 1/3'); process.exit(2); }
+const pairs = args.includes('--bodies') ? BODY_PAIRS.filter((_, i) => i % parts === part - 1) : BODY_PAIRS.slice(0, 1);
 let errors = 0;
 for (const d of [...ALL_DEMOS, AVATAR_IDLE]) {
   if (only && !d.id.includes(only)) continue;

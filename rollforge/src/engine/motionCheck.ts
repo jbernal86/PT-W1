@@ -4,10 +4,10 @@ import { Quaternion, Vector3 } from 'three';
 import { BONE_INDEX, DEFAULT_BODY, SIDES, buildRig, type BodyParams } from './skeleton';
 import { newSolved, targetWorld, type ArmPose, type AthletePose, type SolvedAthlete } from './pose';
 import { samplePose, type TechniqueDemo } from './demo';
-import { closestSegSegN, newCapsules, pairOverlaps, updateCapsules, type Capsule } from './collide';
+import { closestSegSeg, closestSegSegN, newCapsules, pairOverlaps, updateCapsules, type Capsule } from './collide';
 import { HIP_LIMIT, hipRotation, sampleClip, type MotionClip } from './motion';
 
-export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'hold';
+export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order';
 export interface MotionIssue {
   kind: MotionIssueKind;
   who: 'A' | 'B';
@@ -20,13 +20,14 @@ export interface MotionIssue {
 }
 /**
  * Contact a movement depends on, e.g. the choking forearm on the neck. Checked from `from` to `to`:
- * the two surfaces may be at most `gap` metres apart. Written next to the demos (src/demos/holds.ts).
+ * the two surfaces may be at most `gap` metres apart. `on: 'mat'` asks for the part to lie on the mat. Written next to the demos (src/demos/holds.ts).
  */
-export interface HoldSpec { who: 'A' | 'B'; part: string; on: string; from: number; to: number; gap?: number }
+export interface HoldSpec { who: 'A' | 'B'; part: string; on: string; from: number; to: number; gap?: number; /** the part has to pass below the other one (an arm threaded under an arm), not over it */ under?: boolean }
 
 export type Sampler = (t: number, A: SolvedAthlete, B: SolvedAthlete) => void;
 
 const JOINTS = ['pelvis', 'spine2', 'head', 'forearmL', 'forearmR', 'handL', 'handR', 'shinL', 'shinR', 'footL', 'footR'];
+const HEAD = newCapsules().findIndex((c) => c.part === 'head');
 const deg = (a: number) => (a * 180) / Math.PI;
 
 interface TunnelPair { x: Capsule; y: Capsule; /** set when both belong to one athlete */ who?: 'A' | 'B'; /** a hand resting on oneself is normal */ hand?: boolean }
@@ -94,9 +95,21 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
       was.dist = dist;
       was.v.copy(sideNow);
     });
+    // a hand may rest on a head, its fingers may not go into one: the capsules end at the knuckles, so the finger bones are checked too
+    for (const [who, me, heads] of [['A', A, [['own', ca], ['other', cb]]], ['B', B, [['own', cb], ['other', ca]]]] as const) for (const side of SIDES) for (const [whose, caps] of heads) {
+      if (d.solo && (who === 'B' || whose === 'other')) continue;
+      const end = me.pos[BONE_INDEX['fingerC' + side]], skull = caps[HEAD];
+      h.fromArray(me.rig.armDir[side]).multiplyScalar(0.024 * me.rig.s).applyQuaternion(me.quat[BONE_INDEX['fingerC' + side]]).add(end);
+      const deep = skull.r - Math.sqrt(closestSegSeg(me.pos[BONE_INDEX['fingerA' + side]], h, skull.a, skull.b, c1, c2));
+      if (deep > 0.02) note({ kind: 'poke', who, part: `hand${side}/${whose === 'own' ? 'ownHead' : 'head'}`, t, amount: deep });
+    }
     for (const h of o.holds ?? []) if (t >= h.from - 1e-6 && t <= h.to + 1e-6) {
-      const mine = (h.who === 'A' ? ca : cb).find((c) => c.part === h.part)!, theirs = (h.who === 'A' ? cb : ca).find((c) => c.part === h.on)!;
-      note({ kind: 'hold', who: h.who, part: `${h.part}/${h.on}`, t, amount: Math.sqrt(closestSegSegN(mine, theirs, c1, c2)) - mine.r - theirs.r - (h.gap ?? 0) });
+      const mine = (h.who === 'A' ? ca : cb).find((c) => c.part === h.part)!;
+      if (h.on === 'mat') { note({ kind: 'hold', who: h.who, part: `${h.part}/mat`, t, amount: Math.min(mine.a.y, mine.b.y) - mine.r - (h.gap ?? 0) }); continue; }
+      const theirs = (h.who === 'A' ? cb : ca).find((c) => c.part === h.on)!;
+      const apart = Math.sqrt(closestSegSegN(mine, theirs, c1, c2)) - mine.r - theirs.r;
+      if (h.under) { note({ kind: 'order', who: h.who, part: `${h.part}/${h.on}`, t, amount: c1.y - c2.y }); continue; }
+      note({ kind: 'hold', who: h.who, part: `${h.part}/${h.on}`, t, amount: apart - (h.gap ?? 0) });
     }
     for (const [k, s, other] of [[0, A, B], [1, B, A]] as const) {
       const who = k ? 'B' : 'A';
@@ -135,7 +148,7 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
         // a hand authored onto the other athlete has to arrive there
         const arm = side === 'L' ? pose[who].armL : pose[who].armR;
         const bl = arm.t as { b?: unknown };
-        if (!bl.b && arm.t.a?.startsWith('opp') && arm.hand === 'grip') {
+        if (!bl.b && arm.t.a?.startsWith('opp') && (arm.hand === 'grip' || arm.hand === 'fist')) {
           const want = targetWorld(arm.t, s, other, h);
           const palm = new Vector3().lerpVectors(s.pos[I['hand' + side]], s.pos[I['fingerA' + side]], 0.8);
           note({ kind: 'grip', who, part: 'hand' + side, t, amount: palm.distanceTo(want) });

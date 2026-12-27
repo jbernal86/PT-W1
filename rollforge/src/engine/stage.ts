@@ -386,7 +386,9 @@ export class Stage {
     const DIR: Record<Exclude<CameraPreset, 'povA' | 'povB'>, [number, number, number]> = {
       front: [0, 0.2, 1], back: [0, 0.2, -1], left: [1, 0.2, 0], right: [-1, 0.2, 0], top: [0.001, 1, 0.02], low: [0.73, 0.03, 0.68], iso: [0.62, 0.45, 0.68],
     };
-    return this.frameAlong(new Vector3(...DIR[preset]), this.stepPoints());
+    const [x, y, z] = DIR[preset];
+    // a mirrored exchange is seen from the mirrored side, so the view that shows the point still shows it
+    return this.frameAlong(new Vector3(this.mirror ? -x : x, y, z), this.stepPoints());
   }
 
   /** the preset on show, until the user takes the camera */
@@ -459,6 +461,10 @@ export class Stage {
     this.emit(true);
   }
   setMirror(m: boolean) {
+    if (m !== this.mirror) {
+      for (const v of [this.camera.position, this.controls.target, ...(this.camAnim ? [this.camAnim.from, this.camAnim.to, this.camAnim.tFrom, this.camAnim.tTo] : [])]) v.x = -v.x;
+      this.controls.update();
+    }
     this.mirror = m;
     this.wantPlay = this.playing;
     if (this.playing) this.playing = false;
@@ -558,7 +564,8 @@ export class Stage {
   private buildOverlay(s: DemoStep | undefined) {
     this.clearOverlay();
     if (!s) return;
-    const arrowMat = new MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.92, depthTest: false });
+    // hidden where a body covers it: drawn over everything it looked like a line painted on somebody's back
+    const arrowMat = new MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.94 });
     if (this.showArrows) for (const spec of s.arrows ?? []) {
       const tube = new Mesh(new BufferGeometry(), arrowMat);
       const head = new Mesh(new ConeGeometry(0.035, 0.09, 14), arrowMat);
@@ -611,7 +618,7 @@ export class Stage {
       a.path.length = far + 1;
     }
     const ahead = a.path.filter((x) => x.t >= this.time - 0.025).map((x) => x.p);
-    if (ahead.length < 3 || ahead[0].distanceTo(ahead[ahead.length - 1]) < 0.07) return [];
+    if (ahead.length < 3 || ahead[0].distanceTo(ahead[ahead.length - 1]) < 0.12) return [];
     // even spacing, and no knot where the point rests
     const even = ahead.filter((p, i) => i === 0 || i === ahead.length - 1 || p.distanceTo(ahead[i - 1]) > 0.004);
     return new CatmullRomCurve3(even, false, 'centripetal').getSpacedPoints(18);

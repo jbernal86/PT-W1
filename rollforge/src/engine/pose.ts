@@ -207,7 +207,7 @@ const HAND_CURL: Record<HandShape, [number, number, number, number]> = {
   relaxed: [22, 30, 20, 20],
   grip: [58, 72, 46, 52],
   hook: [35, 85, 60, 15],
-  fist: [80, 95, 70, 60],
+  fist: [84, 102, 74, 78],
 };
 
 const _S = new Vector3(), _T = new Vector3(), _u = new Vector3(), _pp = new Vector3(), _mid = new Vector3(), _hinge = new Vector3();
@@ -233,6 +233,20 @@ function twoBone(S: Vector3, T: Vector3, l1: number, l2: number, pole: Vector3, 
   end.copy(S).addScaledVector(_u, d);
   hinge.crossVectors(_pp, _u).normalize();
   return raw - d; // >0: target out of reach, <0: too close
+}
+
+/** A hand closed on a limb turns its palm to that limb: direction from the palm to the nearest point on the limb's axis. */
+const LIMB_END: Record<string, string> = { upperArm: 'forearm', forearm: 'hand', thigh: 'shin', shin: 'foot' };
+function towardHeld(t: Target & { b?: Target; w?: number }, s: SolvedAthlete, opp: SolvedAthlete, palm: Vector3): Vector3 | null {
+  const at = t.b && (t.w ?? 0) >= 0.5 ? t.b : t;
+  const [who, anchor] = (at.a ?? 'world').split(':');
+  if (!anchor) return null;
+  const bone = ANCHORS[anchor]?.bone ?? anchor, next = LIMB_END[bone.slice(0, -1)];
+  if (!next) return null;
+  const o = who === 'self' ? s : opp, a = o.pos[BONE_INDEX[bone]], ab = new Vector3().subVectors(o.pos[BONE_INDEX[next + bone.slice(-1)]], a);
+  const k = MathUtils.clamp(new Vector3().subVectors(palm, a).dot(ab) / Math.max(ab.lengthSq(), 1e-6), 0, 1);
+  const out = ab.multiplyScalar(k).add(a).sub(palm);
+  return out.length() > 0.012 ? out : null; // on the axis: no direction to turn to
 }
 
 export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: SolvedAthlete, issues?: SolveIssue[], who: AthleteId = 'A', ctl?: LimbControl) {
@@ -308,8 +322,8 @@ export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
   } else {
     hq.copy(s.quat[iF]);
     let twist = 0;
-    if (arm.palm) {
-      const want = new Vector3(arm.palm[0], arm.palm[1], arm.palm[2]);
+    const want = arm.palm ? new Vector3(arm.palm[0], arm.palm[1], arm.palm[2]) : shape === 'grip' ? towardHeld(arm.t, s, opp, end) : null;
+    if (want) {
       want.addScaledVector(_d1, -want.dot(_d1));
       if (want.lengthSq() > 1e-6) {
         want.normalize();

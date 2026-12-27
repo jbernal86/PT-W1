@@ -6,8 +6,9 @@ import { arm, leg, on, pose, w, type Body, type Pair } from './author';
 /** Supine athlete, head toward -Z, feet toward +Z, knees up, feet planted. */
 export const supine = (over: Partial<Body> = {}): Body => ({
   root: { p: [0, 0.165, 0], r: [0, -90, 0] },
-  spine: [6, 0, 0],
-  head: [14, 0, 0],
+  // back and head rest on the mat: a flexed spine leaves both hovering
+  spine: [-4, 0, 0],
+  head: [-6, 0, 0],
   armL: arm(on('self:pelvis', 0.3, 0.2, 0.12)),
   armR: arm(on('self:pelvis', -0.3, 0.2, 0.12)),
   legL: leg(w(0.2, 0.085, 0.66)),
@@ -42,7 +43,7 @@ export const CLOSED_GUARD: Pair = {
     root: { p: [0, 0.17, 0.02], r: [0, -90, 0] },
     spine: [22, 0, 0], head: [24, 0, 0],
     // right hand deep in B's right collar across the body, left hand on B's right sleeve
-    armR: arm(on('opp:collarR', 0, -0.06, 0.02), w(-0.3, 0.2, -0.22), 'grip'),
+    armR: arm(on('opp:collarR', 0.01, -0.07, 0.045), w(-0.3, 0.2, -0.22), 'fist'),
     armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.42, 0.24, -0.2), 'grip'),
     // thighs clamp the waist, shins run across the lower back, ankles crossed
     legL: leg(on('opp:pelvis', -0.02, 0.1, -0.25), w(0.4, 0.4, 0.38), 'flex'),
@@ -71,7 +72,8 @@ export const SIDE_CONTROL: Pair = {
     legL: leg(w(-1.2, 0.09, -0.42), w(-0.82, 0.12, -0.38), 'ball'),
   },
   B: supine({
-    head: [10, 22, 0],
+    // cradled: the forearm under the neck holds the head and shoulders a little off the mat
+    spine: [6, 0, 0], head: [10, 22, 0],
     // near forearm frames on A's hip, far forearm frames under A's neck and shoulder
     armR: arm(on('opp:hipR', 0.05, 0.05, 0.07), w(-0.36, 0.08, -0.22), 'open'),
     armL: arm(on('opp:shoulderL', -0.1, 0.0, 0.08), w(0.38, 0.25, -0.3), 'open'),
@@ -99,8 +101,9 @@ export const BACK_CONTROL: Pair = {
   A: {
     root: { p: [0, 0.15, -0.14], r: [0, -20, 0] },
     spine: [22, 0, 0], head: [10, 18, -6],
-    armR: arm(on('opp:sternum', 0.05, -0.02, 0.05), w(-0.22, 0.66, 0.08), 'grip'),
-    armL: arm(on('opp:sternum', 0.0, -0.09, 0.06), w(0.33, 0.36, 0.0), 'grip'),
+    // the under hand closes over the back of the over hand
+    armR: arm(on('opp:sternum', 0.06, -0.05, 0.035), w(-0.22, 0.66, 0.08), 'fist', { palm: [0, 0, -1] }),
+    armL: arm(on('opp:sternum', 0.035, -0.06, 0.08), w(0.33, 0.36, 0.0), 'grip', { palm: [0, 0.2, -1] }),
     // hooks: shins over the top of the thighs, feet inside
     legL: leg(on('opp:thighL', -0.1, -0.22, 0.05), w(0.42, 0.36, 0.1), 'flex'),
     legR: leg(on('opp:thighR', 0.1, -0.22, 0.05), w(-0.42, 0.36, 0.1), 'flex'),

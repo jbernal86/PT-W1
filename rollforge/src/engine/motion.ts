@@ -743,6 +743,15 @@ function easeEnds(me: Track, n: number, dt: number) {
     s.pos[I[b]].set(r[b][0] - r[p][0], r[b][1] - r[p][1], r[b][2] - r[p][2]).applyQuaternion(s.quat[I[p]]).add(s.pos[I[p]]);
   };
   for (const side of SIDES) {
+    // the forearm carries half of the hand's twist, so its roll has to ease as well; the direction stays the solved one
+    const iF = I['forearm' + side], iU = I['upperArm' + side], iH = I['hand' + side], axis = new Vector3().fromArray(me.rig.armDir[side]);
+    const roll = me.s.map((s) => s.quat[iU].clone().invert().multiply(s.quat[iF]));
+    smoothQ(roll, 0.08, dt);
+    me.s.forEach((s, i) => {
+      const f = s.quat[iF].copy(s.quat[iU]).multiply(roll[i]);
+      _v.subVectors(s.pos[iH], s.pos[iF]).normalize();
+      f.premultiply(_q.setFromUnitVectors(_v2.copy(axis).applyQuaternion(f), _v));
+    });
     for (const [end, chain] of [['hand', ['fingerA', 'fingerB', 'fingerC', 'thumbA', 'thumbB']], ['foot', ['toe']]] as const) {
       const eb = end + side;
       const rel: Record<string, Quaternion[]> = {};
