@@ -182,11 +182,11 @@ export function Progress({ parts }: { parts: string[] }) {
     <div className="page wide">
       <PageHeader title="Progress" sub="From what you have logged. Nothing is estimated." />
 
-      <a className="fl-rank" href={href('/settings/profile')} aria-label={`The rank you entered: ${rankLabel(profile.rank)}. Change it in Settings.`}>
+      <a className="fl-rank" href={href('/settings/profile')}>
         <Belt rank={profile.rank} small />
         <div className="grow">
           <div className="label">Rank you entered</div>
-          <div className="item-t" style={{ textTransform: 'capitalize', fontSize: 15 }}>{rankLabel(profile.rank)}</div>
+          <div className="item-t" style={{ textTransform: 'capitalize', fontSize: '0.9375rem' }}>{rankLabel(profile.rank)}</div>
         </div>
         <IChevron className="chev" size={18} style={{ color: 'var(--text-3)', flex: 'none' }} />
       </a>
@@ -215,7 +215,7 @@ export function Progress({ parts }: { parts: string[] }) {
           </section>
 
           <section className="fl-strip" aria-label="Totals">
-            <div><span className="k">Mat time</span><span className="num">{a.mat.hours}<small>H</small></span><span className="n">n = {a.mat.sessions} session{a.mat.sessions === 1 ? '' : 's'}</span></div>
+            <div><span className="k">Mat time</span><span className="num">{Math.round(a.mat.hours * 10) / 10}<small>H</small></span><span className="n">n = {a.mat.sessions} session{a.mat.sessions === 1 ? '' : 's'}</span></div>
             <div><span className="k">Live rounds</span><span className="num">{a.mat.rounds}</span><span className="n">logged</span></div>
             <div><span className="k">Techniques</span><span className="num">{tracked}<small>/ {a.prof.n}</small></span><span className="n">tracked</span></div>
           </section>

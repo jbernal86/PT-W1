@@ -7,7 +7,11 @@ they are not part of `npm run check`.
 |---|---|---|
 | `../qa-flow.mjs` | Core flows in the real app (definition of done) | `npm run dev` |
 | `../qa-offline.mjs` | Offline, persistence, backup round trip | `npm run build && npm run preview` |
+| `../qa-platform.mjs` | Back and sheets, unsaved typing, two tabs, dates, restore and undo, storage failure, 320/360 px, landscape (env `ONLY`, `SHOTS`) | `npm run dev` or preview; run with `npx tsx` |
+| `integrity.mjs`, `import-fuzz.mjs`, `failure.mjs`, `network.mjs` | Stored data after edits, interrupted saves, two tabs and restores; hostile backup files; failing storage; outgoing requests | `npm run dev` or preview; run with `npx tsx`. Offline and the content security policy are checked only on a built app |
+| `sw-update.mjs` | Accepting an update in one tab keeps the other tab's typing | `npm run build` (env `DIST`); run with `npx tsx` |
 | `walkthrough.mjs` | Screenshots of every main screen (env `W`, `H`, `TAG`) | `npm run dev` |
+| `training.mjs` | Onboarding, log sheet, journal, review, quiz, My Game, youth rules, loading (env `ONLY`, `SHOTS`) | `npm run dev` or preview; run with `npx tsx` |
 | `compete/` | Competition mode: `flow.mjs`, `timer.mjs`, `views.mjs`, `realapp.mjs` | `npm run dev` (uses `/dev/compete.html`) |
 | `editor/` | Pose editor: `desktop.mjs`, `mobile.mjs`, `extra.mjs` | `npm run dev` (uses `/dev/editor.html`) |
 | `gameplan/` | Game plans: `desktop.mjs`, `mobile.mjs`, `big.mjs`, `play.mjs`, `shell.mjs` | `npm run dev` (uses `/dev/gameplan.html`) |

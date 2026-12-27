@@ -97,3 +97,18 @@ export function isWithinLastDays(date: Date, now: Date, days: number): boolean {
   const ago = dayDiff(date, now);
   return ago >= 0 && ago < days;
 }
+
+const EARLIEST = '1950-01-01';
+/**
+ * Why a typed calendar date cannot be right, as one sentence for the user, or null when it is fine. Catches days that do
+ * not exist and slipped years ("0026", "2205"). `what` names the date, e.g. "the belt date".
+ */
+export function dateProblem(value: string, what: string, { required = true, max, tooLate }: { required?: boolean; /** latest day allowed, "YYYY-MM-DD" */ max?: string; tooLate?: string } = {}): string | null {
+  const What = what.charAt(0).toUpperCase() + what.slice(1);
+  if (!value) return required ? `Pick ${what}.` : null;
+  const d = parseDate(value);
+  if (DATE_ONLY.test(value) && value < EARLIEST) return `${What} is in the year ${Number(value.slice(0, 4))}. Check the year.`;
+  if (!DATE_ONLY.test(value) || !isValidDate(d) || isoDate(d) !== value) return `${What} is not a real date.`;
+  if (max && value > max) return tooLate ?? `${What} is in the future.`;
+  return null;
+}

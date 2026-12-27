@@ -6,7 +6,7 @@
 //
 // Coordinates: a node's (x, y) is the CENTRE of its box in canvas units. Every node box is NODE_W x NODE_H.
 
-import type { Attire, GameEdge, GameEdgeKind, GameNode, GameNodeKind, GamePlan } from '../data/types';
+import { POSITION_LABEL, type Attire, type GameEdge, type GameEdgeKind, type GameNode, type GameNodeKind, type GamePlan, type PositionId, type Session, type Technique, type TechniqueProgress } from '../data/types';
 
 // ------------------------------------------------------------------------------------------------
 // Constants and labels
@@ -898,6 +898,72 @@ export function buildTemplate(t: PlanTemplate, ctx: { uid: () => string; now: st
 export function blankPlan(ctx: { uid: () => string; now: string; name?: string; attire?: Attire }): GamePlan {
   return { id: ctx.uid(), name: ctx.name?.trim() || 'Untitled plan', attire: ctx.attire ?? 'both', nodes: [], edges: [], createdAt: ctx.now, updatedAt: ctx.now };
 }
+
+// ------------------------------------------------------------------------------------------------
+// My game: a plan from what the user marked "in my game", starred, or hit in training
+
+export interface GameSource { technique: Technique; inGame: boolean; favourite: boolean; /** times logged as hit */ hits: number }
+
+/** The user's own techniques, marked ones first, then by how often they were hit. Nothing here is guessed. */
+export function myGameSources(progress: TechniqueProgress[], sessions: Session[], techniques: Technique[]): GameSource[] {
+  const hits = new Map<string, number>();
+  for (const s of sessions) for (const t of s.techniques) if (t.outcome === 'hit') hits.set(t.techniqueId, (hits.get(t.techniqueId) ?? 0) + (t.count && t.count > 1 ? Math.floor(t.count) : 1));
+  const own = new Map(progress.map((p) => [p.techniqueId, p]));
+  return techniques
+    .map((technique) => ({ technique, inGame: !!own.get(technique.id)?.inGame, favourite: !!own.get(technique.id)?.favourite, hits: hits.get(technique.id) ?? 0 }))
+    .filter((x) => x.inGame || x.favourite || x.hits > 0)
+    .sort((a, b) => Number(b.inGame) - Number(a.inGame) || b.hits - a.hits || Number(b.favourite) - Number(a.favourite) || a.technique.name.localeCompare(b.technique.name));
+}
+
+/** Techniques of `list` that this plan does not have yet. */
+export const missingFromPlan = (plan: Pick<GamePlan, 'nodes'>, list: Technique[]): Technique[] => {
+  const have = new Set(plan.nodes.map((n) => n.techniqueId));
+  // a record that describes a position is there once that position is a linked node
+  const linked = new Set(plan.nodes.filter((n) => n.kind === 'position' && n.techniqueId).map((n) => n.label.trim().toLowerCase()));
+  return list.filter((t) => !have.has(t.id) && !(t.category === 'position' && linked.has(POSITION_LABEL[t.position].toLowerCase())));
+};
+
+/**
+ * Hang techniques under the position each one starts from. Where a technique ends in a position that is also in the plan, it
+ * leads there, unless that would close a loop. Nodes that are already in the plan stay where the user put them.
+ */
+export function addToPlan(plan: GamePlan, list: Technique[], ctx: { uid: () => string; now: string; direction?: LayoutDirection }): GamePlan {
+  const fresh = plan.nodes.length === 0;
+  const direction = ctx.direction ?? 'TB';
+  let nodes = [...plan.nodes];
+  const edges = [...plan.edges];
+  const positionNode = (p: PositionId) => nodes.find((n) => n.kind === 'position' && n.label.trim().toLowerCase() === POSITION_LABEL[p].toLowerCase());
+  const add = (n: Omit<GameNode, 'id' | 'x' | 'y'>, at: Point): GameNode => { const node = { id: ctx.uid(), ...n, ...at }; nodes = [...nodes, node]; return node; };
+  const added: { t: Technique; node: GameNode }[] = [];
+  for (const t of missingFromPlan(plan, list)) {
+    const below = boundsOf(nodes);
+    const home = positionNode(t.position) ?? add({ kind: 'position', label: POSITION_LABEL[t.position] }, fresh || !below ? { x: 0, y: 0 } : freeSpot({ x: below.x1 + NODE_W, y: below.y0 + NODE_H / 2 }, nodes, direction));
+    if (t.category === 'position') { // the position itself: link the record to its node
+      if (!home.techniqueId) nodes = nodes.map((n) => (n.id === home.id ? { ...n, techniqueId: t.id } : n));
+      continue;
+    }
+    const at = fresh ? { x: 0, y: 0 } : placeChild(home.id, nodes, edges, direction);
+    const node = add({ kind: 'technique', label: t.name, techniqueId: t.id }, at);
+    edges.push({ id: ctx.uid(), from: home.id, to: node.id, kind: 'then' });
+    added.push({ t, node });
+  }
+  for (const { t, node } of added) {
+    const to = t.endPosition && t.endPosition !== t.position ? positionNode(t.endPosition) : undefined;
+    if (to && !descendants(to.id, buildIndex(nodes, edges)).has(node.id)) edges.push({ id: ctx.uid(), from: node.id, to: to.id, kind: 'if-success' });
+  }
+  if (fresh) nodes = applyPositions(nodes, autoLayout(nodes, edges, { direction }));
+  return { ...plan, nodes, edges, updatedAt: ctx.now };
+}
+
+export function buildMyGame(list: Technique[], ctx: { uid: () => string; now: string; name?: string }): GamePlan {
+  const only = new Set(list.map((t) => t.attire).filter((a) => a !== 'both'));
+  const attire: Attire = only.size === 1 ? [...only][0] : 'both';
+  const base = { ...blankPlan({ ...ctx, name: ctx.name?.trim() || 'My game', attire }), description: 'Started from techniques you marked, starred or hit in training. Change anything.' };
+  return addToPlan(base, list, ctx);
+}
+
+/** Starter plans the app may offer: every technique in them has to pass the gate for this rank. */
+export const templatesFor = (allowed: (techniqueId: string) => boolean): PlanTemplate[] => TEMPLATES.filter((t) => templateTechniqueIds(t).every(allowed));
 
 // ------------------------------------------------------------------------------------------------
 // Generator (tests and the dev harness use it to build big plans)

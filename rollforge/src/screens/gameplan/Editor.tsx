@@ -42,9 +42,9 @@ export function Editor({ planId }: { planId: string }) {
   if (state.status === 'ready') return <EditorReady plan={state.plan} view0={state.view} />;
   return (
     <div className="page">
-      <a className="linkish row" href={href('/game')}><IBack size={16} />Game plans</a>
+      <a className="linkish row" href={href('/game')} data-back><IBack size={16} />Game plans</a>
       {state.status === 'missing'
-        ? <Empty title="Plan not found" action={<a className="btn" href={href('/game')}>All game plans</a>}>This plan is not on this device. It may have been deleted.</Empty>
+        ? <Empty title="Plan not found" action={<a className="btn" href={href('/game')} data-back>All game plans</a>}>This plan is not on this device. It may have been deleted.</Empty>
         : <ErrorNote>Could not open the plan. {state.message}</ErrorNote>}
     </div>
   );
@@ -451,7 +451,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     <div className="gp-editor" data-save={saveState} data-nodes={doc.nodes.length} data-edges={doc.edges.length} data-undo={hist.undoDepth}>
       <div className="gp-head">
         <div className="gp-bar">
-          <a className="icon-btn" href={href('/game')} aria-label="All game plans"><IBack /></a>
+          <a className="icon-btn" href={href('/game')} data-back aria-label="All game plans"><IBack /></a>
           <button type="button" className="gp-name" onClick={() => setSheet('plan')} title="Plan options">{doc.name || 'Untitled plan'}</button>
           <span className={`gp-saved${saveState === 'error' ? ' err' : ''}`} role="status" aria-live="polite">
             {saveState === 'saved' ? <><ICheck size={14} />Saved</> : saveState === 'saving' ? 'Saving' : 'Not saved'}
@@ -592,9 +592,9 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
                 {doc.description && <p className="muted small">{doc.description}</p>}
               </div>
               <div className="grid-3">
-                <div className="stat"><span className="num" style={{ fontSize: 26 }}>{doc.nodes.length}</span><span className="stat-n">nodes</span></div>
-                <div className="stat"><span className="num" style={{ fontSize: 26 }}>{doc.edges.length}</span><span className="stat-n">connections</span></div>
-                <div className="stat"><span className="num" style={{ fontSize: 26 }}>{doc.nodes.length - visible.size}</span><span className="stat-n">hidden</span></div>
+                <div className="stat"><span className="num" style={{ fontSize: '1.625rem' }}>{doc.nodes.length}</span><span className="stat-n">nodes</span></div>
+                <div className="stat"><span className="num" style={{ fontSize: '1.625rem' }}>{doc.edges.length}</span><span className="stat-n">connections</span></div>
+                <div className="stat"><span className="num" style={{ fontSize: '1.625rem' }}>{doc.nodes.length - visible.size}</span><span className="stat-n">hidden</span></div>
               </div>
               <button type="button" className="btn sm" style={{ minHeight: 44 }} onClick={() => setSheet('plan')}><IEdit size={16} />Plan options</button>
               <div className="note">Select a node to edit it, add the next step or connect it. Drag the background to move around; scroll to zoom. {doc.auto ? 'Auto layout is on: the tree re-arranges as you edit.' : 'Auto layout is off: nodes stay where you put them.'}</div>

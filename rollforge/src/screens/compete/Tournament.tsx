@@ -1,13 +1,15 @@
 // Tournament detail (prep checklist, matches, linked game plan) and the tournament editor.
-import { useEffect, useMemo, useState } from 'react';
-import { db, kvSet, localDate, localIso, uid } from '../../data/db';
+import { useMemo, useRef, useState } from 'react';
+import { useDraftState } from '../../app/useDraft';
+import { db, kvSet, localDate, localIso, saveErrorText, uid } from '../../data/db';
 import { href, nav } from '../../app/router';
 import type { GamePlan, MatchRecord, Tournament } from '../../data/types';
 import { RULESETS, rulesetById, type Ruleset } from '../../data/rulesets';
 import { ICheck, IChevron, IClose, IEdit, IPlus, ITrash, ITree } from '../../ui/icons';
-import { Confirm, Empty, ErrorNote, Field, Loader, Seg, useToast } from '../../ui/kit';
+import { addDays, dateProblem, isoDate, parseDate } from '../../logic/dates';
+import { Confirm, DraftNote, Empty, ErrorNote, Field, Loader, Seg, useSave, useToast } from '../../ui/kit';
 import { competitionRecord, daysUntil, recordLine, sortMatches } from './record';
-import { BackLink, KV, Provenance, fullDate, shortName, useLoad } from './shared';
+import { BackLink, KV, Provenance, fullDate, saveRow, shortName, useLoad } from './shared';
 import { MatchRow, MatchSheet, type MatchDraft } from './MatchSheet';
 
 type Status = Tournament['status'];
@@ -58,7 +60,7 @@ export function TournamentScreen({ id, query }: { id: string; query: URLSearchPa
     return (
       <div className="page">
         <BackLink to="/compete">Competition</BackLink>
-        <ErrorNote>This tournament could not be read: {data.message}</ErrorNote>
+        <ErrorNote>This tournament could not be read. {data.message}</ErrorNote>
       </div>
     );
   }
@@ -68,13 +70,13 @@ export function TournamentScreen({ id, query }: { id: string; query: URLSearchPa
     return (
       <div className="page">
         <BackLink to="/compete">Competition</BackLink>
-        <Empty title="Tournament not found" action={<a className="btn" href={href('/compete')}>Back to competition</a>}>
+        <Empty title="Tournament not found" action={<a className="btn" href={href('/compete')} data-back>Back to competition</a>}>
           It may have been deleted, or the link is from another device.
         </Empty>
       </div>
     );
   }
-  if (query.get('edit')) return <TournamentForm existing={tournament} gamePlans={gamePlans} />;
+  if (query.get('edit')) return <TournamentForm key={tournament.id} existing={tournament} gamePlans={gamePlans} />;
   return <TournamentDetail t={tournament} matches={matches} gamePlans={gamePlans} tournaments={tournaments} stored={checklist} />;
 }
 
@@ -82,7 +84,7 @@ export function TournamentScreen({ id, query }: { id: string; query: URLSearchPa
 // Detail
 
 function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: Tournament; matches: MatchRecord[]; gamePlans: GamePlan[]; tournaments: Tournament[]; stored: StoredChecklist | undefined }) {
-  const toast = useToast();
+  const save = useSave();
   const [sheet, setSheet] = useState<MatchDraft | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
@@ -99,27 +101,15 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
     : days === 0 ? `${fullDate(t.date)} · today`
     : `${fullDate(t.date)} · date has passed`;
 
-  async function setStatus(status: Status) {
-    try {
-      await db.tournaments.update(t.id, { status });
-      toast(`Marked ${STATUS_LABEL[status].toLowerCase()}`);
-    } catch (e) {
-      setError(`Could not save: ${e instanceof Error ? e.message : 'unknown error'}`);
-    }
-  }
+  const setStatus = (status: Status) => void save(() => db.tournaments.update(t.id, { status, updatedAt: localIso() } as Partial<Tournament>), `Marked ${STATUS_LABEL[status].toLowerCase()}`);
 
   async function remove() {
-    try {
-      await db.transaction('rw', db.tournaments, db.matches, db.kv, async () => {
-        await db.matches.where('tournamentId').equals(t.id).delete();
-        await db.kv.delete(KV.checklist(t.id));
-        await db.tournaments.delete(t.id);
-      });
-      toast('Tournament deleted');
-      nav('/compete', true);
-    } catch (e) {
-      setError(`Could not delete: ${e instanceof Error ? e.message : 'unknown error'}`);
-    }
+    const ok = await save(() => db.transaction('rw', db.tournaments, db.matches, db.kv, async () => {
+      await db.matches.where('tournamentId').equals(t.id).delete();
+      await db.kv.delete(KV.checklist(t.id));
+      await db.tournaments.delete(t.id);
+    }), 'Tournament deleted');
+    if (ok) nav('/compete', true);
   }
 
   return (
@@ -214,8 +204,7 @@ function Checklist({ tournament, stored, onError }: { tournament: Tournament; st
 
   function commit(next: ChecklistItem[]) {
     setItems(next);
-    kvSet(KV.checklist(tournament.id), { items: next } satisfies StoredChecklist).catch((e: unknown) =>
-      onError(`Checklist not saved: ${e instanceof Error ? e.message : 'unknown error'}`));
+    kvSet(KV.checklist(tournament.id), { items: next } satisfies StoredChecklist).catch((e: unknown) => { setItems(items); onError(saveErrorText(e)); });
   }
   function add() {
     const t = text.trim();
@@ -249,24 +238,34 @@ function Checklist({ tournament, stored, onError }: { tournament: Tournament; st
 // ------------------------------------------------------------------------------------------------
 // Editor
 
+interface TournamentFields {
+  name: string; date: string; rulesetId: string; attire: Tournament['attire']; division: string; weightClass: string; location: string;
+  status: Status; placing: string; gamePlanId: string; notes: string;
+}
+const fieldsOf = (t?: Tournament): TournamentFields => ({
+  name: t?.name ?? '', date: t?.date.slice(0, 10) ?? '', rulesetId: t?.rulesetId ?? RULESETS[0]?.id ?? '', attire: t?.attire ?? 'gi', division: t?.division ?? '',
+  weightClass: t?.weightClass ?? '', location: t?.location ?? '', status: t?.status ?? 'planned', placing: t?.placing ?? '', gamePlanId: t?.gamePlanId ?? '', notes: t?.notes ?? '',
+});
+/** Organisers publish dates about a year ahead; anything further out than this is a slipped digit. */
+const MAX_YEARS_AHEAD = 5;
+
+/** Why the tournament date cannot be right for its status, or null. */
+export function tournamentDateProblem(date: string, status: Status, today: string): string | null {
+  if (status === 'done') return dateProblem(date, 'the date', { max: today, tooLate: 'The date is in the future, so the tournament cannot be done yet. Check the date or the status.' });
+  return dateProblem(date, 'the date', { max: isoDate(addDays(parseDate(today), MAX_YEARS_AHEAD * 365)), tooLate: `The date is more than ${MAX_YEARS_AHEAD} years away. Check the year.` });
+}
+
 function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePlans: GamePlan[] }) {
   const toast = useToast();
-  const [name, setName] = useState(existing?.name ?? '');
-  const [date, setDate] = useState(existing?.date.slice(0, 10) ?? '');
-  const [rulesetId, setRulesetId] = useState(existing?.rulesetId ?? RULESETS[0]?.id ?? '');
-  const [attire, setAttire] = useState<Tournament['attire']>(existing?.attire ?? 'gi');
-  const [division, setDivision] = useState(existing?.division ?? '');
-  const [weightClass, setWeightClass] = useState(existing?.weightClass ?? '');
-  const [location, setLocation] = useState(existing?.location ?? '');
-  const [status, setStatus] = useState<Status>(existing?.status ?? 'planned');
-  const [placing, setPlacing] = useState(existing?.placing ?? '');
-  const [gamePlanId, setGamePlanId] = useState(existing?.gamePlanId ?? '');
-  const [notes, setNotes] = useState(existing?.notes ?? '');
+  const d = useDraftState(`tournament:${existing?.id ?? 'new'}`, fieldsOf(existing));
+  const { name, date, rulesetId, attire, division, weightClass, location, status, placing, gamePlanId, notes } = d.value;
+  // the stored version this form was opened on; an untouched form follows changes made elsewhere
+  const opened = useRef<Tournament | MatchRecord | undefined>(existing);
+  if (!d.dirty) opened.current = existing;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-
   // a validation message goes away as soon as the form is touched again
-  useEffect(() => { setError(''); }, [name, date, rulesetId]);
+  const set = (patch: Partial<TournamentFields>) => { setError(''); d.setValue((cur) => ({ ...cur, ...patch })); };
 
   const ruleset = rulesetById(rulesetId);
   const backTo = existing ? `/compete/t/${existing.id}` : '/compete';
@@ -275,9 +274,11 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
 
   async function save() {
     if (!name.trim()) { setError('Give the tournament a name.'); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { setError('Pick the date.'); return; }
+    const badDate = existing && date === existing.date.slice(0, 10) && status === existing.status ? null : tournamentDateProblem(date, status, localDate());
+    if (badDate) { setError(badDate); return; }
     if (!rulesetId) { setError('Pick a ruleset.'); return; }
     const row: Tournament = {
+      ...existing,
       id: existing?.id ?? uid(),
       name: name.trim(),
       date,
@@ -293,14 +294,12 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
       createdAt: existing?.createdAt ?? localIso(),
     };
     setBusy(true);
-    try {
-      await db.tournaments.put(row);
-      toast(existing ? 'Tournament updated' : 'Tournament saved');
-      nav(`/compete/t/${row.id}`, true);
-    } catch (e) {
-      setError(`Could not save: ${e instanceof Error ? e.message : 'unknown error'}`);
-      setBusy(false);
-    }
+    const failed = await saveRow('tournaments', row, opened);
+    setBusy(false);
+    if (failed) { setError(failed); return; }
+    d.done();
+    toast(existing ? 'Tournament updated' : 'Tournament saved');
+    nav(`/compete/t/${row.id}`, true);
   }
 
   return (
@@ -311,23 +310,24 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
       </header>
 
       <form className="cp-form" onSubmit={(e) => { e.preventDefault(); save(); }} noValidate>
+        <DraftNote note={d.note} onDiscard={d.discard} />
         {error && <ErrorNote>{error}</ErrorNote>}
         <Field label="Name">
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="City Open" autoComplete="off" data-testid="t-name" />
+          <input className="input" value={name} onChange={(e) => set({ name: e.target.value })} placeholder="City Open" autoComplete="off" data-testid="t-name" />
         </Field>
         <div className="cp-two">
           <Field label="Date">
-            <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} data-testid="t-date" />
+            <input className="input" type="date" value={date} onChange={(e) => set({ date: e.target.value })} data-testid="t-date" />
           </Field>
           <div className="field">
             <span className="field-l">Attire</span>
-            <Seg label="Attire" value={attire} onChange={setAttire} options={[{ value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }]} />
+            <Seg label="Attire" value={attire} onChange={(v) => set({ attire: v })} options={[{ value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }]} />
           </div>
         </div>
 
         <div className="stack tight">
           <Field label="Ruleset">
-            <select className="select" value={rulesetId} onChange={(e) => setRulesetId(e.target.value)} data-testid="t-ruleset">
+            <select className="select" value={rulesetId} onChange={(e) => set({ rulesetId: e.target.value })} data-testid="t-ruleset">
               {RULESETS.map((r) => <option key={r.id} value={r.id}>{shortName(r.name)}{r.verified ? '' : ' — unverified'}</option>)}
               {!ruleset && rulesetId && <option value={rulesetId}>{rulesetId} (not in the ruleset data)</option>}
             </select>
@@ -337,7 +337,7 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
 
         <div className="cp-two">
           <Field label="Division" hint={divisionOptions.length ? 'Free text. Suggestions use the division names in the ruleset data.' : 'Free text, e.g. Adult / Master 1 / white belt.'}>
-            <input className="input" value={division} onChange={(e) => setDivision(e.target.value)} list="cp-divisions" placeholder="Adult, blue belt" data-testid="t-division" />
+            <input className="input" value={division} onChange={(e) => set({ division: e.target.value })} list="cp-divisions" placeholder="Adult, blue belt" data-testid="t-division" />
           </Field>
           <Field
             label="Weight class"
@@ -345,28 +345,28 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
               ? `Free text. ${weightOptions.length} ${attire === 'gi' ? 'gi' : 'no-gi'} classes in the ruleset data are offered as suggestions.`
               : 'Free text. The ruleset data has no weight classes for this choice.'}
           >
-            <input className="input" value={weightClass} onChange={(e) => setWeightClass(e.target.value)} list="cp-weights" placeholder="Light, -76 kg" data-testid="t-weight" />
+            <input className="input" value={weightClass} onChange={(e) => set({ weightClass: e.target.value })} list="cp-weights" placeholder="Light, -76 kg" data-testid="t-weight" />
           </Field>
         </div>
         <datalist id="cp-divisions">{divisionOptions.map((d) => <option key={d} value={d} />)}</datalist>
         <datalist id="cp-weights" data-testid="t-weight-options">{weightOptions.map((w) => <option key={w.name} value={w.name} label={w.label} />)}</datalist>
 
         <Field label="Location">
-          <input className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Venue, city" data-testid="t-location" />
+          <input className="input" value={location} onChange={(e) => set({ location: e.target.value })} placeholder="Venue, city" data-testid="t-location" />
         </Field>
 
         <div className="field">
           <span className="field-l">Status</span>
-          <Seg label="Status" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
+          <Seg label="Status" value={status} onChange={(v) => set({ status: v })} options={STATUS_OPTIONS} />
         </div>
         {status === 'done' && (
           <Field label="Placing" hint="However you want to record it: Gold, 2nd, lost in the quarter-final.">
-            <input className="input" value={placing} onChange={(e) => setPlacing(e.target.value)} placeholder="Silver" data-testid="t-placing" />
+            <input className="input" value={placing} onChange={(e) => set({ placing: e.target.value })} placeholder="Silver" data-testid="t-placing" />
           </Field>
         )}
 
         <Field label="Game plan" hint={gamePlans.length === 0 ? 'No game plans yet. Build one under Game plans and link it later.' : undefined}>
-          <select className="select" value={gamePlanId} onChange={(e) => setGamePlanId(e.target.value)} data-testid="t-gameplan">
+          <select className="select" value={gamePlanId} onChange={(e) => set({ gamePlanId: e.target.value })} data-testid="t-gameplan">
             <option value="">None</option>
             {gamePlans.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             {gamePlanId && !gamePlans.some((g) => g.id === gamePlanId) && <option value={gamePlanId}>Deleted game plan</option>}
@@ -377,11 +377,11 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
         )}
 
         <Field label="Notes">
-          <textarea className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Travel, bracket, goals for the day." data-testid="t-notes" />
+          <textarea className="textarea" value={notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Travel, bracket, goals for the day." data-testid="t-notes" />
         </Field>
 
         <div className="cp-form-foot">
-          <a className="btn ghost grow" href={href(backTo)}>Cancel</a>
+          <a className="btn ghost grow" href={href(backTo)} data-back onClick={d.discard}>Cancel</a>
           <button className="btn primary grow" type="submit" disabled={busy} data-testid="t-save">{existing ? 'Save changes' : 'Save tournament'}</button>
         </div>
       </form>

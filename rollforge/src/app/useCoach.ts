@@ -1,26 +1,48 @@
 import { useMemo } from 'react';
-import { db, useLive, useProgress, useReviews, useSessions } from '../data/db';
-import type { CurriculumMark, Profile, Tournament } from '../data/types';
+import { db, useLive } from '../data/db';
+import type { CurriculumMark, Profile, ReviewLog, Session, TechniqueProgress, Tournament } from '../data/types';
 import { TECHNIQUES } from '../data/techniques';
-import { CURRICULUM } from '../data/curriculum';
+import { CURRICULUM, withMovedMarks } from '../data/curriculum';
 import { recommend, type CoachInput, type Recommendation } from '../logic/coach';
 
-export function useCoachInput(profile: Profile | null | undefined): CoachInput | null {
-  const sessions = useSessions();
-  const progress = useProgress();
-  const reviews = useReviews();
-  const marks = useLive(() => db.curriculumMarks.toArray(), [], [] as CurriculumMark[]);
-  const tournaments = useLive(() => db.tournaments.toArray(), [], [] as Tournament[]);
-  return useMemo(
-    () => (profile ? { profile, sessions, progress, reviews, techniques: TECHNIQUES, curriculum: CURRICULUM, marks, tournaments } : null),
-    [profile, sessions, progress, reviews, marks, tournaments],
-  );
+// Stored rows, or undefined while they are still being read. "Not read yet" must never look like "nothing logged":
+// screens show a skeleton for undefined and an empty state only for [].
+export const useStoredSessions = (): Session[] | undefined => useLive(() => db.sessions.orderBy('date').reverse().toArray(), []);
+export const useStoredProgress = (): TechniqueProgress[] | undefined => useLive(() => db.progress.toArray(), []);
+export const useStoredReviews = (): ReviewLog[] | undefined => useLive(() => db.reviews.toArray(), []);
+
+export interface StoredTraining {
+  sessions?: Session[];
+  progress?: TechniqueProgress[];
+  reviews?: ReviewLog[];
+  marks?: CurriculumMark[];
+  tournaments?: Tournament[];
 }
 
-export function useCoach(profile: Profile | null | undefined): { recs: Recommendation[]; input: CoachInput | null } {
+/** What the coach reads, or null until every part of it has been read. Study items that moved to another stage keep their tick. */
+export function coachInputOf(profile: Profile | null | undefined, d: StoredTraining): CoachInput | null {
+  const { sessions, progress, reviews, marks, tournaments } = d;
+  if (!profile || !sessions || !progress || !reviews || !marks || !tournaments) return null;
+  return { profile, sessions, progress, reviews, techniques: TECHNIQUES, curriculum: CURRICULUM, marks: withMovedMarks(marks), tournaments };
+}
+
+export function useCoachInput(profile: Profile | null | undefined): CoachInput | null {
+  const sessions = useStoredSessions();
+  const progress = useStoredProgress();
+  const reviews = useStoredReviews();
+  const marks = useLive(() => db.curriculumMarks.toArray(), []);
+  const tournaments = useLive(() => db.tournaments.toArray(), []);
+  return useMemo(() => coachInputOf(profile, { sessions, progress, reviews, marks, tournaments }), [profile, sessions, progress, reviews, marks, tournaments]);
+}
+
+/**
+ * `loading` is true until all of the user's data has been read. Until then `recs` is empty because nothing is known, not
+ * because there is no advice. Pass the time from useNow() so the advice is worked out again when the day moves on.
+ */
+export function useCoach(profile: Profile | null | undefined, clock?: Date): { recs: Recommendation[]; input: CoachInput | null; loading: boolean } {
   const input = useCoachInput(profile);
-  const recs = useMemo(() => (input ? recommend(input, new Date()) : []), [input]);
-  return { recs, input };
+  const recs = useMemo(() => (input ? recommend(input, new Date()) : []), [input, clock]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { recs, input, loading: input === null };
 }
 
 export const KIND_LABEL: Record<Recommendation['kind'], string> = {

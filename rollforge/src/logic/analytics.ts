@@ -399,8 +399,12 @@ export interface CategoryCoverage {
   n: number;
 }
 
-/** Pass `maxLevel` to count only techniques usually introduced at or below that belt ("at your level"). */
-export function categoryCoverage(progress: TechniqueProgress[], techniques: Technique[], opts: { maxLevel?: AdultBelt } = {}): CategoryCoverage {
+/**
+ * Pass `maxLevel` to count only techniques usually introduced at or below that belt ("at your level"). Pass `startedOnly` to
+ * count only what the user has marked or logged: the library is not a list of what someone should know, so anything said
+ * about the user must use this.
+ */
+export function categoryCoverage(progress: TechniqueProgress[], techniques: Technique[], opts: { maxLevel?: AdultBelt; startedOnly?: boolean } = {}): CategoryCoverage {
   const state = new Map(progress.map((p) => [p.techniqueId, p.state]));
   const categories = Object.fromEntries(
     ALL_CATEGORIES.map((c) => [c, { total: 0, drilling: 0, live: 0, drillingShare: null, liveShare: null } satisfies CategoryCoverageRow]),
@@ -410,6 +414,7 @@ export function categoryCoverage(progress: TechniqueProgress[], techniques: Tech
     if (opts.maxLevel && !isAtOrBelowLevel(t.level, opts.maxLevel)) continue;
     const row = categories[t.category];
     const s = state.get(t.id) ?? 'unseen';
+    if (opts.startedOnly && !isAtLeast(s, 'introduced')) continue;
     row.total += 1;
     if (isAtLeast(s, 'drilling')) row.drilling += 1;
     if (isAtLeast(s, 'live')) row.live += 1;
@@ -430,6 +435,8 @@ export function categoryCoverage(progress: TechniqueProgress[], techniques: Tech
 export const LOW_DATA_MIN_SESSIONS = 5;
 /** A focus category is a weakness when fewer than this share of its records are at 'drilling' or better. */
 export const LOW_COVERAGE_SHARE = 0.3;
+/** …and only when the user has started at least this many of them. */
+export const MIN_STARTED_FOR_GAP = 2;
 export const STRENGTHS_WINDOW_DAYS = 180;
 
 export interface Insight {
@@ -481,6 +488,35 @@ export function positionRecords(sessions: Session[], techniques: Technique[]): P
   return [...rows.values()];
 }
 
+export interface PositionStruggle {
+  position: PositionId;
+  /** times logged as stuck there */
+  stuck: number;
+  /** times logged as getting out */
+  escaped: number;
+  /** sessions that logged either */
+  sessions: number;
+  n: number;
+}
+
+/** What the user logged as "stuck in" or "escaped", per position, most stuck first. */
+export function positionStruggles(sessions: Session[]): PositionStruggle[] {
+  const rows = new Map<PositionId, PositionStruggle>();
+  for (const s of sessions) {
+    const seen = new Set<PositionId>();
+    for (const o of s.positionOutcomes ?? []) {
+      if (!ALL_POSITIONS.includes(o.position) || (o.outcome !== 'stuck' && o.outcome !== 'escaped')) continue;
+      const row = rows.get(o.position) ?? { position: o.position, stuck: 0, escaped: 0, sessions: 0, n: 0 };
+      const c = outcomeCount(o.count);
+      row[o.outcome] += c;
+      row.n += c;
+      if (!seen.has(o.position)) { seen.add(o.position); row.sessions += 1; }
+      rows.set(o.position, row);
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.stuck - a.stuck || a.escaped - b.escaped || a.position.localeCompare(b.position));
+}
+
 function times(n: number): string {
   return n === 1 ? '1 time' : `${n} times`;
 }
@@ -492,8 +528,9 @@ function pct(share: number): string {
 /**
  * Ranked strengths and weaknesses from logged evidence in the last `windowDays` (default 180).
  * - strengths: techniques hit live most; positions where hits + defences outnumber times caught (min. 2 "for")
- * - weaknesses: techniques the user was caught by most; focus categories for the belt with < 30% of
- *   at-level records at 'drilling' or better; positions with at-level techniques that were never logged
+ * - weaknesses: techniques the user was caught by most; positions they logged being stuck in more often than getting out;
+ *   focus categories for the belt where fewer than 30% of the techniques THEY STARTED are at 'drilling' or better
+ * Something that was never logged is not a weakness: the app cannot tell "never trained" from "never written down".
  * With fewer than 5 mat sessions in the window it returns `lowData: true` and ranks nothing.
  * `belt` is the adult-level equivalent (see `beltLevel`); it defaults to 'white'.
  */
@@ -542,10 +579,22 @@ export function strengthsAndWeaknesses(
     weaknesses.push({ kind: 'technique', id, label: name(id), evidence: `Caught by it ${times(c['got-caught'])} in ${span}.`, n: c['got-caught'] });
   }
 
-  const coverage = categoryCoverage(progress, techniques, { maxLevel: level }).categories;
+  const struggles = positionStruggles(recent);
+  for (const p of struggles.filter((x) => x.stuck >= 2 && x.stuck > x.escaped).slice(0, 3)) {
+    weaknesses.push({
+      kind: 'position', id: p.position, label: POSITION_LABEL[p.position], evidence: `Stuck there ${times(p.stuck)} and out ${times(p.escaped)} in ${span}.`, n: p.n,
+    });
+  }
+  for (const p of struggles.filter((x) => x.escaped >= 2 && x.escaped > x.stuck && !strengths.some((y) => y.kind === 'position' && y.id === x.position)).slice(0, 2)) {
+    strengths.push({
+      kind: 'position', id: p.position, label: POSITION_LABEL[p.position], evidence: `Got out ${times(p.escaped)} and stuck ${times(p.stuck)} in ${span}.`, n: p.n,
+    });
+  }
+
+  const coverage = categoryCoverage(progress, techniques, { maxLevel: level, startedOnly: true }).categories;
   const lowCategories = focusCategoriesForBelt(level)
     .map((category) => ({ category, row: coverage[category] }))
-    .filter(({ row }) => row.total > 0 && row.drillingShare !== null && row.drillingShare < LOW_COVERAGE_SHARE)
+    .filter(({ row }) => row.total >= MIN_STARTED_FOR_GAP && row.drillingShare !== null && row.drillingShare < LOW_COVERAGE_SHARE)
     .sort((a, b) => (a.row.drillingShare ?? 0) - (b.row.drillingShare ?? 0) || b.row.total - a.row.total || a.category.localeCompare(b.category))
     .slice(0, 3);
   for (const { category, row } of lowCategories) {
@@ -553,28 +602,8 @@ export function strengthsAndWeaknesses(
       kind: 'category',
       id: category,
       label: CATEGORY_LABEL[category],
-      evidence: `${row.drilling} of ${row.total} ${CATEGORY_LABEL[category].toLowerCase()} techniques at your level are at drilling or better (${pct(row.drillingShare ?? 0)}).`,
+      evidence: `${row.drilling} of the ${row.total} ${CATEGORY_LABEL[category].toLowerCase()} techniques you have started are at drilling or better (${pct(row.drillingShare ?? 0)}).`,
       n: row.total,
-    });
-  }
-
-  const exposure = positionExposure(recent, techniques).counts;
-  const atLevelByPosition = new Map<PositionId, number>();
-  for (const t of techniques) {
-    if (t.position === 'solo' || !isAtOrBelowLevel(t.level, level)) continue;
-    atLevelByPosition.set(t.position, (atLevelByPosition.get(t.position) ?? 0) + 1);
-  }
-  const neverLogged = [...atLevelByPosition.entries()]
-    .filter(([position]) => exposure[position] === 0)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 3);
-  for (const [position, count] of neverLogged) {
-    weaknesses.push({
-      kind: 'position',
-      id: position,
-      label: POSITION_LABEL[position],
-      evidence: `0 of ${span} touched ${POSITION_LABEL[position]}; ${count} ${count === 1 ? 'technique' : 'techniques'} at your level ${count === 1 ? 'starts' : 'start'} there.`,
-      n,
     });
   }
 

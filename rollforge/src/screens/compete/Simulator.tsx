@@ -2,12 +2,12 @@
 // matchRules); the match clock is src/logic/timer.ts with a single round. This file holds no scoring rules
 // of its own: every number on the board and every sentence of the result comes from summary().
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { db, kvGet, kvSet, localIso, uid } from '../../data/db';
+import { db, kvGet, kvSet, localIso, saveErrorText, uid } from '../../data/db';
 import { href } from '../../app/router';
 import { ADULT_BELTS, type AdultBelt } from '../../data/types';
 import { RULESETS, matchDuration, rulesetById, type Ruleset, type ScoringAction } from '../../data/rulesets';
 import { applyEvent, createMatch, matchRules, summary, undo, type LogEntry, type MatchEvent, type MatchState, type MatchSummary, type Side } from '../../logic/scoring';
-import { createTimer, elapsedAt, formatClock, pause, reset, resume, start, tick, type TimerState } from '../../logic/timer';
+import { createTimer, elapsedAt, formatClock, pause, reopen, reset, resume, start, tick, type TimerState } from '../../logic/timer';
 import { IFull, IPause, IPlay, IReplay, ITrash, IUndo } from '../../ui/icons';
 import { Chip, Empty, ErrorNote, Field, Loader, Stepper, fmtDate, useToast } from '../../ui/kit';
 import { AuthorityNote, BackLink, KV, Provenance, shortName, useLoad } from './shared';
@@ -24,6 +24,8 @@ interface SimSession {
   setup: SimSetup;
   match: MatchState;
   clock: TimerState;
+  /** the clock was running when the last event ended the match, so undoing that event sets it going again */
+  stoppedByEnd?: boolean;
 }
 export interface PracticeNote {
   id: string;
@@ -215,7 +217,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
       const r = rulesetById(patch.rulesetId);
       next = { ...next, length: r ? defaultLength(r, belt) : 'custom', final: false, under15: false };
     }
-    kvSet(KV.simSetup, next).catch((e: unknown) => console.warn('[compete] simulator setup not saved', e));
+    void kvSet(KV.simSetup, next); // a failure is reported by the shell's "Not saved" message
     try {
       commit(newSession(next));
       setError('');
@@ -233,7 +235,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
       const ended = nextMatch.log[nextMatch.log.length - 1]?.ends;
       // an ended match stops the clock where it is
       const clock = ended && s.clock.status === 'running' ? pause(s.clock, Date.now()) : s.clock;
-      commit({ ...s, match: nextMatch, clock });
+      commit({ ...s, match: nextMatch, clock, stoppedByEnd: clock !== s.clock });
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That event could not be applied.');
@@ -242,7 +244,11 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
 
   function onUndo() {
     const s = ref.current;
-    commit({ ...s, match: undo(s.match) });
+    const ended = !!s.match.log[s.match.log.length - 1]?.ends;
+    // taking back the end of a match takes back what it did to the clock
+    const clock = ended ? reopen(s.clock, Date.now(), s.stoppedByEnd === true) : s.clock;
+    commit({ ...s, match: undo(s.match), clock, stoppedByEnd: false });
+    pump();
   }
   function onClockMain() {
     const s = ref.current;
@@ -281,7 +287,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
       setFull(false);
       freshMatch();
     } catch (e) {
-      setError(`Could not save: ${e instanceof Error ? e.message : 'unknown error'}`);
+      setError(saveErrorText(e));
     }
   }
 
@@ -310,14 +316,14 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
           <span className="t">Advantage</span><span className="p">Adv</span>
         </button>
       )}
-      <button className="cp-act minor" disabled={sum.finished} onClick={() => fire({ type: 'penalty', side })} data-testid={`act-${side}-penalty`} aria-label={`Penalty against ${side === 'me' ? 'me' : 'opponent'}`}>
-        <span className="t">Penalty</span><span className="p">Pen</span>
+      <button className="cp-act minor" disabled={sum.finished} onClick={() => fire({ type: 'penalty', side })} data-testid={`act-${side}-penalty`}>
+        <span className="t">Penalty</span><span className="p">Pen</span><span className="sr-only">against {side === 'me' ? 'me' : 'opponent'}</span>
       </button>
-      <button className="cp-act finish" disabled={sum.finished} onClick={() => fire({ type: 'submission', side })} data-testid={`act-${side}-submission`} aria-label={side === 'me' ? 'I submit the opponent. Ends the match' : 'Opponent submits me. Ends the match'}>
-        <span className="t">Submission</span><span className="p">Ends</span>
+      <button className="cp-act finish" disabled={sum.finished} onClick={() => fire({ type: 'submission', side })} data-testid={`act-${side}-submission`}>
+        <span className="t">Submission</span><span className="p">Ends</span><span className="sr-only">the match. {side === 'me' ? 'I submit the opponent' : 'Opponent submits me'}.</span>
       </button>
-      <button className="cp-act minor" disabled={sum.finished} onClick={() => fire({ type: 'disqualification', side })} data-testid={`act-${side}-dq`} aria-label={`${side === 'me' ? 'I am' : 'Opponent is'} disqualified. Ends the match`}>
-        <span className="t">Disqualified</span><span className="p">Ends</span>
+      <button className="cp-act minor" disabled={sum.finished} onClick={() => fire({ type: 'disqualification', side })} data-testid={`act-${side}-dq`}>
+        <span className="t">Disqualified</span><span className="p">Ends</span><span className="sr-only">the match. {side === 'me' ? 'I am' : 'Opponent is'} disqualified.</span>
       </button>
     </div>
   );
@@ -390,7 +396,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
       <div className={`cp-console${full ? ' cp-full' : ''}`} data-testid="sim-console" data-finished={sum.finished}>
         <div className="cp-clockrow">
           <span className={`num time${!sum.finished && clockStatus === 'running' && remainingMs <= 10_000 ? ' low' : ''}`} data-testid="sim-clock" role="timer" aria-label={`Match clock, ${formatClock(remainingMs)} left`}>{formatClock(remainingMs)}</span>
-          <button className={`btn${clockStatus === 'running' || sum.finished || clockStatus === 'done' ? '' : ' primary'}`} style={{ minWidth: 118 }} onClick={onClockMain} disabled={sum.finished || clockStatus === 'done'} data-testid="sim-clock-main">
+          <button className={`btn cp-clockmain${clockStatus === 'running' || sum.finished || clockStatus === 'done' ? '' : ' primary'}`} onClick={onClockMain} disabled={sum.finished || clockStatus === 'done'} data-testid="sim-clock-main">
             {clockStatus === 'running' ? <><IPause size={18} />Pause</> : <><IPlay size={18} />{clockStatus === 'paused' ? 'Resume' : 'Start'}</>}
           </button>
           <button className="icon-btn" onClick={onClockReset} disabled={clockStatus === 'idle'} aria-label="Reset the clock" style={clockStatus === 'idle' ? { opacity: 0.35 } : undefined} data-testid="sim-clock-reset"><IReplay /></button>
@@ -507,7 +513,7 @@ function PracticeNotes({ onError }: { onError: (m: string) => void }) {
   }, []);
   if (notes.state !== 'ready' || notes.data.length === 0) return null;
   const remove = (id: string) =>
-    kvSet(KV.simNotes, notes.data.filter((n) => n.id !== id)).catch((e: unknown) => onError(`Could not delete: ${e instanceof Error ? e.message : 'unknown error'}`));
+    kvSet(KV.simNotes, notes.data.filter((n) => n.id !== id)).catch((e: unknown) => onError(saveErrorText(e)));
   return (
     <section className="stack" data-testid="sim-notes">
       <div className="section-h"><h2>Practice notes</h2><span className="tiny dim">Not part of your record</span></div>

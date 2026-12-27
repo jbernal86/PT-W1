@@ -1,17 +1,18 @@
 // HOME. The first screen answers three things without scrolling: who am I and what rank, how is this week going against
 // my target, and what should I do right now. Everything else (suggestions, study plan, shortcuts, journal) follows.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useProfile, useProgress, useSessions } from '../data/db';
+import { useProfile } from '../data/db';
 import { SESSION_LABEL } from '../data/types';
-import { techniqueName } from '../data/techniques';
+import { TECHNIQUES, techniqueName } from '../data/techniques';
 import { stageFor } from '../data/curriculum';
-import { AVATAR_IDLE } from '../demos';
+import { AVATAR_IDLE, DEMO_TECHNIQUE_IDS } from '../demos';
 import type { Stage } from '../engine/stage';
-import { dueQueue } from '../logic/srs';
 import { streaks } from '../logic/analytics';
+import { greeting, varied } from '../logic/home';
 import { href, nav } from '../app/router';
 import { useUI } from '../app/store';
 import { KIND_LABEL, useCoach } from '../app/useCoach';
+import { useNow } from '../app/useNow';
 import { StageView } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { Belt, Meter, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
@@ -21,15 +22,17 @@ import type { Recommendation } from '../logic/coach';
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const LOG_ROUTE = '/train/log';
 
-function greeting(d = new Date()): string {
-  const h = d.getHours();
-  return h < 5 ? 'Late session' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
+const IN_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length;
 
 /** Evidence tag for a suggestion: how much data is behind it. Shown wherever a sample-based suggestion appears. */
 function EvidenceTag({ r }: { r: Recommendation }) {
   if (r.basis !== 'sample') return null;
   return <span className={`tag ${r.confidence === 'low' ? 'draft' : ''}`} title={`Based on a sample of ${r.n}`}>{r.confidence === 'low' ? 'Early signal' : r.confidence === 'medium' ? 'Moderate evidence' : 'Strong evidence'} · n={r.n}</span>;
+}
+
+/** Says when something is higher up because of a goal the user picked. */
+function GoalTag({ r }: { r: Recommendation }) {
+  return r.goal ? <span className="tag">Your goal: {r.goal}</span> : null;
 }
 
 export function RecItem({ r }: { r: Recommendation }) {
@@ -39,6 +42,7 @@ export function RecItem({ r }: { r: Recommendation }) {
         <div className="row wrap" style={{ gap: 6, marginBottom: 4 }}>
           <span className="tag">{KIND_LABEL[r.kind]}</span>
           <EvidenceTag r={r} />
+          <GoalTag r={r} />
         </div>
         <div className="item-t">{r.title}</div>
         <div className="item-s">{r.evidence}</div>
@@ -64,17 +68,16 @@ function frameAthlete(s: Stage) {
 
 export function Home() {
   const profile = useProfile();
-  const sessions = useSessions();
-  const progress = useProgress();
   const openLog = useUI((s) => s.openLog);
-  const { recs } = useCoach(profile);
+  const clock = useNow();
+  const { recs, input, loading } = useCoach(profile, clock);
   const stageRef = useRef<Stage | null>(null);
   const wide = useMedia('(min-width: 960px)');
 
-  const now = useMemo(() => new Date(), []);
+  const now = useMemo(() => new Date(), [clock, input]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { sessions, progress } = useMemo(() => ({ sessions: input?.sessions ?? [], progress: input?.progress ?? [] }), [input]);
   const look = useMemo(() => (profile ? { ...profile.look, ...rankToLook(profile.rank) } : undefined), [profile]);
   const st = useMemo(() => streaks(sessions, now, profile?.weeklyTarget ?? 3), [sessions, now, profile?.weeklyTarget]);
-  const due = useMemo(() => dueQueue(progress, now), [progress, now]);
   const week = useMemo(() => {
     const monday = new Date(now);
     monday.setHours(0, 0, 0, 0);
@@ -103,24 +106,24 @@ export function Home() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  if (!profile || !look) return <PageSkeleton rows={4} />;
+  // nothing about the user is said until it has been read: a full journal must never be greeted as an empty one
+  if (!profile || !look || loading) return <PageSkeleton rows={4} />;
   const stage = stageFor(profile.rank);
   const stageItems = stage?.items.filter((i) => i.origin === 'suggested' && i.techniqueId) ?? [];
   const pm = new Map(progress.map((p) => [p.techniqueId, p]));
   const stageDone = stageItems.filter((i) => { const s = pm.get(i.techniqueId!)?.state; return s && s !== 'unseen' && s !== 'introduced'; }).length;
   const last = sessions[0];
 
-  // One next action, in this order: first log, reviews that are due, the coach's top suggestion, otherwise log.
-  const topRec = recs.find((r) => r.action && r.kind !== 'review');
+  // One next action: whatever the coach puts first that can be acted on. Home adds no order of its own, so this card and the
+  // coach page never disagree. With nothing to suggest, log.
+  const topRec = recs.find((r) => r.action);
   type Next = { tag: string; title: string; sub: string; cta: string; go: () => void; rec?: Recommendation };
   const next: Next = sessions.length === 0
     ? { tag: 'Start here', title: 'Log your first session', sub: 'It takes two taps. Suggestions, reviews and progress all build from what you log.', cta: 'Log a session', go: () => openLog() }
-    : due.length > 0
-      ? { tag: 'Review', title: `${due.length} technique${due.length > 1 ? 's' : ''} due for review`, sub: due.slice(0, 3).map((d) => techniqueName(d.techniqueId)).join(' · ') + (due.length > 3 ? ` · +${due.length - 3}` : ''), cta: 'Start review', go: () => nav('/train/review') }
-      : topRec
-        ? { tag: KIND_LABEL[topRec.kind], title: topRec.title, sub: topRec.evidence, cta: topRec.action!.label, go: () => (topRec.action!.route === LOG_ROUTE ? openLog() : nav(topRec.action!.route)), rec: topRec }
-        : { tag: 'Today', title: 'Trained today? Log it while it is fresh', sub: 'Nothing else is waiting. Keep logging and the suggestions sharpen.', cta: 'Log a session', go: () => openLog() };
-  const more = recs.filter((r) => r !== next.rec && !(due.length > 0 && r.kind === 'review')).slice(0, 3);
+    : topRec
+      ? { tag: KIND_LABEL[topRec.kind], title: topRec.title, sub: topRec.evidence, cta: topRec.action!.label, go: () => (topRec.action!.route === LOG_ROUTE ? openLog() : nav(topRec.action!.route)), rec: topRec }
+      : { tag: 'Today', title: 'Trained today? Log it while it is fresh', sub: 'Nothing else is waiting. Keep logging and the suggestions sharpen.', cta: 'Log a session', go: () => openLog() };
+  const more = varied(recs.filter((r) => r !== next.rec && !(sessions.length === 0 && r.action?.route === LOG_ROUTE)), 3, next.rec ? [next.rec.kind] : []);
   const weekNote = st.thisWeek >= st.target ? 'Target met' : `${st.target - st.thisWeek} to go`;
 
   const hero = (
@@ -163,7 +166,7 @@ export function Home() {
       <div className="row wrap" style={{ gap: 6, paddingLeft: 10 }}>
         <span className="label">Next</span>
         <span className="tag">{next.tag}</span>
-        {next.rec && <EvidenceTag r={next.rec} />}
+        {next.rec && <><EvidenceTag r={next.rec} /><GoalTag r={next.rec} /></>}
       </div>
       <div>
         <h2 className="next-t">{next.title}</h2>
@@ -184,8 +187,8 @@ export function Home() {
     <Section title="Go to">
       <nav className="tiles" aria-label="Shortcuts">
         {[
-          { to: '/lab', Icon: ILab, t: '3D Lab', s: 'Rotate, slow down, study' },
-          { to: '/learn', Icon: ILearn, t: 'Library', s: 'Every technique' },
+          { to: '/lab', Icon: ILab, t: '3D Lab', s: `${IN_3D} techniques in 3D so far` },
+          { to: '/learn', Icon: ILearn, t: 'Library', s: `${TECHNIQUES.length} written techniques` },
           { to: '/game', Icon: ITree, t: 'My game', s: 'Plans and decision trees' },
           { to: '/train/quiz', Icon: IQuiz, t: 'Quiz', s: 'Test your recall' },
           { to: '/compete/timer', Icon: ITimer, t: 'Round timer', s: 'Rounds and rest' },
@@ -203,7 +206,7 @@ export function Home() {
   const study = stage && (
     <Section title="Study plan" action={<a href={href('/learn/curriculum')}>Open</a>}>
       <a className="panel stack tight" href={href('/learn/curriculum')}>
-        <div className="row between"><span className="item-t">{stage.title}</span><span className="num" style={{ fontSize: 22 }}>{stageDone}<span className="dim"> / {stageItems.length}</span></span></div>
+        <div className="row between"><span className="item-t">{stage.title}</span><span className="num" style={{ fontSize: '1.375rem' }}>{stageDone}<span className="dim"> / {stageItems.length}</span></span></div>
         <Meter value={stageItems.length ? stageDone / stageItems.length : 0} />
         <span className="tiny dim">Suggested items at drilling level or better. A study guide only: promotions are your instructor’s decision.</span>
       </a>

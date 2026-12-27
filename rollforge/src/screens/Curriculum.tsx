@@ -1,13 +1,14 @@
 // Belt-by-belt study plan. Items are grouped under a heading that says where they come from (suggested / academy / personal /
 // official rule / competition legality), and every non-suggested line repeats that label. Nothing here awards or predicts a rank.
 import { useEffect, useMemo, useState } from 'react';
+import { useDraftState } from '../app/useDraft';
 import { db, kvGet, kvSet, localIso, uid, useLive, useProfile, useProgress, progressMap } from '../data/db';
 import type { CurriculumItem, CurriculumMark, CurriculumStage, RequirementOrigin } from '../data/types';
 import { techniqueById } from '../data/techniques';
-import { CURRICULUM, OFFICIAL_NOTES, PROMOTION_DISCLAIMER, YOUTH_DISCLAIMER, stageId } from '../data/curriculum';
+import { CURRICULUM, OFFICIAL_NOTES, PROMOTION_DISCLAIMER, YOUTH_DISCLAIMER, stageId, withMovedMarks } from '../data/curriculum';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { back, href } from '../app/router';
-import { Belt, Collapsible, Confirm, Field, Meter, PageHeader, PageSkeleton, Pip, Seg, Sheet, useToast } from '../ui/kit';
+import { Belt, Collapsible, Confirm, DraftNote, Field, Meter, PageHeader, PageSkeleton, Pip, Seg, Sheet, useSave } from '../ui/kit';
 import { IBack, ICheck, IChevron, IDown, IInfo, ILab, IPlus, ITrash } from '../ui/icons';
 
 export const ORIGIN_LABEL: Record<RequirementOrigin, string> = {
@@ -29,19 +30,20 @@ const beltBase = (b: string) => String(b).split('-')[0];
 export function Curriculum() {
   const profile = useProfile();
   const progress = useProgress();
-  const toast = useToast();
-  const marks = useLive(() => db.curriculumMarks.toArray(), [], [] as CurriculumMark[]);
+  const save = useSave();
+  const stored = useLive(() => db.curriculumMarks.toArray(), [], [] as CurriculumMark[]);
+  // a tick on an item that has moved to another stage follows it there
+  const marks = useMemo(() => withMovedMarks(stored), [stored]);
   const pm = useMemo(() => progressMap(progress), [progress]);
   const [system, setSystem] = useState<'adult' | 'youth'>('adult');
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState<{ text: string; origin: 'academy' | 'personal' }>({ text: '', origin: 'academy' });
   const [remove, setRemove] = useState<CurriculumMark | null>(null);
   // The notice is shown in full the first time, then as one line that expands on request. It is never removed.
   const [noticeFull, setNoticeFull] = useState(true);
   useEffect(() => {
     let alive = true;
-    kvGet<boolean>(NOTICE_KEY, false).then((seen) => { if (!alive) return; if (seen) setNoticeFull(false); else kvSet(NOTICE_KEY, true); });
+    kvGet<boolean>(NOTICE_KEY, false).then((seen) => { if (!alive) return; if (seen) setNoticeFull(false); else kvSet(NOTICE_KEY, true).catch(() => { /* shown again next time */ }); }, () => { /* stays in full */ });
     return () => { alive = false; };
   }, []);
 
@@ -75,18 +77,13 @@ export function Curriculum() {
   const toggle = async (it: CurriculumItem, customMark?: CurriculumMark) => {
     const id = `${stage.id}:${it.id}`;
     const done = !isDone(it);
-    await db.curriculumMarks.put({ ...(customMark ?? { id, stageId: stage.id, itemId: it.id }), done, updatedAt: localIso() });
+    await save(() => db.curriculumMarks.put({ ...(customMark ?? { id, stageId: stage.id, itemId: it.id }), done, updatedAt: localIso() }));
   };
-  const add = async () => {
-    const text = draft.text.trim();
-    if (!text) return;
-    const itemId = 'c-' + uid();
-    await db.curriculumMarks.put({ id: `${stage.id}:${itemId}`, stageId: stage.id, itemId, done: false, custom: { id: itemId, text, origin: draft.origin }, updatedAt: localIso() });
-    setDraft({ text: '', origin: draft.origin }); setAdding(false); toast('Added to this stage');
-  };
-
+  // Facts that hold for every stripe of a belt are shown once for the belt. Anything that can be ticked stays in its stage.
+  const wholeBelt = (i: CurriculumItem) => i.scope === 'belt' && (i.origin === 'official' || i.origin === 'legality');
+  const beltFacts = stage.items.filter(wholeBelt);
   const groups: { origin: RequirementOrigin; items: CurriculumItem[] }[] = (['suggested', 'academy', 'personal', 'official', 'legality'] as RequirementOrigin[]).map((origin) => ({
-    origin, items: [...stage.items.filter((i) => i.origin === origin), ...custom.filter((m) => m.custom!.origin === origin).map((m) => m.custom!)],
+    origin, items: [...stage.items.filter((i) => i.origin === origin && !wholeBelt(i)), ...custom.filter((m) => m.custom!.origin === origin).map((m) => m.custom!)],
   })).filter((g) => g.items.length);
   const checkable = groups.filter((g) => g.origin !== 'official' && g.origin !== 'legality').flatMap((g) => g.items);
   const doneCount = checkable.filter(isDone).length;
@@ -145,7 +142,7 @@ export function Curriculum() {
         <Belt rank={stageRank(stage)} small />
         <p className="muted">{stage.theme}</p>
         <div className="stack tight">
-          <div className="row between"><span className="label">Study progress</span><span className="num" style={{ fontSize: 20 }}>{doneCount}<span className="dim"> / {checkable.length}</span></span></div>
+          <div className="row between"><span className="label">Study progress</span><span className="num" style={{ fontSize: '1.25rem' }}>{doneCount}<span className="dim"> / {checkable.length}</span></span></div>
           <Meter value={checkable.length ? doneCount / checkable.length : 0} />
           <p className="tiny dim">Counts suggested, academy and personal items. A technique ticks itself once you rate it “Drilling” or better; you can override any tick.</p>
         </div>
@@ -177,9 +174,9 @@ export function Curriculum() {
                         <span style={{ width: 26, height: 26, display: 'grid', placeItems: 'center', border: `1px solid ${done ? 'var(--red-fill)' : 'var(--ti-1)'}`, background: done ? 'var(--red-fill)' : 'transparent', color: '#fff', borderRadius: 2 }}>{done && <ICheck size={18} />}</span>
                       </button>
                     )}
-                    <div className="grow" style={{ paddingTop: informational ? 0 : 8 }}>
+                    <div className="grow" style={{ paddingTop: informational || t ? 0 : 8 }}>
                       {t ? (
-                        <a href={href('/learn/t/' + t.id)} className="row" style={{ gap: 8 }}>
+                        <a href={href('/learn/t/' + t.id)} className="row" style={{ gap: 8, minHeight: 44 }}>
                           <Pip state={pm.get(t.id)?.state ?? 'unseen'} />
                           <span className="item-t">{t.name}</span>
                           {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag red"><ILab size={12} style={{ marginRight: 4 }} />3D</span>}
@@ -193,7 +190,7 @@ export function Curriculum() {
                         </div>
                       )}
                     </div>
-                    {cm ? <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button> : t ? <a href={href('/learn/t/' + t.id)} aria-label={`Open ${t.name}`} style={{ minWidth: 36, minHeight: 44, display: 'grid', placeItems: 'center' }}><IChevron className="chev" size={18} /></a> : null}
+                    {cm ? <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button> : t ? <a href={href('/learn/t/' + t.id)} aria-label={`Open ${t.name}`} style={{ minWidth: 44, minHeight: 44, display: 'grid', placeItems: 'center' }}><IChevron className="chev" size={18} /></a> : null}
                   </div>
                 );
               })}
@@ -205,20 +202,49 @@ export function Curriculum() {
       <button className="btn block" onClick={() => setAdding(true)}><IPlus size={18} />Add an academy or personal item</button>
 
       <div className="folds">
+        {beltFacts.length > 0 && (
+          <Collapsible key={stage.belt} title={`Rules for the whole ${beltLabel(stage.belt)} belt`} meta={beltFacts.length}>
+            <p className="tiny dim">The same on every stripe. Published facts with their source, never something to complete.</p>
+            {beltFacts.map((it) => (
+              <div key={it.id} className="stack tight">
+                <p className="small">{it.text}</p>
+                <div className="row wrap" style={{ gap: 6 }}>
+                  <span className={`tag ${ORIGIN_TAG[it.origin]}`}>{ORIGIN_LABEL[it.origin]}</span>
+                  {it.source && <span className="tiny dim">Source: {it.source}</span>}
+                </div>
+              </div>
+            ))}
+          </Collapsible>
+        )}
         <Collapsible title="What is actually official?" meta={OFFICIAL_NOTES.length}>
           <p className="small muted">The only federation requirements in this app are the published IBJJF time, age and registration rules below. No federation publishes a technique list per belt or stripe; that part is always your instructor’s call.</p>
           {OFFICIAL_NOTES.map((n) => <div key={n.id} className="stack tight"><p className="small">{n.text}</p><p className="tiny dim">Source: {n.source}</p></div>)}
         </Collapsible>
       </div>
 
-      {adding && (
-        <Sheet title="Add to this stage" onClose={() => setAdding(false)} footer={<><button className="btn ghost" onClick={() => setAdding(false)}>Cancel</button><button className="btn primary grow" disabled={!draft.text.trim()} onClick={add}>Add item</button></>}>
-          <Seg label="Kind" value={draft.origin} onChange={(origin) => setDraft({ ...draft, origin })} options={[{ value: 'academy', label: 'My academy requires it' }, { value: 'personal', label: 'Personal goal' }]} />
-          <Field label="What is it"><input className="input" autoFocus value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder={draft.origin === 'academy' ? 'e.g. Demonstrate two escapes from mount' : 'e.g. Hit a scissor sweep in live rolling'} onKeyDown={(e) => e.key === 'Enter' && add()} /></Field>
-          <p className="tiny dim">Saved to “{stage.title}” on this device.</p>
-        </Sheet>
-      )}
-      {remove && <Confirm title="Remove this item?" body={remove.custom?.text} confirm="Remove" danger onClose={() => setRemove(null)} onConfirm={async () => { await db.curriculumMarks.delete(remove.id); setRemove(null); }} />}
+      {adding && <AddItem key={stage.id} stage={stage} onClose={() => setAdding(false)} />}
+      {remove && <Confirm title="Remove this item?" body={remove.custom?.text} confirm="Remove" danger onClose={() => setRemove(null)} onConfirm={() => save(() => db.curriculumMarks.delete(remove.id), 'Removed')} />}
     </div>
+  );
+}
+
+function AddItem({ stage, onClose }: { stage: CurriculumStage; onClose: () => void }) {
+  const save = useSave();
+  const d = useDraftState<{ text: string; origin: 'academy' | 'personal' }>(`curriculum:${stage.id}`, { text: '', origin: 'academy' });
+  const { text, origin } = d.value;
+  const add = async () => {
+    const clean = text.trim();
+    if (!clean) return;
+    const itemId = 'c-' + uid();
+    const ok = await save(() => db.curriculumMarks.put({ id: `${stage.id}:${itemId}`, stageId: stage.id, itemId, done: false, custom: { id: itemId, text: clean, origin }, updatedAt: localIso() }), 'Added to this stage');
+    if (ok) { d.done(); onClose(); }
+  };
+  return (
+    <Sheet title="Add to this stage" onClose={onClose} keepsTyping footer={<><button className="btn ghost" onClick={() => { d.discard(); onClose(); }}>Cancel</button><button className="btn primary grow" disabled={!text.trim()} onClick={add}>Add item</button></>}>
+      <DraftNote note={d.note} onDiscard={d.discard} />
+      <Seg label="Kind" value={origin} onChange={(v) => d.setValue({ ...d.value, origin: v })} options={[{ value: 'academy', label: 'My academy requires it' }, { value: 'personal', label: 'Personal goal' }]} />
+      <Field label="What is it"><input className="input" autoFocus value={text} onChange={(e) => d.setValue({ ...d.value, text: e.target.value })} placeholder={origin === 'academy' ? 'e.g. Demonstrate two escapes from mount' : 'e.g. Hit a scissor sweep in live rolling'} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} /></Field>
+      <p className="tiny dim">Saved to “{stage.title}” on this device.</p>
+    </Sheet>
   );
 }

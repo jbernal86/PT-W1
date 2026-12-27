@@ -56,7 +56,7 @@ function Hub() {
     return (
       <div className="page">
         <HubHeader />
-        <ErrorNote>Your competition data could not be read: {data.message}</ErrorNote>
+        <ErrorNote>Your competition data could not be read. {data.message}</ErrorNote>
         <Tools />
       </div>
     );
@@ -176,7 +176,7 @@ function NextUp({ next, today }: { next: Tournament | null; today: string }) {
   const days = daysUntil(next.date, today);
   const ruleset = rulesetById(next.rulesetId);
   return (
-    <a className="panel tick cp-next" href={href(`/compete/t/${next.id}`)} aria-label={`Next tournament: ${next.name}`}>
+    <a className="panel tick cp-next" href={href(`/compete/t/${next.id}`)}>
       <div className="stack tight" style={{ minWidth: 0 }}>
         <span className="label">Next up</span>
         <h2 className="display d-md" style={{ overflowWrap: 'anywhere' }}>{next.name}</h2>

@@ -1,12 +1,16 @@
 // Saved game plans: open, create (blank or from a starter template), rename, duplicate, export/import, delete.
 import { useMemo, useRef, useState } from 'react';
 import { href, nav } from '../../app/router';
-import { db, useLive } from '../../data/db';
-import type { Attire, GamePlan } from '../../data/types';
-import { TEMPLATES, boundsOf } from '../../logic/gametree';
-import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, relDay, useToast } from '../../ui/kit';
+import { db, useLive, useProfile } from '../../data/db';
+import { CURRICULUM } from '../../data/curriculum';
+import { TECHNIQUES, techniqueById } from '../../data/techniques';
+import { POSITION_LABEL, type Attire, type GamePlan } from '../../data/types';
+import { useStoredProgress, useStoredSessions } from '../../app/useCoach';
+import { TEMPLATES, boundsOf, missingFromPlan, myGameSources, templatesFor, type GameSource } from '../../logic/gametree';
+import { isYouth, suggestGate, YOUTH_NOTE } from '../../logic/youth';
+import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, relDay, useSave, useToast } from '../../ui/kit';
 import { IChevron, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, ITrash, ITree, IUpload } from '../../ui/icons';
-import { copyPlan, createPlan, exportPlan, importPlan, removePlan, renamePlan } from './store';
+import { copyPlan, createMyGame, createPlan, exportPlan, extendPlan, importPlan, removePlan, renamePlan } from './store';
 
 const ATTIRE_LABEL: Record<Attire, string> = { gi: 'Gi', nogi: 'No-gi', both: 'Gi and no-gi' };
 const ATTIRE_OPTIONS: { value: Attire; label: string }[] = [{ value: 'both', label: 'Both' }, { value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }];
@@ -32,6 +36,64 @@ function Thumb({ plan }: { plan: GamePlan }) {
       })}
       {plan.nodes.map((n) => <rect key={n.id} className={n.kind === 'position' ? 'pos' : undefined} x={n.x - w / 2} y={n.y - h / 2} width={w} height={h} />)}
     </svg>
+  );
+}
+
+const SHOWN = 6;
+const sourceLine = (x: GameSource) => [x.inGame ? 'In my game' : x.favourite ? 'Favourite' : '', x.hits ? `hit ${x.hits === 1 ? 'once' : `${x.hits} times`}` : ''].filter(Boolean).join(' · ');
+
+/** What the user marked "Add to my game", starred or hit, and the two ways to turn it into a plan. */
+function MyTechniques({ plans }: { plans: GamePlan[] }) {
+  const profile = useProfile();
+  const progress = useStoredProgress();
+  const sessions = useStoredSessions();
+  const write = useSave();
+  const busy = useRef(false);
+  const [all, setAll] = useState(false);
+  const { list, leftOut } = useMemo(() => {
+    if (!profile || !progress || !sessions) return { list: null, leftOut: 0 };
+    const own = myGameSources(progress, sessions, TECHNIQUES);
+    const may = suggestGate(profile.rank, CURRICULUM);
+    const ok = own.filter((x) => may(x.technique));
+    return { list: ok, leftOut: own.length - ok.length };
+  }, [profile, progress, sessions]);
+  if (!list || !profile) return null;
+  const techniques = list.map((x) => x.technique);
+  const latest = plans[0];
+  const missing = latest ? missingFromPlan(latest, techniques) : [];
+  const make = async (fn: () => Promise<GamePlan | null>, done: string) => {
+    if (busy.current) return;
+    busy.current = true;
+    let plan: GamePlan | null = null;
+    const ok = await write(async () => { plan = await fn(); }, done);
+    busy.current = false;
+    if (ok && plan) nav(`/game/${(plan as GamePlan).id}`);
+  };
+  return (
+    <section className="stack">
+      <div className="section-h"><h2>My techniques{list.length > 0 && <span className="count"> {list.length}</span>}</h2></div>
+      {list.length === 0 ? (
+        <p className="muted small">Tap “Add to my game” on a technique, or log one as hit. It shows up here, ready to go into a plan. <a className="linkish" href={href('/learn')}>Open the library</a></p>
+      ) : (
+        <>
+          <div className="list">
+            {(all ? list : list.slice(0, SHOWN)).map((x) => (
+              <a key={x.technique.id} className="item" href={href('/learn/t/' + x.technique.id)} style={{ minHeight: 52 }}>
+                <div className="grow"><div className="item-t">{x.technique.name}</div><div className="item-s">{sourceLine(x)}</div></div>
+                <span className="tag">{POSITION_LABEL[x.technique.position]}</span>
+              </a>
+            ))}
+          </div>
+          {list.length > SHOWN && <button type="button" className="linkish" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button>}
+          <div className="row wrap">
+            <button type="button" className="btn" onClick={() => make(() => createMyGame(techniques), 'Plan built from your techniques')}><ITree size={18} />Build a plan from {list.length === 1 ? 'this' : `these ${list.length}`}</button>
+            {latest && missing.length > 0 && <button type="button" className="btn ghost" style={{ whiteSpace: 'normal', textAlign: 'left' }} onClick={() => make(() => extendPlan(latest.id, techniques), `${count(missing.length, 'technique')} added`)}><IPlus size={18} />Add {missing.length} to {latest.name.length > 24 ? latest.name.slice(0, 23) + '…' : latest.name}</button>}
+          </div>
+          <p className="tiny dim">Each technique is placed under the position it starts from. Hits are counted from your journal.</p>
+        </>
+      )}
+      {leftOut > 0 && <p className="small dim">{count(leftOut, 'technique')} left out. {YOUTH_NOTE}</p>}
+    </section>
   );
 }
 
@@ -83,7 +145,7 @@ export function PlanList() {
         <Loader label="Loading plans" />
       ) : plans.length === 0 ? (
         <Empty title="No game plans yet" action={actions}>
-          Start from a blank canvas or from a starter chain built from the encyclopedia, then make it yours.
+          Start from the techniques you already use, from a blank canvas or from a starter chain, then make it yours.
         </Empty>
       ) : (
         <>
@@ -108,6 +170,8 @@ export function PlanList() {
           </section>
         </>
       )}
+
+      {plans && <MyTechniques plans={plans} />}
 
       {creating && <NewPlanSheet onClose={() => setCreating(false)} onError={setError} />}
 
@@ -152,7 +216,14 @@ function NewPlanSheet({ onClose, onError }: { onClose: () => void; onError: (msg
   const [name, setName] = useState('');
   const [attire, setAttire] = useState<Attire>('both');
   const [busy, setBusy] = useState(false);
-  const template = TEMPLATES.find((t) => t.id === templateId);
+  const profile = useProfile();
+  // until the rank is known, offer only the blank canvas
+  const templates = useMemo(() => {
+    if (!profile) return [];
+    const may = suggestGate(profile.rank, CURRICULUM);
+    return templatesFor((id) => { const t = techniqueById(id); return !t || may(t); });
+  }, [profile]);
+  const template = templates.find((t) => t.id === templateId);
   const create = async () => {
     setBusy(true);
     try {
@@ -172,7 +243,7 @@ function NewPlanSheet({ onClose, onError }: { onClose: () => void; onError: (msg
         <button type="button" className="gp-tpl" aria-pressed={templateId === 'blank'} onClick={() => setTemplateId('blank')}>
           <div className="grow"><div className="item-t">Blank canvas</div><div className="item-s">Build your own tree from nothing.</div></div>
         </button>
-        {TEMPLATES.map((t) => (
+        {templates.map((t) => (
           <button key={t.id} type="button" className="gp-tpl" aria-pressed={templateId === t.id} onClick={() => setTemplateId(t.id)}>
             <div className="grow">
               <div className="item-t">{t.name}</div>
@@ -181,6 +252,7 @@ function NewPlanSheet({ onClose, onError }: { onClose: () => void; onError: (msg
             </div>
           </button>
         ))}
+        {profile && isYouth(profile.rank) && templates.length < TEMPLATES.length && <p className="tiny dim">{count(TEMPLATES.length - templates.length, 'starter')} not offered. {YOUTH_NOTE}</p>}
         {template && <p className="tiny dim">Starter chains link to draft encyclopedia records that have not been checked by a qualified instructor. Change anything that does not match how you were taught.</p>}
       </div>
       <label className="field"><span>Name</span>

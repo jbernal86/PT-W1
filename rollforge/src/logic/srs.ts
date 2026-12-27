@@ -195,6 +195,14 @@ export function matEvidenceGrade(outcome: TechniqueOutcome): ReviewGrade | null 
   return null;
 }
 
+/** Raise the state to what a logged outcome shows, leaving the review schedule alone. Never lowers a state. */
+export function raiseFromMat(progress: TechniqueProgress, outcome: TechniqueOutcome): TechniqueProgress {
+  const floor = outcome === 'learned' ? 'introduced' : outcome === 'drilled' ? 'drilling' : outcome === 'attempted' ? 'situational' : outcome === 'hit' ? 'live' : null;
+  if (!floor) return progress;
+  const state = raiseTo(progress.state, floor);
+  return state === progress.state ? progress : { ...progress, state };
+}
+
 /**
  * Fold one logged session outcome into a technique's record and return the updated record.
  *
@@ -211,9 +219,17 @@ export function matEvidenceGrade(outcome: TechniqueOutcome): ReviewGrade | null 
  * about how well the user performs it; for those the same object is returned untouched.
  * Mat evidence never lowers proficiency and never sets 'reliable' (see RELIABLE_POLICY).
  * This function does not create a ReviewLog — use `matEvidenceGrade` if the caller stores one.
+ *
+ * `now` is when the training happened, not when it was typed in. A session older than the last review (a class logged late)
+ * can still raise the state, because it is real evidence, but the schedule already knows about something more recent: `due`,
+ * `lastReviewed` and the interval stay as they are, so a late entry never moves them back.
  */
 export function applyMatEvidence(progress: TechniqueProgress, outcome: TechniqueOutcome, now: Date): TechniqueProgress {
   const stamp = toLocalIso(now);
+  if (progress.lastReviewed) {
+    const last = parseDate(progress.lastReviewed);
+    if (isValidDate(last) && last.getTime() > now.getTime()) return raiseFromMat(progress, outcome);
+  }
   switch (outcome) {
     case 'learned':
       return { ...progress, state: raiseTo(progress.state, 'introduced'), due: earlierDue(progress.due, dueIn(now, 1)), updatedAt: stamp };
@@ -251,6 +267,16 @@ function dueTime(p: TechniqueProgress, now: Date): number {
 /** Whole days past due (0 = due today, negative = not due yet). A studied record with no `due` counts as due today. */
 export function daysOverdue(p: TechniqueProgress, now: Date): number {
   return dayDiff(new Date(dueTime(p, now)), now);
+}
+
+/** Cards in one round of review, and in the first round after a break. */
+export const REVIEW_BATCH = 10;
+export const REVIEW_BATCH_AFTER_BREAK = 5;
+export const REVIEW_BREAK_DAYS = 10;
+
+/** How many of the due cards to put in front of the user at once. A long queue after a break is worked off in rounds. */
+export function reviewBatch(due: number, daysAway: number): number {
+  return Math.min(due, daysAway >= REVIEW_BREAK_DAYS ? REVIEW_BATCH_AFTER_BREAK : REVIEW_BATCH);
 }
 
 /**

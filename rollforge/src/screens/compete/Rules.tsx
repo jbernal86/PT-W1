@@ -215,8 +215,8 @@ function WeightTables({ r }: { r: Ruleset }) {
               {rows.map((w, i) => (
                 <tr key={i}>
                   <td>{w.name}</td>
-                  <td className="n">{w.maxKg === null ? <span className="cond dim" style={{ fontSize: 14 }}>No limit</span> : w.maxKg}</td>
-                  <td className="n">{w.maxLb === null ? <span className="cond dim" style={{ fontSize: 14 }}>{w.maxKg === null ? 'No limit' : '—'}</span> : w.maxLb}</td>
+                  <td className="n">{w.maxKg === null ? <span className="cond dim" style={{ fontSize: '0.875rem' }}>No limit</span> : w.maxKg}</td>
+                  <td className="n">{w.maxLb === null ? <span className="cond dim" style={{ fontSize: '0.875rem' }}>{w.maxKg === null ? 'No limit' : '—'}</span> : w.maxLb}</td>
                 </tr>
               ))}
             </tbody>

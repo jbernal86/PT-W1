@@ -1,18 +1,25 @@
 // First-run setup: welcome, rank, how you train, athlete look, then a short "you're set" screen.
 // Every step fits a phone screen: the content scrolls, the Back / Continue bar never leaves the bottom edge.
 import { useMemo, useState } from 'react';
+import { useDraftState } from '../app/useDraft';
 import { defaultProfile, saveProfile } from '../data/db';
+import { TECHNIQUES } from '../data/techniques';
+import { DEMO_TECHNIQUE_IDS } from '../demos';
+import { upgradeProfileLooks } from '../engine/looks';
+import { GOALS } from '../logic/coach';
+import { libraryLine } from '../logic/home';
 import { ADULT_BELTS, type Attire, type Profile, type Rank, type YouthBelt } from '../data/types';
 import { nav } from '../app/router';
 import { useUI } from '../app/store';
 import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
-import { Belt, Chip, Field, Seg, Stepper, rankLabel } from '../ui/kit';
+import { Belt, Chip, DraftNote, Field, Seg, Stepper, rankLabel, useMedia, useSave } from '../ui/kit';
 import { IArrow, IBack, IChevron, IShield, Mark } from '../ui/icons';
 import { AthletePreview, StepDots } from '../ui/flows/parts';
+import { RestoreBackup } from '../ui/RestoreBackup';
 import '../styles/flows.css';
 
 const YOUTH_GROUPS: YouthBelt[] = ['white', 'grey-white', 'grey', 'grey-black', 'yellow-white', 'yellow', 'yellow-black', 'orange-white', 'orange', 'orange-black', 'green-white', 'green', 'green-black'];
-export const GOALS = ['Solid fundamentals', 'Escapes and defence', 'Build a guard game', 'Guard passing', 'Submissions', 'Takedowns', 'Competition', 'Fitness', 'Self-defence'];
+const IN_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length;
 const STEPS = ['Rank', 'Training', 'Athlete'];
 export const ATTIRE_LABEL: Record<Attire, string> = { gi: 'Gi', nogi: 'No-gi', both: 'Gi and no-gi' };
 
@@ -65,17 +72,22 @@ export function TrainingFields({ p, set }: { p: TrainingPrefs; set: (patch: Part
 }
 
 function Brand({ className }: { className: string }) {
-  return <div className={className}><Mark size={30} /><span className="brand-word" style={{ fontSize: 24 }}>ROLL<b>FORGE</b></span></div>;
+  return <div className={className}><Mark size={30} /><span className="brand-word" style={{ fontSize: '1.5rem' }}>ROLL<b>FORGE</b></span></div>;
 }
 
 export function Onboarding() {
   // 0 welcome, 1 rank, 2 training, 3 athlete, 4 done
-  const [step, setStep] = useState(0);
-  const [p, setP] = useState<Profile>(() => defaultProfile());
-  const [lookTouched, setLookTouched] = useState(false);
+  // Kept on this device while it is being filled in, so a refresh or a closed app picks up at the same step.
+  const [blank] = useState(() => ({ step: 0, p: defaultProfile(), lookTouched: false }));
+  const d = useDraftState<{ step: number; p: Profile; lookTouched: boolean }>('onboarding', blank);
+  const { step, lookTouched } = d.value;
+  const p = useMemo(() => upgradeProfileLooks(d.value.p), [d.value.p]);
+  const wide = useMedia('(min-width: 960px)');
   const [saving, setSaving] = useState(false);
+  const write = useSave();
   const openLog = useUI((s) => s.openLog);
-  const set = (patch: Partial<Profile>) => setP((cur) => ({ ...cur, ...patch }));
+  const setStep = (to: number) => d.setValue((cur) => ({ ...cur, step: to }));
+  const set = (patch: Partial<Profile>) => d.setValue((cur) => ({ ...cur, p: { ...cur.p, ...patch } }));
   const look = useMemo(() => ({ ...p.look, ...rankToLook(p.rank) }), [p.look, p.rank]);
 
   const go = (to: number) => {
@@ -93,7 +105,8 @@ export function Onboarding() {
   const finish = async (then: 'home' | 'log' | 'plan') => {
     if (saving) return;
     setSaving(true);
-    await saveProfile({ ...p, name: p.name.trim(), look, onboarded: true });
+    if (!(await write(() => saveProfile({ ...p, name: p.name.trim(), look, onboarded: true })))) { setSaving(false); return; }
+    d.done();
     if (then === 'log') openLog();
     nav(then === 'plan' ? '/learn/curriculum' : '/home', true);
   };
@@ -102,7 +115,7 @@ export function Onboarding() {
     return (
       <div className="fl-welcome">
         <div className="fl-welcome-stage">
-          <AthletePreview look={look} environment="forge" interactive={false} orbit>
+          <AthletePreview look={look} environment="forge" interactive={false} orbit aside={wide ? 0 : 0.2}>
             <Brand className="hud fl-welcome-brand" />
           </AthletePreview>
         </div>
@@ -112,9 +125,10 @@ export function Onboarding() {
             <span className="label red">Brazilian Jiu-Jitsu, in three dimensions</span>
             <h1 className="display"><span>Study it. </span><span>Drill it. </span><span>Own it.</span></h1>
           </div>
-          <p className="muted">Rotate every technique in 3D, follow a belt-by-belt study plan, log training in seconds and see what to work on next.</p>
+          <p className="muted">{libraryLine(TECHNIQUES.length, IN_3D)}. Follow a belt-by-belt study plan, log training in seconds and see what to work on next.</p>
           <div className="note"><IShield size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>Private by design.</b> No account. What you enter stays on this device unless you export a backup yourself.</div></div>
           <button className="btn primary block" onClick={() => go(1)}>Set up my profile<IArrow size={20} /></button>
+          <RestoreBackup firstRun />
         </div>
       </div>
     );
@@ -137,6 +151,7 @@ export function Onboarding() {
       {step === 1 && (
         <div className="fl-scroll fl-onb-scroll" key="rank">
           <div className="fl-col">
+            <DraftNote note={d.note ? 'restored' : null} onDiscard={d.discard} />
             <header className="stack tight"><h1 className="display d-lg">Where are you now</h1><p className="muted">Your belt sets where your study plan starts.</p></header>
             <RankPicker rank={p.rank} onChange={(rank) => set({ rank })} />
             <Field label="Name (optional)"><input className="input" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="What should we call you" autoComplete="off" enterKeyHint="done" /></Field>
@@ -147,7 +162,7 @@ export function Onboarding() {
       {step === 2 && (
         <div className="fl-scroll fl-onb-scroll" key="training">
           <div className="fl-col">
-            <header className="stack tight"><h1 className="display d-lg">How you train</h1><p className="muted">Paces your week and tunes suggestions. The defaults are fine to start with; change any of it later.</p></header>
+            <header className="stack tight"><h1 className="display d-lg">How you train</h1><p className="muted">Your week and your goals. A goal moves matching suggestions up, and each one says so. Change any of it later.</p></header>
             <TrainingFields p={p} set={set} />
           </div>
         </div>
@@ -167,7 +182,7 @@ export function Onboarding() {
                 <h1 className="display d-md fl-studio-title">Build your athlete</h1>
                 <p className="muted small">This is you in every 3D demonstration. Your belt follows your rank.</p>
               </header>
-              <AthleteCustomizer look={look} onChange={(l) => { setLookTouched(true); set({ look: l }); }} essentials />
+              <AthleteCustomizer look={look} onChange={(l) => d.setValue((cur) => ({ ...cur, lookTouched: true, p: { ...cur.p, look: l } }))} essentials />
               <p className="fl-hint">Your training partner’s look and the training environment are in Settings.</p>
             </div>
           </div>
@@ -179,7 +194,7 @@ export function Onboarding() {
           <div className="fl-col">
             <header className="stack tight">
               <h1 className="display d-lg">You’re set{first ? `, ${first}` : ''}</h1>
-              <p className="muted">Saved on this device only. Change any of it later in Settings.</p>
+              <p className="muted">It stays on this device. Change any of it later in Settings.</p>
             </header>
             <div className="fl-sum">
               <div><span className="k">Rank</span><span className="v stack tight" style={{ alignItems: 'flex-end' }}><span style={{ textTransform: 'capitalize' }}>{rankLabel(p.rank)}</span><Belt rank={p.rank} small style={{ width: 132 }} /></span></div>

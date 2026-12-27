@@ -114,3 +114,17 @@ export function fmtDuration(sec: number | undefined): string {
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const rank = (m: Map<string, number>): FinishCount[] =>
   [...m.entries()].map(([finish, count]) => ({ finish, count })).sort((a, b) => b.count - a.count || a.finish.localeCompare(b.finish));
+
+/** The parts of the match form that decide the result. Result and method start empty: neither is ever assumed. */
+export interface MatchOutcome { result: MatchRecord['result'] | ''; method: MatchMethod | ''; pointsFor: number; pointsAgainst: number }
+
+/** Why this outcome cannot be recorded yet, or null. Keeps an untouched form from becoming a 0-0 win on points. */
+export function matchOutcomeProblem(m: MatchOutcome): string | null {
+  if (!m.result) return 'Choose the result: win, loss or draw.';
+  if (!m.method) return 'Choose how it was decided.';
+  if (m.method === 'points') {
+    if (m.result === 'win' && m.pointsFor <= m.pointsAgainst) return 'A win on points needs more points for you than against you. Enter the score, or choose another way it was decided.';
+    if (m.result === 'loss' && m.pointsFor >= m.pointsAgainst) return 'A loss on points needs more points against you than for you. Enter the score, or choose another way it was decided.';
+  }
+  return null;
+}

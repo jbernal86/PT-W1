@@ -1,9 +1,9 @@
 // Storage helpers and the undo history for the game plan screens.
 import { useCallback, useMemo, useReducer } from 'react';
 import { db, downloadJson, kvGet, localIso, uid } from '../../data/db';
-import type { Attire, GameEdge, GameNode, GamePlan } from '../../data/types';
+import type { Attire, GameEdge, GameNode, GamePlan, Technique } from '../../data/types';
 import { techniqueById } from '../../data/techniques';
-import { blankPlan, buildTemplate, duplicatePlan, parsePlanFile, planToFile, templateById, type LayoutDirection } from '../../logic/gametree';
+import { addToPlan, blankPlan, buildMyGame, buildTemplate, duplicatePlan, parsePlanFile, planToFile, templateById, type LayoutDirection } from '../../logic/gametree';
 
 // ------------------------------------------------------------------------------------------------
 // Per-plan view settings (not part of the plan itself: kept in the kv table so they travel in backups)
@@ -44,6 +44,28 @@ export async function createPlan(opts: { name?: string; attire?: Attire; templat
     await saveView(plan.id, DEFAULT_VIEW);
   });
   return plan;
+}
+
+/** A new plan from the user's own techniques. */
+export async function createMyGame(list: Technique[]): Promise<GamePlan> {
+  const plan = buildMyGame(list, { uid, now: localIso() });
+  await db.transaction('rw', db.gamePlans, db.kv, async () => {
+    await db.gamePlans.put(plan);
+    await saveView(plan.id, DEFAULT_VIEW);
+  });
+  return plan;
+}
+
+/** Add techniques to a stored plan without moving what is already there. Returns the plan, or null when it is gone. */
+export async function extendPlan(planId: string, list: Technique[]): Promise<GamePlan | null> {
+  const direction = (await loadView(planId)).direction;
+  return db.transaction('rw', db.gamePlans, async () => {
+    const plan = await db.gamePlans.get(planId);
+    if (!plan) return null;
+    const next = addToPlan(plan, list, { uid, now: localIso(), direction });
+    await db.gamePlans.put(next);
+    return next;
+  });
 }
 
 export async function removePlan(planId: string): Promise<void> {

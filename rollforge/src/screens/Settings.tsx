@@ -1,17 +1,20 @@
 // SETTINGS: grouped index (You / Training / App / Data) and its sub-pages.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDraftState } from '../app/useDraft';
 import { IS_ARTIFACT } from '../app/env';
-import { db, downloadJson, exportBackup, importBackup, kvGet, kvSet, localDate, saveProfile, useLive, useProfile, validateBackup, wipeAll } from '../data/db';
-import type { BackupFile, Profile } from '../data/types';
-import { TECHNIQUES, validateTechniques } from '../data/techniques';
+import { StaleWriteError, db, downloadJson, exportBackup, getProfile, kvGet, kvSet, localDate, restoredFrom, safetyCopy, saveProfile, undoRestore, useLive, useProfile, wipeAll } from '../data/db';
+import type { Profile } from '../data/types';
+import { TECHNIQUES, isResearchChecked, validateTechniques } from '../data/techniques';
+import { dateProblem } from '../logic/dates';
 import { ALL_DEMOS, POSITION_DEMOS } from '../demos';
 import { ENVIRONMENTS } from '../engine/environments';
 import { LOOK_B } from '../engine/athlete';
 import { detectQuality } from '../engine/stage';
 import { back, href, nav } from '../app/router';
 import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
-import { ActionBar, Belt, ErrorNote, Field, Loader, PageHeader, Seg, Sheet, rankLabel, useToast } from '../ui/kit';
-import { IBack, IChevron, IDownload, IShield, ITrash, IUpload, IWarn } from '../ui/icons';
+import { ActionBar, Belt, Confirm, DraftNote, ErrorNote, Field, Loader, PageHeader, Seg, Sheet, rankLabel, useSave, useToast } from '../ui/kit';
+import { DATA_ROWS, RestoreBackup, fmtInstant } from '../ui/RestoreBackup';
+import { IBack, IChevron, IDownload, IShield, ITrash, IWarn } from '../ui/icons';
 import { AthletePreview, Notice } from '../ui/flows/parts';
 import { ATTIRE_LABEL, RankPicker, TrainingFields } from './Onboarding';
 import { promptInstall, useOnline, usePwa } from '../app/pwa';
@@ -20,65 +23,102 @@ import '../styles/flows.css';
 const APP_VERSION = '0.1.0';
 const toSettings = () => back('/settings');
 
-/** What a backup holds, in the order people care about. Keys are Dexie table names. */
-const DATA_ROWS: [string, string][] = [
-  ['sessions', 'Sessions'], ['progress', 'Technique states'], ['reviews', 'Reviews'], ['curriculumMarks', 'Study plan marks'],
-  ['gamePlans', 'Game plans'], ['tournaments', 'Tournaments'], ['matches', 'Matches'], ['customDemos', 'Custom demos'],
-];
 /** How long a backup can sit before the app says so. Shorter inside the Claude app, where storage can be cleared. */
 const STALE_DAYS = IS_ARTIFACT ? 7 : 30;
 
-interface DataStatus { counts: Record<string, number>; last: string | null; days: number | null; since: number; never: boolean; stale: boolean; label: string }
+interface DataStatus { counts: Record<string, number>; last: string | null; restored: boolean; days: number | null; since: number; never: boolean; stale: boolean; label: string }
 
 /** Live backup status: record counts, the last export from this device and what has been logged since. */
 function useDataStatus(): DataStatus | undefined {
   return useLive(async () => {
     const counts: Record<string, number> = {};
     for (const [t] of DATA_ROWS) counts[t] = await db.table(t).count();
-    const last = await kvGet<string | null>('backup.last', null);
-    const lastT = last ? new Date(last).getTime() : NaN;
+    const at = (iso: string | null) => (iso ? new Date(iso).getTime() : NaN);
+    const exported = await kvGet<string | null>('backup.last', null);
+    // a device that was filled from a backup file has a backup: that file
+    const from = restoredFrom();
+    const restored = Number.isFinite(at(from)) && !(at(exported) >= at(from));
+    const last = restored ? from : exported;
+    const lastT = at(last);
     const never = !Number.isFinite(lastT);
     const days = never ? null : Math.max(0, Math.floor((Date.now() - lastT) / 86400000));
     const since = never ? counts.sessions : (await db.sessions.toArray()).filter((s) => new Date(s.createdAt).getTime() > lastT).length;
     const label = never ? 'Never backed up' : days === 0 ? 'Backed up today' : days === 1 ? 'Backed up yesterday' : `Backed up ${days} days ago`;
-    return { counts, last, days, since, never, stale: never ? counts.sessions > 0 : days! >= STALE_DAYS || since >= 5, label };
+    return { counts, last, restored, days, since, never, stale: never ? counts.sessions > 0 : days! >= STALE_DAYS || since >= 5, label };
   }, []);
 }
 
+type ProfileFields = Pick<Profile, 'name' | 'rank'> & { beltSince: string; startedTraining: string; academy: string };
+const fieldsOf = (p: Profile): ProfileFields => ({ name: p.name, rank: p.rank, beltSince: p.beltSince ?? '', startedTraining: p.startedTraining ?? '', academy: p.academy ?? '' });
+
+/** Why these dates cannot be right, or null. Both are optional. */
+export function rankDatesProblem(d: Pick<ProfileFields, 'beltSince' | 'startedTraining'>, today: string): string | null {
+  const bad = dateProblem(d.beltSince, 'the belt date', { required: false, max: today }) ?? dateProblem(d.startedTraining, 'the day you started training', { required: false, max: today });
+  if (bad) return bad;
+  return d.beltSince && d.startedTraining && d.beltSince < d.startedTraining ? 'The belt date is before the day you started training. Check both dates.' : null;
+}
+
 function ProfilePage({ p }: { p: Profile }) {
-  const toast = useToast();
-  const [d, setD] = useState(p);
-  const set = (patch: Partial<Profile>) => setD((cur) => ({ ...cur, ...patch }));
-  const dirty = JSON.stringify(d) !== JSON.stringify(p);
+  const save = useSave();
+  const form = useDraftState('profile', fieldsOf(p));
+  const { value: d, dirty } = form;
+  // what was stored when this form was opened: only fields that differ from it are written
+  const opened = useRef(fieldsOf(p));
+  if (!dirty) opened.current = fieldsOf(p);
+  const [error, setError] = useState<string | null>(null);
+  const set = (patch: Partial<ProfileFields>) => { setError(null); form.setValue((cur) => ({ ...cur, ...patch })); };
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const submit = async () => {
+    const next = { ...d, name: d.name.trim(), academy: d.academy.trim() };
+    const problem = rankDatesProblem(next, localDate());
+    if (problem) { setError(problem); return; }
+    const ok = await save(() => db.transaction('rw', db.profile, async () => {
+      const cur = await getProfile();
+      const now = fieldsOf(cur);
+      const mine = (Object.keys(next) as (keyof ProfileFields)[]).filter((k) => !same(next[k], opened.current[k]));
+      const clash = mine.some((k) => !same(now[k], opened.current[k]) && !same(now[k], next[k]));
+      opened.current = now;
+      if (clash) throw new StaleWriteError('changed');
+      const patch: Partial<Profile> = {};
+      for (const k of mine) Object.assign(patch, { [k]: next[k] === '' && k !== 'name' ? undefined : next[k] });
+      if (patch.rank) patch.look = { ...cur.look, ...rankToLook(patch.rank) };
+      await saveProfile(patch);
+    }), 'Profile saved');
+    if (ok) { form.setValue(next); form.done(); } else setError('Your changes are still here. If the profile was changed in another tab, saving again replaces that change.');
+  };
   return (
     <div className="page has-actionbar fl-fill">
       <PageHeader title="Profile and rank" back={{ label: 'Settings', onClick: toSettings }} sub="Your rank is whatever your instructor has awarded." />
+      <DraftNote note={form.note} onDiscard={form.discard} />
       <Field label="Name"><input className="input" value={d.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" /></Field>
       <RankPicker rank={d.rank} onChange={(rank) => set({ rank })} />
       <div className="fl-pair">
-        <Field label="At this belt since"><input className="input" type="date" value={d.beltSince ?? ''} max={localDate()} onChange={(e) => set({ beltSince: e.target.value || undefined })} style={{ colorScheme: 'dark' }} /></Field>
-        <Field label="Started training"><input className="input" type="date" value={d.startedTraining ?? ''} max={localDate()} onChange={(e) => set({ startedTraining: e.target.value || undefined })} style={{ colorScheme: 'dark' }} /></Field>
+        <Field label="At this belt since"><input className="input" type="date" value={d.beltSince} max={localDate()} onChange={(e) => set({ beltSince: e.target.value })} style={{ colorScheme: 'dark' }} /></Field>
+        <Field label="Started training"><input className="input" type="date" value={d.startedTraining} max={localDate()} onChange={(e) => set({ startedTraining: e.target.value })} style={{ colorScheme: 'dark' }} /></Field>
       </div>
-      <Field label="Academy (optional)"><input className="input" value={d.academy ?? ''} onChange={(e) => set({ academy: e.target.value })} autoComplete="off" /></Field>
+      <Field label="Academy (optional)"><input className="input" value={d.academy} onChange={(e) => set({ academy: e.target.value })} autoComplete="off" /></Field>
+      {error && <ErrorNote>{error}</ErrorNote>}
       <ActionBar label="Save profile">
-        {dirty ? <button className="btn ghost" onClick={() => setD(p)}>Discard</button> : <span className="fl-bar-note">No unsaved changes</span>}
-        <button className="btn primary grow" disabled={!dirty} onClick={async () => { const next = await saveProfile({ ...d, name: d.name.trim(), look: { ...d.look, ...rankToLook(d.rank) } }); setD(next); toast('Profile saved'); }}>Save changes</button>
+        {dirty ? <button className="btn ghost" onClick={() => { setError(null); form.discard(); }}>Discard</button> : <span className="fl-bar-note">No unsaved changes</span>}
+        <button className="btn primary grow" disabled={!dirty} onClick={submit}>Save changes</button>
       </ActionBar>
     </div>
   );
 }
 
 function TrainingPage({ p }: { p: Profile }) {
+  const save = useSave();
   return (
     <div className="page">
       <PageHeader title="Training" back={{ label: 'Settings', onClick: toSettings }} sub="Paces your week. Saves as you go." />
-      <TrainingFields p={p} set={(patch) => { saveProfile(patch); }} />
+      <TrainingFields p={p} set={(patch) => { void save(() => saveProfile(patch)); }} />
       <p className="fl-hint">3D demonstrations are authored right-sided. Choosing Left starts them mirrored; the mirror button in the player switches at any time.</p>
     </div>
   );
 }
 
 function AthletePage({ p }: { p: Profile }) {
+  const save = useSave();
   const [who, setWho] = useState<'me' | 'partner'>('me');
   const me = useMemo(() => ({ ...p.look, ...rankToLook(p.rank) }), [p.look, p.rank]);
   const partner = p.opponentLook ?? LOOK_B;
@@ -103,13 +143,13 @@ function AthletePage({ p }: { p: Profile }) {
           <div className="fl-studio-opts" key={who}>
             {who === 'me' ? (
               <>
-                <AthleteCustomizer look={me} onChange={(look) => saveProfile({ look })} />
+                <AthleteCustomizer look={me} onChange={(look) => save(() => saveProfile({ look }))} />
                 <p className="fl-hint">Your belt and stripes follow your rank. Change them under Profile and rank.</p>
               </>
             ) : (
               <>
-                <AthleteCustomizer look={partner} onChange={(opponentLook) => saveProfile({ opponentLook })} editBelt />
-                <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => saveProfile({ opponentLook: LOOK_B })}>Reset partner to default</button>
+                <AthleteCustomizer look={partner} onChange={(opponentLook) => save(() => saveProfile({ opponentLook }))} editBelt />
+                <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => save(() => saveProfile({ opponentLook: LOOK_B }))}>Reset partner to default</button>
               </>
             )}
             <p className="fl-hint">Demonstrations authored for one attire show both athletes in that attire’s default kit when your choice does not match.</p>
@@ -128,6 +168,7 @@ const QUALITY_COPY: { value: Profile['quality']; label: string; text: string }[]
 ];
 
 function GraphicsPage({ p }: { p: Profile }) {
+  const save = useSave();
   const auto = useMemo(() => detectQuality(), []);
   const look = useMemo(() => ({ ...p.look, ...rankToLook(p.rank) }), [p.look, p.rank]);
   return (
@@ -144,9 +185,9 @@ function GraphicsPage({ p }: { p: Profile }) {
               <span className="field-l">Environment</span>
               <div className="fl-envs" role="radiogroup" aria-label="Environment">
                 {ENVIRONMENTS.map((e) => (
-                  <button key={e.id} type="button" className="fl-env" role="radio" aria-checked={p.environment === e.id} onClick={() => saveProfile({ environment: e.id })}>
+                  <button key={e.id} type="button" className="fl-env" role="radio" aria-checked={p.environment === e.id} onClick={() => save(() => saveProfile({ environment: e.id }))}>
                     <span className="fl-env-sw" style={{ background: e.background }} aria-hidden="true"><b style={{ background: e.rim[0], opacity: 0.55 }} /><i style={{ background: e.hemi[1] }} /></span>
-                    <span className="fl-env-t"><span className="item-t" style={{ display: 'block', fontSize: 15 }}>{e.name}</span><span className="item-s" style={{ display: 'block' }}>{e.blurb}</span></span>
+                    <span className="fl-env-t"><span className="item-t" style={{ display: 'block', fontSize: '0.9375rem' }}>{e.name}</span><span className="item-s" style={{ display: 'block' }}>{e.blurb}</span></span>
                   </button>
                 ))}
               </div>
@@ -156,15 +197,15 @@ function GraphicsPage({ p }: { p: Profile }) {
               <span className="field-l">Graphics quality</span>
               <div className="fl-radios" role="radiogroup" aria-label="Graphics quality">
                 {QUALITY_COPY.map((q) => (
-                  <button key={q.value} type="button" className="fl-radio" role="radio" aria-checked={p.quality === q.value} onClick={() => saveProfile({ quality: q.value })}>
+                  <button key={q.value} type="button" className="fl-radio" role="radio" aria-checked={p.quality === q.value} onClick={() => save(() => saveProfile({ quality: q.value }))}>
                     <i className="fl-mark" aria-hidden="true" />
-                    <span className="grow"><span className="item-t" style={{ display: 'block', fontSize: 15 }}>{q.label}{q.value === 'auto' ? ` · ${auto} on this device` : ''}</span><span className="item-s" style={{ display: 'block' }}>{q.text}</span></span>
+                    <span className="grow"><span className="item-t" style={{ display: 'block', fontSize: '0.9375rem' }}>{q.label}{q.value === 'auto' ? ` · ${auto} on this device` : ''}</span><span className="item-s" style={{ display: 'block' }}>{q.text}</span></span>
                   </button>
                 ))}
               </div>
             </div>
             <div className="field"><span className="field-l">Motion</span>
-              <Seg label="Reduce motion" value={p.reduceMotion ? 'y' : 'n'} onChange={(v) => saveProfile({ reduceMotion: v === 'y' })} options={[{ value: 'n', label: 'Standard' }, { value: 'y', label: 'Reduced' }]} />
+              <Seg label="Reduce motion" value={p.reduceMotion ? 'y' : 'n'} onChange={(v) => save(() => saveProfile({ reduceMotion: v === 'y' }))} options={[{ value: 'n', label: 'Standard' }, { value: 'y', label: 'Reduced' }]} />
               <p className="fl-hint">Reduced turns off interface transitions and idle camera movement. Technique playback still runs when you press play.</p>
             </div>
           </div>
@@ -176,44 +217,34 @@ function GraphicsPage({ p }: { p: Profile }) {
 
 function DataPage() {
   const toast = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const save = useSave();
   const st = useDataStatus();
-  const [pending, setPending] = useState<{ file: BackupFile; counts: Record<string, number>; name: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [wipe, setWipe] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [copy, setCopy] = useState<Awaited<ReturnType<typeof safetyCopy>>>(null);
+  const [undo, setUndo] = useState(false);
   const [persisted, setPersisted] = useState<boolean | null>(null);
-  useEffect(() => { (async () => setPersisted(navigator.storage?.persisted ? await navigator.storage.persisted() : null))(); }, []);
+  const readCopy = () => { safetyCopy().then(setCopy, () => setCopy(null)); };
+  useEffect(readCopy, []);
+  useEffect(() => { (async () => setPersisted(navigator.storage?.persisted ? await navigator.storage.persisted() : null))().catch(() => setPersisted(null)); }, []);
 
   const doExport = async () => {
     if (busy) return;
-    setBusy(true);
+    setBusy(true); setErr(null);
     try {
       const file = await exportBackup();
-      if (!(await downloadJson(`rollforge-backup-${localDate()}.json`, file))) { toast('Backup was not saved'); return; }
-      await kvSet('backup.last', new Date().toISOString());
-      toast(IS_ARTIFACT ? 'Backup file saved' : 'Backup file saved to your downloads');
+      if (!(await downloadJson(`rollforge-backup-${localDate()}.json`, file))) { toast('Backup was not saved', { error: true }); return; }
+      await save(() => kvSet('backup.last', new Date().toISOString()), IS_ARTIFACT ? 'Backup file saved' : 'Backup file saved to your downloads');
+    } catch (e) {
+      console.error('[backup]', e);
+      setErr('The backup could not be made, so no file was saved. Your data was not changed. Try again, or reload the app first.');
     } finally { setBusy(false); }
-  };
-  const onFile = async (f: File | undefined) => {
-    setErr(null);
-    if (!f) return;
-    try {
-      const v = validateBackup(JSON.parse(await f.text()));
-      if (!v.ok) setErr(v.error); else setPending({ file: v.file, counts: v.counts, name: f.name });
-    } catch { setErr('That file is not valid JSON, so it cannot be a ROLLFORGE backup.'); }
-    if (fileRef.current) fileRef.current.value = '';
-  };
-  const restore = async (mode: 'replace' | 'merge') => {
-    if (!pending) return;
-    await importBackup(pending.file, mode);
-    setPending(null); toast(mode === 'replace' ? 'Backup restored' : 'Backup merged');
   };
 
   if (!st) return <Loader />;
   const c = st.counts;
   const total = DATA_ROWS.reduce((n, [k]) => n + (c[k] ?? 0), 0);
-  const fileProfile = pending ? (pending.file.data as unknown as { profile?: Profile[] }).profile?.[0] : undefined;
 
   return (
     <div className="page">
@@ -234,10 +265,11 @@ function DataPage() {
           <p className="small muted" style={{ marginTop: 6 }}>
             {st.never
               ? (total > 0 ? `${c.sessions} session${c.sessions === 1 ? '' : 's'} and ${c.progress} technique state${c.progress === 1 ? '' : 's'} exist only on this device.` : 'Nothing has been logged yet, so there is nothing to lose. Come back after your first sessions.')
-              : `Last export from this device: ${new Date(st.last!).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. ${st.since === 0 ? 'No sessions logged since.' : `${st.since} session${st.since === 1 ? '' : 's'} logged since.`}`}
+              : `${st.restored ? 'Restored on this device from a backup made' : 'Last export from this device:'} ${fmtInstant(st.last!)}. ${st.since === 0 ? 'No sessions logged since.' : `${st.since} session${st.since === 1 ? '' : 's'} logged since.`}`}
           </p>
         </div>
         <button className="btn primary block" onClick={doExport} disabled={busy}><IDownload size={20} />Export a backup file</button>
+        {err && <ErrorNote>{err}</ErrorNote>}
         <p className="fl-hint">The backup is a plain JSON file you can read. Store it wherever you like; ROLLFORGE never uploads it.</p>
       </section>
 
@@ -252,9 +284,13 @@ function DataPage() {
       <section className="stack tight" aria-label="Restore">
         <span className="label">Restore</span>
         <p className="small muted">Load a backup file made on this or another device. You see what the file holds next to what is here now, before anything changes.</p>
-        <button className="btn block" onClick={() => fileRef.current?.click()}><IUpload size={20} />Restore from a backup file</button>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onFile(e.target.files?.[0])} aria-label="Choose a backup file" />
-        {err && <ErrorNote>{err} Nothing on this device was changed.</ErrorNote>}
+        <RestoreBackup onRestored={readCopy} />
+        {copy && (
+          <div className="note" data-testid="safety-copy" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="grow" style={{ minWidth: 200 }}><b>Safety copy from {fmtInstant(copy.at)}.</b> Your data as it was before the last {copy.reason === 'undo' ? 'undo' : 'restore'}: {copy.sessions} session{copy.sessions === 1 ? '' : 's'}.</div>
+            <button className="btn sm" onClick={() => setUndo(true)}>{copy.reason === 'undo' ? 'Go back to it' : 'Undo the restore'}</button>
+          </div>
+        )}
       </section>
 
       <section className="stack tight" aria-label="Erase">
@@ -263,31 +299,15 @@ function DataPage() {
         <button className="btn danger block" onClick={() => setWipe(true)}><ITrash size={18} />Erase everything on this device</button>
       </section>
 
-      {pending && (
-        <Sheet title="Restore this backup?" onClose={() => setPending(null)}
-          footer={<><button className="btn ghost" onClick={() => setPending(null)}>Cancel</button><button className="btn danger grow" onClick={() => restore('replace')}>Replace my data</button></>}>
-          <p className="small muted">
-            <b style={{ color: 'var(--text)' }}>{pending.name}</b><br />
-            Exported {new Date(pending.file.exportedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-            {fileProfile ? <> · {fileProfile.name || 'No name'}, {rankLabel(fileProfile.rank)}</> : ' · no profile in the file'}
-          </p>
-          <table className="fl-table">
-            <thead><tr><th>Records</th><th>In the file</th><th>Here now</th></tr></thead>
-            <tbody>
-              {DATA_ROWS.map(([k, l]) => <tr key={k}><td>{l}</td><td className="hot">{pending.counts[k] ?? 0}</td><td>{c[k] ?? 0}</td></tr>)}
-            </tbody>
-          </table>
-          <div className="note red"><IWarn size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>Replace</b> removes everything in the “Here now” column, including your profile and rank, and loads the file in its place. It cannot be undone.</div></div>
-          <div className="stack tight">
-            <button className="btn block" onClick={() => restore('merge')}>Merge instead</button>
-            <span className="fl-hint">Merge keeps what is here and adds or updates records from the file.</span>
-          </div>
-        </Sheet>
+      {undo && copy && (
+        <Confirm title="Go back to the safety copy?" confirm="Go back" onClose={() => setUndo(false)}
+          body={`Everything here is replaced with your data as it was at ${fmtInstant(copy.at)}. What is here now becomes the new safety copy, so you can switch back.`}
+          onConfirm={() => { void save(undoRestore, 'Your earlier data is back').then(readCopy); }} />
       )}
 
       {wipe && (
         <Sheet title="Erase everything?" onClose={() => setWipe(false)}
-          footer={<><button className="btn ghost grow" onClick={() => setWipe(false)}>Cancel</button><button className="btn danger grow" onClick={async () => { await wipeAll(); setWipe(false); nav('/home', true); }}>Erase everything</button></>}>
+          footer={<><button className="btn ghost grow" onClick={() => setWipe(false)}>Cancel</button><button className="btn danger grow" onClick={async () => { if (await save(wipeAll)) { setWipe(false); nav('/home', true); } }}>Erase everything</button></>}>
           <p className="muted">Your profile, {c.sessions} session{c.sessions === 1 ? '' : 's'}, {c.progress} technique state{c.progress === 1 ? '' : 's'}, game plans, competition records and custom demos are deleted from this device. This cannot be undone.</p>
           <div className={`note ${st.never || st.since > 0 ? 'warn' : ''}`}><div>{st.never ? <><b>You have never exported a backup.</b> After erasing there is no copy anywhere.</> : st.since > 0 ? <><b>{st.since} session{st.since === 1 ? '' : 's'} logged since your last backup</b> would be lost for good.</> : <><b>{st.label}.</b> Nothing has been logged since, so that file holds everything.</>}</div></div>
           {total > 0 && <button className="btn block" onClick={doExport} disabled={busy}><IDownload size={18} />Export a backup first</button>}
@@ -298,8 +318,9 @@ function DataPage() {
 }
 
 function CoachSettings() {
+  const save = useSave();
   const [voice, setVoice] = useState(false);
-  useEffect(() => { kvGet('voice.enabled', false).then(setVoice); }, []);
+  useEffect(() => { kvGet('voice.enabled', false).then(setVoice, () => { /* shown as off */ }); }, []);
   const hasSpeech = !IS_ARTIFACT && typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
   return (
     <div className="page">
@@ -322,7 +343,7 @@ function CoachSettings() {
         ) : hasSpeech ? (
           <>
             <p className="small muted">The in-app Dictate button uses your browser’s speech recognition. In Chrome and most Android browsers that sends the audio to the browser vendor’s speech service to transcribe it, which is outside this app’s control. It is off unless you turn it on.</p>
-            <Seg label="In-app dictation" value={voice ? 'y' : 'n'} onChange={async (v) => { await kvSet('voice.enabled', v === 'y'); setVoice(v === 'y'); }} options={[{ value: 'n', label: 'Off' }, { value: 'y', label: 'On, I understand' }]} />
+            <Seg label="In-app dictation" value={voice ? 'y' : 'n'} onChange={async (v) => { if (await save(() => kvSet('voice.enabled', v === 'y'))) setVoice(v === 'y'); }} options={[{ value: 'n', label: 'Off' }, { value: 'y', label: 'On, I understand' }]} />
           </>
         ) : <p className="fl-hint">This browser does not offer speech recognition, so the Dictate button is unavailable here.</p>}
       </section>
@@ -355,6 +376,8 @@ function InstallPanel() {
 
 function AboutPage() {
   const errs = useMemo(() => validateTechniques(), []);
+  const compared = TECHNIQUES.filter(isResearchChecked).length;
+  const reviewed = TECHNIQUES.filter((t) => t.reviewStatus === 'instructor-reviewed').length;
   return (
     <div className="page">
       <PageHeader title="About" back={{ label: 'Settings', onClick: toSettings }} />
@@ -362,7 +385,7 @@ function AboutPage() {
       <InstallPanel />
       <section className="note warn"><div className="stack tight">
         <b>Technical accuracy has not been professionally validated.</b>
-        <span>Every technique record and every 3D animation in this build is a draft written by the development team from widely taught fundamentals. None has been reviewed by a qualified instructor yet, and each one is labelled Draft until that happens. Treat it as study support; your coach’s instruction comes first.</span>
+        <span>{`Every technique record and 3D animation in this build was made by the development team. ${compared} of ${TECHNIQUES.length} written records have been compared with public sources, which are listed on each page. ${reviewed ? `${reviewed} have been reviewed by a qualified instructor.` : 'None has been reviewed by a qualified instructor yet.'} Treat it as study support; your coach’s instruction comes first.`}</span>
       </div></section>
       <section className="panel stack tight">
         <span className="label">Train safely</span>
@@ -388,7 +411,7 @@ interface Row { to: string; t: string; s: string; tag?: { text: string; tone: st
 function Index({ p }: { p: Profile }) {
   const st = useDataStatus();
   const [voice, setVoice] = useState(false);
-  useEffect(() => { kvGet('voice.enabled', false).then(setVoice); }, []);
+  useEffect(() => { kvGet('voice.enabled', false).then(setVoice, () => { /* shown as off */ }); }, []);
   const env = ENVIRONMENTS.find((e) => e.id === p.environment)?.name ?? '';
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   const dataLine = st ? `${st.counts.sessions} session${st.counts.sessions === 1 ? '' : 's'} on this device` : 'Back up, restore, erase';
@@ -404,7 +427,7 @@ function Index({ p }: { p: Profile }) {
     { label: 'App', rows: [
       { to: '/settings/graphics', t: 'Scene and graphics', s: `${env} · ${cap(p.quality)} quality${p.reduceMotion ? ' · reduced motion' : ''}` },
       { to: '/lab/editor', t: 'Pose and technique editor', s: 'Author or adjust 3D demonstrations' },
-      { to: '/settings/about', t: 'About', s: `Version ${APP_VERSION} · ${IS_ARTIFACT ? 'running in the Claude app' : 'install and offline'} · all content is draft` },
+      { to: '/settings/about', t: 'About', s: `Version ${APP_VERSION} · ${IS_ARTIFACT ? 'running in the Claude app' : 'install and offline'} · where the content comes from` },
     ] },
     { label: 'Data', rows: [
       { to: '/settings/data', t: 'Your data', s: dataLine, tag: st ? { text: st.label, tone: st.stale ? 'draft' : st.never ? '' : 'ok' } : undefined },

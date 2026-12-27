@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLog } from './voiceParse';
+import { parseLog, unusedSentences } from './voiceParse';
 import { TECHNIQUES } from '../data/techniques';
 
 const p = (text: string) => parseLog(text, TECHNIQUES);
@@ -50,5 +50,49 @@ describe('parseLog', () => {
 
   it('handles empty input', () => {
     expect(p('').understood).toEqual([]);
+    expect(p('').pending).toEqual([]);
+  });
+
+  it('never proposes a session longer than the form accepts', () => {
+    expect(p('500 hours of no-gi').patch.durationMin).toBeUndefined();
+    expect(p('trained 481 minutes').patch.durationMin).toBeUndefined();
+    expect(p('8 hours of class').patch.durationMin).toBe(480);
+    expect(p('1.5 hours, six 5 minute rounds').patch).toMatchObject({ durationMin: 90, rounds: 6 });
+    expect(p('6 x 5 minute rounds').patch.rounds).toBe(6);
+  });
+
+  it('counts taps, not sweeps and passes, as submissions against', () => {
+    expect(p('got caught in a scissor sweep').patch.subsAgainst).toBeUndefined();
+    expect(p('got my guard passed with a knee slice').patch.subsAgainst).toBeUndefined();
+    expect(p('tapped to an armbar twice and a kimura').patch.subsAgainst).toBe(3);
+    expect(p('tapped 4 times').patch.subsAgainst).toBe(4);
+    expect(p('did not tap once today').patch.subsAgainst).toBeUndefined();
+  });
+
+  it('does not read a session type out of a passing word', () => {
+    expect(p('trained at my gym, worked on armbar from mount').patch.type).toBeUndefined();
+    expect(p('preparing for a competition, drilled guard pulls').patch.type).toBeUndefined();
+    expect(p('competed today, hit a triangle').patch.type).toBe('competition');
+    expect(p('lifting at the gym').patch.type).toBe('conditioning');
+  });
+
+  it('uses the clock it is given for "yesterday"', () => {
+    expect(parseLog('yesterday, 60 minutes', TECHNIQUES, new Date(2027, 0, 1, 9, 30)).patch.date).toBe('2026-12-31T09:30:00');
+  });
+
+  it('puts nothing undecided into the patch', () => {
+    const r = p('Triangle choke today. Tapped to an armbar.');
+    expect(r.patch.techniques).toBeUndefined();
+    const armbar = r.pending.find((x) => x.text === 'armbar')!;
+    expect(armbar.outcome).toBe('got-caught');
+    expect(armbar.candidates).toEqual(expect.arrayContaining(['armbar-from-closed-guard', 'armbar-from-mount']));
+    expect(r.pending.find((x) => x.text === 'Triangle Choke')).toMatchObject({ candidates: ['triangle-choke'], outcome: null });
+  });
+});
+
+describe('unusedSentences', () => {
+  it('returns whole sentences that gave nothing, as written, and none that were read or asked about', () => {
+    expect(unusedSentences('90 minutes no-gi. Swept twice. Hit a triangle choke!\nMy Knee was sore; tried a kimura. Worked berimbolo.', TECHNIQUES)).toEqual(['Swept twice.', 'My Knee was sore;']);
+    expect(unusedSentences('', TECHNIQUES)).toEqual([]);
   });
 });

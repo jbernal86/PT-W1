@@ -2,73 +2,107 @@
 // Field order follows how often each thing changes: when, what kind, what you worked on, how it went, then the rest.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IS_ARTIFACT } from '../app/env';
+import { useDraftState } from '../app/useDraft';
 import { db, kvGet, localIso, useLive } from '../data/db';
 import { blankSession, saveSession } from '../data/actions';
-import { OUTCOME_LABEL, POSITION_LABEL, SESSION_LABEL, type PositionId, type Session, type SessionTechnique, type SessionType, type TechniqueOutcome } from '../data/types';
-import { TECHNIQUES, searchTechniques, techniqueName } from '../data/techniques';
-import { parseLog, type ParsedLog } from '../logic/voiceParse';
+import {
+  OUTCOME_LABEL, POSITION_LABEL, SESSION_LABEL, type PositionId, type PositionOutcome, type Session, type SessionTechnique, type SessionType, type TechniqueOutcome,
+} from '../data/types';
+import { TECHNIQUES, searchTechniques, techniqueById, techniqueName } from '../data/techniques';
+import { parseLog, unusedSentences, type ParsedLog } from '../logic/voiceParse';
+import {
+  EARLIEST_SESSION, MAX_DURATION, MIN_DURATION, DURATION_STEP, effectiveSubs, mergeParsed, newSpeech, parseTags, pendingOutcome, pendingTechnique, resolvePending, sessionDateProblem, sessionToSave,
+  stepDuration, subsTouchedIn, togglePosition, type PendingAnswer, type SessionForm, type SpeechResults,
+} from '../logic/sessionForm';
 import { useUI } from '../app/store';
-import { Chip, Dots, Field, Seg, Sheet, Stepper, fmtDate, useToast } from '../ui/kit';
+import { Chip, Dots, DraftNote, ErrorNote, Field, Loader, Seg, Sheet, Stepper, fmtDate, useSave, useToast } from '../ui/kit';
 import { IBolt, ICheck, IClose, IDown, IEdit, IMic, ISearch } from '../ui/icons';
 import '../styles/flows.css';
 
 const TYPES: SessionType[] = ['class', 'open-mat', 'drilling', 'private', 'competition', 'seminar', 'solo', 'conditioning'];
 const OUTCOMES: TechniqueOutcome[] = ['learned', 'drilled', 'hit', 'attempted', 'got-caught', 'defended'];
 const POSITIONS: PositionId[] = ['standing', 'closed-guard', 'open-guard', 'half-guard', 'side-control', 'mount', 'back-control', 'turtle', 'leg-entanglement'];
+/** Where people get held, most common first. */
+const HELD_IN: PositionId[] = ['side-control', 'mount', 'back-control', 'half-guard', 'closed-guard', 'turtle', 'knee-on-belly', 'north-south', 'front-headlock', 'leg-entanglement', 'open-guard', 'standing'];
+const HELD: { outcome: PositionOutcome; label: string }[] = [{ outcome: 'stuck', label: 'Stuck in' }, { outcome: 'escaped', label: 'Escaped from' }];
+const categoryOf = (id: string) => techniqueById(id)?.category;
 
-type Rec = { start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null; continuous: boolean; interimResults: boolean; lang: string };
+type Rec = { start: () => void; stop: () => void; onresult: ((e: SpeechResults) => void) | null; onend: (() => void) | null; onerror: (() => void) | null; continuous: boolean; interimResults: boolean; lang: string };
 const speechCtor = (): (new () => Rec) | null => {
   if (IS_ARTIFACT) return null; // the Claude app's frame refuses the microphone
   const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
+const formOf = (s: Session): SessionForm => ({ s, tags: s.tags.join(', '), touched: subsTouchedIn(s, categoryOf) });
+
+/** Reads what the form starts from, then opens it. */
 export function QuickLog() {
   const { logDraft, logEditId, closeLog } = useUI();
   const toast = useToast();
-  const recentIds = useLive(async () => {
-    const ss = await db.sessions.orderBy('date').reverse().limit(6).toArray();
-    const seen: string[] = [];
-    for (const s of ss) for (const t of s.techniques) if (!seen.includes(t.techniqueId)) seen.push(t.techniqueId);
-    return seen.slice(0, 8);
-  }, [], [] as string[]);
-
-  const [s, setS] = useState<Session | null>(null);
-  const [q, setQ] = useState('');
-  const [more, setMore] = useState(false);
-  const [parsed, setParsed] = useState<ParsedLog | null>(null);
-  const [voiceOn, setVoiceOn] = useState(false);
-  const [listening, setListening] = useState(false);
-  const rec = useRef<Rec | null>(null);
-  const proposalRef = useRef<HTMLDivElement>(null);
-  const topRef = useRef<HTMLDivElement>(null);
-  const isEdit = !!logEditId;
-
-  useEffect(() => { kvGet('voice.enabled', false).then(setVoiceOn); }, []);
-  useEffect(() => () => { rec.current?.stop(); }, []);
-  useEffect(() => { if (parsed) proposalRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [parsed]);
-
-  // start from the last session's shape so a routine class is two taps
+  const [start, setStart] = useState<{ form: SessionForm; opened?: Session } | null>(null);
   useEffect(() => {
     let alive = true;
     (async () => {
-      if (s) return;
       if (logEditId) {
         const existing = await db.sessions.get(logEditId);
-        if (alive && existing) { setS(existing); setMore(true); }
+        if (!alive) return;
+        if (existing) setStart({ form: formOf(existing), opened: existing });
+        else { toast('That session is no longer in your journal', { error: true }); closeLog(); }
         return;
       }
-      const prev = await db.sessions.orderBy('date').last();
-      if (!alive) return;
-      setS(blankSession({ ...(prev ? { type: prev.type === 'competition' ? 'class' : prev.type, attire: prev.attire, durationMin: prev.durationMin, rounds: prev.rounds } : {}), ...logDraft }));
-    })();
+      // start from the last session's shape so a routine class is two taps. If it cannot be read, plain defaults do.
+      const prev = await db.sessions.orderBy('date').last().catch(() => undefined);
+      if (alive) setStart({ form: formOf(blankSession({ ...(prev ? { type: prev.type === 'competition' ? 'class' : prev.type, attire: prev.attire, durationMin: prev.durationMin, rounds: prev.rounds } : {}), ...logDraft })) });
+    })().catch(() => { if (alive) { toast('That session could not be opened. Try again.', { error: true }); closeLog(); } });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logEditId]);
+  if (!start) return logEditId ? <Sheet title="Edit session" onClose={closeLog}><Loader label="Opening" /></Sheet> : null;
+  return <LogForm key={start.form.s.id} start={start.form} opened={start.opened} extra={logDraft?.techniques} onClose={closeLog} />;
+}
+
+function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened?: Session; extra?: SessionTechnique[]; onClose: () => void }) {
+  const isEdit = !!opened;
+  const toast = useToast();
+  const write = useSave();
+  const recentIds = useLive(async () => {
+    const ss = await db.sessions.orderBy('date').reverse().limit(6).toArray();
+    const seen: string[] = [];
+    for (const x of ss) for (const t of x.techniques) if (!seen.includes(t.techniqueId)) seen.push(t.techniqueId);
+    return seen.slice(0, 8);
+  }, [], [] as string[]);
+
+  // everything typed or tapped is kept on this device until it is saved or discarded
+  const d = useDraftState<SessionForm>(isEdit ? `log:${opened.id}` : 'log:new', start);
+  const { s, tags, touched } = d.value;
+  const [q, setQ] = useState('');
+  const [more, setMore] = useState(isEdit);
+  const [parsed, setParsed] = useState<ParsedLog | null>(null);
+  const [answers, setAnswers] = useState<Record<string, PendingAnswer>>({});
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+  const rec = useRef<Rec | null>(null);
+  const heard = useRef(0);
+  const proposalRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { kvGet('voice.enabled', false).then(setVoiceOn).catch(() => {}); }, []);
+  useEffect(() => () => { rec.current?.stop(); }, []);
+  useEffect(() => { if (parsed) proposalRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [parsed]);
+  // "Log this technique" while an unfinished entry is waiting: add it to that entry
+  useEffect(() => {
+    if (d.note && extra?.length) setForm((f) => ({ ...f, s: { ...f.s, techniques: [...f.s.techniques, ...extra.filter((t) => !f.s.techniques.some((x) => x.techniqueId === t.techniqueId))] } }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const results = useMemo(() => (q.trim() ? searchTechniques({ q }).slice(0, 8) : []), [q]);
-  if (!s) return null;
-  const set = (patch: Partial<Session>) => setS({ ...s, ...patch });
+  const setForm = (fn: (f: SessionForm) => SessionForm) => d.setValue(fn);
+  const set = (patch: Partial<Session>) => setForm((f) => ({ ...f, s: { ...f.s, ...patch } }));
+  const setNotes = (fn: (notes: string) => string) => { setParsed(null); setForm((f) => ({ ...f, s: { ...f.s, notes: fn(f.s.notes) } })); };
 
   const addTech = (id: string, outcome: TechniqueOutcome = 'drilled') => {
     if (s.techniques.some((t) => t.techniqueId === id)) return;
@@ -78,28 +112,34 @@ export function QuickLog() {
   const setTech = (id: string, patch: Partial<SessionTechnique>) => set({ techniques: s.techniques.map((t) => (t.techniqueId === id ? { ...t, ...patch } : t)) });
   const dropTech = (id: string) => set({ techniques: s.techniques.filter((t) => t.techniqueId !== id) });
   const togglePos = (p: PositionId) => set({ positions: s.positions.includes(p) ? s.positions.filter((x) => x !== p) : [...s.positions, p] });
+  const subs = effectiveSubs(s, touched, categoryOf);
+  const setSubs = (k: 'subsFor' | 'subsAgainst', v: number) => setForm((f) => ({ ...f, s: { ...f.s, [k]: v }, touched: { ...f.touched, [k]: true } }));
 
-  const dayOf = (offset: number) => { const d = new Date(); d.setDate(d.getDate() - offset); return localIso(d); };
+  const dayOf = (offset: number) => { const x = new Date(); x.setDate(x.getDate() - offset); return localIso(x); };
   const dayIs = (offset: number) => s.date.slice(0, 10) === dayOf(offset).slice(0, 10);
+  const dateProblem = sessionDateProblem(s.date, new Date());
 
   const save = async () => {
-    const got = s.techniques.filter((t) => t.outcome === 'got-caught').length;
-    const hit = s.techniques.filter((t) => t.outcome === 'hit' && TECHNIQUES.find((x) => x.id === t.techniqueId)?.category === 'submission').length;
-    await saveSession({ ...s, subsAgainst: Math.max(s.subsAgainst, more ? 0 : got), subsFor: Math.max(s.subsFor, more ? 0 : hit) }, !isEdit);
-    toast(isEdit ? 'Session updated' : 'Session logged');
-    closeLog();
+    if (busy.current) return; // a second tap while the first is still writing
+    if (dateProblem) { topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    busy.current = true;
+    setSaving(true);
+    const ok = await write(() => saveSession(sessionToSave(d.value, new Date(), categoryOf), !isEdit, opened), isEdit ? 'Session updated' : 'Session logged');
+    if (ok) { d.done(); onClose(); return; }
+    busy.current = false;
+    setSaving(false);
+  };
+  const leave = () => {
+    if (d.dirty) toast(isEdit ? 'Changes kept as a draft, not saved yet' : 'Kept as a draft. Tap LOG to finish it');
+    onClose();
   };
 
-  const runParse = () => {
-    if (!s.notes.trim()) return;
-    setParsed(parseLog(s.notes, TECHNIQUES));
-  };
+  const runParse = () => { setAnswers({}); setParsed(s.notes.trim() ? parseLog(s.notes, TECHNIQUES) : null); };
+  const answer = (key: string, a: PendingAnswer) => setAnswers((cur) => ({ ...cur, [key]: { ...cur[key], skip: false, ...a } }));
+  const resolved = parsed ? resolvePending(parsed.pending, answers) : { techniques: [], open: 0 };
   const acceptParse = () => {
-    if (!parsed) return;
-    const p = parsed.patch;
-    const merged = [...s.techniques];
-    for (const t of p.techniques ?? []) if (!merged.some((x) => x.techniqueId === t.techniqueId)) merged.push(t);
-    set({ ...p, techniques: merged });
+    if (!parsed || resolved.open) return;
+    setForm((f) => ({ ...f, ...mergeParsed(f.s, f.touched, parsed.patch, resolved.techniques, categoryOf) }));
     setParsed(null);
     toast('Applied. Check it over, then save');
     topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -118,14 +158,19 @@ export function QuickLog() {
     if (p.rounds !== undefined) add('Live rounds', String(p.rounds), String(s.rounds));
     if (p.intensity !== undefined) add('Intensity', `${p.intensity} of 5`, `${s.intensity} of 5`);
     if (p.feel !== undefined) add('How it felt', `${p.feel} of 5`, `${s.feel} of 5`);
-    if (p.subsFor !== undefined) add('Subs for', String(p.subsFor), String(s.subsFor));
-    if (p.subsAgainst !== undefined) add('Subs against', String(p.subsAgainst), String(s.subsAgainst));
+    if (p.subsFor !== undefined) add('Subs for', String(p.subsFor), String(subs.subsFor));
+    if (p.subsAgainst !== undefined) add('Subs against', String(p.subsAgainst), String(subs.subsAgainst));
+    const times = (n?: number) => (n && n > 1 ? ` ×${n}` : '');
     for (const t of p.techniques ?? []) {
-      const have = s.techniques.some((x) => x.techniqueId === t.techniqueId);
-      rows.push({ k: have ? 'Already added' : 'Technique', v: `${techniqueName(t.techniqueId)} · ${OUTCOME_LABEL[t.outcome]}` });
+      const have = s.techniques.find((x) => x.techniqueId === t.techniqueId);
+      rows.push({ k: 'Technique', v: `${techniqueName(t.techniqueId)} · ${OUTCOME_LABEL[t.outcome]}${times(t.count)}`, ...(have && have.outcome !== t.outcome ? { was: OUTCOME_LABEL[have.outcome] } : {}) });
     }
+    for (const o of p.positionOutcomes ?? []) rows.push({ k: o.outcome === 'stuck' ? 'Stuck in' : 'Escaped from', v: `${POSITION_LABEL[o.position]}${times(o.count)}` });
+    const worked = (p.positions ?? []).filter((x) => !s.positions.includes(x) && !p.positionOutcomes?.some((o) => o.position === x));
+    if (worked.length) rows.push({ k: 'Positions', v: worked.map((x) => POSITION_LABEL[x]).join(', ') });
     return rows;
   })();
+  const unused = useMemo(() => (parsed ? unusedSentences(s.notes, TECHNIQUES) : []), [parsed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canDictate = voiceOn && !!speechCtor();
   const recent = q ? [] : recentIds.filter((id) => !s.techniques.some((t) => t.techniqueId === id)).slice(0, 6);
@@ -136,10 +181,11 @@ export function QuickLog() {
     if (listening) { rec.current?.stop(); return; }
     const r = new C();
     r.continuous = true; r.interimResults = false; r.lang = navigator.language || 'en-US';
+    heard.current = 0;
     r.onresult = (e) => {
-      let text = '';
-      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript + ' ';
-      setS((cur) => (cur ? { ...cur, notes: (cur.notes ? cur.notes.trimEnd() + ' ' : '') + text.trim() } : cur));
+      const { text, done } = newSpeech(e, heard.current); // each event repeats everything heard so far
+      heard.current = done;
+      if (text) setNotes((notes) => (notes ? notes.trimEnd() + ' ' : '') + text);
     };
     r.onend = () => setListening(false);
     r.onerror = () => setListening(false);
@@ -149,13 +195,16 @@ export function QuickLog() {
   };
 
   return (
-    <Sheet title={isEdit ? 'Edit session' : 'Log session'} onClose={closeLog}
-      footer={<><button className="btn ghost" onClick={closeLog}>Cancel</button><button className="btn primary grow" onClick={save}><ICheck size={20} />{isEdit ? 'Save changes' : 'Save session'}</button></>}>
+    <Sheet title={isEdit ? 'Edit session' : 'Log session'} onClose={leave} keepsTyping
+      footer={asking
+        ? <><button className="btn ghost grow" onClick={() => setAsking(false)}>Keep editing</button><button className="btn danger grow" onClick={() => { d.discard(); onClose(); }}>{isEdit ? 'Discard changes' : 'Discard entry'}</button></>
+        : <><button className="btn ghost" onClick={() => (d.dirty ? setAsking(true) : onClose())}>{d.dirty ? 'Discard' : 'Cancel'}</button><button className="btn primary grow" onClick={save} disabled={saving}><ICheck size={20} />{isEdit ? 'Save changes' : 'Save session'}</button></>}>
       <div ref={topRef} className="fl-log">
+        <DraftNote note={d.note === 'stale' && !isEdit ? 'restored' : d.note} onDiscard={() => { d.discard(); setParsed(null); }} />
         {isEdit && (
           <div className="fl-editing" role="note">
             <IEdit size={18} style={{ flex: 'none', color: 'var(--red)' }} />
-            <div><b>Editing {fmtDate(s.date)}, {SESSION_LABEL[s.type].toLowerCase()}.</b> Saving replaces this journal entry. Technique progress already counted from it stays as it is.</div>
+            <div><b>Editing {fmtDate(s.date)}, {SESSION_LABEL[s.type].toLowerCase()}.</b> Saving replaces this journal entry. Techniques you add count towards your progress; what was already counted is not counted again.</div>
           </div>
         )}
 
@@ -163,9 +212,10 @@ export function QuickLog() {
           <div className="fl-log-when">
             <Chip on={dayIs(0)} onClick={() => set({ date: dayOf(0) })}>Today</Chip>
             <Chip on={dayIs(1)} onClick={() => set({ date: dayOf(1) })}>Yesterday</Chip>
-            <input className={`chip${dayIs(0) || dayIs(1) ? '' : ' on'}`} type="date" aria-label="Session date" value={s.date.slice(0, 10)} max={localIso().slice(0, 10)}
+            <input className={`chip${dayIs(0) || dayIs(1) ? '' : ' on'}`} type="date" aria-label="Session date" value={s.date.slice(0, 10)} min={EARLIEST_SESSION} max={localIso().slice(0, 10)}
               onChange={(e) => e.target.value && set({ date: e.target.value + 'T' + s.date.slice(11) })} style={{ colorScheme: dayIs(0) || dayIs(1) ? 'dark' : 'light' }} />
           </div>
+          {dateProblem && <ErrorNote>{dateProblem}</ErrorNote>}
           <div className="chips scroll" role="group" aria-label="Session type">
             {TYPES.map((t) => <Chip key={t} on={s.type === t} onClick={() => set({ type: t })}>{SESSION_LABEL[t]}</Chip>)}
           </div>
@@ -174,7 +224,7 @@ export function QuickLog() {
         <div className="fl-log-sec">
           <Seg label="Attire" value={s.attire} onChange={(v) => set({ attire: v })} options={[{ value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }]} />
           <div className="fl-pair">
-            <div className="field"><span className="field-l">Duration</span><Stepper label="Duration in minutes" value={s.durationMin} onChange={(v) => set({ durationMin: v })} min={5} max={480} step={15} unit="MIN" /></div>
+            <div className="field"><span className="field-l">Duration</span><Stepper label="Duration in minutes" value={s.durationMin} onChange={(v) => { if (v !== s.durationMin) set({ durationMin: stepDuration(s.durationMin, v > s.durationMin) }); }} min={MIN_DURATION} max={MAX_DURATION} step={DURATION_STEP} unit="MIN" /></div>
             <div className="field"><span className="field-l">Live rounds</span><Stepper label="Live rounds" value={s.rounds} onChange={(v) => set({ rounds: v })} min={0} max={40} /></div>
           </div>
         </div>
@@ -185,7 +235,7 @@ export function QuickLog() {
             <div key={t.techniqueId} className="fl-tech">
               <div className="fl-tech-h">
                 <span className="item-t grow">{techniqueName(t.techniqueId)}</span>
-                <button className="icon-btn" style={{ width: 40, height: 40 }} aria-label={`Remove ${techniqueName(t.techniqueId)}`} onClick={() => dropTech(t.techniqueId)}><IClose size={18} /></button>
+                <button className="icon-btn" aria-label={`Remove ${techniqueName(t.techniqueId)}`} onClick={() => dropTech(t.techniqueId)}><IClose size={18} /></button>
               </div>
               <div className="fl-outcomes" role="group" aria-label={`What happened with ${techniqueName(t.techniqueId)}`}>
                 {OUTCOMES.map((o) => <button key={o} type="button" className={o === 'got-caught' ? 'caught' : undefined} aria-pressed={t.outcome === o} onClick={() => setTech(t.techniqueId, { outcome: o })}>{OUTCOME_LABEL[o]}</button>)}
@@ -213,6 +263,21 @@ export function QuickLog() {
           )}
         </div>
 
+        <div className="fl-log-sec">
+          <div className="fl-sec"><span className="field-l">Positions</span><span className="fl-hint">Tap where you were held, or got out</span></div>
+          {HELD.map(({ outcome, label }) => (
+            <div key={outcome} className="stack tight">
+              <span className="fl-hint">{label}</span>
+              <div className="chips scroll" role="group" aria-label={label}>
+                {HELD_IN.map((p) => (
+                  <Chip key={p} red={outcome === 'stuck'} on={!!s.positionOutcomes?.some((o) => o.position === p && o.outcome === outcome)}
+                    onClick={() => setForm((f) => ({ ...f, s: { ...f.s, positionOutcomes: togglePosition(f.s.positionOutcomes, p, outcome) } }))}>{POSITION_LABEL[p]}</Chip>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
         <div className="field">
           <div className="fl-sec"><span className="field-l">Intensity</span><span className="fl-hint">1 easy · 5 all out</span></div>
           <Dots label="Intensity, 1 easy to 5 all out" value={s.intensity} onChange={(v) => set({ intensity: v })} />
@@ -224,13 +289,13 @@ export function QuickLog() {
 
         <div className="fl-log-sec">
           <Field label="Notes">
-            <textarea className="textarea" rows={3} placeholder="What clicked, what did not. For example: 90 minutes no-gi, 5 rounds, drilled knee slice pass, got caught in a triangle." value={s.notes} onChange={(e) => set({ notes: e.target.value })} />
+            <textarea className="textarea" rows={3} placeholder="What clicked, what did not. For example: 90 minutes no-gi, 5 rounds, drilled knee slice pass, got caught in a triangle." value={s.notes} onChange={(e) => { const v = e.target.value; setNotes(() => v); }} />
           </Field>
           <div className="fl-notes-actions">
             <button className="btn sm" onClick={runParse} disabled={!s.notes.trim()}><IBolt size={16} />Fill from notes</button>
             {canDictate && <button className="btn sm" aria-pressed={listening} onClick={dictate}><IMic size={16} />{listening ? 'Stop dictating' : 'Dictate'}</button>}
           </div>
-          <p className="fl-hint">Fill from notes proposes the duration, rounds, attire and techniques it finds in what you wrote. You review it before anything changes.{canDictate ? ' Dictate types what you say into the notes, using your browser’s speech recognition.' : ' To speak instead of typing, use the microphone key on your keyboard.'}</p>
+          <p className="fl-hint">Fill from notes proposes the duration, rounds, attire, techniques and positions it finds in what you wrote. It asks when it is not sure, and nothing changes until you apply it.{canDictate ? ' Dictate types what you say into the notes, using your browser’s speech recognition.' : ' To speak instead of typing, use the microphone key on your keyboard.'}</p>
           {parsed && (
             <div className="fl-proposal" ref={proposalRef} role="region" aria-label="Proposed from your notes">
               <span className="label" style={{ color: 'var(--text)' }}>Proposed from your notes</span>
@@ -238,10 +303,35 @@ export function QuickLog() {
                 <div className="fl-sum">
                   {proposal.map((r, i) => <div key={i}><span className="k">{r.k}</span><span className="v">{r.was && <s>{r.was}</s>}{r.v}</span></div>)}
                 </div>
-              ) : <p className="small muted">Nothing recognisable yet. Try phrases like “90 minutes no-gi, 5 rounds, drilled knee slice pass, got caught in a triangle choke”.</p>}
+              ) : !parsed.pending.length && !parsed.unknown.length && <p className="small muted">Nothing recognisable yet. Try phrases like “90 minutes no-gi, 5 rounds, drilled knee slice pass, got caught in a triangle choke”.</p>}
+              {parsed.pending.map((p) => {
+                const a = answers[p.key];
+                const id = pendingTechnique(p, a);
+                const outcome = pendingOutcome(p, a);
+                return (
+                  <div key={p.key} className="fl-tech" role="group" aria-label={`Not sure about ${p.text}`}>
+                    <div className="fl-tech-h">
+                      <span className="grow small">{a?.skip ? 'Left in the notes: ' : 'Not sure: '}<b>“{p.text}”</b></span>
+                      <Chip on={a?.skip} onClick={() => answer(p.key, { skip: !a?.skip })}>Skip</Chip>
+                    </div>
+                    {!a?.skip && p.candidates.length > 1 && <>
+                      <span className="fl-hint">Which one was it?</span>
+                      <div className="chips">{p.candidates.map((c) => <Chip key={c} on={id === c} onClick={() => answer(p.key, { techniqueId: c })}>{techniqueName(c)}</Chip>)}</div>
+                    </>}
+                    {!a?.skip && (p.candidates.length === 1 || id) && <>
+                      <span className="fl-hint">What happened with {techniqueName(id!)}?</span>
+                      <div className="fl-outcomes" role="group" aria-label={`What happened with ${techniqueName(id!)}`}>
+                        {OUTCOMES.map((o) => <button key={o} type="button" className={o === 'got-caught' ? 'caught' : undefined} aria-pressed={outcome === o} onClick={() => answer(p.key, { outcome: o })}>{OUTCOME_LABEL[o]}</button>)}
+                      </div>
+                    </>}
+                  </div>
+                );
+              })}
+              {parsed.unknown.length > 0 && <p className="small muted">Not in the technique library, so only kept in your notes: <b>{parsed.unknown.join(', ')}</b>.</p>}
+              {unused.length > 0 && <p className="small muted">Nothing to fill in from: {unused.slice(0, 4).map((x) => `“${x.length > 90 ? x.slice(0, 89) + '…' : x}”`).join(' ')}{unused.length > 4 ? ` and ${unused.length - 4} more` : ''}</p>}
               <div className="row">
                 <button className="btn ghost" onClick={() => setParsed(null)}>Dismiss</button>
-                {proposal.length > 0 && <button className="btn grow" style={{ borderColor: 'var(--text)' }} onClick={acceptParse}><ICheck size={18} />Apply to this session</button>}
+                {(proposal.length > 0 || parsed.pending.length > 0) && <button className="btn grow" style={{ borderColor: 'var(--text)' }} onClick={acceptParse} disabled={resolved.open > 0}><ICheck size={18} />{resolved.open ? `${resolved.open} to answer or skip` : 'Apply to this session'}</button>}
               </div>
               <p className="fl-hint">Read on this device with simple text rules. Your notes stay as written, and nothing is saved until you press {isEdit ? 'Save changes' : 'Save session'}.</p>
             </div>
@@ -254,9 +344,10 @@ export function QuickLog() {
         {more && (
           <div className="stack">
             <div className="fl-pair">
-              <div className="field"><span className="field-l">Subs for</span><Stepper label="Submissions for" value={s.subsFor} onChange={(v) => set({ subsFor: v })} max={50} /></div>
-              <div className="field"><span className="field-l">Subs against</span><Stepper label="Submissions against" value={s.subsAgainst} onChange={(v) => set({ subsAgainst: v })} max={50} /></div>
+              <div className="field"><span className="field-l">Subs for</span><Stepper label="Submissions for" value={subs.subsFor} onChange={(v) => setSubs('subsFor', v)} max={50} /></div>
+              <div className="field"><span className="field-l">Subs against</span><Stepper label="Submissions against" value={subs.subsAgainst} onChange={(v) => setSubs('subsAgainst', v)} max={50} /></div>
             </div>
+            <p className="fl-hint">Counted from the techniques above until you change a number. Being swept or passed is not a submission.</p>
             <div className="stack tight">
               <span className="field-l">Positions worked</span>
               <div className="chips">{POSITIONS.map((p) => <Chip key={p} on={s.positions.includes(p)} onClick={() => togglePos(p)}>{POSITION_LABEL[p]}</Chip>)}</div>
@@ -267,7 +358,7 @@ export function QuickLog() {
               <Field label="Instructor"><input className="input" value={s.instructor ?? ''} onChange={(e) => set({ instructor: e.target.value })} /></Field>
               <Field label="Time"><input className="input" type="time" value={s.date.slice(11, 16)} onChange={(e) => e.target.value && set({ date: s.date.slice(0, 11) + e.target.value + ':00' })} style={{ colorScheme: 'dark' }} /></Field>
             </div>
-            <Field label="Tags" hint="Comma separated"><input className="input" value={s.tags.join(', ')} onChange={(e) => set({ tags: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></Field>
+            <Field label="Tags" hint="Comma separated"><input className="input" value={tags} onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, tags: v })); }} onBlur={() => setForm((f) => ({ ...f, tags: parseTags(f.tags).join(', ') }))} /></Field>
           </div>
         )}
       </div>

@@ -1,7 +1,8 @@
 // Write operations that touch more than one table. Keeps screens thin and the rules in one place.
-import { db, localIso, uid } from './db';
+import { db, localIso, putIfUnchanged, uid } from './db';
 import type { Proficiency, ReviewGrade, Session, TechniqueProgress } from './types';
-import { applyMatEvidence, newProgress, review } from '../logic/srs';
+import { applyMatEvidence, matEvidenceGrade, newProgress, raiseFromMat, review } from '../logic/srs';
+import { isValidDate, parseDate } from '../logic/dates';
 
 export async function getProgress(techniqueId: string): Promise<TechniqueProgress> {
   return (await db.progress.get(techniqueId)) ?? newProgress(techniqueId, new Date());
@@ -26,32 +27,56 @@ export async function setProficiency(techniqueId: string, state: Proficiency): P
 }
 
 export async function gradeReview(techniqueId: string, grade: ReviewGrade, source: 'recall' | 'quiz'): Promise<void> {
-  const cur = await getProgress(techniqueId);
-  const { progress, log } = review(cur, grade, new Date(), source);
   await db.transaction('rw', db.progress, db.reviews, async () => {
+    const { progress, log } = review(await getProgress(techniqueId), grade, new Date(), source);
     await db.progress.put(progress);
     await db.reviews.put(log);
   });
 }
 
-/** Save a journal entry and fold its technique outcomes into proficiency + the review schedule. */
-export async function saveSession(s: Session, isNew: boolean): Promise<void> {
+/** When the training happened: the session's own date, but never later than now. */
+function trainedAt(s: Session, now: Date): Date {
+  const d = parseDate(s.date);
+  return isValidDate(d) && d.getTime() < now.getTime() ? d : now;
+}
+/** One review entry per technique per session, so the same session can never count twice. */
+const matLogId = (sessionId: string, techniqueId: string) => `mat-${sessionId}-${techniqueId}`;
+
+/**
+ * Save a journal entry and fold its technique outcomes into proficiency + the review schedule.
+ *
+ * Evidence counts once per technique per session, whatever happens around it (a double tap on Save, saving an edit again):
+ * - a technique this session did not have before counts, whether the session is new or being edited;
+ * - one that was already there counts only if its new outcome is a review and its old one was not; otherwise the state may
+ *   still go up (drilled, corrected to hit) but the schedule is left alone;
+ * - `isNew: false` for a session that is no longer stored (deleted in another tab) saves it without counting it again.
+ *
+ * `opened` is the stored row an edit started from. With it, an edit that would overwrite a newer one (made in another tab)
+ * or bring back a deleted session fails with StaleWriteError and changes nothing.
+ */
+export async function saveSession(s: Session, isNew: boolean, opened?: Session): Promise<void> {
   const now = new Date();
+  const at = trainedAt(s, now);
   await db.transaction('rw', db.sessions, db.progress, db.reviews, async () => {
-    await db.sessions.put({ ...s, updatedAt: localIso(now) });
-    if (!isNew) return; // edits do not replay mat evidence
+    const before = (await db.sessions.get(s.id)) ?? (isNew ? null : s);
+    await putIfUnchanged(db.sessions, { ...s, updatedAt: localIso(now) }, opened);
     for (const st of s.techniques) {
+      const old = before?.techniques.find((t) => t.techniqueId === st.techniqueId);
+      if (old && old.outcome === st.outcome) continue;
       const cur = (await db.progress.get(st.techniqueId)) ?? newProgress(st.techniqueId, now);
-      const next = applyMatEvidence(cur, st.outcome, now);
-      await db.progress.put(next);
-      if (st.outcome === 'drilled' || st.outcome === 'hit') {
-        await db.reviews.put({ id: uid(), techniqueId: st.techniqueId, date: localIso(now), grade: st.outcome === 'hit' ? 'easy' : 'good', source: 'mat' });
-      }
+      const grade = matEvidenceGrade(st.outcome);
+      const logId = matLogId(s.id, st.techniqueId);
+      const counted = (!!old && (matEvidenceGrade(old.outcome) !== null || grade === null)) || (await db.reviews.get(logId)) !== undefined;
+      const next = counted ? raiseFromMat(cur, st.outcome) : applyMatEvidence(cur, st.outcome, at);
+      if (next !== cur) await db.progress.put({ ...next, updatedAt: localIso(now) });
+      if (grade && !counted) await db.reviews.put({ id: logId, techniqueId: st.techniqueId, date: localIso(at), grade, source: 'mat' });
     }
   });
 }
 
 export const deleteSession = (id: string) => db.sessions.delete(id);
+/** Put a session back exactly as it was. Its evidence was never taken away, so nothing is counted again. */
+export const restoreSession = (s: Session) => db.sessions.put(s);
 
 export function blankSession(defaults: Partial<Session> = {}): Session {
   const now = localIso();

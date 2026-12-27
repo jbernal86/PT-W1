@@ -1,11 +1,13 @@
 import { Component, Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
-import { useProfile, requestPersistence } from '../data/db';
-import { href, nav, useRoute } from './router';
+import { useProfile, openDatabase, requestPersistence } from '../data/db';
+import { useStorageStatus } from '../data/storage';
+import { href, nav, pageEntry, useRoute } from './router';
 import { useUI } from './store';
 import { IGear, IHome, ILab, ILearn, IPlus, IProgress, ITrain, Mark } from '../ui/icons';
-import { ErrorNote, Loader, PageSkeleton, ToastHost, ToastSlot } from '../ui/kit';
+import { Collapsible, Loader, PageSkeleton, ToastHost, ToastSlot } from '../ui/kit';
+import { StorageProblem } from '../ui/StorageProblem';
 import { QuickLog } from '../screens/QuickLog';
-import { applyUpdate, usePwa } from './pwa';
+import { applyUpdate, isChunkError, reloadForNewVersion, usePwa } from './pwa';
 
 const Onboarding = lazy(() => import('../screens/Onboarding').then((m) => ({ default: m.Onboarding })));
 const Home = lazy(() => import('../screens/Home').then((m) => ({ default: m.Home })));
@@ -39,20 +41,40 @@ const TABS = [
   { id: 'progress', label: 'PROGRESS', Icon: IProgress },
 ] as const;
 
-const tabOf = (p0: string | undefined) => (p0 === 'game' || p0 === 'compete' ? 'progress' : p0 === 'settings' ? '' : !p0 ? 'home' : p0);
+/** Sections that are not one of the five tabs. The top bar names them, and no tab is marked as the current one. */
+const OFF_TAB: Record<string, string> = { game: 'Game plans', compete: 'Compete', settings: 'Settings' };
+
+/** A redirect is an effect: changing the route while a screen renders is not allowed. */
+function Redirect({ to }: { to: string }) {
+  useEffect(() => { nav(to, true); }, [to]);
+  return null;
+}
 
 class Boundary extends Component<{ children: ReactNode; resetKey: string }, { error: Error | null }> {
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) { return { error }; }
   componentDidUpdate(prev: { resetKey: string }) { if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null }); }
-  componentDidCatch(error: Error) { console.error('[screen]', error); }
+  componentDidCatch(error: Error) {
+    console.error('[screen]', error);
+    // an update was accepted in another tab and this tab's old files are gone: this screen needs the new version
+    if (isChunkError(error)) reloadForNewVersion();
+  }
   render() {
-    if (!this.state.error) return this.props.children;
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    const chunk = isChunkError(error);
     return (
-      <div className="page">
-        <h1 className="display d-md">Something broke on this screen</h1>
-        <ErrorNote>{this.state.error.message || 'Unknown error'}. Your saved data is not affected.</ErrorNote>
-        <div className="row"><a className="btn primary" href={href('/home')}>Go home</a><button className="btn ghost" onClick={() => location.reload()}>Reload</button></div>
+      <div className="page" role="alert">
+        <h1 className="display d-md">{chunk ? 'This screen needs a reload' : 'This screen could not be shown'}</h1>
+        <p className="muted">{chunk
+          ? 'ROLLFORGE was updated, or the connection dropped while this screen was loading. Reload to carry on.'
+          : 'Something in it went wrong. Other screens may still work. If this keeps happening, export a backup under Your data before you try anything else.'}</p>
+        <div className="row wrap">
+          {chunk ? <button className="btn primary" onClick={() => location.reload()}>Reload</button> : <a className="btn primary" href={href('/home')}>Go home</a>}
+          {!chunk && <button className="btn" onClick={() => location.reload()}>Reload</button>}
+          {!chunk && <a className="btn ghost" href={href('/settings/data')}>Your data</a>}
+        </div>
+        <div className="folds"><Collapsible title="Technical details"><p className="small muted" style={{ overflowWrap: 'anywhere' }}>{error.message || 'No further information.'}</p></Collapsible></div>
       </div>
     );
   }
@@ -73,7 +95,7 @@ function Screen({ parts, query }: { parts: string[]; query: URLSearchParams }) {
     case 'progress': return <Progress parts={parts} />;
     case 'game': return <GamePlans parts={parts} query={query} />;
     case 'compete':
-      if (b === 'simulator') { nav('/compete/sim', true); return null; }
+      if (b === 'simulator') return <Redirect to="/compete/sim" />;
       return <Compete parts={parts} query={query} />;
     case 'settings': return <Settings parts={parts} />;
     default:
@@ -93,23 +115,22 @@ export function App() {
   const openLog = useUI((s) => s.openLog);
   const logOpen = useUI((s) => s.logOpen);
   const pwa = usePwa();
+  const storage = useStorageStatus();
 
+  useEffect(() => { void openDatabase(); }, []);
   useEffect(() => { document.getElementById('boot')?.remove(); }, []);
   useEffect(() => { if (profile?.onboarded) requestPersistence(); }, [profile?.onboarded]);
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', !!profile?.reduceMotion); }, [profile?.reduceMotion]);
 
   // The content area is the scroller, so the browser does not manage its position. A new screen starts at the top;
-  // stepping back to the screen you just came from returns you to where you were in it (for example in the library list).
-  const trail = useRef<{ path: string; y: number }[]>([]);
+  // Back (or Forward) to a screen returns you to where you were in it, for example in the library list.
+  const scrolls = useRef(new Map<number, number>());
+  const shown = profile?.onboarded && storage.state !== 'failed';
   useEffect(() => {
     const main = document.getElementById('main');
     if (!main) return;
-    const t = trail.current;
-    const cur = t[t.length - 1];
-    if (cur?.path === path) return;
-    let y = 0;
-    if (t.length > 1 && t[t.length - 2].path === path) { t.pop(); y = t[t.length - 1].y; }
-    else { t.push({ path, y: 0 }); if (t.length > 24) t.shift(); }
+    const { index, restored } = pageEntry();
+    const y = restored ? scrolls.current.get(index) ?? 0 : 0;
     main.style.scrollBehavior = 'auto';
     main.scrollTop = y;
     let tries = 0;
@@ -119,10 +140,11 @@ export function App() {
       else main.style.scrollBehavior = '';
     };
     raf = requestAnimationFrame(settle);
-    const onScroll = () => { const top = trail.current[trail.current.length - 1]; if (top?.path === path) top.y = main.scrollTop; };
+    const onScroll = () => { if (pageEntry().index === index) scrolls.current.set(index, main.scrollTop); };
+    scrolls.current.set(index, y);
     main.addEventListener('scroll', onScroll, { passive: true });
     return () => { cancelAnimationFrame(raf); main.removeEventListener('scroll', onScroll); };
-  }, [path, profile?.onboarded]);
+  }, [path, shown]);
 
   // "L" opens the log from anywhere on desktop
   useEffect(() => {
@@ -137,7 +159,20 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [openLog, profile?.onboarded, parts]);
 
-  if (profile === undefined) return <div className="app"><Loader label="Opening" /></div>;
+  // go to Home from an empty or finished-setup address
+  const lost = !!profile?.onboarded && (parts[0] === 'welcome' || path === '/');
+  useEffect(() => {
+    if (!lost) return;
+    // the address may have moved on while the profile was loading: only leave the one that led here
+    const now = location.hash.replace(/^#/, '').split('?')[0];
+    if (now === '' || now === '/' || now.startsWith('/welcome')) nav('/home', true);
+  }, [lost, path]);
+
+  if (profile === undefined) {
+    return storage.state === 'failed' || storage.epoch > 1
+      ? <ToastHost><div className="app"><main className="app-main"><StorageProblem /></main></div></ToastHost>
+      : <div className="app"><Loader label="Opening" /></div>;
+  }
 
   const needsOnboarding = !profile || !profile.onboarded;
   if (needsOnboarding) {
@@ -147,31 +182,30 @@ export function App() {
       </ToastHost>
     );
   }
-  if (parts[0] === 'welcome' || path === '/') nav('/home', true);
-
-  const tab = tabOf(parts[0]);
+  const tab = parts[0] ?? 'home';
+  const section = OFF_TAB[tab];
   return (
     <ToastHost>
       <div className="app">
         <div className="app-col">
           <header className="topbar">
-            <a className="brand" href={href('/home')} aria-label="ROLLFORGE home">
+            <a className="brand" href={href('/home')} aria-label={section ? `${section}. ROLLFORGE home` : 'ROLLFORGE home'}>
               <Mark size={26} />
-              <span className="brand-word">ROLL<b>FORGE</b></span>
+              {section ? <span className="title">{section}</span> : <span className="brand-word">ROLL<b>FORGE</b></span>}
             </a>
             <button className="log-btn" onClick={() => openLog()} aria-label="Log a training session"><IPlus size={18} />LOG</button>
             <a className="icon-btn" href={href('/settings')} aria-label="Settings"><IGear /></a>
           </header>
-          {pwa.updateReady && (
-            <div className="note red" role="status" style={{ alignItems: 'center' }}>
-              <div className="grow">A new version is ready.</div>
-              <button className="btn sm" onClick={() => applyUpdate()}>Update now</button>
+          {(pwa.updateReady || pwa.reloadNeeded) && (
+            <div className="note red update-note" role="status">
+              <div className="grow">{pwa.reloadNeeded ? 'ROLLFORGE was updated in another tab. Reload this one when you are ready.' : 'A new version is ready.'}</div>
+              <button className="btn sm" onClick={() => (pwa.reloadNeeded ? location.reload() : applyUpdate())}>{pwa.reloadNeeded ? 'Reload' : 'Update now'}</button>
             </div>
           )}
           <main className="app-main" id="main">
             <Boundary resetKey={path}>
               <Suspense fallback={<PageSkeleton />}>
-                <Screen parts={parts} query={query} />
+                {storage.state === 'failed' ? <StorageProblem /> : lost ? null : <Screen parts={parts} query={query} />}
               </Suspense>
             </Boundary>
           </main>

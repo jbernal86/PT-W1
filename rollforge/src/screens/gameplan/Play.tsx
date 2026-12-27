@@ -23,8 +23,8 @@ export function PlayScreen({ planId, query }: { planId: string; query: URLSearch
   if (plan === null) {
     return (
       <div className="page">
-        <a className="linkish row" href={href('/game')}><IBack size={16} />Game plans</a>
-        <Empty title="Plan not found" action={<a className="btn" href={href('/game')}>All game plans</a>}>This plan is not on this device. It may have been deleted.</Empty>
+        <a className="linkish row" href={href('/game')} data-back><IBack size={16} />Game plans</a>
+        <Empty title="Plan not found" action={<a className="btn" href={href('/game')} data-back>All game plans</a>}>This plan is not on this device. It may have been deleted.</Empty>
       </div>
     );
   }
@@ -128,9 +128,9 @@ function Walk({ plan, startId, startMode }: { plan: GamePlan; startId: string | 
   const tally = (
     <div className="stack tight" aria-live="polite">
       <div className="gp-tally">
-        <div className="stat"><span className="num" style={{ fontSize: 30 }}>{knew}</span><span className="stat-n">knew it</span></div>
-        <div className="stat"><span className="num" style={{ fontSize: 30 }}>{missed}</span><span className="stat-n">missed it</span></div>
-        <div className="stat"><span className="num" style={{ fontSize: 30 }}>{knew + missed}</span><span className="stat-n">marked</span></div>
+        <div className="stat"><span className="num" style={{ fontSize: '1.875rem' }}>{knew}</span><span className="stat-n">knew it</span></div>
+        <div className="stat"><span className="num" style={{ fontSize: '1.875rem' }}>{missed}</span><span className="stat-n">missed it</span></div>
+        <div className="stat"><span className="num" style={{ fontSize: '1.875rem' }}>{knew + missed}</span><span className="stat-n">marked</span></div>
       </div>
       <p className="tiny dim">Self-assessed. These are your own marks for this session, from {knew + missed} decision {knew + missed === 1 ? 'point' : 'points'}. Not a test result, and nothing is saved.</p>
     </div>

@@ -131,6 +131,13 @@ export function rulesetById(id: string): Ruleset | undefined {
   return RULESETS.find((r) => r.id === id);
 }
 
+const SHORT_NAME: Record<string, string> = {
+  ibjjf: 'IBJJF', adcc: 'ADCC', 'grappling-industries': 'Grappling Industries', agf: 'AGF', jjwl: 'JJWL',
+  'naga-nogi': 'NAGA no-gi', 'naga-gi': 'NAGA gi', sjjif: 'SJJIF', 'sub-only-ebi': 'EBI submission-only',
+};
+/** The name people say, for use inside a sentence. */
+export const rulesetShortName = (id: string): string => SHORT_NAME[id] ?? rulesetById(id)?.name ?? id;
+
 /** The one-line provenance label the UI shows next to every ruleset. */
 export function rulesetVerificationLabel(ruleset: Ruleset): string {
   return ruleset.verified

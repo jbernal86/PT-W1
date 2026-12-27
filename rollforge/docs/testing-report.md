@@ -178,6 +178,25 @@ Checked in a local copy of the Claude viewer at 1200x800: the page starts with n
 the mesh worker run), onboarding completes (browser storage works in the frame) and the hash routes navigate (Library lists
 71 techniques). Not checked: a real phone, the backup save prompt, the round timer's sound in the frame.
 
+## 5c. Shell, storage and backup checks
+
+Headless Chromium on the development machine, made-up data only. Results of the last run:
+
+| Command | Result |
+|---|---|
+| `npx tsx scripts/qa-platform.mjs` | 78 of 78: Back and sheets, typing kept, two tabs, dates, first-run restore, restore and undo, three ways storage can fail to open, full storage, no sideways scroll at 320 and 360 px, landscape at 740x360 and 915x412 |
+| `npx tsx scripts/qa/integrity.mjs` | 45 of 45 |
+| `npx tsx scripts/qa/import-fuzz.mjs` | 30 of 30: 29 broken or hostile files and one of 40 MB with 10,000 sessions |
+| `npx tsx scripts/qa/failure.mjs` | 7 of 7 on the dev server; 8 of 8 on a build (adds offline) |
+| `npx tsx scripts/qa/network.mjs` | 4 of 4 on the dev server; 7 of 7 on a build (adds the content security policy) |
+| `npx tsx scripts/qa/sw-update.mjs` | 3 of 3 on a build |
+| `node scripts/qa-offline.mjs` | 20 of 20 on a build |
+| `node scripts/qa/compete/flow.mjs`, `timer.mjs` | 126 and 40, none failed |
+
+The content security policy is only in the normal build. The dev server and the in-app build do not have it, and the in-app
+build was built but not opened after these changes. Not tested: the Back gesture, storage limits, rotation and a backup
+file from the file picker on a real phone.
+
 ## 6. Privacy checks
 
 - No `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource` anywhere in `src/` (searched).

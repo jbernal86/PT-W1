@@ -1,15 +1,23 @@
 // TRAIN: journal, review queue (spaced repetition) and quiz.
-import { useEffect, useMemo, useState } from 'react';
-import { db, useLive, useProgress, useReviews, useSessions } from '../data/db';
-import { deleteSession, gradeReview } from '../data/actions';
-import { OUTCOME_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, SESSION_LABEL, type ReviewGrade, type Session, type SessionType } from '../data/types';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { db, useLive, useProfile } from '../data/db';
+import { deleteSession, gradeReview, restoreSession } from '../data/actions';
+import { OUTCOME_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, SESSION_LABEL, type Profile, type ReviewGrade, type Session, type SessionType } from '../data/types';
 import { TECHNIQUES, techniqueById, techniqueName } from '../data/techniques';
+import { CURRICULUM } from '../data/curriculum';
 import { demoForTechnique } from '../demos';
-import { dueQueue, retention, review } from '../logic/srs';
-import { buildQuiz, seededRng, type QuizQuestion } from '../logic/quiz';
+import { daysAway, dueForReview } from '../logic/coach';
+import { dueQueue, retention, review, reviewBatch, REVIEW_BREAK_DAYS } from '../logic/srs';
+import { buildQuiz, seededRng } from '../logic/quiz';
+import { estimateBlock, filterJournal, journalMonths, searchText, type JournalBlock, type JournalMonth } from '../logic/journal';
+import { answerQuiz, gradeCard, isLive, nextQuestion, reviewCard, showAnswer, startQuiz, startReview } from '../logic/studyRun';
+import { isYouth, suggestGate, YOUTH_NOTE } from '../logic/youth';
 import { back, href, nav } from '../app/router';
 import { useUI } from '../app/store';
-import { ActionBar, Chip, Confirm, Empty, PageHeader, Pip, Seg, fmtDate, relDay, useToast } from '../ui/kit';
+import { UNDO_MS, useStudy } from '../app/study';
+import { useNow } from '../app/useNow';
+import { useStoredProgress, useStoredReviews, useStoredSessions } from '../app/useCoach';
+import { ActionBar, Chip, Confirm, Empty, PageHeader, PageSkeleton, Pip, Seg, fmtDate, relDay, useSave, useToast } from '../ui/kit';
 import { ICheck, IChevron, IClose, IEdit, ILab, IPlus, IQuiz, IReplay, ISearch, ITimer, ITrash } from '../ui/icons';
 import '../styles/flows.css';
 
@@ -20,6 +28,7 @@ const GRADES: { g: ReviewGrade; label: string; hint: string }[] = [
   { g: 'easy', label: 'Automatic', hint: 'No thought needed' },
 ];
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const toTop = () => document.getElementById('main')?.scrollTo({ top: 0 });
 const hours = (min: number) => `${Math.round(min / 6) / 10} h`;
 
 function Tabs({ tab, due }: { tab: string; due: number }) {
@@ -31,92 +40,163 @@ function Tabs({ tab, due }: { tab: string; due: number }) {
   );
 }
 
-function SessionRow({ s }: { s: Session }) {
+// one formatter each: building one per row is most of the cost of drawing a long journal
+const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const MONTH = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+
+/** Search text per stored session, kept as long as that row object lives. Prepared in idle moments, so the first key is as quick as the rest. */
+const texts = new WeakMap<Session, string>();
+const textOf = (s: Session): string => {
+  let t = texts.get(s);
+  if (t === undefined) { t = searchText(s, techniqueName, (p) => POSITION_LABEL[p as keyof typeof POSITION_LABEL] ?? p); texts.set(s, t); }
+  return t;
+};
+
+/** Shown while stored data is being read. Never an empty state: "not read yet" is not "nothing logged". */
+const RowsSkeleton = () => (
+  <div className="stack tight" role="status" aria-busy="true"><span className="sr-only">Loading</span>{[1, 0.8, 0.6, 0.4].map((o) => <div key={o} className="skel" style={{ height: 64, opacity: o }} />)}</div>
+);
+
+const held = (s: Session, outcome: 'stuck' | 'escaped') => (s.positionOutcomes ?? []).filter((o) => o.outcome === outcome).map((o) => POSITION_LABEL[o.position]);
+
+const SessionRow = memo(function SessionRow({ s }: { s: Session }) {
+  const stuck = held(s, 'stuck');
+  const d = new Date(s.date);
   return (
     <a className="item fl-sess" href={href('/train/s/' + s.id)}>
       <div className="fl-sess-d">
-        <span className="num">{new Date(s.date).getDate()}</span>
-        <span className="label">{fmtDate(s.date, { weekday: 'short' })}</span>
+        <span className="num">{d.getDate()}</span>
+        <span className="label">{WEEKDAY.format(d)}</span>
       </div>
       <div className="grow">
         <div className="item-t">{SESSION_LABEL[s.type]} · {s.attire === 'gi' ? 'Gi' : 'No-gi'}</div>
         <div className="item-s">{s.durationMin} min{s.rounds ? ` · ${plural(s.rounds, 'round')}` : ''} · intensity {s.intensity}/5</div>
         {s.techniques.length > 0 && <div className="item-s clamp-2">{s.techniques.map((t) => techniqueName(t.techniqueId)).join(', ')}</div>}
-        {s.notes && <div className="small clamp-2" style={{ marginTop: 4 }}>{s.notes}</div>}
+        {stuck.length > 0 && <div className="item-s clamp-2">Stuck in {stuck.join(', ')}</div>}
+        {s.notes && <div className="small clamp-2" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>{s.notes.slice(0, 240)}</div>}
       </div>
       <IChevron className="chev" size={18} style={{ marginTop: 4 }} />
     </a>
   );
+});
+
+/** Measured block heights, so coming back to the journal finds the same scroll position before the rows are drawn. */
+const blockHeights = new Map<string, number>();
+const blockKey = (b: JournalBlock) => `${b.id}:${b.items.length}:${b.items[b.items.length - 1].id}`;
+
+/** A run of rows that is only drawn while it is near the screen. Elsewhere an empty box keeps its place. */
+const Rows = memo(function Rows({ block, first }: { block: JournalBlock; first: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(first || typeof IntersectionObserver === 'undefined');
+  const key = blockKey(block);
+  useEffect(() => {
+    if (!ref.current || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((es) => setNear(es[es.length - 1].isIntersecting), { root: document.getElementById('main'), rootMargin: '900px 0px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  useLayoutEffect(() => { if (near && ref.current) blockHeights.set(key, ref.current.offsetHeight); });
+  return (
+    <div ref={ref} style={near ? undefined : { height: blockHeights.get(key) ?? estimateBlock(block) }}>
+      {near && block.items.map((s) => <SessionRow key={s.id} s={s} />)}
+    </div>
+  );
+});
+
+function Month({ m: { month, count, minutes, rounds, blocks }, first }: { m: JournalMonth; first: boolean }) {
+  const name = MONTH.format(new Date(month + '-01T12:00:00'));
+  return (
+    <section aria-label={name}>
+      <div className="group-h">
+        <h2>{name}</h2>
+        <span className="fl-month-sum">{plural(count, 'session')} · {hours(minutes)}{rounds ? ` · ${plural(rounds, 'round')}` : ''}</span>
+      </div>
+      <div className="list">{blocks.map((b, n) => <Rows key={blockKey(b)} block={b} first={first && n === 0} />)}</div>
+    </section>
+  );
+}
+
+function DeletedNote() {
+  const deleted = useStudy((st) => st.deleted);
+  const write = useSave();
+  if (!deleted || Date.now() - deleted.at > UNDO_MS) return null;
+  const clear = () => useStudy.setState({ deleted: null });
+  return (
+    <div className="note" role="status" style={{ alignItems: 'center' }}>
+      <div className="grow">Session deleted: {SESSION_LABEL[deleted.s.type].toLowerCase()}, {fmtDate(deleted.s.date)}.</div>
+      <button className="btn sm" onClick={async () => { if (await write(() => restoreSession(deleted.s), 'Session restored')) clear(); }}>Undo</button>
+      <button className="icon-btn" aria-label="Dismiss" onClick={clear}><IClose size={18} /></button>
+    </div>
+  );
 }
 
 function Journal() {
-  const sessions = useSessions();
+  const sessions = useStoredSessions();
   const openLog = useUI((s) => s.openLog);
-  const [type, setType] = useState<SessionType | 'all'>('all');
-  const [q, setQ] = useState('');
-  const types = useMemo(() => [...new Set(sessions.map((s) => s.type))], [sessions]);
-  const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return sessions.filter((s) => (type === 'all' || s.type === type) && (!needle || [SESSION_LABEL[s.type], s.notes, s.wins, s.struggles, s.instructor, ...s.tags, ...s.techniques.map((t) => techniqueName(t.techniqueId))].join(' ').toLowerCase().includes(needle)));
-  }, [sessions, type, q]);
-  const months = useMemo(() => {
-    const m = new Map<string, Session[]>();
-    for (const s of list) { const k = s.date.slice(0, 7); m.set(k, [...(m.get(k) ?? []), s]); }
-    return [...m.entries()];
-  }, [list]);
-  const filtering = type !== 'all' || q.trim() !== '';
+  const { q, type } = useStudy((st) => st.journal); // kept while a result is open
+  const setFilter = (patch: { q?: string; type?: SessionType | 'all' }) => useStudy.setState({ journal: { q, type, ...patch } });
+  const all = sessions ?? [];
+  const types = useMemo(() => [...new Set(all.map((s) => s.type))], [sessions]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    let i = 0, timer: ReturnType<typeof setTimeout>;
+    const step = () => { const end = Math.min(all.length, i + 100); for (; i < end; i++) textOf(all[i]); if (i < all.length) timer = setTimeout(step, 16); };
+    timer = setTimeout(step, 300);
+    return () => clearTimeout(timer);
+  }, [sessions]); // eslint-disable-line react-hooks/exhaustive-deps
+  const searching = q.trim() !== '';
+  const list = useMemo(() => filterJournal(all, textOf, q, type), [sessions, type, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const months = useMemo(() => journalMonths(list), [list]);
+  const filtering = type !== 'all' || searching;
 
+  if (!sessions) return <RowsSkeleton />;
   if (sessions.length === 0) {
     return (
-      <Empty title="Your journal is empty" action={<button className="btn primary block" onClick={() => openLog()}><IPlus size={18} />Log your first session</button>}>
-        A class takes two taps: the date and type are filled in for you. Add techniques and notes when you have a minute. Your review queue, progress and suggestions all build from what you log.
-      </Empty>
+      <>
+        <DeletedNote />
+        <Empty title="Your journal is empty" action={<button className="btn primary block" onClick={() => openLog()}><IPlus size={18} />Log your first session</button>}>
+          A class takes two taps: the date and type are filled in for you. Add techniques and notes when you have a minute. Your review queue, progress and suggestions all build from what you log.
+        </Empty>
+      </>
     );
   }
   return (
     <>
+      <DeletedNote />
       <div className="stack tight">
         <div className="search">
           <ISearch size={20} />
-          <input className="input" type="search" placeholder="Search notes and techniques" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search journal" enterKeyHint="search" />
+          <input className="input" type="search" placeholder="Search notes and techniques" value={q} onChange={(e) => setFilter({ q: e.target.value })} aria-label="Search journal" enterKeyHint="search" />
         </div>
-        {types.length > 1 && (
+        {(types.length > 1 || type !== 'all') && (
           <div className="chips scroll" role="group" aria-label="Filter by session type">
-            <Chip on={type === 'all'} onClick={() => setType('all')}>All · {sessions.length}</Chip>
-            {types.map((t) => <Chip key={t} on={type === t} onClick={() => setType(t)}>{SESSION_LABEL[t]}</Chip>)}
+            <Chip on={type === 'all'} onClick={() => setFilter({ type: 'all' })}>All · {sessions.length}</Chip>
+            {types.map((t) => <Chip key={t} on={type === t} onClick={() => setFilter({ type: t })}>{SESSION_LABEL[t]}</Chip>)}
           </div>
         )}
         {filtering && list.length > 0 && <span className="fl-hint" role="status">{plural(list.length, 'session')} of {sessions.length} match</span>}
       </div>
-      {list.length === 0 && <Empty title="No sessions match" action={<button className="btn" onClick={() => { setQ(''); setType('all'); }}>Clear search and filter</button>}>Nothing in your journal matches that.</Empty>}
-      {months.map(([k, items]) => {
-        const rounds = items.reduce((a, s) => a + s.rounds, 0);
-        return (
-          <section key={k} aria-label={fmtDate(k + '-01T12:00:00', { month: 'long', year: 'numeric' })}>
-            <div className="group-h">
-              <h2>{fmtDate(k + '-01T12:00:00', { month: 'long', year: 'numeric' })}</h2>
-              <span className="fl-month-sum">{plural(items.length, 'session')} · {hours(items.reduce((a, s) => a + s.durationMin, 0))}{rounds ? ` · ${plural(rounds, 'round')}` : ''}</span>
-            </div>
-            <div className="list">{items.map((s) => <SessionRow key={s.id} s={s} />)}</div>
-          </section>
-        );
-      })}
+      {list.length === 0 && <Empty title="No sessions match" action={<button className="btn" onClick={() => setFilter({ q: '', type: 'all' })}>Clear search and filter</button>}>Nothing in your journal matches that.</Empty>}
+      {months.map((m, k) => <Month key={m.month} m={m} first={k === 0} />)}
     </>
   );
 }
 
+/** Long unbroken words (a pasted link, a held key) wrap instead of running off the page. */
+const WRAP = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } as const;
+
 function SessionDetail({ id }: { id: string }) {
   const s = useLive(() => db.sessions.get(id).then((x) => x ?? null), [id]);
   const openLog = useUI((st) => st.openLog);
-  const toast = useToast();
+  const write = useSave();
   const [del, setDel] = useState(false);
-  if (s === undefined) return null;
-  if (s === null) return <div className="page"><Empty title="Session not found" action={<a className="btn" href={href('/train')}>Back to the journal</a>} /></div>;
+  const [gone, setGone] = useState(false);
+  if (s === undefined || (gone && s === null)) return <PageSkeleton />;
+  if (s === null) return <div className="page"><Empty title="Session not found" action={<a className="btn" href={href('/train')} data-back>Back to the journal</a>} /></div>;
   return (
     <div className="page has-actionbar fl-fill">
       <PageHeader title={SESSION_LABEL[s.type]} back={{ label: 'Journal', onClick: () => back('/train') }}
         eyebrow={`${fmtDate(s.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · ${relDay(s.date)}`} />
-      <div className="row wrap" style={{ gap: 6 }}><span className="tag">{s.attire === 'gi' ? 'Gi' : 'No-gi'}</span>{s.instructor && <span className="tag">{s.instructor}</span>}{s.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
+      <div className="row wrap" style={{ gap: 6 }}><span className="tag">{s.attire === 'gi' ? 'Gi' : 'No-gi'}</span>{s.instructor && <span className="tag" style={WRAP}>{s.instructor}</span>}{s.tags.map((t) => <span key={t} className="tag" style={WRAP}>{t}</span>)}</div>
       <div className="fl-strip" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
         <div><span className="k">Duration</span><span className="num">{s.durationMin}<small>MIN</small></span></div>
         <div><span className="k">Rounds</span><span className="num">{s.rounds}</span></div>
@@ -138,45 +218,64 @@ function SessionDetail({ id }: { id: string }) {
           </div>
         </section>
       )}
+      {!!s.positionOutcomes?.length && (
+        <section className="stack tight"><div className="section-h"><h2>Held and escaped</h2></div>
+          <div className="row wrap" style={{ gap: 6 }}>{s.positionOutcomes.map((o) => <span key={o.outcome + o.position} className={`tag${o.outcome === 'stuck' ? ' red' : ''}`}>{o.outcome === 'stuck' ? 'Stuck in' : 'Escaped from'} {POSITION_LABEL[o.position]}{o.count && o.count > 1 ? ` ×${o.count}` : ''}</span>)}</div>
+        </section>
+      )}
       {s.positions.length > 0 && <section className="stack tight"><div className="section-h"><h2>Positions worked</h2></div><div className="row wrap" style={{ gap: 6 }}>{s.positions.map((p) => <span key={p} className="tag">{POSITION_LABEL[p]}</span>)}</div></section>}
-      {s.notes && <section className="stack tight"><div className="section-h"><h2>Notes</h2></div><p style={{ whiteSpace: 'pre-wrap' }}>{s.notes}</p></section>}
-      {s.wins && <section className="stack tight"><div className="section-h"><h2>Went well</h2></div><p>{s.wins}</p></section>}
-      {s.struggles && <section className="stack tight"><div className="section-h"><h2>Struggled with</h2></div><p>{s.struggles}</p></section>}
-      {s.techniques.length === 0 && !s.notes && !s.wins && !s.struggles && <p className="fl-hint">No techniques or notes on this one yet. Edit the session to add them.</p>}
+      {s.notes && <section className="stack tight"><div className="section-h"><h2>Notes</h2></div><p style={WRAP}>{s.notes}</p></section>}
+      {s.wins && <section className="stack tight"><div className="section-h"><h2>Went well</h2></div><p style={WRAP}>{s.wins}</p></section>}
+      {s.struggles && <section className="stack tight"><div className="section-h"><h2>Struggled with</h2></div><p style={WRAP}>{s.struggles}</p></section>}
+      {s.techniques.length === 0 && !s.positionOutcomes?.length && !s.notes && !s.wins && !s.struggles && <p className="fl-hint">No techniques or notes on this one yet. Edit the session to add them.</p>}
       <ActionBar label="Session actions">
         <button className="btn ghost danger" onClick={() => setDel(true)} aria-label="Delete session"><ITrash size={18} />Delete</button>
         <button className="btn grow" onClick={() => openLog(undefined, s.id)}><IEdit size={18} />Edit session</button>
       </ActionBar>
-      {del && <Confirm title="Delete this session?" body="It is removed from the journal and the analytics. Technique progress already recorded stays as it is." confirm="Delete" danger onClose={() => setDel(false)} onConfirm={async () => { await deleteSession(s.id); toast('Session deleted'); nav('/train', true); }} />}
+      {del && <Confirm title="Delete this session?" body="It is removed from the journal and the analytics. Technique progress already recorded stays as it is. You can undo this in the journal straight afterwards." confirm="Delete" danger onClose={() => setDel(false)} onConfirm={async () => {
+        setGone(true);
+        if (!(await write(() => deleteSession(s.id)))) { setGone(false); return; }
+        useStudy.setState({ deleted: { s, at: Date.now() } });
+        back('/train');
+      }} />}
     </div>
   );
 }
 
-type FocusProps = { focus: boolean; setFocus: (on: boolean) => void };
+/** The review in progress, or null when there is none or it was left for hours. */
+const useReviewRun = () => { const r = useStudy((st) => st.review); return isLive(r, Date.now()) && reviewCard(r) ? r : null; };
+const useQuizRun = () => { const r = useStudy((st) => st.quiz); return isLive(r, Date.now()) ? r : null; };
 
-function Review({ focus, setFocus }: FocusProps) {
-  const progress = useProgress();
-  const reviews = useReviews();
+function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
+  const stored = useStoredProgress();
+  const reviews = useStoredReviews();
+  const sessions = useStoredSessions();
+  // taken again whenever something is stored, so what was done a minute ago is not in the future
+  const now = useMemo(() => new Date(), [clock, stored, reviews, sessions]); // eslint-disable-line react-hooks/exhaustive-deps
+  const progress = stored ?? [];
   const toast = useToast();
+  const write = useSave();
   const openLog = useUI((s) => s.openLog);
-  const now = useMemo(() => new Date(), []);
-  const [queue, setQueue] = useState<string[]>([]);
-  const [i, setI] = useState(0);
-  const [shown, setShown] = useState(false);
+  const run = useReviewRun();
   const [tally, setTally] = useState<{ done: number; good: number } | null>(null);
-  const due = useMemo(() => dueQueue(progress, now), [progress, now]);
-  const ret = useMemo(() => retention(reviews, now, 30), [reviews, now]);
+  const busy = useRef(false);
+  const due = useMemo(() => dueForReview(progress, TECHNIQUES, suggestGate(profile.rank, CURRICULUM), now), [stored, profile.rank, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  // due, in the library, but not something the app puts in front of a youth belt by itself
+  const leftOut = useMemo(() => (isYouth(profile.rank) ? dueQueue(progress, now).filter((p) => techniqueById(p.techniqueId)).length - due.length : 0), [stored, due, profile.rank, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ret = useMemo(() => retention(reviews ?? [], now, 30), [reviews, now]);
+  const away = useMemo(() => daysAway(sessions ?? [], reviews ?? [], now), [sessions, reviews, now]);
   const tracked = progress.filter((p) => p.state !== 'unseen').length;
 
-  // freeze the queue when the session starts so it does not reshuffle as cards are graded
-  const start = () => { setQueue(due.map((d) => d.techniqueId)); setI(0); setShown(false); setTally({ done: 0, good: 0 }); setFocus(true); };
-  const stop = () => { setFocus(false); setShown(false); };
+  // the queue is frozen when the review starts, so it does not reshuffle as cards are graded
+  const start = (count: number) => { setTally(null); useStudy.setState({ review: startReview(due.slice(0, count).map((p) => p.techniqueId), Date.now()) }); toTop(); };
+  const stop = () => { if (run) setTally({ done: run.done, good: run.good }); useStudy.setState({ review: null }); };
 
-  const id = focus ? queue[i] : undefined;
+  const id = reviewCard(run);
   const t = id ? techniqueById(id) : undefined;
-  // a queued id with no record (removed from the library) must not leave the page stuck in focus mode
-  useEffect(() => { if (focus && !t) setFocus(false); }, [focus, t, setFocus]);
+  // a queued id with no record (removed from the library) must not leave the page stuck
+  useEffect(() => { if (run && !t) useStudy.setState({ review: null }); }, [run, t]);
 
+  if (!stored || !reviews || !sessions) return <RowsSkeleton />;
   if (tracked === 0) {
     return (
       <div className="empty">
@@ -196,16 +295,20 @@ function Review({ focus, setFocus }: FocusProps) {
     );
   }
 
-
-  if (focus && t && id) {
+  if (run && t && id) {
+    const { i, queue, shown } = run;
     const p = progress.find((x) => x.techniqueId === id);
     const nextFor = (g: ReviewGrade) => { if (!p) return ''; const d = review(p, g, new Date(), 'recall').progress.due; return d ? relDay(d) : ''; };
     const grade = async (g: ReviewGrade) => {
-      await gradeReview(id, g, 'recall');
-      setTally((c) => ({ done: (c?.done ?? 0) + 1, good: (c?.good ?? 0) + (g === 'good' || g === 'easy' ? 1 : 0) }));
-      setShown(false); setI(i + 1);
-      if (i + 1 >= queue.length) setFocus(false); // last card: the header and tabs come back with the summary
-      document.getElementById('main')?.scrollTo({ top: 0 });
+      const next = gradeCard(run, id, g, Date.now());
+      if (!next || busy.current) return; // a second tap on a card that is already being graded
+      busy.current = true;
+      const ok = await write(() => gradeReview(id, g, 'recall'));
+      busy.current = false;
+      if (!ok || useStudy.getState().review !== run) return; // not saved: stay on the card
+      if (reviewCard(next)) useStudy.setState({ review: next });
+      else { setTally({ done: next.done, good: next.good }); useStudy.setState({ review: null }); } // last card: the tabs come back with the summary
+      toTop();
       if (g === 'again') toast('Back tomorrow');
     };
     return (
@@ -234,15 +337,16 @@ function Review({ focus, setFocus }: FocusProps) {
             <>
               <div className="prose small"><ol>{t.steps.map((st, k) => <li key={k}><span>{st}</span></li>)}</ol></div>
               {t.keyDetails[0] && <div className="note"><div><b>Key detail.</b> {t.keyDetails[0]}</div></div>}
-              <div className="row wrap">
+              <div className="row wrap" style={{ alignItems: 'center' }}>
                 <a className="btn sm ghost" href={href('/learn/t/' + t.id)}>{demoForTechnique(t.id) ? <><ILab size={16} />Record and 3D</> : 'Full record'}</a>
+                <span className="fl-hint">Back returns to this card.</span>
               </div>
             </>
           )}
         </div>
         <ActionBar label={shown ? 'How well did you recall it' : 'Review'}>
           {!shown ? (
-            <button className="btn primary block" style={{ minHeight: 56 }} onClick={() => setShown(true)}>Show the answer</button>
+            <button className="btn primary block" style={{ minHeight: 56 }} onClick={() => useStudy.setState({ review: showAnswer(run, Date.now()) })}>Show the answer</button>
           ) : (
             <div className="stack tight" style={{ width: '100%' }}>
               <span className="label">How well did you recall it</span>
@@ -262,6 +366,7 @@ function Review({ focus, setFocus }: FocusProps) {
   }
 
   const finished = tally !== null && tally.done > 0;
+  const batch = reviewBatch(due.length, away);
   const next = progress.filter((p) => p.due && p.state !== 'unseen' && new Date(p.due) > now).sort((a, b) => a.due!.localeCompare(b.due!))[0];
   return (
     <div className="stack">
@@ -274,7 +379,9 @@ function Review({ focus, setFocus }: FocusProps) {
             <div><span className="label">Due now</span><div className="num fl-hero-num">{due.length}<small> card{due.length === 1 ? '' : 's'}</small></div></div>
             <span className="fl-hint" style={{ textAlign: 'right', paddingBottom: 6 }}>One at a time.<br />Recall, check, grade.</span>
           </div>
-          <button className="btn primary block" onClick={start}>{finished ? 'Keep going' : 'Start review'}</button>
+          {batch < due.length && <p className="small muted">{away >= REVIEW_BREAK_DAYS ? `It has been ${away} days, so start small. ` : ''}The {batch} most overdue come first. The rest keep: nothing is lost by doing them another day.</p>}
+          <button className="btn primary block" onClick={() => start(batch)}>{finished ? 'Keep going' : 'Start review'}{batch < due.length ? ` · ${batch} cards` : ''}</button>
+          {batch < due.length && <button className="btn ghost block" onClick={() => start(due.length)}>Do all {due.length}</button>}
           <div className="stack tight">
             <span className="label">Up first</span>
             <ul className="stack tight">{due.slice(0, 4).map((d) => <li key={d.techniqueId} className="row small" style={{ gap: 8 }}><Pip state={d.state} /><span className="grow">{techniqueName(d.techniqueId)}</span><span className="dim tiny">{PROFICIENCY_LABEL[d.state]}</span></li>)}</ul>
@@ -289,6 +396,7 @@ function Review({ focus, setFocus }: FocusProps) {
           <a className="btn" href={href('/train/quiz')} style={{ alignSelf: 'flex-start' }}><IQuiz size={18} />Take a quiz instead</a>
         </div>
       )}
+      {leftOut > 0 && <p className="fl-hint">{plural(leftOut, 'due technique')} left out of this queue. {YOUTH_NOTE} You can still read {leftOut === 1 ? 'it' : 'them'} in the library.</p>}
       <div className="fl-strip" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <div><span className="k">On a schedule</span><span className="num">{tracked}</span><span className="n">technique{tracked === 1 ? '' : 's'}</span></div>
         <div><span className="k">30-day recall</span><span className="num">{ret.rate === null ? '–' : Math.round(ret.rate * 100)}{ret.rate !== null && <small>%</small>}</span><span className="n">{ret.n ? `n = ${plural(ret.n, 'review')}` : 'no reviews yet'}</span></div>
@@ -298,26 +406,29 @@ function Review({ focus, setFocus }: FocusProps) {
   );
 }
 
-function Quiz({ focus, setFocus }: FocusProps) {
-  const progress = useProgress();
-  const [qs, setQs] = useState<QuizQuestion[] | null>(null);
-  const [i, setI] = useState(0);
-  const [picks, setPicks] = useState<number[]>([]);
+function Quiz({ profile }: { profile: Profile }) {
+  const stored = useStoredProgress();
+  const write = useSave();
+  const run = useQuizRun();
   const [len, setLen] = useState(8);
   const [scope, setScope] = useState<'known' | 'all'>('known');
-  const known = useMemo(() => new Set(progress.filter((p) => p.state !== 'unseen').map((p) => p.techniqueId)), [progress]);
+  const [tooFew, setTooFew] = useState(false);
+  const library = useMemo(() => TECHNIQUES.filter(suggestGate(profile.rank, CURRICULUM)), [profile.rank]);
+  const known = useMemo(() => { const ok = new Set(library.map((t) => t.id)); return new Set((stored ?? []).filter((p) => p.state !== 'unseen' && ok.has(p.techniqueId)).map((p) => p.techniqueId)); }, [stored, library]);
   const enoughKnown = known.size >= 4;
-  const picked = picks[i] ?? null;
 
   const start = () => {
-    const pool = scope === 'known' && enoughKnown ? TECHNIQUES.filter((t) => known.has(t.id)) : TECHNIQUES;
-    const built = buildQuiz(pool, progress, new Date(), len, seededRng(Date.now() % 2147483647));
-    setQs(built); setI(0); setPicks([]); setFocus(built.length > 0);
+    const pool = scope === 'known' && enoughKnown ? library.filter((t) => known.has(t.id)) : library;
+    const built = buildQuiz(pool, stored ?? [], new Date(), len, seededRng(Date.now() % 2147483647));
+    setTooFew(built.length === 0);
+    useStudy.setState({ quiz: built.length ? startQuiz(built, [...known], Date.now()) : null });
+    toTop();
   };
-  const quit = () => { setQs(null); setFocus(false); };
-  useEffect(() => { if (!focus && qs && qs.length > 0) setQs(null); }, [focus, qs]);
+  const quit = () => { setTooFew(false); useStudy.setState({ quiz: null }); };
 
-  if (!qs) {
+  if (!stored) return <RowsSkeleton />;
+  if (tooFew) return <Empty title="Not enough material for a quiz" action={<button className="btn" onClick={quit}>Back</button>}>Try the whole library.</Empty>;
+  if (!run) {
     return (
       <div className="stack">
         <div className="panel tick stack">
@@ -327,21 +438,20 @@ function Quiz({ focus, setFocus }: FocusProps) {
           </div>
           <div className="field"><span className="field-l">Questions</span><Seg label="Number of questions" value={String(len)} onChange={(v) => setLen(Number(v))} options={[5, 8, 12].map((n) => ({ value: String(n), label: String(n) }))} /></div>
           <div className="field"><span className="field-l">From</span>
-            <Seg label="Question pool" value={scope === 'known' && enoughKnown ? 'known' : 'all'} onChange={(v) => setScope(v as 'known' | 'all')} options={[{ value: 'known', label: enoughKnown ? `My techniques · ${known.size}` : 'My techniques' }, { value: 'all', label: `Library · ${TECHNIQUES.length}` }]} />
+            <Seg label="Question pool" value={scope === 'known' && enoughKnown ? 'known' : 'all'} onChange={(v) => setScope(v as 'known' | 'all')} options={[{ value: 'known', label: enoughKnown ? `My techniques · ${known.size}` : 'My techniques' }, { value: 'all', label: `Library · ${library.length}` }]} />
             {!enoughKnown && <p className="fl-hint">Track at least four techniques to quiz only on your own. Until then questions come from the whole library.</p>}
           </div>
           <button className="btn primary block" onClick={start}><IQuiz size={20} />Start quiz</button>
         </div>
-        <p className="fl-hint">Self-study recall practice. Questions quote draft technique records that have not been instructor reviewed. Answers on techniques you track adjust their review dates.</p>
+        <p className="fl-hint">Self-study recall practice. Questions quote draft technique records that have not been instructor reviewed. The first answer on a technique you track adjusts its review date.{isYouth(profile.rank) ? ` ${YOUTH_NOTE}` : ''}</p>
       </div>
     );
   }
-  if (qs.length === 0) return <Empty title="Not enough material for a quiz" action={<button className="btn" onClick={quit}>Back</button>}>Try the whole library.</Empty>;
-
+  const { questions: qs, i, picks, graded } = run;
   if (i >= qs.length) {
     const missed = qs.map((q, k) => ({ q, k })).filter(({ q, k }) => picks[k] !== q.answerIndex);
     const score = qs.length - missed.length;
-    const requeued = missed.filter(({ q }) => known.has(q.techniqueId)).length;
+    const requeued = Object.values(graded).filter((g) => g === 'again').length;
     return (
       <>
         <div className="row between">
@@ -352,7 +462,7 @@ function Quiz({ focus, setFocus }: FocusProps) {
           <span className="label">You recalled</span>
           <div className="num fl-result-num">{score}<small> of {qs.length}</small></div>
           <p className="small muted">This is self-study recall practice on draft technique records. It is not a test result and it says nothing about rank.</p>
-          {requeued > 0 && <p className="small muted">{requeued === 1 ? '1 miss on a technique you track is' : `${requeued} misses on techniques you track are`} back in your review queue for tomorrow.</p>}
+          {requeued > 0 && <p className="small muted">{requeued === 1 ? '1 technique you track is' : `${requeued} techniques you track are`} back in your review queue for tomorrow.</p>}
         </div>
         {missed.length > 0 && (
           <section className="stack tight">
@@ -368,17 +478,23 @@ function Quiz({ focus, setFocus }: FocusProps) {
           </section>
         )}
         <ActionBar label="After the quiz">
-          <a className="btn ghost" href={href('/train/review')} onClick={() => setFocus(false)}>Review queue</a>
+          <a className="btn ghost" href={href('/train/review')} onClick={quit}>Review queue</a>
           <button className="btn primary grow" onClick={start}><IReplay size={18} />Another quiz</button>
         </ActionBar>
       </>
     );
   }
   const q = qs[i];
+  const picked = picks[i] ?? null;
   const answer = async (k: number) => {
-    if (picked !== null) return;
-    setPicks((cur) => { const n = [...cur]; n[i] = k; return n; });
-    if (known.has(q.techniqueId)) await gradeReview(q.techniqueId, k === q.answerIndex ? 'good' : 'again', 'quiz');
+    const res = answerQuiz(useStudy.getState().quiz, k, Date.now());
+    if (!res) return;
+    useStudy.setState({ quiz: res.run });
+    const g = res.grade;
+    if (g && !(await write(() => gradeReview(g.techniqueId, g.grade, 'quiz')))) {
+      // not stored, so the result must not claim it was
+      useStudy.setState((st) => { if (!st.quiz) return st; const { [g.techniqueId]: _drop, ...rest } = st.quiz.graded; return { quiz: { ...st.quiz, graded: rest } }; });
+    }
   };
   return (
     <>
@@ -408,33 +524,36 @@ function Quiz({ focus, setFocus }: FocusProps) {
       <ActionBar label="Quiz">
         {picked === null
           ? <span className="fl-bar-note">Choose an answer. Draft record, not instructor reviewed.</span>
-          : <button className="btn primary block" style={{ minHeight: 52 }} onClick={() => { setI(i + 1); document.getElementById('main')?.scrollTo({ top: 0 }); }}>{i + 1 === qs.length ? 'See result' : 'Next question'}</button>}
+          : <button className="btn primary block" style={{ minHeight: 52 }} onClick={() => { useStudy.setState({ quiz: nextQuestion(run, Date.now()) }); toTop(); }}>{i + 1 === qs.length ? 'See result' : 'Next question'}</button>}
       </ActionBar>
     </>
   );
 }
 
 export function Train({ parts }: { parts: string[]; query: URLSearchParams }) {
-  const progress = useProgress();
+  const profile = useProfile();
+  const progress = useStoredProgress();
   const openLog = useUI((s) => s.openLog);
+  const now = useNow();
+  const reviewing = useReviewRun() !== null;
+  const quizzing = useQuizRun() !== null;
   const sub = parts[1];
-  const due = useMemo(() => dueQueue(progress, new Date()).length, [progress]);
-  const [focus, setFocus] = useState(false);
+  const due = useMemo(() => (profile && progress ? dueForReview(progress, TECHNIQUES, suggestGate(profile.rank, CURRICULUM), now).length : 0), [progress, profile, now]);
   const tab = sub === 'review' ? 'review' : sub === 'quiz' ? 'quiz' : 'journal';
 
   // deep link used by coach suggestions
   useEffect(() => { if (sub === 'log') { openLog(); nav('/train', true); } }, [sub, openLog]);
-  useEffect(() => { setFocus(false); }, [tab]);
 
   if (sub === 's' && parts[2]) return <SessionDetail id={parts[2]} />;
   // focus: a review or quiz in progress takes the whole page; the header and tabs come back when it ends
+  const focus = (tab === 'review' && reviewing) || (tab === 'quiz' && quizzing);
   return (
     <div className={`page${focus ? ' has-actionbar fl-fill' : ''}`}>
       {!focus && <PageHeader title="Train" actions={<a className="btn sm" href={href('/compete/timer')}><ITimer size={16} />Round timer</a>} />}
       {!focus && <Tabs tab={tab} due={due} />}
       {tab === 'journal' && <Journal />}
-      {tab === 'review' && <Review focus={focus} setFocus={setFocus} />}
-      {tab === 'quiz' && <Quiz focus={focus} setFocus={setFocus} />}
+      {tab === 'review' && (profile ? <Review profile={profile} now={now} /> : <RowsSkeleton />)}
+      {tab === 'quiz' && (profile ? <Quiz profile={profile} /> : <RowsSkeleton />)}
     </div>
   );
 }

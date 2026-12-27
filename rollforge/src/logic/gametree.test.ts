@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { GameEdge, GameEdgeKind, GameNode, GameNodeKind } from '../data/types';
+import type { GameEdge, GameEdgeKind, GameNode, GameNodeKind, Session, TechniqueProgress } from '../data/types';
+import { CURRICULUM } from '../data/curriculum';
+import { TECHNIQUES, techniqueById } from '../data/techniques';
+import { suggestGate } from './youth';
 import {
-  NODE_H, NODE_W, TEMPLATES, ancestors, applyPositions, autoLayout, blankPlan, boundsOf, buildIndex, buildTemplate, collapseBelow, collapsedAbove,
+  NODE_H, NODE_W, TEMPLATES, addToPlan, ancestors, applyPositions, autoLayout, blankPlan, boundsOf, buildIndex, buildMyGame, buildTemplate, missingFromPlan, myGameSources, templatesFor, collapseBelow, collapsedAbove,
   depthMap, descendants, duplicatePlan, findOverlaps, fitViewport, freeSpot, generatePlan, hiddenCounts, layoutVisible, lineage, outgoingByKind,
   parsePlanFile, placeChild, planToFile, repairPlan, roots, routeEdge, templateTechniqueIds, traverse, validatePlan, visibleNodeIds, wrapText,
 } from './gametree';
@@ -419,5 +422,62 @@ describe('templates and generator', () => {
     expect(validatePlan(a)).toEqual([]);
     expect(roots(a.nodes, a.edges)).toEqual(['n0']);
     expect(a.edges.length).toBe(119 + 12 + 2);
+  });
+});
+
+describe('my game from the user\'s own techniques', () => {
+  const t = (id: string) => techniqueById(id)!;
+  const progress = (techniqueId: string, over: Partial<TechniqueProgress>) => ({ techniqueId, state: 'drilling', inGame: false, favourite: false, intervalDays: 1, ease: 2, reps: 0, lapses: 0, updatedAt: '', ...over }) as TechniqueProgress;
+  const logged = (techniqueId: string, outcome: 'hit' | 'drilled' | 'got-caught', count?: number) => ({ techniques: [{ techniqueId, outcome, ...(count ? { count } : {}) }] }) as unknown as Session;
+
+  it('lists what was marked, starred or hit, and nothing that was only drilled or conceded', () => {
+    const src = myGameSources(
+      [progress('triangle-choke', { inGame: true }), progress('scissor-sweep', { favourite: true }), progress('hip-escape', {})],
+      [logged('knee-slice-pass', 'hit', 2), logged('knee-slice-pass', 'hit'), logged('toreando-pass', 'drilled'), logged('omoplata', 'got-caught')], TECHNIQUES,
+    );
+    expect(src.map((x) => [x.technique.id, x.inGame, x.hits])).toEqual([['triangle-choke', true, 0], ['knee-slice-pass', false, 3], ['scissor-sweep', false, 0]]);
+  });
+
+  it('builds a clean plan with every technique under the position it starts from', () => {
+    const list = ['triangle-choke', 'scissor-sweep', 'americana-from-mount', 'mount-position', 'knee-slice-pass'].map(t);
+    const plan = buildMyGame(list, { uid: counter(), now: '2026-12-27T10:00:00' });
+    expect(validatePlan(plan)).toEqual([]);
+    expect(findOverlaps(plan.nodes)).toEqual([]);
+    expect(missingFromPlan(plan, list)).toEqual([]);
+    const at = (label: string) => plan.nodes.find((n) => n.label === label)!;
+    const from = (techniqueId: string) => plan.edges.filter((e) => e.kind === 'then' && plan.nodes.find((n) => n.id === e.to)?.techniqueId === techniqueId).map((e) => e.from);
+    expect(from('triangle-choke')).toEqual([at('Closed guard').id]);
+    // the sweep ends in mount, and mount is in the plan, so it leads there
+    expect(plan.edges.some((e) => e.kind === 'if-success' && e.to === at('Mount').id && plan.nodes.find((n) => n.id === e.from)?.techniqueId === 'scissor-sweep')).toBe(true);
+  });
+
+  it('never makes a loop, even with the whole library', () => {
+    const plan = buildMyGame(TECHNIQUES, { uid: counter(), now: '2026-12-27T10:00:00' });
+    expect(validatePlan(plan)).toEqual([]);
+    expect(findOverlaps(plan.nodes)).toEqual([]);
+    const ix = buildIndex(plan.nodes, plan.edges);
+    for (const n of plan.nodes) expect([...(ix.out.get(n.id) ?? [])].some((e) => descendants(e.to, ix).has(n.id)), n.label).toBe(false);
+  });
+
+  it('adds a new bookmark to a plan the user already arranged without moving or repeating anything', () => {
+    const uid = counter();
+    const plan = buildMyGame([t('triangle-choke')], { uid, now: '2026-12-27T10:00:00' });
+    const moved = { ...plan, nodes: plan.nodes.map((n) => ({ ...n, x: n.x + 777, y: n.y - 50 })) };
+    const next = addToPlan(moved, [t('triangle-choke'), t('scissor-sweep'), t('knee-slice-pass')], { uid, now: '2026-12-28T10:00:00' });
+    for (const n of moved.nodes) expect(next.nodes.find((x) => x.id === n.id)).toEqual(n);
+    expect(next.nodes.filter((n) => n.label === 'Closed guard')).toHaveLength(1);
+    expect(next.nodes.filter((n) => n.techniqueId === 'triangle-choke')).toHaveLength(1);
+    expect(next.nodes.map((n) => n.techniqueId)).toEqual(expect.arrayContaining(['scissor-sweep', 'knee-slice-pass']));
+    expect(findOverlaps(next.nodes)).toEqual([]);
+    expect(validatePlan(next)).toEqual([]);
+  });
+
+  it('offers a youth belt no starter plan with a technique that belt may not be pointed to', () => {
+    for (const belt of ['white', 'grey', 'yellow', 'orange', 'green'] as const) {
+      const may = suggestGate({ system: 'youth', belt }, CURRICULUM);
+      const offered = templatesFor((id) => may(t(id)));
+      expect(offered.map((x) => x.id), belt).toEqual(['escape-first']);
+    }
+    expect(templatesFor(() => true)).toHaveLength(TEMPLATES.length);
   });
 });

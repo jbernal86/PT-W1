@@ -8,11 +8,24 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url));
 // The artifact build runs as a private page inside the Claude app: no service worker (the frame refuses one), one entry.
 const pwaStub: Plugin = { name: 'pwa-register-stub', resolveId: (id: string) => (id === 'virtual:pwa-register' ? '\0pwa-stub' : null), load: (id: string) => (id === '\0pwa-stub' ? 'export const registerSW = () => async () => {};' : null) };
 
+// The built app may only load itself: no script, connection, frame or form can reach another address, so training data
+// cannot leave through the page even if a dependency turned bad. Inline styles stay allowed (index.html and React use
+// them). Not in dev, where Vite injects inline scripts and a socket, and not in the artifact build, whose frame sets its own.
+const CSP = [
+  "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+  "connect-src 'self'", "worker-src 'self' blob:", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+].join('; ');
+const csp: Plugin = {
+  name: 'content-security-policy', apply: 'build',
+  transformIndexHtml: { order: 'post', handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }] },
+};
+
 export default defineConfig(({ mode }): import('vite').UserConfig => ({
   // Relative base so the built app works from any folder or sub-path (local preview, a NAS, a static host).
   base: './',
   plugins: mode === 'artifact' ? [react(), pwaStub] : [
     react(),
+    csp,
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,

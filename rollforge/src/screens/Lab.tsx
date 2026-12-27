@@ -11,7 +11,7 @@ import { techniqueById } from '../data/techniques';
 import { href, nav } from '../app/router';
 import { DemoPlayer, webglAvailable } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
-import { ErrorNote, PageHeader, PageSkeleton, Section, Seg, Sheet } from '../ui/kit';
+import { Empty, ErrorNote, PageHeader, PageSkeleton, Section, Seg, Sheet, useSave } from '../ui/kit';
 import { IChevron, IDown, IEdit, ILearn, ISwap } from '../ui/icons';
 
 function DemoCard({ d, on, custom, onPick }: { d: TechniqueDemo; on: boolean; custom?: boolean; onPick?: () => void }) {
@@ -46,20 +46,35 @@ function DemoLists({ current, customDemos, onPick }: { current: string; customDe
 
 export function Lab({ demoId }: { demoId?: string }) {
   const profile = useProfile();
-  const custom = useLive(() => db.customDemos.toArray(), [], [] as CustomDemo[]);
+  const save = useSave();
+  const stored = useLive(() => db.customDemos.toArray(), []);
+  const custom = useMemo<CustomDemo[]>(() => stored ?? [], [stored]);
   const [swap, setSwap] = useState(false);
   const [picking, setPicking] = useState(false);
   const customDemos = useMemo(() => custom.map((c) => c.demo as TechniqueDemo).filter((d) => d && Array.isArray(d.keys) && d.keys.length > 0), [custom]);
-  const demo = (demoId && (demoById(demoId) ?? customDemos.find((d) => d.id === demoId))) || TECHNIQUE_DEMOS.find((d) => !d.solo) || ALL_DEMOS[0];
+  const asked = demoId ? demoById(demoId) ?? customDemos.find((d) => d.id === demoId) : undefined;
+  const demo = asked || TECHNIQUE_DEMOS.find((d) => !d.solo) || ALL_DEMOS[0];
   useEffect(() => { setPicking(false); }, [demo.id]);
 
-  if (profile === undefined) return <PageSkeleton rows={3} label="Opening the lab" />;
+  if (profile === undefined || (demoId && !asked && stored === undefined)) return <PageSkeleton rows={3} label="Opening the lab" />;
   if (!webglAvailable()) {
     return (
       <div className="page">
         <PageHeader title="3D Lab" />
         <ErrorNote>This device or browser has 3D graphics (WebGL) turned off, so the Lab cannot run here. Written technique records in the Library still work.</ErrorNote>
         <a className="btn" href={href('/learn')}>Open the library</a>
+      </div>
+    );
+  }
+
+  // never play something else under a link that asked for this one
+  if (demoId && !asked) {
+    return (
+      <div className="page">
+        <PageHeader title="3D Lab" />
+        <Empty title="No such 3D demo" action={<a className="btn" href={href('/lab')} data-back>See every 3D demo</a>}>
+          Nothing in the Lab matches this link. It may be a demo of your own that was deleted, or one made on another device.
+        </Empty>
       </div>
     );
   }
@@ -98,13 +113,13 @@ export function Lab({ demoId }: { demoId?: string }) {
         <section className="panel stack" aria-label="Scene">
           <span className="label">Scene</span>
           <label className="field"><span>Environment</span>
-            <select className="select" value={profile?.environment ?? 'forge'} onChange={(e) => saveProfile({ environment: e.target.value as never })}>
+            <select className="select" value={profile?.environment ?? 'forge'} onChange={(e) => { const environment = e.target.value as never; void save(() => saveProfile({ environment })); }}>
               {ENVIRONMENTS.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
             {env?.blurb && <small className="tiny dim">{env.blurb}</small>}
           </label>
           <div className="field"><span className="field-l">Graphics</span>
-            <Seg small label="Graphics quality" value={profile?.quality ?? 'auto'} onChange={(quality) => saveProfile({ quality })} options={[{ value: 'auto', label: 'Auto' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Med' }, { value: 'high', label: 'High' }]} />
+            <Seg small label="Graphics quality" value={profile?.quality ?? 'auto'} onChange={(quality) => save(() => saveProfile({ quality }))} options={[{ value: 'auto', label: 'Auto' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Med' }, { value: 'high', label: 'High' }]} />
           </div>
           <div className="row wrap">
             {!demo.solo && <button className="btn sm" aria-pressed={swap} onClick={() => setSwap(!swap)}><ISwap size={16} />{swap ? 'I am athlete two' : 'Swap which athlete is me'}</button>}

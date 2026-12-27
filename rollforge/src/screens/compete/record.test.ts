@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchRecord, Tournament } from '../../data/types';
-import { bucketTournaments, competitionRecord, daysUntil, fmtDuration, recordLine, sortMatches } from './record';
+import { bucketTournaments, competitionRecord, daysUntil, fmtDuration, recordLine, sortMatches, matchOutcomeProblem } from './record';
 
 let seq = 0;
 const match = (p: Partial<MatchRecord>): MatchRecord => ({
@@ -88,5 +88,24 @@ describe('fmtDuration', () => {
     expect(fmtDuration(65)).toBe('1:05');
     expect(fmtDuration(600)).toBe('10:00');
     expect(fmtDuration(undefined)).toBe('');
+  });
+});
+
+describe('matchOutcomeProblem', () => {
+  const m = { result: 'win', method: 'points', pointsFor: 4, pointsAgainst: 2 } as const;
+  it('never lets an untouched form count as a result', () => {
+    expect(matchOutcomeProblem({ result: '', method: '', pointsFor: 0, pointsAgainst: 0 })).toMatch(/Choose the result/);
+    expect(matchOutcomeProblem({ result: 'win', method: '', pointsFor: 0, pointsAgainst: 0 })).toMatch(/how it was decided/);
+  });
+  it('checks the score against a result on points', () => {
+    expect(matchOutcomeProblem(m)).toBeNull();
+    expect(matchOutcomeProblem({ ...m, pointsFor: 0, pointsAgainst: 0 })).toMatch(/more points for you/);
+    expect(matchOutcomeProblem({ ...m, pointsFor: 1 })).toMatch(/more points for you/);
+    expect(matchOutcomeProblem({ ...m, result: 'loss' })).toMatch(/more points against you/);
+    expect(matchOutcomeProblem({ ...m, result: 'loss', pointsFor: 0 })).toBeNull();
+  });
+  it('leaves the score alone for any other way of deciding a match', () => {
+    expect(matchOutcomeProblem({ ...m, method: 'submission', pointsFor: 0, pointsAgainst: 9 })).toBeNull();
+    expect(matchOutcomeProblem({ ...m, result: 'draw' })).toBeNull();
   });
 });

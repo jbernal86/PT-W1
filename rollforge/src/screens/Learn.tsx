@@ -1,5 +1,5 @@
 // LIBRARY. Search, one row of filters, then results. Everything else about filtering lives in the filter sheet.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useProgress, progressMap } from '../data/db';
 import { ADULT_BELTS, CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, type AdultBelt, type PositionId, type Proficiency, type Technique, type TechniqueCategory } from '../data/types';
 import { TECHNIQUES, searchTechniques } from '../data/techniques';
@@ -36,7 +36,11 @@ export function TechniqueRow({ t, state, inGame, favourite, sub = 'both' }: { t:
 export function Learn({ query }: { query: URLSearchParams }) {
   const progress = useProgress();
   const pm = useMemo(() => progressMap(progress), [progress]);
-  const q = query.get('q') ?? '';
+  const urlQ = query.get('q') ?? '';
+  // The text lives here, so typing is never slower than the keyboard. The address follows a moment later.
+  const [q, setQ] = useState(urlQ);
+  const synced = useRef(urlQ);
+  useEffect(() => { if (urlQ !== synced.current) { synced.current = urlQ; setQ(urlQ); } }, [urlQ]);
   const category = (query.get('cat') ?? 'all') as TechniqueCategory | 'all';
   const position = (query.get('pos') ?? 'all') as PositionId | 'all';
   const level = (query.get('lvl') ?? 'all') as AdultBelt | 'all';
@@ -48,11 +52,19 @@ export function Learn({ query }: { query: URLSearchParams }) {
 
   const setParam = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(query);
+    if (q) next.set('q', q); else next.delete('q');
+    synced.current = q;
     for (const [k, v] of Object.entries(patch)) { if (v === null || v === 'all' || v === 'none' || v === '') next.delete(k); else next.set(k, v); }
     const s = next.toString();
     nav('/learn' + (s ? '?' + s : ''), true);
   };
-  const clearAll = () => nav('/learn' + (q ? '?q=' + encodeURIComponent(q) : ''), true);
+  useEffect(() => {
+    if (q === synced.current) return;
+    const id = window.setTimeout(() => setParam({}), 250);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, query]);
+  const clearAll = () => { synced.current = q; nav('/learn' + (q ? '?q=' + encodeURIComponent(q) : ''), true); };
 
   const list = useMemo(() => {
     let out = searchTechniques({ q, category, position, level, attire });
@@ -81,7 +93,7 @@ export function Learn({ query }: { query: URLSearchParams }) {
       <div className="stack">
         <div className="search">
           <ISearch size={20} />
-          <input className="input" type="search" placeholder={`Search ${TECHNIQUES.length} techniques`} value={q} onChange={(e) => setParam({ q: e.target.value })} aria-label="Search techniques" enterKeyHint="search" />
+          <input className="input" type="search" placeholder={`Search ${TECHNIQUES.length} techniques`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search techniques" enterKeyHint="search" />
         </div>
 
         <div className="chips scroll" role="group" aria-label="Filters">
@@ -113,11 +125,11 @@ export function Learn({ query }: { query: URLSearchParams }) {
       <section className="stack tight" aria-label="Results">
         <div className="row between">
           <span className="label" role="status">{list.length} technique{list.length === 1 ? '' : 's'}</span>
-          <span className="tiny dim">Draft until instructor reviewed</span>
+          {!TECHNIQUES.some((t) => t.reviewStatus === 'instructor-reviewed') && <span className="tiny dim">Not yet reviewed by an instructor</span>}
         </div>
 
         {list.length === 0 ? (
-          <Empty title="No matches" action={<button className="btn" onClick={() => nav('/learn', true)}>Clear search and filters</button>}>Try a different name, or remove a filter. Portuguese and Japanese names work too.</Empty>
+          <Empty title="No matches" action={<button className="btn" onClick={() => { synced.current = ''; setQ(''); nav('/learn', true); }}>Clear search and filters</button>}>Try a different name, or remove a filter. Portuguese and Japanese names work too.</Empty>
         ) : grouped ? (
           grouped.map((g) => (
             <div key={g.key}>

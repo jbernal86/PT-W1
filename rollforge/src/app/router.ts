@@ -1,21 +1,41 @@
 // Tiny hash router: works offline, from file-like hosts and inside an installed PWA with no server rewrites.
+// The Back behaviour (sheets, back links, no duplicate steps) lives in history.ts.
 import { useSyncExternalStore } from 'react';
+import { createAppHistory, type AppHistory, type SheetHandle, type Win } from './history';
 
-const get = () => (location.hash.replace(/^#/, '') || '/home');
-const subscribe = (cb: () => void) => {
-  window.addEventListener('hashchange', cb);
-  return () => window.removeEventListener('hashchange', cb);
-};
+const app: AppHistory | null = typeof window === 'undefined' ? null : createAppHistory(window as unknown as Win);
+
+// In-app links go through the same model as nav(). `<a href={href('/x')} data-back>` is a back link: it goes to its
+// logical parent without adding a history step.
+if (app) {
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element | null)?.closest?.('a[href]');
+    const to = a?.getAttribute('href') ?? '';
+    if (!a || !to.startsWith('#/') || a.hasAttribute('download') || (a.getAttribute('target') ?? '_self') !== '_self') return;
+    e.preventDefault();
+    if (a.hasAttribute('data-back')) app.back(to.slice(1));
+    else app.nav(to.slice(1));
+  });
+}
+
+const subscribe = (cb: () => void) => app?.subscribe(cb) ?? (() => {});
+const get = () => app?.current() ?? '/home';
 
 export function useRoute(): { path: string; parts: string[]; query: URLSearchParams } {
-  const raw = useSyncExternalStore(subscribe, get);
+  const raw = useSyncExternalStore(subscribe, get, get);
   const [path, qs = ''] = raw.split('?');
   return { path, parts: path.split('/').filter(Boolean), query: new URLSearchParams(qs) };
 }
 
-export function nav(to: string, replace = false) {
-  if (replace) location.replace('#' + to);
-  else location.hash = to;
-}
+/** Go to a screen. `replace` takes the current screen's place, so Back does not return to it. */
+export function nav(to: string, replace = false) { app?.nav(to, replace); }
 export const href = (to: string) => '#' + to;
-export const back = (fallback: string) => (history.length > 1 ? history.back() : nav(fallback));
+/** Go to the logical parent: unwinds to it if it is in the trail, otherwise takes the current screen's place. */
+export const back = (parent: string) => app?.back(parent);
+/** Index of the current screen in the session history, and whether Back or Forward brought us to it. */
+export const pageEntry = () => app?.page() ?? { index: 0, restored: false };
+/** Give a dialog its own history entry. `close` is called when Android Back should close it. Used by Sheet in ui/kit. */
+export const openSheetEntry = (close: () => void): SheetHandle => app?.openSheet(close) ?? { isTop: () => true, release: () => {} };
+/** decodeURIComponent that survives a damaged link. */
+export function safeDecode(s: string): string { try { return decodeURIComponent(s); } catch { return s; } }

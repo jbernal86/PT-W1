@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildSegments, createTimer, cuesBetween, describeConfig, formatClock, normalizeConfig, pause, reset, resume, skip, start, tick, totalMs, view,
+  buildSegments, createTimer, cuesBetween, describeConfig, formatClock, normalizeConfig, pause, reopen, reset, resume, skip, start, tick, totalMs, view,
   type TimerConfig, type TimerCue, type TimerState,
 } from './timer';
 
@@ -284,5 +284,23 @@ describe('formatting', () => {
     expect(describeConfig({ rounds: 5, workSec: 300, restSec: 60, prepSec: 10 })).toBe('5 × 5:00 / 1:00 rest');
     expect(describeConfig({ rounds: 6, workSec: 360, restSec: 0, prepSec: 0 })).toBe('6 × 6:00 / no rest');
     expect(describeConfig({ rounds: 1, workSec: 600, restSec: 0, prepSec: 0 })).toBe('10:00 single');
+  });
+});
+
+describe('reopen', () => {
+  it('brings a clock that ran out back, paused, with a second to run', () => {
+    const { state } = run(start(createTimer(CFG), sec(0)), 0, 240);
+    expect(state.status).toBe('done');
+    const back = reopen(state, sec(300), true);
+    expect(back.status).toBe('paused');
+    expect(view(back, sec(300)).status).toBe('paused');
+    const again = run(resume(back, sec(300)), 300, 302);
+    expect(again.state.status).toBe('done'); // and it can finish again
+  });
+  it('sets a clock stopped by the end of a match going again only if it was running', () => {
+    const stopped = pause(start(createTimer(CFG), sec(0)), sec(30));
+    expect(reopen(stopped, sec(40), true).status).toBe('running');
+    expect(view(reopen(stopped, sec(40), true), sec(40))).toMatchObject({ phase: view(stopped, sec(40)).phase, remainingMs: view(stopped, sec(40)).remainingMs });
+    expect(reopen(stopped, sec(40), false)).toBe(stopped);
   });
 });

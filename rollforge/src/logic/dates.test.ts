@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dayDiff, isValidDate, isWithinLastDays, isoDate, isoWeek, isoWeekKey, parseDate, startOfDay, startOfWeek, toLocalIso } from './dates';
+import { addDays, dateProblem, dayDiff, isValidDate, isWithinLastDays, isoDate, isoWeek, isoWeekKey, parseDate, startOfDay, startOfWeek, toLocalIso } from './dates';
 
 // All dates are built from local components, so these tests hold in any time zone.
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
@@ -111,5 +111,23 @@ describe('isWithinLastDays', () => {
     expect(isWithinLastDays(at(2026, 12, 20, 23, 59), now, 7)).toBe(false);
     expect(isWithinLastDays(at(2026, 12, 28, 0, 0), now, 7)).toBe(false);
     expect(isWithinLastDays(new Date(NaN), now, 7)).toBe(false);
+  });
+});
+
+describe('dateProblem', () => {
+  const max = '2026-06-15';
+  it('accepts a real date up to the latest day', () => {
+    expect(dateProblem('2020-02-29', 'the belt date', { max })).toBeNull();
+    expect(dateProblem(max, 'the belt date', { max })).toBeNull();
+  });
+  it('asks for a missing date only when it is required', () => {
+    expect(dateProblem('', 'the belt date')).toBe('Pick the belt date.');
+    expect(dateProblem('', 'the belt date', { required: false })).toBeNull();
+  });
+  it('rejects days that do not exist, slipped years and the future, each with its own reason', () => {
+    for (const bad of ['2026-02-30', '2025-02-29', '2026-13-01', '2026-6-1', 'soon']) expect(dateProblem(bad, 'the belt date', { max }), bad).toMatch(/not a real date/);
+    expect(dateProblem('0026-06-01', 'the belt date', { max })).toMatch(/year 26/);
+    expect(dateProblem('2205-06-01', 'the belt date', { max })).toMatch(/in the future/);
+    expect(dateProblem('2026-06-16', 'the date', { max, tooLate: 'Too late.' })).toBe('Too late.');
   });
 });

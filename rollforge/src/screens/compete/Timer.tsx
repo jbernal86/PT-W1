@@ -77,7 +77,7 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
   const setPrefs = (next: TimerPrefs) => {
     prefsRef.current = next;
     setPrefsState(next);
-    kvSet(KV.timer, next).catch((e: unknown) => console.warn('[compete] timer preferences not saved', e));
+    void kvSet(KV.timer, next); // a failure is reported by the shell's "Not saved" message
   };
 
   const onCues = useCallback((cues: TimerCue[]) => {
@@ -210,11 +210,11 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
   );
 
   return (
-    <div className="page">
-      <BackLink to="/compete">Competition</BackLink>
-      <header className="stack tight">
+    <div className="page cp-timer-page">
+      <div className="cp-timer-head">
+        <BackLink to="/compete">Competition</BackLink>
         <h1 className="display d-lg">Round timer</h1>
-      </header>
+      </div>
 
       {display}
 

@@ -4,7 +4,7 @@ import { addDays, toLocalIso } from './dates';
 import {
   LOW_DATA_MIN_SESSIONS,
   attireSplit, beltLevel, categoryCoverage, feelTrend, focusCategoriesForBelt, intensityTrend, matTime, outcomeByTechnique,
-  positionExposure, positionRecords, proficiencyBreakdown, streaks, strengthsAndWeaknesses, submissionBalance, typeSplit, weeklyVolume,
+  positionExposure, positionRecords, positionStruggles, proficiencyBreakdown, streaks, strengthsAndWeaknesses, submissionBalance, typeSplit, weeklyVolume,
 } from './analytics';
 import { newProgress } from './srs';
 
@@ -267,15 +267,35 @@ describe('strengthsAndWeaknesses', () => {
     expect(r.weaknesses.map((w) => [w.kind, w.id, w.n])).toEqual([
       ['technique', 'upa-escape', 3],
       ['technique', 'triangle', 2],
-      ['category', 'escape', 3], // 0 of 3 white-level escapes at drilling+
-      ['position', 'side-control', 5], // a white-level technique starts there, never logged
-    ]);
-    expect(r.weaknesses[2].evidence).toBe('0 of 3 escape techniques at your level are at drilling or better (0%).');
+    ]); // never-marked escapes and the never-logged side control are not weaknesses: the app cannot know why they are missing
     for (const i of [...r.strengths, ...r.weaknesses]) {
       expect(i.evidence.length).toBeGreaterThan(0);
       expect(i.label.length).toBeGreaterThan(0);
       expect(i.n).toBeGreaterThan(0);
     }
+  });
+
+  it('calls a category thin only from techniques the user started', () => {
+    const sessions = Array.from({ length: 5 }, (_, i) => session(daysAgo(i + 1)));
+    const none = strengthsAndWeaknesses(sessions, [], TECHNIQUES, NOW, { belt: 'white' });
+    expect(none.weaknesses).toEqual([]);
+    const escapes = TECHNIQUES.filter((t) => t.category === 'escape' && t.level === 'white').slice(0, 2);
+    const some = strengthsAndWeaknesses(sessions, escapes.map((t) => prog(t.id, 'introduced')), TECHNIQUES, NOW, { belt: 'white' });
+    expect(some.weaknesses.map((w) => [w.kind, w.id, w.n])).toEqual([['category', 'escape', 2]]);
+    expect(some.weaknesses[0].evidence).toBe('0 of the 2 escape techniques you have started are at drilling or better (0%).');
+  });
+
+  it('names a position the user keeps getting stuck in, and one they keep getting out of', () => {
+    const sessions = [1, 2, 3, 4, 5].map((d) => session(daysAgo(d), {
+      positionOutcomes: [{ position: 'side-control', outcome: 'stuck' }, ...(d < 3 ? [{ position: 'mount' as const, outcome: 'escaped' as const }] : [])],
+    }));
+    expect(positionStruggles(sessions)).toEqual([
+      { position: 'side-control', stuck: 5, escaped: 0, sessions: 5, n: 5 },
+      { position: 'mount', stuck: 0, escaped: 2, sessions: 2, n: 2 },
+    ]);
+    const r = strengthsAndWeaknesses(sessions, [], TECHNIQUES, NOW);
+    expect(r.weaknesses.map((w) => [w.kind, w.id, w.n, w.evidence])).toEqual([['position', 'side-control', 5, 'Stuck there 5 times and out 0 times in your 5 sessions in the last 180 days.']]);
+    expect(r.strengths.map((w) => [w.kind, w.id, w.n])).toEqual([['position', 'mount', 2]]);
   });
 
   it('positionRecords exposes the for/against numbers behind the position ranking', () => {

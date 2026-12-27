@@ -1,8 +1,11 @@
 // Shared UI primitives. Styling lives in src/styles/app.css (design tokens + classes).
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { AdultBelt, Proficiency, Rank, ReviewStatus, YouthBelt } from '../data/types';
+import type { AdultBelt, Proficiency, Rank, YouthBelt } from '../data/types';
 import { PROFICIENCY_LABEL } from '../data/types';
+import type { ContentStatus } from '../data/techniques/status';
+import { StaleWriteError, isStorageError, saveErrorText } from '../data/storage';
+import { openSheetEntry } from '../app/router';
 import { IBack, IClose, IDown, IWarn } from './icons';
 
 // ------------------------------------------------------------------------------------------------
@@ -87,13 +90,13 @@ export function Meter({ value, tone }: { value: number; tone?: 'red' | 'ok' }) {
 }
 
 export function Pip({ state }: { state: Proficiency }) {
-  return <i className={`pip p-${state}`} title={PROFICIENCY_LABEL[state]} aria-label={PROFICIENCY_LABEL[state]} />;
+  return <i className={`pip p-${state}`} role="img" title={PROFICIENCY_LABEL[state]} aria-label={PROFICIENCY_LABEL[state]} />;
 }
 
-export function ReviewTag({ status }: { status: ReviewStatus }) {
-  return status === 'instructor-reviewed'
-    ? <span className="tag ok">Instructor reviewed</span>
-    : <span className="tag draft" title="Written by the development team. Not yet checked by a qualified instructor.">Draft</span>;
+const STATUS_TAG: Record<ContentStatus['tone'], string> = { ok: 'ok', info: 'info', warn: 'draft', red: 'red' };
+/** The content state of a record, from `contentStatus()`. Only a named instructor's review ever reads as verified. */
+export function ReviewTag({ status }: { status: ContentStatus }) {
+  return <span className={`tag ${STATUS_TAG[status.tone]}`} title={status.explanation}>{status.label}</span>;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
@@ -132,7 +135,7 @@ export function PageSkeleton({ rows = 5, label = 'Loading' }: { rows?: number; l
  */
 export function PageHeader({ title, sub, eyebrow, back, actions, top }: {
   title: ReactNode; sub?: ReactNode; eyebrow?: ReactNode;
-  /** back link: `to` is an href (use href('/x')), or pass onClick */
+  /** back link to the logical parent: `to` is an href (use href('/x')); it never adds a history step. Or pass onClick. */
   back?: { label: string; to?: string; onClick?: () => void };
   /** controls on the right of the title */
   actions?: ReactNode;
@@ -140,7 +143,7 @@ export function PageHeader({ title, sub, eyebrow, back, actions, top }: {
   top?: ReactNode;
 }) {
   const backEl = back && (back.to
-    ? <a className="ph-back" href={back.to}><IBack size={16} />{back.label}</a>
+    ? <a className="ph-back" href={back.to} data-back><IBack size={16} />{back.label}</a>
     : <button type="button" className="ph-back" onClick={back.onClick}><IBack size={16} />{back.label}</button>);
   return (
     <header className="ph-wrap">
@@ -193,19 +196,55 @@ export function ErrorNote({ children }: { children: ReactNode }) {
   return <div className="note red" role="alert"><IWarn size={18} /><div>{children}</div></div>;
 }
 
+/** Shown at the top of a form that opened with typing left over from last time (`note` from useDraftState). */
+export function DraftNote({ note, onDiscard }: { note: 'restored' | 'stale' | null; onDiscard: () => void }) {
+  if (!note) return null;
+  return (
+    <div className={`note${note === 'stale' ? ' warn' : ''}`} role="status" style={{ alignItems: 'center' }}>
+      <div className="grow">{note === 'stale'
+        ? 'This is what you had typed. The saved version has changed since then, and saving replaces it.'
+        : 'This is what you had typed. It is not saved yet.'}</div>
+      <button type="button" className="btn sm ghost" onClick={onDiscard}>Start again</button>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------------------------------------
 // Sheet (modal)
 
-export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+const TYPED = 'textarea, input:not([type=search], [type=checkbox], [type=radio], [type=range], [type=file], [aria-label^="Search"], [role=combobox])';
+
+/**
+ * A dialog. It owns one history entry while it is open, so Android Back closes it (the top one only) and leaves the page
+ * as it was; closing it any other way removes the entry again.
+ *
+ * Typing is not lost by a stray tap: when the sheet has a primary button in its footer (so there is something to save)
+ * and the user has typed, a tap outside, Escape or Back asks first. Pass `keepsTyping` when the sheet stores its own
+ * draft (see app/drafts.ts) and can simply close. The Close and Cancel buttons always close.
+ */
+export function Sheet({ title, onClose, children, footer, keepsTyping }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; keepsTyping?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   // keep the latest onClose without re-running the effect: re-running would pull focus back to the sheet on every render
   const close = useRef(onClose);
   close.current = onClose;
+  const typed = useRef(false);
+  const [asking, setAsking] = useState(false);
+  const askingRef = useRef(false);
+  askingRef.current = asking;
+  const keeps = useRef(keepsTyping);
+  keeps.current = keepsTyping;
+  /** closing that the user may not have meant: a tap outside, Escape, Back */
+  const leave = useCallback(() => {
+    const unsaved = typed.current && !keeps.current && !!ref.current?.querySelector('.sheet-f .btn.primary');
+    if (unsaved && !askingRef.current) setAsking(true); else close.current();
+  }, []);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
+    const entry = openSheetEntry(leave);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { close.current(); return; }
+      if (!entry.isTop()) return;
+      if (e.key === 'Escape') { if (!e.defaultPrevented) leave(); return; }
       if (e.key !== 'Tab' || !ref.current) return;
       // keep keyboard focus inside the dialog
       const f = ref.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
@@ -216,17 +255,25 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
       else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
     };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); prev?.focus?.(); };
-  }, []);
+    return () => { window.removeEventListener('keydown', onKey); entry.release(); prev?.focus?.(); };
+  }, [leave]);
   return (
     <>
-      <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}>
+      <div className="scrim" onClick={leave} aria-hidden="true" />
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}
+        onInput={(e) => { if ((e.target as Element).matches(TYPED)) typed.current = true; }}>
         <div className="sheet-h">
           <h2>{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close"><IClose /></button>
         </div>
         <div className="sheet-b">{children}</div>
+        {asking && (
+          <div className="note warn sheet-ask" role="alert">
+            <div className="grow">What you typed is not saved.</div>
+            <button type="button" className="btn sm ghost" onClick={onClose}>Discard</button>
+            <button type="button" className="btn sm" onClick={() => setAsking(false)}>Keep editing</button>
+          </div>
+        )}
         {footer && <div className="sheet-f">{footer}</div>}
       </div>
     </>
@@ -236,37 +283,70 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
 // ------------------------------------------------------------------------------------------------
 // Toast
 
-const ToastCtx = createContext<(msg: string) => void>(() => {});
+/** `error` toasts stay longer, wrap, and are announced at once. */
+type ShowToast = (msg: string, opts?: { error?: boolean }) => void;
+const ToastCtx = createContext<ShowToast>(() => {});
 export const useToast = () => useContext(ToastCtx);
+
+/**
+ * Run a write and tell the truth about it. Shows `done` only after the write finished, or a "Not saved" message with the
+ * reason when it failed. Resolves to whether it was saved, so the caller can keep the form open when it was not.
+ *
+ *   const save = useSave();
+ *   if (await save(() => db.sessions.put(row), 'Session saved')) close();
+ */
+export function useSave(): (write: () => unknown, done?: string) => Promise<boolean> {
+  const toast = useToast();
+  return useCallback(async (write, done) => {
+    try {
+      await write();
+      if (done) toast(done);
+      return true;
+    } catch (e) {
+      // a save stopped because the record changed elsewhere is the guard working, not a fault
+      if (!(e instanceof StaleWriteError)) console.error('[save]', e);
+      toast(saveErrorText(e), { error: true });
+      return false;
+    }
+  }, [toast]);
+}
 /** Where toasts dock inside the app shell: a strip between the content and the bottom nav. Rendered once by App. */
 export function ToastSlot() {
   return <div id="toast-slot" className="toast-dock" />;
 }
 export function ToastHost({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<{ msg: string; slot: HTMLElement | null } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; slot: HTMLElement | null; error: boolean } | null>(null);
   const timer = useRef<number>(0);
   const pending = useRef<number>(0);
-  const show = useCallback((m: string) => {
+  const show = useCallback<ShowToast>((m, { error = false } = {}) => {
     window.clearTimeout(pending.current);
     // Placement is decided a moment later, because a toast is often fired by the same tap that closes a sheet.
     pending.current = window.setTimeout(() => {
       // Dock above the nav when the shell is there. With a sheet still open the dock is behind the scrim, so float at the top.
       const slot = document.querySelector('.sheet') ? null : document.getElementById('toast-slot');
-      setToast({ msg: m, slot });
+      setToast({ msg: m, slot, error });
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setToast(null), 2600);
+      timer.current = window.setTimeout(() => setToast(null), error ? 8000 : 2600);
     }, 60);
   }, []);
   useEffect(() => () => { window.clearTimeout(timer.current); window.clearTimeout(pending.current); }, []);
+  // The net under every write that nobody waited for: a failed one still says so instead of vanishing.
+  useEffect(() => {
+    const onRejection = (e: PromiseRejectionEvent) => { if (isStorageError(e.reason)) { e.preventDefault(); console.error('[save]', e.reason); show(saveErrorText(e.reason), { error: true }); } };
+    window.addEventListener('unhandledrejection', onRejection);
+    return () => window.removeEventListener('unhandledrejection', onRejection);
+  }, [show]);
+  const err = toast?.error ? ' error' : '';
   const visual = toast && (toast.slot && toast.slot.isConnected
-    ? createPortal(<div className="toast docked" aria-hidden="true">{toast.msg}</div>, toast.slot)
-    : <div className="toast top" aria-hidden="true">{toast.msg}</div>);
+    ? createPortal(<div className={`toast docked${err}`} aria-hidden="true">{toast.msg}</div>, toast.slot)
+    : <div className={`toast top${err}`} aria-hidden="true">{toast.msg}</div>);
   return (
     <ToastCtx.Provider value={show}>
       {children}
       {visual}
       {/* the live region is always mounted so that screen readers announce each message */}
-      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{toast?.msg ?? ''}</div>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{toast && !toast.error ? toast.msg : ''}</div>
+      <div className="sr-only" role="alert" aria-atomic="true">{toast?.error ? toast.msg : ''}</div>
     </ToastCtx.Provider>
   );
 }

@@ -2,8 +2,11 @@
 import { useMemo, useState } from 'react';
 import type { GameEdgeKind, GameNode, GameNodeKind, Technique, TechniqueCategory } from '../../data/types';
 import { CATEGORY_LABEL, POSITION_LABEL } from '../../data/types';
+import { useProfile } from '../../data/db';
+import { CURRICULUM } from '../../data/curriculum';
 import { TECHNIQUES, searchTechniques, techniqueById } from '../../data/techniques';
 import { EDGE_KINDS, EDGE_KIND_LABEL, NODE_KINDS, NODE_KIND_HELP, NODE_KIND_LABEL } from '../../logic/gametree';
+import { suggestGate } from '../../logic/youth';
 import { Seg, Sheet } from '../../ui/kit';
 import { IPlus, ISearch } from '../../ui/icons';
 import { EdgeSwatch, KindSwatch } from './Canvas';
@@ -114,14 +117,16 @@ export function AddNodeSheet({ parent, existingChildTechniqueIds, onAdd, onClose
   const [label, setLabel] = useState('');
   const attach = (override?: GameEdgeKind): Attach | null => (parent && linked ? { parentId: parent.id, edgeKind: override ?? edgeKind } : null);
 
+  const profile = useProfile();
   const suggestions = useMemo(() => {
     const t = parent?.techniqueId ? techniqueById(parent.techniqueId) : undefined;
-    if (!t || !linked) return [];
+    if (!t || !linked || !profile) return [];
+    const may = suggestGate(profile.rank, CURRICULUM); // the search below still finds the whole library
     const out: { t: Technique; hint: string; edge?: GameEdgeKind }[] = [];
-    for (const id of t.followUps ?? []) { const f = techniqueById(id); if (f && !existingChildTechniqueIds.has(id)) out.push({ t: f, hint: 'Follow-up' }); }
-    for (const id of t.counters ?? []) { const c = techniqueById(id); if (c && !existingChildTechniqueIds.has(id)) out.push({ t: c, hint: 'Their counter', edge: 'counter' }); }
+    for (const id of t.followUps ?? []) { const f = techniqueById(id); if (f && may(f) && !existingChildTechniqueIds.has(id)) out.push({ t: f, hint: 'Follow-up' }); }
+    for (const id of t.counters ?? []) { const c = techniqueById(id); if (c && may(c) && !existingChildTechniqueIds.has(id)) out.push({ t: c, hint: 'Their counter', edge: 'counter' }); }
     return out;
-  }, [parent, linked, existingChildTechniqueIds]);
+  }, [parent, linked, existingChildTechniqueIds, profile]);
 
   const pick = (t: Technique) => {
     // a suggested counter is always joined with a "counter" connection

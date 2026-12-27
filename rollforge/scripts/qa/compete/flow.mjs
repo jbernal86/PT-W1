@@ -53,6 +53,7 @@ check('linked game plan points at #/game/<id>', (await tid(page, 'game-plan-link
 // ---------------------------------------------------------------- add two matches
 await tid(page, 'add-match').click();
 await page.waitForSelector('[role="dialog"]');
+await page.getByRole('group', { name: 'Result' }).getByRole('button', { name: 'Win' }).click(); // the form no longer assumes a win
 await page.getByRole('group', { name: 'Method' }).getByRole('button', { name: 'Submission' }).click();
 await tid(page, 'finish-input').fill('armbar');
 await page.waitForTimeout(600);
@@ -169,6 +170,7 @@ check('edit saved', (await page.locator('.cp-facts').innerText()).includes('Manc
 // one match in it, logged through the sheet
 await tid(page, 'add-match').click();
 await page.waitForSelector('[role="dialog"]');
+await page.getByRole('group', { name: 'Result' }).getByRole('button', { name: 'Win' }).click(); // the form no longer assumes a win
 await page.getByRole('group', { name: 'Method' }).getByRole('button', { name: 'Points' }).click();
 for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Increase Points for' }).click();
 await tid(page, 'match-save').click();

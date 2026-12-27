@@ -7,7 +7,7 @@
 //
 // Optional on every route: ?q=low|medium|high forces the 3D quality (used by the dev harness / screenshots).
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { href, nav } from '../../app/router';
+import { href, nav, safeDecode } from '../../app/router';
 import { db, localIso } from '../../data/db';
 import { demoById } from '../../demos';
 import type { TechniqueDemo } from '../../engine/demo';
@@ -31,7 +31,7 @@ export function EditorScreen({ parts, query }: { parts: string[]; query: URLSear
 
   if (!id) return <EditorList editorPath={editorPath} />;
   if (id === 'new') return <CreateAndOpen from={query.get('from')} editorPath={editorPath} listPath={listPath} />;
-  return <LoadAndEdit key={id} id={decodeURIComponent(id)} quality={quality} listPath={listPath} />;
+  return <LoadAndEdit key={id} id={safeDecode(id)} quality={quality} listPath={listPath} />;
 }
 
 type Loaded = { state: 'loading' } | { state: 'missing' } | { state: 'error'; errors: string[] } | { state: 'ready'; demo: TechniqueDemo };
@@ -64,7 +64,7 @@ function LoadAndEdit({ id, quality, listPath }: { id: string; quality?: Quality;
   const builtIn = demoById(id);
   return (
     <div className="page">
-      <a className="linkish row ed-back" href={href(listPath)}><IBack size={16} />Editor</a>
+      <a className="linkish row ed-back" href={href(listPath)} data-back><IBack size={16} />Editor</a>
       {rec.state === 'missing' ? (
         <Empty title="No such custom demo" action={builtIn
           ? <button className="btn primary" onClick={() => nav(`/lab/editor/new?from=${encodeURIComponent(id)}${quality ? `&q=${quality}` : ''}`)}>Edit a copy</button>
@@ -112,7 +112,7 @@ function CreateAndOpen({ from, editorPath, listPath }: { from: string | null; ed
   if (!error) return <div className="page"><Loader label="Creating demo" /></div>;
   return (
     <div className="page">
-      <a className="linkish row ed-back" href={href(listPath)}><IBack size={16} />Editor</a>
+      <a className="linkish row ed-back" href={href(listPath)} data-back><IBack size={16} />Editor</a>
       <ErrorNote>{error}</ErrorNote>
     </div>
   );

@@ -3,8 +3,9 @@ import Dexie, { liveQuery, type Table } from 'dexie';
 import { useEffect, useRef, useState } from 'react';
 import { LOOK_A, LOOK_B, upgradeProfileLooks } from '../engine/looks';
 import { IS_ARTIFACT } from '../app/env';
+import { openStorage, reportStorageFailure, StaleWriteError, useStorageStatus } from './storage';
 import type {
-  BackupFile, CurriculumMark, CustomDemo, GamePlan, KV, MatchRecord, Profile, ReviewLog, Session, TechniqueProgress, Tournament,
+  CurriculumMark, CustomDemo, GamePlan, KV, MatchRecord, Profile, ReviewLog, Session, TechniqueProgress, Tournament,
 } from './types';
 
 export const SCHEMA_VERSION = 1;
@@ -69,10 +70,38 @@ export function defaultProfile(): Profile {
 export async function getProfile(): Promise<Profile> {
   return (await db.profile.get('me')) ?? defaultProfile();
 }
+/** Change some fields of the profile. Read and write happen in one transaction, so a change made in another tab is kept. */
 export async function saveProfile(patch: Partial<Profile>): Promise<Profile> {
-  const next = { ...(await getProfile()), ...patch, id: 'me' as const };
-  await db.profile.put(next);
-  return next;
+  return db.transaction('rw', db.profile, async () => {
+    const next = { ...(await getProfile()), ...patch, id: 'me' as const };
+    await db.profile.put(next);
+    return next;
+  });
+}
+
+/**
+ * Save an edited row only if nobody else changed it since it was opened. `opened` is the row as it was read when the
+ * form opened (null or undefined for a new row). Throws StaleWriteError when it was changed or deleted meanwhile, for
+ * example in a second tab, so an old form can neither overwrite a newer edit nor bring a deleted row back.
+ * Rows without `updatedAt` are compared whole. Can be called inside a wider transaction that covers `table`.
+ */
+export async function putIfUnchanged<T extends object>(table: Table<T, string>, next: T, opened: T | null | undefined): Promise<void> {
+  await db.transaction('rw', table, async () => {
+    if (opened) {
+      const key = (opened as Record<string, unknown>)[table.schema.primKey.keyPath as string] as string;
+      const cur = await table.get(key);
+      if (!cur) throw new StaleWriteError('deleted');
+      if (!sameVersion(cur, opened)) throw new StaleWriteError('changed');
+    }
+    await table.put(next);
+  });
+}
+function sameVersion(a: object, b: object): boolean {
+  const x = (a as { updatedAt?: string }).updatedAt, y = (b as { updatedAt?: string }).updatedAt;
+  if ((x || y) && x !== y) return false;
+  // clocks count whole seconds here, so two edits inside one second can carry the same stamp: compare the content too
+  const flat = (o: object) => JSON.stringify(Object.entries(o).filter(([, v]) => v !== undefined).sort(([m], [n]) => (m < n ? -1 : 1)));
+  return flat(a) === flat(b);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -84,13 +113,40 @@ export function useLive<T>(query: () => Promise<T> | T, deps: unknown[], initial
   const [value, setValue] = useState<T | undefined>(initial);
   const q = useRef(query);
   q.current = query;
+  const { epoch } = useStorageStatus();
   useEffect(() => {
-    const sub = liveQuery(() => q.current()).subscribe({ next: (v) => setValue(v), error: (e) => console.error('[db]', e) });
-    return () => sub.unsubscribe();
+    let sub: { unsubscribe(): void } | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let tries = 0;
+    const start = () => {
+      sub = liveQuery(() => q.current()).subscribe({
+        next: (v) => { tries = 0; setValue(v); },
+        error: (e) => {
+          // the browser may close the database under us (another tab upgrades it, storage is cleared): it reopens by
+          // itself, so try twice more before telling the user. A query that fails for good is never shown as "empty".
+          if (tries < RETRY_MS.length) { timer = setTimeout(start, RETRY_MS[tries++]); return; }
+          reportStorageFailure(e, true);
+        },
+      });
+    };
+    start();
+    return () => { clearTimeout(timer); sub?.unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, epoch]);
   return value;
 }
+const RETRY_MS = [150, 600];
+
+let opening: Promise<unknown> | null = null;
+/** Open the database at start-up, or again after "Try again". The result is in `useStorageStatus()`. */
+export const openDatabase = () => openStorage(async () => {
+  if (db.isOpen()) return db.profile.count();
+  // an earlier attempt may still be hanging, and Dexie would hand back that same one: cancel it and ask again
+  if (opening) { db.close(); await opening; }
+  const p = db.open();
+  opening = Promise.resolve(p).then(() => { opening = null; }, () => { opening = null; });
+  return p;
+});
 
 export const useProfile = () => useLive(() => db.profile.get('me').then((p) => p ?? null), []);
 export const useSessions = () => useLive(() => db.sessions.orderBy('date').reverse().toArray(), [], [] as Session[]);
@@ -102,45 +158,13 @@ export function progressMap(list: TechniqueProgress[]): Map<string, TechniquePro
 }
 
 // ------------------------------------------------------------------------------------------------
-// Backup / restore
+// Backup / restore: see backup.ts
 
-export async function exportBackup(): Promise<BackupFile> {
-  const data = {} as BackupFile['data'];
-  for (const t of TABLES) (data as Record<string, unknown[]>)[t] = await db.table(t).toArray();
-  return { app: 'rollforge', schema: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data };
-}
-
-export function validateBackup(x: unknown): { ok: true; file: BackupFile; counts: Record<string, number> } | { ok: false; error: string } {
-  if (!x || typeof x !== 'object') return { ok: false, error: 'Not a ROLLFORGE backup file.' };
-  const f = x as Partial<BackupFile>;
-  if (f.app !== 'rollforge') return { ok: false, error: 'Not a ROLLFORGE backup file.' };
-  if (typeof f.schema !== 'number' || f.schema > SCHEMA_VERSION) return { ok: false, error: 'This backup was made by a newer version of ROLLFORGE.' };
-  if (!f.data || typeof f.data !== 'object') return { ok: false, error: 'The backup has no data section.' };
-  const counts: Record<string, number> = {};
-  for (const t of TABLES) {
-    const rows = (f.data as Record<string, unknown>)[t];
-    if (rows !== undefined && !Array.isArray(rows)) return { ok: false, error: `Backup table "${t}" is damaged.` };
-    counts[t] = Array.isArray(rows) ? rows.length : 0;
-  }
-  return { ok: true, file: f as BackupFile, counts };
-}
-
-/** replace = wipe then load; merge = keep existing rows, overwrite rows with the same key. */
-export async function importBackup(file: BackupFile, mode: 'replace' | 'merge', target: RollforgeDB = db): Promise<void> {
-  await target.transaction('rw', TABLES.map((t) => target.table(t)), async () => {
-    for (const t of TABLES) {
-      const rows = ((file.data as Record<string, unknown[]>)[t] ?? []) as object[];
-      if (mode === 'replace') await target.table(t).clear();
-      if (rows.length) await target.table(t).bulkPut(rows);
-    }
-  });
-}
-
-export async function wipeAll(): Promise<void> {
-  await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
-    for (const t of TABLES) await db.table(t).clear();
-  });
-}
+export {
+  dropSafetyCopy, exportBackup, exportReadable, importBackup, readBackupFile, readBackupText, restoreBackup, restoredFrom, safetyCopy, tableCount, TABLE_LABEL,
+  undoRestore, validateBackup, wipeAll, type BackupCheck, type CheckedBackup, type ImportReport, type SafetyCopy,
+} from './backup';
+export { isStorageError, saveErrorText, StaleWriteError } from './storage';
 
 type SaveFn = (r: { filename: string; data: string }) => Promise<{ status: string }>;
 /**

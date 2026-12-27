@@ -186,6 +186,20 @@ export function skip(state: TimerState, nowMs: number): TimerState {
   });
 }
 
+/** Time left on a clock that is taken back after running out, so it can be started again. */
+const REOPEN_MS = 1000;
+/**
+ * Take back whatever stopped the clock. A clock that ran out comes back paused with its last second still to run; one
+ * that was stopped by hand carries on if it was running before (`wasRunning`). Otherwise unchanged.
+ */
+export function reopen(state: TimerState, nowMs: number, wasRunning: boolean): TimerState {
+  if (state.status === 'done') {
+    const baseMs = Math.max(0, totalMs(state.config) - REOPEN_MS);
+    return { ...state, status: 'paused', baseMs, anchorMs: null, cuedMs: baseMs };
+  }
+  return wasRunning ? resume(state, nowMs) : state;
+}
+
 /** Back to idle with the same config. */
 export function reset(state: TimerState): TimerState {
   return createTimer(state.config);

@@ -15,7 +15,15 @@
     "check:curriculum": "tsx scripts/check-curriculum.ts",
     "check:demos": "tsx scripts/check-demos.ts",
     "check:contrast": "node scripts/contrast.mjs",
-    "check": "tsc --noEmit && vitest run && tsx scripts/check-demos.ts && node scripts/contrast.mjs"
+    "check": "tsc --noEmit && vitest run && tsx scripts/check-demos.ts && tsx scripts/check-curriculum.ts && node scripts/contrast.mjs",
+    "qa:quick": "node scripts/quality.mjs quick",
+    "qa:motion": "node scripts/quality.mjs motion",
+    "qa:visual": "node scripts/quality.mjs visual",
+    "qa:mobile": "node scripts/quality.mjs mobile",
+    "qa:perf": "node scripts/quality.mjs perf",
+    "qa:data": "node scripts/quality.mjs data",
+    "qa:curriculum": "node scripts/quality.mjs curriculum",
+    "qa:release": "node scripts/quality.mjs release"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.0",
@@ -33,6 +41,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
     "fake-indexeddb": "^6.2.9",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",

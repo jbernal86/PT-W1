@@ -1,6 +1,7 @@
 // Pieces shared by the competition screens: local icons, provenance labels, loading wrapper, kv keys.
 import type { ReactNode, SVGProps } from 'react';
-import { useLive } from '../../data/db';
+import { StaleWriteError, db, localIso, putIfUnchanged, saveErrorText, useLive } from '../../data/db';
+import type { MatchRecord, Tournament } from '../../data/types';
 import { href } from '../../app/router';
 import { RULES_ACCESSED_ON, type Ruleset } from '../../data/rulesets';
 import { IBack } from '../../ui/icons';
@@ -52,7 +53,8 @@ export function useLoad<T>(query: () => Promise<T>, deps: unknown[]): Loaded<T> 
       try {
         return { state: 'ready', data: await query() };
       } catch (e) {
-        return { state: 'error', message: e instanceof Error ? e.message : 'The local database could not be read.' };
+        console.error('[compete]', e);
+        return { state: 'error', message: 'Reading from this device failed. Nothing was changed. Reload the app and try again.' };
       }
     },
     deps,
@@ -61,10 +63,30 @@ export function useLoad<T>(query: () => Promise<T>, deps: unknown[]): Loaded<T> 
 }
 
 // ------------------------------------------------------------------------------------------------
+// Saving a form that was opened on a stored row
+
+/**
+ * Write the row unless it changed since `opened.current` was read, for example in another tab. In that case nothing is
+ * written, `opened` moves on to the version stored now, and the message says what a second Save will do.
+ * Returns null when saved, otherwise the message to show.
+ */
+export async function saveRow(table: 'tournaments' | 'matches', next: Tournament | MatchRecord, opened: { current: Tournament | MatchRecord | undefined }): Promise<string | null> {
+  try {
+    // the stamp lets a merge keep the later of two versions
+    await putIfUnchanged<Tournament | MatchRecord>(db.table(table), Object.assign({ ...next }, { updatedAt: localIso() }), opened.current);
+    return null;
+  } catch (e) {
+    if (!(e instanceof StaleWriteError)) { console.error('[compete]', e); return saveErrorText(e); }
+    opened.current = await db.table(table).get(next.id).catch(() => undefined);
+    return `Not saved. ${e.message} ${e.reason === 'deleted' ? 'Save again to bring it back as shown here.' : 'Save again to replace that change with what is shown here, or cancel to keep it.'}`;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
 // Small shared UI
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
-  return <a className="linkish row cp-back" href={href(to)}><IBack size={16} />{children}</a>;
+  return <a className="linkish row cp-back" href={href(to)} data-back><IBack size={16} />{children}</a>;
 }
 
 /** The wording is fixed by the product brief; the choice between the two comes only from the data's `verified` flag. */
