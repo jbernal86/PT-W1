@@ -1,9 +1,9 @@
-import { Component, Suspense, lazy, useEffect, type ComponentType, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { useProfile, requestPersistence } from '../data/db';
 import { href, nav, useRoute } from './router';
 import { useUI } from './store';
 import { IGear, IHome, ILab, ILearn, IPlus, IProgress, ITrain, Mark } from '../ui/icons';
-import { ErrorNote, Loader, ToastHost } from '../ui/kit';
+import { ErrorNote, Loader, PageSkeleton, ToastHost, ToastSlot } from '../ui/kit';
 import { QuickLog } from '../screens/QuickLog';
 import { applyUpdate, usePwa } from './pwa';
 
@@ -52,7 +52,7 @@ class Boundary extends Component<{ children: ReactNode; resetKey: string }, { er
       <div className="page">
         <h1 className="display d-md">Something broke on this screen</h1>
         <ErrorNote>{this.state.error.message || 'Unknown error'}. Your saved data is not affected.</ErrorNote>
-        <div className="row"><a className="btn" href={href('/home')}>Go home</a><button className="btn ghost" onClick={() => location.reload()}>Reload</button></div>
+        <div className="row"><a className="btn primary" href={href('/home')}>Go home</a><button className="btn ghost" onClick={() => location.reload()}>Reload</button></div>
       </div>
     );
   }
@@ -98,13 +98,39 @@ export function App() {
   useEffect(() => { if (profile?.onboarded) requestPersistence(); }, [profile?.onboarded]);
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', !!profile?.reduceMotion); }, [profile?.reduceMotion]);
 
+  // The content area is the scroller, so the browser does not manage its position. A new screen starts at the top;
+  // stepping back to the screen you just came from returns you to where you were in it (for example in the library list).
+  const trail = useRef<{ path: string; y: number }[]>([]);
+  useEffect(() => {
+    const main = document.getElementById('main');
+    if (!main) return;
+    const t = trail.current;
+    const cur = t[t.length - 1];
+    if (cur?.path === path) return;
+    let y = 0;
+    if (t.length > 1 && t[t.length - 2].path === path) { t.pop(); y = t[t.length - 1].y; }
+    else { t.push({ path, y: 0 }); if (t.length > 24) t.shift(); }
+    main.style.scrollBehavior = 'auto';
+    main.scrollTop = y;
+    let tries = 0;
+    let raf = 0;
+    const settle = () => { // lists arrive from IndexedDB a frame or two later
+      if (Math.abs(main.scrollTop - y) > 2 && tries++ < 30) { main.scrollTop = y; raf = requestAnimationFrame(settle); }
+      else main.style.scrollBehavior = '';
+    };
+    raf = requestAnimationFrame(settle);
+    const onScroll = () => { const top = trail.current[trail.current.length - 1]; if (top?.path === path) top.y = main.scrollTop; };
+    main.addEventListener('scroll', onScroll, { passive: true });
+    return () => { cancelAnimationFrame(raf); main.removeEventListener('scroll', onScroll); };
+  }, [path, profile?.onboarded]);
+
   // "L" opens the log from anywhere on desktop
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.key.toLowerCase() !== 'l' || e.metaKey || e.ctrlKey || e.altKey) return;
       if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable)) return;
-      if (parts[0] === 'lab') return; // "l" toggles step looping in the player
+      if (parts[0] === 'lab' || document.querySelector('.player')) return; // "l" toggles step looping in the player
       if (profile?.onboarded) openLog();
     };
     window.addEventListener('keydown', onKey);
@@ -117,7 +143,7 @@ export function App() {
   if (needsOnboarding) {
     return (
       <ToastHost>
-        <div className="app"><main className="app-main"><Suspense fallback={<Loader />}><Onboarding /></Suspense></main></div>
+        <div className="app"><main className="app-main"><Suspense fallback={<Loader label="Opening" />}><Onboarding /></Suspense></main></div>
       </ToastHost>
     );
   }
@@ -144,16 +170,17 @@ export function App() {
           )}
           <main className="app-main" id="main">
             <Boundary resetKey={path}>
-              <Suspense fallback={<Loader />}>
+              <Suspense fallback={<PageSkeleton />}>
                 <Screen parts={parts} query={query} />
               </Suspense>
             </Boundary>
           </main>
+          <ToastSlot />
         </div>
         <nav className="nav" aria-label="Primary">
           {TABS.map(({ id, label, Icon }) => (
-            <a key={id} href={href('/' + id)} aria-current={tab === id ? 'page' : undefined} className={id === 'lab' ? 'lab' : undefined}>
-              <Icon size={id === 'lab' ? 26 : 23} />
+            <a key={id} href={href('/' + id)} aria-current={tab === id ? 'page' : undefined}>
+              <Icon size={24} />
               <span>{label}</span>
             </a>
           ))}

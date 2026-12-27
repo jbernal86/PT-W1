@@ -90,16 +90,17 @@ Icons: 49 original 24 px line icons, 1.75 px stroke, square caps, drawn in code.
 
 | Component | Class / export | Notes |
 |---|---|---|
-| App frame | `.app`, `.topbar`, `.nav`, `.app-main`, `.page` | Bottom nav on phones; left rail from 960 px. LOG is always in the top bar |
-| Panel | `.panel`, `.panel.tick`, `.panel.cut`, `.panel.raised` | `tick` adds the red index mark; `cut` adds the cut corner |
+| App frame | `.app`, `.topbar`, `.nav`, `.app-main`, `.page` | Bottom nav on phones (60 px, 48 px targets; active tab = white label on a raised cell with a red tick, inactive = grey, no permanently red icon); left rail from 960 px. LOG is always in the top bar, outlined |
+| Page structure | `PageHeader`, `Section`, `Collapsible`, `ActionBar`, `PageSkeleton` | Compact one-line header on phones; sticky action bar above the nav; skeleton page while a lazy screen loads |
+| Panel | `.panel`, `.panel.tick`, `.panel.cut`, `.panel.raised`, `.panel.outline`, `.panel.flat` | A surface step with no border by default; `outline` adds the hairline; `tick` adds the red index mark; `cut` adds the cut corner |
 | Buttons | `.btn`, `.primary`, `.ghost`, `.quiet`, `.danger`, `.sm`, `.block`; `.icon-btn` | One primary per view |
 | Selection | `Seg`, `Chip`, `Stepper`, `Dots`, `.swatches` | Selected = white fill with dark text (18:1), never colour alone |
 | Fields | `Field`, `.input`, `.select`, `.textarea`, `.search` | Labels always visible above the control |
-| Lists | `.list`, `.item`, `.item-t`, `.item-s` | 56 px rows with a chevron when they navigate |
+| Lists | `.list`, `.list.boxed`, `.item`, `.item-t`, `.item-s`, `.group-h`, `.rail` | Flat rows with hairlines and a chevron when they navigate; sticky group labels; horizontal rail for featured items |
 | Status | `.tag` (`draft`, `ok`, `red`, `info`, `solid`), `Pip`, `ReviewTag` | Proficiency pips differ by fill shape as well as tone |
 | Rank | `Belt`, `rankLabel` | Belt bar with rank bar and stripes; youth two-tone belts |
 | Data | `.stat`, `Meter`, `.chart` (inline SVG) | Each chart has a text alternative in `aria-label` and prints its `n` |
-| Overlays | `Sheet`, `Confirm`, `ToastHost` | Sheets rise from the bottom on phones, centre from 720 px |
+| Overlays | `Sheet`, `Confirm`, `ToastHost`, `ToastSlot` | Sheets rise from the bottom on phones, centre from 720 px, and trap focus. Toasts dock above the nav and are announced with `aria-live` |
 | States | `Loader`, `.skel`, `Empty`, `ErrorNote`, `.note` | See below |
 | 3D | `StageView`, `DemoPlayer` (`src/ui/StageView.tsx`) | Viewport, scrubber by steps, transport, camera and view panels |
 

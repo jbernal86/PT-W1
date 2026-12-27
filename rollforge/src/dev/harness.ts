@@ -1,6 +1,6 @@
 // Bare engine harness used by automated screenshot checks (scripts/shots.mjs). Not part of the app UI.
 import { Stage } from '../engine/stage';
-import { ALL_DEMOS } from '../demos';
+import { ALL_DEMOS, AVATAR_IDLE } from '../demos';
 import type { CameraPreset } from '../engine/demo';
 import type { EnvironmentId } from '../engine/environments';
 
@@ -15,7 +15,7 @@ const api = {
   ready: stage.ready,
   async show(id: string, t = 0, cam: CameraPreset = 'iso', mirror = false) {
     await stage.ready;
-    const d = ALL_DEMOS.find((x) => x.id === id)!;
+    const d = [...ALL_DEMOS, AVATAR_IDLE].find((x) => x.id === id)!;
     if (stage.demo !== d) stage.loadDemo(d, { camera: false });
     stage.mirror = mirror;
     stage.seek(t);

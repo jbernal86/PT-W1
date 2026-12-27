@@ -65,6 +65,22 @@ Written to be read before trusting the app with anything that matters. Nothing h
   regularly; the app requests persistent storage but the browser may refuse.
 - **Backups are plain JSON, not encrypted.** Anyone with the file can read your journal.
 - **No video.** There is no video fallback or video attachment yet.
+- **Build 2 layout is untested on a real phone too.** The on-screen keyboard over the log sheet, safe-area insets, the
+  native date picker and one-thumb reach were judged from screenshots, not from a device. On the technique page at
+  390×800 the speed and tools row sits partly under the sticky action bar until you scroll.
+
+## Athletes (build 2)
+
+- **Stylised, not realistic.** Faces are smooth and similar to each other. Seen straight-on the nose is the weakest
+  feature; male and female faces differ mainly in jaw, lips and brows; the beard is a flat painted area.
+- **Cloth does not drape.** The gi is a shell around the body: shoulders are rounded, there are no folds, and the collar
+  edge at the neck is slightly stepped. The belt knot is a simplified shape with two tails.
+- **Toes are painted, not modelled.** Hair clumps and braid ends are simple shapes up close.
+- **Heavier meshes.** Each athlete has about 40% more vertices than build 1 (roughly 35 k at low, 64 k at medium, 110 k at
+  high quality) and takes longer to build in the worker. This was measured only on the build machine. If a phone
+  struggles, set graphics to Low in Settings.
+- **One old-look case is not upgraded.** A profile that kept the old grey mannequin but had switched to no-gi counts as
+  customised and stays grey until a skin tone is chosen.
 
 ## Editor, game plans and competition
 

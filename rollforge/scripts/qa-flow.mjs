@@ -25,6 +25,7 @@ await page.click('[role=radio]:has-text("blue")');
 await page.locator('[aria-label="Stripes"] button', { hasText: /^3$/ }).click();
 await page.click('text=Continue'); await page.click('text=Continue');
 await stageReady();
+await page.click('text=Continue'); // athlete step, then the "You're set" screen
 await page.click('text=Enter ROLLFORGE'); await page.waitForSelector('.nav', { timeout: 20000 });
 let profile = await idb('profile', 'me');
 check('1 create athlete', profile?.name === 'Flow Tester' && !!profile.look);

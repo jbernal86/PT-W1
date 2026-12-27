@@ -71,3 +71,39 @@ describe('local data layer', () => {
     expect(validateBackup({ app: 'rollforge', schema: 1, exportedAt: 'x', data: { sessions: 'nope' } }).ok).toBe(false);
   });
 });
+
+describe('stored looks from the first release', () => {
+  const OLD_A = { body: { sex: 'm', height: 1.8, build: 0 }, outfit: { attire: 'gi', sleeves: 'short', bottoms: 'shorts', hair: 'none' }, skin: '#3a3d45', top: '#1d1f24', bottom: '#1d1f24', trim: '#e11d2e', hair: '#0c0c0e', belt: 'white', stripes: 0 };
+  const OLD_B = { body: { sex: 'm', height: 1.8, build: 0 }, outfit: { attire: 'gi', sleeves: 'short', bottoms: 'shorts', hair: 'none' }, skin: '#8b8f98', top: '#e9e6df', bottom: '#e9e6df', trim: '#3a3d45', hair: '#2a2b30', belt: 'purple', stripes: 1 };
+
+  it('an untouched old default profile reads back with the new looks, keeping the belt', async () => {
+    await db.profile.put({ ...defaultProfile(), name: 'Old', look: OLD_A, opponentLook: OLD_B } as never);
+    const p = await db.profile.get('me');
+    expect(p?.name).toBe('Old');
+    expect(p?.look.skin).toBe(defaultProfile().look.skin);
+    expect(p?.look.top).toBe(defaultProfile().look.top);
+    expect(p?.look.outfit.hair).not.toBe('none');
+    expect(p?.look.belt).toBe('white');
+    expect(p?.opponentLook.top).toBe(defaultProfile().opponentLook.top);
+    // and a save after that keeps what was read
+    await saveProfile({ weeklyTarget: 4 });
+    expect((await db.profile.get('me'))?.look.v).toBe(2);
+  });
+
+  it('a customised old look is left exactly as the user made it', async () => {
+    const mine = { ...OLD_A, skin: '#c68e63', top: '#1f4a9c', bottom: '#1f4a9c' };
+    await db.profile.put({ ...defaultProfile(), look: mine, opponentLook: OLD_B } as never);
+    const p = await db.profile.get('me');
+    expect(p?.look).toEqual(mine);
+  });
+
+  it('a backup holding the old defaults restores and reads with the new looks', async () => {
+    await db.profile.put({ ...defaultProfile(), name: 'B', onboarded: true, look: OLD_A, opponentLook: OLD_B } as never);
+    const backup = await exportBackup();
+    await wipeAll();
+    await importBackup(JSON.parse(JSON.stringify(backup)), 'replace');
+    const p = await db.profile.get('me');
+    expect(p?.name).toBe('B');
+    expect(p?.look.outfit.hair).not.toBe('none');
+  });
+});

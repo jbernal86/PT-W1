@@ -24,7 +24,7 @@ dashboard.
 | --- | --- |
 | Tokens + every CSS class | `src/styles/app.css` (read it — it is the source of truth) |
 | Fonts | `import '../styles/fonts'` once per entry point |
-| Primitives | `src/ui/kit.tsx`: `Belt`, `Seg`, `Stepper`, `Dots`, `Chip`, `Field`, `Meter`, `Pip`, `ReviewTag`, `Empty`, `Loader`, `ErrorNote`, `Sheet`, `Confirm`, `ToastHost`/`useToast`, `fmtDate`, `relDay`, `rankLabel` |
+| Primitives | `src/ui/kit.tsx`: `Belt`, `Seg`, `Stepper`, `Dots`, `Chip`, `Field`, `Meter`, `Pip`, `ReviewTag`, `Empty`, `Loader`, `ErrorNote`, `Sheet`, `Confirm`, `ToastHost`/`useToast`, `PageHeader`, `Section`, `Collapsible`, `ActionBar`, `PageSkeleton`, `useMedia`, `fmtDate`, `relDay`, `rankLabel`. Flow pieces (`Notice`, `StepDots`, `AthletePreview`) are in `src/ui/flows/parts.tsx` with styles in `src/styles/flows.css` |
 | Icons | `src/ui/icons.tsx` (`IPlus`, `IClose`, `IChevron`, `IBack`, `ITrash`, `IEdit`, `IUndo`, `IRedo`, `ITimer`, `IFlag`, `ITree`, … and the `Mark` logo). Add a new icon there in the same style if you need one (24 px grid, 1.75 stroke, square caps). |
 | 3D | `src/ui/StageView.tsx`: `<StageView>` (bare viewport) and `<DemoPlayer demo={…} />` (full instructional player) |
 | Router | `src/app/router.ts`: `useRoute()` → `{ path, parts, query }`, `nav('/x')`, `href('/x')` for `<a href>`, `back('/fallback')` |
@@ -36,27 +36,40 @@ dashboard.
 ## Layout skeleton for a screen
 
 ```tsx
-<div className="page">            {/* add "wide" for desktop-heavy tools */}
-  <header className="stack tight">
-    <span className="label red">Section</span>
-    <h1 className="display d-lg">Screen title</h1>
-    <p className="muted">One sentence of orientation.</p>
-  </header>
-  <section className="stack">
-    <div className="section-h"><h2>Block title</h2><a href={href('/somewhere')}>All</a></div>
+<div className="page">            {/* add "wide" for desktop-heavy tools, "has-actionbar" with an ActionBar */}
+  <PageHeader
+    title="Screen title"
+    sub="One short line of orientation."        {/* truncates to one line on phones: keep it short */}
+    back={{ label: 'Parent', to: href('/parent') }}
+    actions={<a className="btn sm" href={href('/x')}>Action</a>}
+  />
+  <Section title="Block title" action={<a href={href('/somewhere')}>All</a>}>
     <div className="list">
       <a className="item" href={href('/x')}>
         <div className="grow"><div className="item-t">Title</div><div className="item-s">Secondary</div></div>
         <IChevron className="chev" size={18} />
       </a>
     </div>
-  </section>
+  </Section>
+  <ActionBar>{/* one primary action that must stay reachable */}</ActionBar>
 </div>
 ```
 
 The app shell (top bar with the brand and the LOG button, bottom navigation HOME / LEARN / 3D LAB / TRAIN / PROGRESS)
-is provided by `src/app/App.tsx`. A screen renders only its own content inside `.app-main`. Sub-screens show their own
-back link at the top of the page: `<a className="linkish row" href={href('/parent')}><IBack size={16} />Parent</a>`.
+is provided by `src/app/App.tsx`. A screen renders only its own content inside `.app-main`.
+
+Phone first (390 x 800 usable is the reference; check 360 x 640 too):
+
+- One compact header per screen (`PageHeader`). No eyebrow above a title when a back link already says where you are.
+- One filled red primary action per screen. The top-bar LOG button is outlined so it never competes with it.
+- Hierarchy comes from surface steps and spacing. Panels have no border by default (`.panel.outline` brings it back);
+  lists are flat with hairlines (`.list.boxed` brings the box back).
+- Filters cost one row: `.chips.scroll` with a Filters chip that opens a sheet and shows the active count.
+- Long content goes in `Collapsible` sections with the useful ones open by default.
+- An action the user must always reach goes in `ActionBar` (sticky above the nav). Multi-step flows use the full-height
+  flow layout in `src/styles/flows.css` (`fl-` classes) with a fixed Back / Continue bar.
+- Toasts dock in a strip above the nav and never cover content. They are announced through an `aria-live` region.
+- The 3D player must fit between the top bar and the nav without scrolling (`<DemoPlayer fit />`).
 
 ## Common classes
 
@@ -64,7 +77,9 @@ back link at the top of the page: `<a className="linkish row" href={href('/paren
 `block`, `danger`), `icon-btn`, `chip`/`chips` (+ `scroll`), `seg`, `tag` (+ `draft`, `ok`, `red`, `info`, `solid`),
 `field` + `input`/`select`/`textarea`, `stepper`, `dots`, `meter`, `note` (+ `warn`, `red`), `empty`, `label`,
 `display d-xl|d-lg|d-md|d-sm`, `num`, `muted`, `dim`, `small`, `tiny`, `cond`, `row` (+ `between`, `wrap`), `stack`
-(+ `tight`, `loose`), `grid-2`, `grid-3`, `grid-auto`, `split`, `grow`, `rule`, `ticks`, `hr-label`, `prose`.
+(+ `tight`, `loose`), `grid-2`, `grid-3`, `grid-auto`, `split`, `grow`, `rule`, `ticks`, `hr-label`, `prose`,
+`ph*` (page header), `folds`/`fold*` (collapsibles), `actionbar`, `group-h` (sticky group label), `rail`/`rail-card`,
+`tiles`/`tile`, `radio-chip`, `toast-dock`, `skel-page`.
 
 Charts are hand-written inline SVG with class `chart` (see the classes at the bottom of `app.css`); no chart library.
 

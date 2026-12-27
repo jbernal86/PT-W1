@@ -1,4 +1,4 @@
-# Testing report — build 1 (27 December 2026)
+# Testing report — build 2 (27 December 2026)
 
 What was tested, how, and what was not. Everything here was run in the build environment: Linux, Node 22, headless Chromium
 driven by Playwright with software WebGL (SwiftShader). **Nothing was tested on a physical phone or laptop, in Safari or in
@@ -10,7 +10,7 @@ jiu-jitsu is right.
 | Check | Command | Result |
 |---|---|---|
 | Type check, strict | `tsc --noEmit` | 0 errors |
-| Unit tests | `vitest run` | 348 passed, 0 failed, 15 files |
+| Unit tests | `vitest run` | 372 passed, 0 failed, 17 files |
 | 3D demo validation | `npm run check:demos` | 11 demos solved (10 demos + avatar idle), 0 errors, 2 warnings |
 | Colour contrast | `npm run check:contrast` | 19 of 19 pairs pass (AA or better) |
 | Production build | `npm run build` | succeeds; service worker generated |
@@ -29,7 +29,9 @@ jiu-jitsu is right.
 | `src/logic/quiz.test.ts` | 17 | Deterministic question building, no padding |
 | `src/demos/demos.test.ts` | 15 | Every demo solves without reach or mat errors; ids and links valid; all draft |
 | `src/logic/dates.test.ts` | 14 | Local date handling (also run under five time zones by its author) |
-| `src/data/db.test.ts` | 7 | Profile, session logging, review grading, backup export → erase → restore, merge, bad files |
+| `src/data/db.test.ts` | 10 | Profile, session logging, review grading, backup export → erase → restore, merge, bad files; a stored profile with the old default look is upgraded on read, a customised one is not |
+| `src/engine/looks.test.ts` | 13 | `upgradeLook` rules (old default A/B → new defaults, belt/stripes/attire/body kept, customised looks untouched, version stamp), palettes |
+| `src/engine/mesher.test.ts` | 8 | Surface-nets mesher with the finer head and hand regions |
 | `src/logic/voiceParse.test.ts` | 7 | Notes-to-log parsing; invents nothing from unrelated text |
 | `src/screens/compete/record.test.ts` | 7 | Win/loss/draw maths |
 | `src/data/techniques/techniques.test.ts` | 5 | 71 records valid, all draft, safety notes on submissions and takedowns, search |
@@ -45,7 +47,8 @@ The two warnings are known and left in; they are small visual intersections with
 
 ## 2. Core flow, clicked through in a browser (`scripts/qa-flow.mjs`)
 
-Phone viewport 390×844, dev server. **27 of 27 checks passed, no console errors.** Mapped to the definition of done:
+Phone viewport 390×844, dev server, re-run after the build 2 redesign (the script gained one `Continue` click for the new
+"You're set" screen; nothing else changed). **27 of 27 checks passed, no console errors.** Mapped to the definition of done:
 
 | # | Requirement | What the script did | Result |
 |---|---|---|---|
@@ -71,10 +74,11 @@ Separately verified: choosing Left as dominant side starts demos mirrored (stage
 
 ## 3. Installable / offline / data safety (`scripts/qa-offline.mjs`)
 
-Run against the **production build** served by `vite preview` on localhost. **20 of 20 checks passed, no console errors.**
+Run against the **production build** served by `vite preview` on localhost, re-run after the build 2 redesign.
+**20 of 20 checks passed, no console errors.**
 
 - Manifest linked; name, standalone display and three icons present.
-- Service worker registers and activates; 51 files precached (1.9 MB).
+- Service worker registers and activates; 52 files precached (2.0 MB).
 - Profile and a logged session survive a reload.
 - With the network switched off: the app shell reloads, the library lists 71 records, a 3D technique demo loads (three.js,
   the mesh worker and fonts all from cache), the lazily loaded competition screen opens, Settings shows Offline, and a new
@@ -100,6 +104,33 @@ history to check charts and coach output with real numbers. All screenshots were
 - Settings highlighted the Home tab.
 - White text on the brand red failed AA (3.72:1); filled controls now use a darker red (4.59:1).
 - LOG button and inline chips were under the minimum tap size.
+
+### Build 2: avatars and layout (27 December 2026)
+
+The athletes, the app shell and every main screen were reworked. What was looked at, all in headless Chromium with
+software WebGL:
+
+- **Athletes.** Contact sheets were rendered and opened for: face straight-on, three-quarter and profile; five skin tones
+  plus the two stylised finishes; all seven hair styles front and back; gi and no-gi, male and female, heavy build, back
+  views; the pair in closed guard, mount, back control and mid scissor sweep; low quality; all six environments; and the
+  app at 390×844. No tearing or smearing was seen in the grappling poses. Still weak, by eye: the nose straight-on, gi
+  shoulders (rounded, no drape), the collar edge at the neck (stepped), toes (painted creases, not modelled).
+- **Mesh cost** (Node, same 4-core container, best of three, noisy): vertices 1.37–1.45× build 1 at every tier
+  (low gi about 34–35 k, medium gi 62–65 k, high gi 107–110 k); worker time 1.1–1.55× on the final run, with one earlier
+  run of high no-gi at 2.0×. Not measured on a phone.
+- **Screens.** Before/after contact sheets at 390×844, 360×640 and 1280×800 for home, library, technique (with and
+  without 3D), study plan, 3D Lab, onboarding, log sheet, journal, review, quiz, progress, coach and every settings page,
+  empty and with seeded history. A final walk of every route at 390×844 and 360×640 (including game plans, competition,
+  timer, simulator and the editor list) ended with no console errors.
+- **Flows.** A scripted first-run → log → edit → review → quiz → export → erase → restore cycle passed 56 of 56 checks at
+  each of the three sizes (run by the sub-team that built the flows; not re-run after the last avatar pass). Restore was
+  run as Replace only; Merge is covered by the unit tests, not by a browser run.
+- **In-app mode** (`IS_ARTIFACT`): checked at 390×844 that the back-up warning shows, and that no dictation control appears.
+
+Found and fixed in this round: the 3D LAB tab icon was always red; toasts covered list rows; the Library needed three rows
+of chips before the first result; the player's transport was cut off under the nav on phones; setup buttons scrolled out of
+view; the sheet re-focused itself on every render; the "L" shortcut also toggled loop on player screens; the women's
+under-gi rash guard was never drawn; "1 session exist".
 
 ## 5. Feature areas built by sub-teams, then re-checked in the real app
 
@@ -159,7 +190,11 @@ the mesh worker run), onboarding completes (browser storage works in the frame) 
 
 ## 7. Not tested
 
-- Any physical device: touch feel, frame rate, heat, battery, real install, real audio, wake lock.
+- Any physical device: touch feel, frame rate, heat, battery, real install, real audio, wake lock. Build 2 raises the
+  athlete mesh by about 40% in vertices; its cost on a real phone GPU is unmeasured.
+- The on-screen keyboard over the log sheet, safe-area insets and the native date picker on Android.
+- Fullscreen, keyboard-only use, reduced-motion and screen-reader output after the build 2 layout changes.
+- The old-look upgrade in a real browser with a real stored profile (unit-tested against fake IndexedDB only).
 - Safari/iOS and Firefox.
 - Screen readers; keyboard-only use of the tree canvas and pose handles.
 - Long-term data volumes (thousands of sessions).

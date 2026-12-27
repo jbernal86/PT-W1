@@ -1,13 +1,14 @@
-// Belt-by-belt study plan. Every line carries a label saying where it comes from. Nothing here awards or predicts a rank.
+// Belt-by-belt study plan. Items are grouped under a heading that says where they come from (suggested / academy / personal /
+// official rule / competition legality), and every non-suggested line repeats that label. Nothing here awards or predicts a rank.
 import { useEffect, useMemo, useState } from 'react';
-import { db, localIso, uid, useLive, useProfile, useProgress, progressMap } from '../data/db';
+import { db, kvGet, kvSet, localIso, uid, useLive, useProfile, useProgress, progressMap } from '../data/db';
 import type { CurriculumItem, CurriculumMark, CurriculumStage, RequirementOrigin } from '../data/types';
 import { techniqueById } from '../data/techniques';
 import { CURRICULUM, OFFICIAL_NOTES, PROMOTION_DISCLAIMER, YOUTH_DISCLAIMER, stageId } from '../data/curriculum';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { back, href } from '../app/router';
-import { Belt, Confirm, Field, Loader, Meter, Pip, Seg, Sheet, useToast } from '../ui/kit';
-import { IBack, ICheck, IChevron, IInfo, ILab, IPlus, ITrash } from '../ui/icons';
+import { Belt, Collapsible, Confirm, Field, Meter, PageHeader, PageSkeleton, Pip, Seg, Sheet, useToast } from '../ui/kit';
+import { IBack, ICheck, IChevron, IDown, IInfo, ILab, IPlus, ITrash } from '../ui/icons';
 
 export const ORIGIN_LABEL: Record<RequirementOrigin, string> = {
   official: 'Official rule', legality: 'Competition legality', suggested: 'Suggested milestone', academy: 'My academy', personal: 'Personal goal',
@@ -20,8 +21,10 @@ const ORIGIN_HELP: Record<RequirementOrigin, string> = {
   academy: 'Something you added because your own academy asks for it.',
   personal: 'A goal you set for yourself.',
 };
+const NOTICE_KEY = 'curriculumNoticeSeen';
 
 const stageRank = (s: CurriculumStage) => ({ system: s.system, belt: s.belt, stripes: s.stripe });
+const beltBase = (b: string) => String(b).split('-')[0];
 
 export function Curriculum() {
   const profile = useProfile();
@@ -34,7 +37,13 @@ export function Curriculum() {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<{ text: string; origin: 'academy' | 'personal' }>({ text: '', origin: 'academy' });
   const [remove, setRemove] = useState<CurriculumMark | null>(null);
-  const [showOfficial, setShowOfficial] = useState(false);
+  // The notice is shown in full the first time, then as one line that expands on request. It is never removed.
+  const [noticeFull, setNoticeFull] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    kvGet<boolean>(NOTICE_KEY, false).then((seen) => { if (!alive) return; if (seen) setNoticeFull(false); else kvSet(NOTICE_KEY, true); });
+    return () => { alive = false; };
+  }, []);
 
   const currentId = profile ? stageId(profile.rank) : null;
   useEffect(() => { if (profile && openId === null) { setSystem(profile.rank.system); setOpenId(stageId(profile.rank)); } }, [profile, openId]);
@@ -42,7 +51,19 @@ export function Curriculum() {
   const stages = useMemo(() => CURRICULUM.filter((s) => s.system === system), [system]);
   const stage = stages.find((s) => s.id === openId) ?? stages[0];
   const markMap = useMemo(() => new Map(marks.map((m) => [m.id, m])), [marks]);
-  if (!profile || !stage) return <Loader />;
+  const belts = useMemo(() => [...new Set(stages.map((s) => s.belt))], [stages]);
+  if (!profile || !stage) return <PageSkeleton label="Opening the study plan" />;
+
+  const current = CURRICULUM.find((s) => s.id === currentId);
+  const beltStages = stages.filter((s) => s.belt === stage.belt);
+  const idx = stages.findIndex((s) => s.id === stage.id);
+  const pickSystem = (v: 'adult' | 'youth') => { setSystem(v); setOpenId(CURRICULUM.find((s) => s.system === v && s.id === currentId)?.id ?? CURRICULUM.find((s) => s.system === v)!.id); };
+  const pickBelt = (b: string) => {
+    const list = stages.filter((s) => s.belt === b);
+    // keep the stripe when the belt has it; land on your own stage when you pick your own belt
+    setOpenId((list.find((s) => s.id === currentId) ?? list.find((s) => s.stripe === stage.stripe) ?? list[0]).id);
+  };
+  const goMine = () => { if (current) { setSystem(current.system); setOpenId(current.id); } };
 
   const custom = marks.filter((m) => m.stageId === stage.id && m.custom);
   const isDone = (it: CurriculumItem) => {
@@ -69,36 +90,71 @@ export function Curriculum() {
   })).filter((g) => g.items.length);
   const checkable = groups.filter((g) => g.origin !== 'official' && g.origin !== 'legality').flatMap((g) => g.items);
   const doneCount = checkable.filter(isDone).length;
+  const isCurrent = stage.id === currentId;
+  const beltLabel = (b: string) => (system === 'youth' ? beltBase(b) : b);
 
   return (
     <div className="page">
-      <button className="linkish row" onClick={() => back('/learn')}><IBack size={16} />Library</button>
-      <header className="stack tight">
-        <h1 className="display d-lg">Study plan</h1>
-        <p className="muted">A belt-by-belt guide to what is worth studying, and when. Edit it to match your academy.</p>
-      </header>
-      <div className="note red"><IInfo size={18} /><div><b>This is a study guide, not a grading sheet.</b> {PROMOTION_DISCLAIMER}</div></div>
+      <PageHeader title="Study plan" sub="A stage-by-stage study guide you can edit." back={{ label: 'Library', onClick: () => back('/learn') }} />
 
-      <Seg label="Belt system" value={system} onChange={(v) => { setSystem(v); setOpenId(CURRICULUM.find((s) => s.system === v && s.id === currentId)?.id ?? CURRICULUM.find((s) => s.system === v)!.id); }} options={[{ value: 'adult', label: 'Adult' }, { value: 'youth', label: 'Youth' }]} />
+      {noticeFull ? (
+        <div className="note red" role="note"><IInfo size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>This is a study guide, not a grading sheet.</b> {PROMOTION_DISCLAIMER}</div></div>
+      ) : (
+        <div className="note red" role="note" style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 4 }}>
+          <div className="grow small"><b>A study guide, not a grading sheet.</b> Promotions are your instructor’s decision.</div>
+          <button className="linkish" style={{ minHeight: 40, flex: 'none' }} aria-expanded={false} onClick={() => setNoticeFull(true)}>More</button>
+        </div>
+      )}
 
-      <div className="chips scroll" role="tablist" aria-label="Stage">
-        {stages.map((s) => (
-          <button key={s.id} role="tab" aria-selected={s.id === stage.id} aria-pressed={s.id === stage.id} className="chip" onClick={() => setOpenId(s.id)} style={{ gap: 8 }}>
-            <i style={{ width: 22, height: 8, background: `var(--belt-${String(s.belt).split('-')[0]})`, border: '1px solid var(--line-2)' }} />
-            {s.system === 'adult' && s.belt !== 'black' ? `${s.belt} ${s.stripe}` : s.belt}
-            {s.id === currentId && <span className="tag solid" style={{ height: 16, fontSize: 10 }}>You</span>}
-          </button>
-        ))}
-      </div>
+      <section className="stack" aria-label="Choose a stage">
+        <div className="row between">
+          <Seg small label="Belt system" value={system} onChange={pickSystem} options={[{ value: 'adult', label: 'Adult' }, { value: 'youth', label: 'Youth' }]} />
+          {!isCurrent && current && <button className="btn sm" onClick={goMine}>Back to my stage</button>}
+        </div>
+        <div className="belt-pick" role="group" aria-label="Belt">
+          {belts.map((b) => (
+            <button key={b} type="button" aria-pressed={b === stage.belt} onClick={() => pickBelt(b)}>
+              <i style={{ background: `var(--belt-${beltBase(b)})` }} />
+              {beltLabel(b)}
+              {current && current.system === system && current.belt === b && <span className="you">You</span>}
+            </button>
+          ))}
+        </div>
+        <div className="stripe-pick">
+          <button className="icon-btn" aria-label="Previous stage" disabled={idx <= 0} onClick={() => setOpenId(stages[idx - 1].id)}><IBack size={20} /></button>
+          {beltStages.length > 1 ? (
+            <div role="tablist" aria-label="Stripes held" style={{ display: 'contents' }}>
+              {beltStages.map((s) => (
+                <button key={s.id} role="tab" aria-selected={s.id === stage.id} onClick={() => setOpenId(s.id)}>
+                  <span className="sr-only">{beltLabel(s.belt)} </span>{s.stripe}<span className="sr-only"> stripe{s.stripe === 1 ? '' : 's'}</span>
+                  {s.id === currentId && <span className="you">You</span>}
+                </button>
+              ))}
+            </div>
+          ) : <div className="single">One stage for this belt</div>}
+          <button className="icon-btn" aria-label="Next stage" disabled={idx >= stages.length - 1} onClick={() => setOpenId(stages[idx + 1].id)}><IChevron size={20} /></button>
+        </div>
+        {beltStages.length > 1 && <span className="tiny dim" style={{ marginTop: -6 }}>Stripes held on the {beltLabel(stage.belt)} belt. The order is a study order only.</span>}
+      </section>
 
-      <section className="panel tick stack">
-        <div className="row between"><h2 className="display d-md">{stage.title}</h2>{stage.id === currentId && <span className="tag red">Current</span>}</div>
-        <Belt rank={stageRank(stage)} />
+      <section className="panel tick stack" aria-label="Stage">
+        <div className="row between" style={{ alignItems: 'flex-start' }}>
+          <h2 className="display d-md">{stage.title}</h2>
+          {isCurrent ? <span className="tag solid">Your stage</span> : <span className="tag">Browsing</span>}
+        </div>
+        <Belt rank={stageRank(stage)} small />
         <p className="muted">{stage.theme}</p>
-        {stage.focus.length > 0 && <ul className="prose small">{stage.focus.map((f) => <li key={f}>{f}</li>)}</ul>}
-        <div className="row between"><span className="label">Study progress</span><span className="num" style={{ fontSize: 20 }}>{doneCount}<span className="dim"> / {checkable.length}</span></span></div>
-        <Meter value={checkable.length ? doneCount / checkable.length : 0} />
-        <p className="tiny dim">Counts suggested, academy and personal items. A technique ticks itself once you rate it “Drilling” or better; you can override any tick.</p>
+        <div className="stack tight">
+          <div className="row between"><span className="label">Study progress</span><span className="num" style={{ fontSize: 20 }}>{doneCount}<span className="dim"> / {checkable.length}</span></span></div>
+          <Meter value={checkable.length ? doneCount / checkable.length : 0} />
+          <p className="tiny dim">Counts suggested, academy and personal items. A technique ticks itself once you rate it “Drilling” or better; you can override any tick.</p>
+        </div>
+        {stage.focus.length > 0 && (
+          <details className="fold" style={{ borderBottom: 0 }}>
+            <summary style={{ minHeight: 44 }}><span className="label grow" style={{ color: 'var(--text-2)' }}>Focus for this stage · {stage.focus.length}</span><IDown className="fold-chev" size={16} /></summary>
+            <ul className="prose small" style={{ paddingBottom: 4 }}>{stage.focus.map((f) => <li key={f}>{f}</li>)}</ul>
+          </details>
+        )}
         {stage.system === 'youth' && <p className="small muted">{YOUTH_DISCLAIMER}</p>}
       </section>
 
@@ -106,7 +162,7 @@ export function Curriculum() {
         const informational = g.origin === 'official' || g.origin === 'legality';
         return (
           <section key={g.origin} className="stack tight">
-            <div className="section-h"><h2>{ORIGIN_LABEL[g.origin]}</h2><span className="tiny dim">{g.items.length}</span></div>
+            <div className="section-h"><h2>{ORIGIN_LABEL[g.origin]}<span className="count"> {g.items.length}</span></h2></div>
             <p className="tiny dim">{ORIGIN_HELP[g.origin]}</p>
             <div className="list">
               {g.items.map((it) => {
@@ -114,28 +170,30 @@ export function Curriculum() {
                 const cm = custom.find((m) => m.itemId === it.id);
                 const done = isDone(it);
                 return (
-                  <div key={it.id} className="item" style={{ alignItems: 'flex-start', paddingTop: 10, paddingBottom: 10 }}>
+                  <div key={it.id} className="item" style={{ alignItems: 'flex-start', padding: informational ? '10px 6px' : '6px 6px 6px 0' }}>
                     {!informational && (
                       <button role="checkbox" aria-checked={done} aria-label={`Mark ${t?.name ?? it.text} as ${done ? 'not done' : 'done'}`} onClick={() => toggle(it, cm)}
-                        style={{ width: 28, height: 28, flex: 'none', display: 'grid', placeItems: 'center', border: `1px solid ${done ? 'var(--red)' : 'var(--line-2)'}`, background: done ? 'var(--red)' : 'transparent', color: '#fff', borderRadius: 2 }}>
-                        {done && <ICheck size={18} />}
+                        style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center' }}>
+                        <span style={{ width: 26, height: 26, display: 'grid', placeItems: 'center', border: `1px solid ${done ? 'var(--red-fill)' : 'var(--ti-1)'}`, background: done ? 'var(--red-fill)' : 'transparent', color: '#fff', borderRadius: 2 }}>{done && <ICheck size={18} />}</span>
                       </button>
                     )}
-                    <div className="grow">
+                    <div className="grow" style={{ paddingTop: informational ? 0 : 8 }}>
                       {t ? (
                         <a href={href('/learn/t/' + t.id)} className="row" style={{ gap: 8 }}>
                           <Pip state={pm.get(t.id)?.state ?? 'unseen'} />
                           <span className="item-t">{t.name}</span>
-                          {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag red"><ILab size={12} />3D</span>}
+                          {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag red"><ILab size={12} style={{ marginRight: 4 }} />3D</span>}
                         </a>
                       ) : <div className={informational ? 'small' : 'item-t'} style={informational ? { color: 'var(--text)' } : undefined}>{it.text ?? it.techniqueId}</div>}
                       {t && it.text && <div className="item-s">{it.text}</div>}
-                      <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
-                        <span className={`tag ${ORIGIN_TAG[it.origin]}`}>{ORIGIN_LABEL[it.origin]}</span>
-                        {it.source && <span className="tiny dim">Source: {it.source}</span>}
-                      </div>
+                      {(it.source || it.origin !== 'suggested') && (
+                        <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
+                          {it.origin !== 'suggested' && <span className={`tag ${ORIGIN_TAG[it.origin]}`}>{ORIGIN_LABEL[it.origin]}</span>}
+                          {it.source && <span className="tiny dim">Source: {it.source}</span>}
+                        </div>
+                      )}
                     </div>
-                    {cm ? <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button> : t ? <a href={href('/learn/t/' + t.id)} aria-label={`Open ${t.name}`}><IChevron className="chev" size={18} /></a> : null}
+                    {cm ? <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button> : t ? <a href={href('/learn/t/' + t.id)} aria-label={`Open ${t.name}`} style={{ minWidth: 36, minHeight: 44, display: 'grid', placeItems: 'center' }}><IChevron className="chev" size={18} /></a> : null}
                   </div>
                 );
               })}
@@ -146,15 +204,12 @@ export function Curriculum() {
 
       <button className="btn block" onClick={() => setAdding(true)}><IPlus size={18} />Add an academy or personal item</button>
 
-      <section className="stack tight">
-        <button className="linkish row" aria-expanded={showOfficial} onClick={() => setShowOfficial(!showOfficial)}><IInfo size={16} />What is actually official?</button>
-        {showOfficial && (
-          <div className="panel stack">
-            <p className="small muted">The only federation requirements in this app are the published IBJJF time, age and registration rules below. No federation publishes a technique list per belt or stripe; that part is always your instructor’s call.</p>
-            {OFFICIAL_NOTES.map((n) => <div key={n.id} className="stack tight"><p className="small">{n.text}</p><p className="tiny dim">Source: {n.source}</p></div>)}
-          </div>
-        )}
-      </section>
+      <div className="folds">
+        <Collapsible title="What is actually official?" meta={OFFICIAL_NOTES.length}>
+          <p className="small muted">The only federation requirements in this app are the published IBJJF time, age and registration rules below. No federation publishes a technique list per belt or stripe; that part is always your instructor’s call.</p>
+          {OFFICIAL_NOTES.map((n) => <div key={n.id} className="stack tight"><p className="small">{n.text}</p><p className="tiny dim">Source: {n.source}</p></div>)}
+        </Collapsible>
+      </div>
 
       {adding && (
         <Sheet title="Add to this stage" onClose={() => setAdding(false)} footer={<><button className="btn ghost" onClick={() => setAdding(false)}>Cancel</button><button className="btn primary grow" disabled={!draft.text.trim()} onClick={add}>Add item</button></>}>

@@ -1,5 +1,7 @@
 // 3D LAB: every authored demonstration, with environment / quality / athlete controls.
-import { useMemo, useState } from 'react';
+// Phone: a slim title bar (tap the name to switch demo) and a player that fills the rest of the screen; scene settings and
+// the full demo list follow below the fold. Desktop: player on the left, settings and lists on the right.
+import { useEffect, useMemo, useState } from 'react';
 import { db, saveProfile, useLive, useProfile } from '../data/db';
 import type { CustomDemo } from '../data/types';
 import { ALL_DEMOS, POSITION_DEMOS, TECHNIQUE_DEMOS, demoById } from '../demos';
@@ -9,18 +11,36 @@ import { techniqueById } from '../data/techniques';
 import { href, nav } from '../app/router';
 import { DemoPlayer, webglAvailable } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
-import { ErrorNote, Loader, Seg } from '../ui/kit';
-import { IChevron, IEdit, ILearn } from '../ui/icons';
+import { ErrorNote, PageHeader, PageSkeleton, Section, Seg, Sheet } from '../ui/kit';
+import { IChevron, IDown, IEdit, ILearn, ISwap } from '../ui/icons';
 
-function DemoCard({ d, on, custom }: { d: TechniqueDemo; on: boolean; custom?: boolean }) {
+function DemoCard({ d, on, custom, onPick }: { d: TechniqueDemo; on: boolean; custom?: boolean; onPick?: () => void }) {
   return (
-    <a className="item" href={href('/lab/d/' + d.id)} aria-current={on ? 'true' : undefined} style={on ? { background: 'var(--ob-3)', boxShadow: 'inset 2px 0 0 var(--red)' } : undefined}>
+    <a className="item" href={href('/lab/d/' + d.id)} aria-current={on ? 'true' : undefined} onClick={onPick}>
       <div className="grow">
         <div className="item-t">{d.name}</div>
-        <div className="item-s">{d.kind === 'position' ? 'Position' : `${d.steps.length} steps`} · {(d.keys[d.keys.length - 1]?.t ?? 0).toFixed(1)} s{d.solo ? ' · solo' : ''}{custom ? ' · mine' : ''}</div>
+        <div className="item-s">{d.kind === 'position' ? 'Position' : `${d.steps.length} steps`} · {(d.keys[d.keys.length - 1]?.t ?? 0).toFixed(1)} s{d.solo ? ' · solo' : ''}{custom ? ' · mine' : ''}{on ? ' · playing' : ''}</div>
       </div>
       <IChevron className="chev" size={18} />
     </a>
+  );
+}
+
+function DemoLists({ current, customDemos, onPick }: { current: string; customDemos: TechniqueDemo[]; onPick?: () => void }) {
+  return (
+    <>
+      <Section tight title="Techniques" count={TECHNIQUE_DEMOS.length}>
+        <div className="list">{TECHNIQUE_DEMOS.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} onPick={onPick} />)}</div>
+      </Section>
+      <Section tight title="Positions" count={POSITION_DEMOS.length}>
+        <div className="list">{POSITION_DEMOS.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} onPick={onPick} />)}</div>
+      </Section>
+      {customDemos.length > 0 && (
+        <Section tight title="My demos" count={customDemos.length} action={<a href={href('/lab/editor')}>Edit</a>}>
+          <div className="list">{customDemos.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} custom onPick={onPick} />)}</div>
+        </Section>
+      )}
+    </>
   );
 }
 
@@ -28,11 +48,21 @@ export function Lab({ demoId }: { demoId?: string }) {
   const profile = useProfile();
   const custom = useLive(() => db.customDemos.toArray(), [], [] as CustomDemo[]);
   const [swap, setSwap] = useState(false);
+  const [picking, setPicking] = useState(false);
   const customDemos = useMemo(() => custom.map((c) => c.demo as TechniqueDemo).filter((d) => d && Array.isArray(d.keys) && d.keys.length > 0), [custom]);
   const demo = (demoId && (demoById(demoId) ?? customDemos.find((d) => d.id === demoId))) || TECHNIQUE_DEMOS.find((d) => !d.solo) || ALL_DEMOS[0];
+  useEffect(() => { setPicking(false); }, [demo.id]);
 
-  if (profile === undefined) return <Loader />;
-  if (!webglAvailable()) return <div className="page"><h1 className="display d-lg">3D Lab</h1><ErrorNote>This device or browser has 3D graphics (WebGL) turned off, so the Lab cannot run here. Written technique records in the Library still work.</ErrorNote></div>;
+  if (profile === undefined) return <PageSkeleton rows={3} label="Opening the lab" />;
+  if (!webglAvailable()) {
+    return (
+      <div className="page">
+        <PageHeader title="3D Lab" />
+        <ErrorNote>This device or browser has 3D graphics (WebGL) turned off, so the Lab cannot run here. Written technique records in the Library still work.</ErrorNote>
+        <a className="btn" href={href('/learn')}>Open the library</a>
+      </div>
+    );
+  }
 
   const me = profile ? { ...profile.look, ...rankToLook(profile.rank) } : undefined;
   const fits = (l: typeof me) => (l && demo.attire !== 'both' && l.outfit.attire !== demo.attire ? undefined : l);
@@ -40,60 +70,58 @@ export function Lab({ demoId }: { demoId?: string }) {
   const b = fits(swap ? me : profile?.opponentLook);
   const t = demo.techniqueId ? techniqueById(demo.techniqueId) : undefined;
   const attireMismatch = !!me && demo.attire !== 'both' && me.outfit.attire !== demo.attire;
+  const env = ENVIRONMENTS.find((e) => e.id === (profile?.environment ?? 'forge'));
 
   return (
-    <div className="page wide">
-      <header className="row between wrap">
-        <div><span className="label red">3D Lab</span><h1 className="display d-lg">{demo.name}</h1></div>
-        <div className="row">
-          {t && <a className="btn sm" href={href('/learn/t/' + t.id)}><ILearn size={16} />Technique notes</a>}
-          <a className="btn sm ghost" href={href('/lab/editor')}><IEdit size={16} />Editor</a>
-        </div>
-      </header>
-
-      <div className="split">
-        <div className="stack">
-          <DemoPlayer key={demo.id + (swap ? ':s' : '')} demo={demo} lookA={a} lookB={b} environment={profile?.environment} quality={profile?.quality} autoplay={demo.kind !== 'position'} mirror={profile?.dominantSide === 'left'} />
-          <div className="row wrap" style={{ gap: 6 }}>
-            <span className="tag draft">Draft animation</span>
-            <span className="tiny dim">Hand-authored by the development team. Not yet reviewed by a qualified instructor.</span>
-          </div>
-          {attireMismatch && <p className="tiny dim">This demonstration is authored for {demo.attire === 'gi' ? 'the gi' : 'no-gi'}, so the athletes are shown in the default {demo.attire === 'gi' ? 'gi' : 'no-gi'} kit.</p>}
-        </div>
-
-        <aside className="stack">
-          <section className="panel stack">
-            <span className="label">Scene</span>
-            <label className="field"><span>Environment</span>
-              <select className="select" value={profile?.environment ?? 'forge'} onChange={(e) => saveProfile({ environment: e.target.value as never })}>
-                {ENVIRONMENTS.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-              </select>
-            </label>
-            <p className="tiny dim">{ENVIRONMENTS.find((e) => e.id === (profile?.environment ?? 'forge'))?.blurb}</p>
-            <div className="field"><span className="field-l">Graphics</span>
-              <Seg small label="Graphics quality" value={profile?.quality ?? 'auto'} onChange={(quality) => saveProfile({ quality })} options={[{ value: 'auto', label: 'Auto' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Med' }, { value: 'high', label: 'High' }]} />
-            </div>
-            {!demo.solo && <button className="btn sm" aria-pressed={swap} onClick={() => setSwap(!swap)}>Swap which athlete is me</button>}
-            <a className="linkish" href={href('/settings/athlete')}>Customise athletes</a>
-          </section>
-
-          <section className="stack tight">
-            <div className="section-h"><h2>Techniques</h2><span className="tiny dim">{TECHNIQUE_DEMOS.length}</span></div>
-            <div className="list">{TECHNIQUE_DEMOS.map((d) => <DemoCard key={d.id} d={d} on={d.id === demo.id} />)}</div>
-          </section>
-          <section className="stack tight">
-            <div className="section-h"><h2>Positions</h2><span className="tiny dim">{POSITION_DEMOS.length}</span></div>
-            <div className="list">{POSITION_DEMOS.map((d) => <DemoCard key={d.id} d={d} on={d.id === demo.id} />)}</div>
-          </section>
-          {customDemos.length > 0 && (
-            <section className="stack tight">
-              <div className="section-h"><h2>My demos</h2><a href={href('/lab/editor')}>Edit</a></div>
-              <div className="list">{customDemos.map((d) => <DemoCard key={d.id} d={d} on={d.id === demo.id} custom />)}</div>
-            </section>
-          )}
-          <button className="btn sm ghost" onClick={() => nav('/learn?quick=3d')}>Find these in the library</button>
-        </aside>
+    <div className="lab">
+      <div className="lab-fold">
+        <header className="lab-h">
+          <h1 className="sr-only">3D Lab: {demo.name}</h1>
+          <button className="lab-pick" aria-haspopup="dialog" aria-label={`${demo.name}. Choose another demonstration`} onClick={() => setPicking(true)}>
+            <span className="label red">3D Lab</span>
+            <span className="lab-name">{demo.name}</span>
+            <IDown size={18} />
+          </button>
+          {t && <a className="lab-act" href={href('/learn/t/' + t.id)} aria-label="Technique notes"><ILearn size={20} /><span>Technique notes</span></a>}
+          <a className="lab-act" href={href('/lab/editor')} aria-label="Open the pose editor"><IEdit size={20} /><span>Editor</span></a>
+        </header>
+        <DemoPlayer key={demo.id + (swap ? ':s' : '')} fit demo={demo} lookA={a} lookB={b} environment={profile?.environment} quality={profile?.quality} autoplay={demo.kind !== 'position'} mirror={profile?.dominantSide === 'left'} />
       </div>
+
+      <aside className="lab-side">
+        <p className="tiny dim" style={{ marginTop: -4 }}>
+          <span className="tag draft" style={{ marginRight: 8 }}>Draft animation</span>
+          Hand-authored by the development team. Not yet reviewed by a qualified instructor.
+          {attireMismatch && ` Authored for ${demo.attire === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default ${demo.attire === 'gi' ? 'gi' : 'no-gi'} kit.`}
+        </p>
+
+        <section className="panel stack" aria-label="Scene">
+          <span className="label">Scene</span>
+          <label className="field"><span>Environment</span>
+            <select className="select" value={profile?.environment ?? 'forge'} onChange={(e) => saveProfile({ environment: e.target.value as never })}>
+              {ENVIRONMENTS.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            </select>
+            {env?.blurb && <small className="tiny dim">{env.blurb}</small>}
+          </label>
+          <div className="field"><span className="field-l">Graphics</span>
+            <Seg small label="Graphics quality" value={profile?.quality ?? 'auto'} onChange={(quality) => saveProfile({ quality })} options={[{ value: 'auto', label: 'Auto' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Med' }, { value: 'high', label: 'High' }]} />
+          </div>
+          <div className="row wrap">
+            {!demo.solo && <button className="btn sm" aria-pressed={swap} onClick={() => setSwap(!swap)}><ISwap size={16} />{swap ? 'I am athlete two' : 'Swap which athlete is me'}</button>}
+            <a className="btn sm ghost" href={href('/settings/athlete')}>Customise athletes</a>
+          </div>
+        </section>
+
+        <DemoLists current={demo.id} customDemos={customDemos} />
+        <button className="btn ghost" onClick={() => nav('/learn?quick=3d')}>Find these in the library</button>
+      </aside>
+
+      {picking && (
+        <Sheet title="3D demonstrations" onClose={() => setPicking(false)}>
+          <DemoLists current={demo.id} customDemos={customDemos} onPick={() => setPicking(false)} />
+          <p className="tiny dim">Every animation here was authored by hand. Techniques without one say so on their page.</p>
+        </Sheet>
+      )}
     </div>
   );
 }

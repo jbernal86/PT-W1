@@ -1,8 +1,8 @@
 // The 3D stage: renderer, lights, environment, two athletes, overlays, camera and playback.
 // Rendering is on-demand (only while something changes) to stay battery-friendly on phones.
 import {
-  ACESFilmicToneMapping, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, QuadraticBezierCurve3, RingGeometry, Scene, SRGBColorSpace,
+  BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
+  MeshBasicMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, QuadraticBezierCurve3, RingGeometry, Scene, SRGBColorSpace,
   TubeGeometry, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -12,6 +12,7 @@ import { applyEnvAtmosphere, buildEnvironment, ENVIRONMENTS, type EnvironmentId 
 import { solvePair, targetWorld, type AthleteId, type PairPose, type SolveIssue } from './pose';
 import { demoDuration, mirrorParts, mirrorTargetSpec, samplePose, stepAt, type CameraPreset, type DemoStep, type TechniqueDemo } from './demo';
 import { BONE_INDEX } from './skeleton';
+import { ContactShadows } from './contactShadow';
 
 export type Quality = 'low' | 'medium' | 'high';
 const QUALITY: Record<Quality, { voxel: number; dpr: number; shadow: number }> = {
@@ -63,6 +64,10 @@ export class Stage {
   private key = new DirectionalLight('#fff', 2.5);
   private rim = new DirectionalLight('#fff', 2);
   private hemi = new HemisphereLight('#fff', '#000', 0.6);
+  /** cool fill from the camera's side, so the shadow side of a figure never goes to black */
+  private fill = new DirectionalLight('#fff', 0.4);
+  private contact = new ContactShadows(2);
+  private keyOffset = new Vector3(3.3, 5.6, 3.1);
   private overlay = new Group();
   private raf = 0;
   private dirty = true;
@@ -97,7 +102,8 @@ export class Stage {
     const q = QUALITY[this.quality];
     this.renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.toneMapping = ACESFilmicToneMapping;
+    // neutral tone mapping keeps skin, gi and belt colours true to the swatches the user picked (filmic curves wash them out)
+    this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr));
@@ -119,10 +125,10 @@ export class Stage {
     sc.left = -2.6; sc.right = 2.6; sc.top = 2.6; sc.bottom = -2.6; sc.near = 0.5; sc.far = 16;
     this.key.shadow.bias = -0.0004;
     this.key.shadow.normalBias = 0.02;
-    this.key.shadow.radius = 5;
-    this.key.position.set(2.6, 6, 3.4);
+    this.key.shadow.radius = 6;
+    this.key.position.copy(this.keyOffset);
     this.rim.position.set(-3.5, 3.2, -4.5);
-    this.scene.add(this.key, this.key.target, this.rim, this.rim.target, this.hemi, this.env, this.overlay);
+    this.scene.add(this.key, this.key.target, this.rim, this.rim.target, this.fill, this.fill.target, this.hemi, this.env, this.overlay, this.contact.mesh);
 
     this.A = new Athlete(opts.lookA ?? LOOK_A, q.voxel);
     this.B = new Athlete(opts.lookB ?? LOOK_B, q.voxel);
@@ -201,11 +207,15 @@ export class Stage {
     this.hemi.intensity = spec.hemi[2];
     this.rim.color.set(spec.rim[0]);
     this.rim.intensity = spec.rim[1];
+    this.fill.color.set(spec.fill[0]);
+    this.fill.intensity = spec.fill[1];
+    this.contact.setDarkness(spec.contact);
     this.renderer.toneMappingExposure = spec.exposure;
     for (const a of [this.A, this.B]) {
       const u = a.uniforms;
       u.uRimPower.value = spec.fresnel;
       u.uRim.value.set(spec.rim[0]).lerp(new Color('#ffffff'), 0.5);
+      u.uWrap.value = spec.wrap;
     }
     this.invalidate();
   }
@@ -509,26 +519,54 @@ export class Stage {
     if (this.controls.enabled) this.controls.update();
     if (!this.dirty) return;
     this.dirty = false;
-    // keep the shadow frustum centred on the action
-    const c = this.center();
-    this.key.target.position.set(c.x, 0, c.z);
-    this.key.position.set(c.x + 2.6, 6, c.z + 3.4);
-    this.rim.target.position.set(c.x, 0.8, c.z);
-    this.rim.position.set(c.x - 3.5, 3.2, c.z - 4.5);
+    this.updateLights();
     for (const m of this.markers) m.mesh.quaternion.copy(this.camera.quaternion);
     this.renderer.render(this.scene, this.camera);
     this.onFrame?.();
   };
+
+  /**
+   * Lighting rig. The key is fixed in the room (its shadow must not swim as the camera orbits) and follows the action.
+   * The rim and the fill follow the camera: the rim always comes from behind the figures and to one side, so a dark gi
+   * separates from a dark room from any angle; the fill comes from the other side of the camera.
+   */
+  private updateLights() {
+    const c = this.center(this.tmpC);
+    this.key.target.position.set(c.x, 0, c.z);
+    this.key.position.set(c.x + this.keyOffset.x, this.keyOffset.y, c.z + this.keyOffset.z);
+    const d = this.tmpD.subVectors(this.controls.target, this.camera.position);
+    d.y = 0;
+    if (d.lengthSq() < 1e-4) d.set(0, 0, -1); else d.normalize();
+    // side = camera right; put the rim on the side away from the key so the two edges of a figure differ
+    const sx = -d.z, sz = d.x;
+    const away = sx * this.keyOffset.x + sz * this.keyOffset.z > 0 ? -1 : 1;
+    this.rim.target.position.set(c.x, 0.8, c.z);
+    this.rim.position.set(c.x + d.x * 4.2 + sx * away * 2.6, 3.4, c.z + d.z * 4.2 + sz * away * 2.6);
+    this.fill.target.position.set(c.x, 0.7, c.z);
+    this.fill.position.set(c.x - d.x * 3.2 + sx * away * 3.4, 1.5, c.z - d.z * 3.2 + sz * away * 3.4);
+    // the athletes' skin shading needs the key direction in view space
+    this.camera.updateMatrixWorld();
+    const kd = this.tmpK.copy(this.keyOffset).normalize().transformDirection(this.camera.matrixWorldInverse);
+    this.A.uniforms.uKeyDir.value.copy(kd);
+    this.B.uniforms.uKeyDir.value.copy(kd);
+    this.contact.update(
+      [this.A.group.visible ? this.A.solved.pos : null, this.B.group.visible ? this.B.solved.pos : null],
+      [this.A.solved.rig.s, this.B.solved.rig.s],
+    );
+  }
+  private tmpC = new Vector3();
+  private tmpD = new Vector3();
+  private tmpK = new Vector3();
 
   /** Synchronous render (used by tests / thumbnails). */
   renderNow() {
     this.controls.update();
     this.A.tick(1);
     this.B.tick(1);
-    const c = this.center();
-    this.key.target.position.set(c.x, 0, c.z);
-    this.key.position.set(c.x + 2.6, 6, c.z + 3.4);
+    this.updateLights();
     this.key.target.updateMatrixWorld();
+    this.rim.target.updateMatrixWorld();
+    this.fill.target.updateMatrixWorld();
     this.updateOverlay();
     this.renderer.render(this.scene, this.camera);
   }
@@ -541,6 +579,7 @@ export class Stage {
     this.clearOverlay();
     this.A.dispose();
     this.B.dispose();
+    this.contact.dispose();
     this.renderer.dispose();
     // release the GPU context right away: screens mount and unmount stages as the user navigates
     this.renderer.forceContextLoss();

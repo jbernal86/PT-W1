@@ -1,8 +1,9 @@
 // Shared UI primitives. Styling lives in src/styles/app.css (design tokens + classes).
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { AdultBelt, Proficiency, Rank, ReviewStatus, YouthBelt } from '../data/types';
 import { PROFICIENCY_LABEL } from '../data/types';
-import { IClose, IWarn } from './icons';
+import { IBack, IClose, IDown, IWarn } from './icons';
 
 // ------------------------------------------------------------------------------------------------
 // Belt graphic
@@ -110,6 +111,84 @@ export function Loader({ label = 'Loading' }: { label?: string }) {
   return <div className="loader" role="status"><i /><span className="label">{label}</span></div>;
 }
 
+/** Placeholder for a whole screen while its code or data arrives: a title bar and a few rows, in the page's own rhythm. */
+export function PageSkeleton({ rows = 5, label = 'Loading' }: { rows?: number; label?: string }) {
+  return (
+    <div className="page skel-page" role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div className="skel" style={{ height: 28, width: '46%' }} />
+      <div className="skel" style={{ height: 44 }} />
+      <div className="stack tight">{Array.from({ length: rows }, (_, i) => <div key={i} className="skel" style={{ height: 52, opacity: 1 - i * 0.14 }} />)}</div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------
+// Page structure
+
+/**
+ * Compact page header. On a phone: an optional back link, the title (one line where it fits, two at most), an optional
+ * one-line sub and an optional action on the right. Use it instead of a hand-rolled h1 so every screen starts the same way.
+ */
+export function PageHeader({ title, sub, eyebrow, back, actions, top }: {
+  title: ReactNode; sub?: ReactNode; eyebrow?: ReactNode;
+  /** back link: `to` is an href (use href('/x')), or pass onClick */
+  back?: { label: string; to?: string; onClick?: () => void };
+  /** controls on the right of the title */
+  actions?: ReactNode;
+  /** controls on the right of the back link (for example a favourite toggle) */
+  top?: ReactNode;
+}) {
+  const backEl = back && (back.to
+    ? <a className="ph-back" href={back.to}><IBack size={16} />{back.label}</a>
+    : <button type="button" className="ph-back" onClick={back.onClick}><IBack size={16} />{back.label}</button>);
+  return (
+    <header className="ph-wrap">
+      {top ? <div className="ph-top">{backEl ?? <span />}<div className="row" style={{ gap: 4 }}>{top}</div></div> : backEl}
+      <div className="ph">
+        <div className="ph-main">
+          {eyebrow && <span className="label ph-eyebrow">{eyebrow}</span>}
+          <h1 className="ph-title">{title}</h1>
+          {sub && <p className="ph-sub">{sub}</p>}
+        </div>
+        {actions && <div className="ph-actions">{actions}</div>}
+      </div>
+    </header>
+  );
+}
+
+/** A titled block: section heading with an optional count and an optional link or control on the right. */
+export function Section({ title, count, action, children, tight, label }: { title: ReactNode; count?: ReactNode; action?: ReactNode; children: ReactNode; tight?: boolean; label?: string }) {
+  return (
+    <section className={`stack${tight ? ' tight' : ''}`} aria-label={label}>
+      <div className="section-h"><h2>{title}{count !== undefined && <span className="count"> {count}</span>}</h2>{action}</div>
+      {children}
+    </section>
+  );
+}
+
+/** Collapsible section (native details/summary, so it works with a keyboard and a screen reader). Wrap a run of them in `.folds`. */
+export function Collapsible({ title, meta, defaultOpen = false, children, id }: { title: ReactNode; meta?: ReactNode; defaultOpen?: boolean; children: ReactNode; id?: string }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <details className="fold" id={id} open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary><span className="fold-t">{title}</span>{meta !== undefined && <span className="fold-m">{meta}</span>}<IDown className="fold-chev" size={18} /></summary>
+      <div className="fold-b">{children}</div>
+    </details>
+  );
+}
+
+/** Action row that stays at the bottom of the screen (above the nav) while the page scrolls. Put it last inside `.page.has-actionbar`. */
+export function ActionBar({ children, label = 'Actions' }: { children: ReactNode; label?: string }) {
+  return <div className="actionbar" role="group" aria-label={label}>{children}</div>;
+}
+
+/** True while the media query matches, e.g. useMedia('(min-width: 960px)'). */
+export function useMedia(query: string): boolean {
+  const sub = useCallback((cb: () => void) => { const m = window.matchMedia(query); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); }, [query]);
+  return useSyncExternalStore(sub, () => window.matchMedia(query).matches, () => false);
+}
+
 export function ErrorNote({ children }: { children: ReactNode }) {
   return <div className="note red" role="alert"><IWarn size={18} /><div>{children}</div></div>;
 }
@@ -119,16 +198,29 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 
 export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // keep the latest onClose without re-running the effect: re-running would pull focus back to the sheet on every render
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { close.current(); return; }
+      if (e.key !== 'Tab' || !ref.current) return;
+      // keep keyboard focus inside the dialog
+      const f = ref.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === ref.current)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); prev?.focus?.(); };
-  }, [onClose]);
+  }, []);
   return (
     <>
-      <div className="scrim" onClick={onClose} />
+      <div className="scrim" onClick={onClose} aria-hidden="true" />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}>
         <div className="sheet-h">
           <h2>{title}</h2>
@@ -146,18 +238,35 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
 
 const ToastCtx = createContext<(msg: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
+/** Where toasts dock inside the app shell: a strip between the content and the bottom nav. Rendered once by App. */
+export function ToastSlot() {
+  return <div id="toast-slot" className="toast-dock" />;
+}
 export function ToastHost({ children }: { children: ReactNode }) {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; slot: HTMLElement | null } | null>(null);
   const timer = useRef<number>(0);
+  const pending = useRef<number>(0);
   const show = useCallback((m: string) => {
-    setMsg(m);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMsg(null), 2600);
+    window.clearTimeout(pending.current);
+    // Placement is decided a moment later, because a toast is often fired by the same tap that closes a sheet.
+    pending.current = window.setTimeout(() => {
+      // Dock above the nav when the shell is there. With a sheet still open the dock is behind the scrim, so float at the top.
+      const slot = document.querySelector('.sheet') ? null : document.getElementById('toast-slot');
+      setToast({ msg: m, slot });
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setToast(null), 2600);
+    }, 60);
   }, []);
+  useEffect(() => () => { window.clearTimeout(timer.current); window.clearTimeout(pending.current); }, []);
+  const visual = toast && (toast.slot && toast.slot.isConnected
+    ? createPortal(<div className="toast docked" aria-hidden="true">{toast.msg}</div>, toast.slot)
+    : <div className="toast top" aria-hidden="true">{toast.msg}</div>);
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      {msg && <div className="toast" role="status">{msg}</div>}
+      {visual}
+      {/* the live region is always mounted so that screen readers announce each message */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{toast?.msg ?? ''}</div>
     </ToastCtx.Provider>
   );
 }

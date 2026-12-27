@@ -20,15 +20,21 @@ export interface EnvSpec {
   exposure: number;
   /** athlete rim-fresnel strength */
   fresnel: number;
+  /** cool fill light from the camera's side: [colour, intensity] */
+  fill: [string, number];
+  /** warm light wrap on skin past the terminator (0..1) */
+  wrap: number;
+  /** darkness of the soft contact shadows on the mat (0..1) */
+  contact: number;
 }
 
 export const ENVIRONMENTS: EnvSpec[] = [
-  { id: 'forge', name: 'Forge Dojo', blurb: 'Dark cinematic dojo', background: '#07080a', fog: ['#07080a', 7, 20], key: ['#fff4ea', 2.8], hemi: ['#8f97a6', '#141518', 0.9], rim: ['#ffe4de', 2.4], exposure: 1.1, fresnel: 0.34 },
-  { id: 'washitsu', name: 'Washitsu', blurb: 'Traditional Japanese dojo', background: '#1a140e', fog: ['#1a140e', 9, 24], key: ['#ffe2bd', 2.5], hemi: ['#c9b38f', '#2a2018', 0.75], rim: ['#ffd9a0', 1.3], exposure: 1.0, fresnel: 0.14 },
-  { id: 'arena', name: 'Arena', blurb: 'Competition arena', background: '#04060b', fog: ['#04060b', 12, 30], key: ['#ffffff', 3.0], hemi: ['#7f95c8', '#0a0c14', 0.6], rim: ['#6fb4ff', 2.2], exposure: 1.0, fresnel: 0.2 },
-  { id: 'grid', name: 'Technical Mat', blurb: 'Minimal measured grid', background: '#101216', fog: ['#101216', 9, 22], key: ['#ffffff', 2.4], hemi: ['#9aa3b2', '#15171b', 0.8], rim: ['#ffffff', 1.4], exposure: 1.0, fresnel: 0.16 },
-  { id: 'academy', name: 'Academy', blurb: 'Bright daytime academy', background: '#cfd3d8', fog: ['#cfd3d8', 10, 28], key: ['#fffaf0', 2.3], hemi: ['#ffffff', '#8a8f98', 1.25], rim: ['#ffffff', 0.6], exposure: 0.95, fresnel: 0.06 },
-  { id: 'contrast', name: 'Studio White', blurb: 'High-contrast instructional', background: '#eef0f2', fog: null, key: ['#ffffff', 2.2], hemi: ['#ffffff', '#c9ccd1', 1.5], rim: ['#ffffff', 0.4], exposure: 0.92, fresnel: 0.04 },
+  { id: 'forge', name: 'Forge Dojo', blurb: 'Dark cinematic dojo', background: '#07080a', fog: ['#07080a', 7, 20], key: ['#fff1e2', 2.7], hemi: ['#8f97a6', '#141518', 0.62], rim: ['#e8ecf5', 3.0], exposure: 1.0, fresnel: 0.3, fill: ['#aab6c8', 0.5], wrap: 0.55, contact: 0.95 },
+  { id: 'washitsu', name: 'Washitsu', blurb: 'Traditional Japanese dojo', background: '#1a140e', fog: ['#1a140e', 9, 24], key: ['#ffe2bd', 2.1], hemi: ['#c9b38f', '#2a2018', 0.75], rim: ['#ffd9a0', 1.3], exposure: 1.0, fresnel: 0.14, fill: ['#b9c3d6', 0.45], wrap: 0.5, contact: 0.85 },
+  { id: 'arena', name: 'Arena', blurb: 'Competition arena', background: '#04060b', fog: ['#04060b', 12, 30], key: ['#ffffff', 2.4], hemi: ['#7f95c8', '#0a0c14', 0.6], rim: ['#6fb4ff', 2.2], exposure: 1.0, fresnel: 0.2, fill: ['#8fa8d8', 0.5], wrap: 0.5, contact: 0.95 },
+  { id: 'grid', name: 'Technical Mat', blurb: 'Minimal measured grid', background: '#101216', fog: ['#101216', 9, 22], key: ['#ffffff', 2.4], hemi: ['#9aa3b2', '#15171b', 0.8], rim: ['#ffffff', 1.4], exposure: 1.0, fresnel: 0.16, fill: ['#a9b6c9', 0.45], wrap: 0.5, contact: 0.85 },
+  { id: 'academy', name: 'Academy', blurb: 'Bright daytime academy', background: '#cfd3d8', fog: ['#cfd3d8', 10, 28], key: ['#fffaf0', 2.0], hemi: ['#ffffff', '#8a8f98', 1.1], rim: ['#ffffff', 0.6], exposure: 0.95, fresnel: 0.06, fill: ['#dfe6f0', 0.3], wrap: 0.35, contact: 0.6 },
+  { id: 'contrast', name: 'Studio White', blurb: 'High-contrast instructional', background: '#eef0f2', fog: null, key: ['#ffffff', 1.9], hemi: ['#ffffff', '#c9ccd1', 1.3], rim: ['#ffffff', 0.4], exposure: 0.92, fresnel: 0.04, fill: ['#e6ebf2', 0.25], wrap: 0.3, contact: 0.5 },
 ];
 
 function canvasTex(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void, repeat: [number, number]) {
@@ -101,7 +107,7 @@ export function buildEnvironment(id: EnvironmentId): Group {
     g.add(ember);
   } else if (id === 'washitsu') {
     const tex = canvasTex(512, (c, s) => {
-      c.fillStyle = '#8f9a63';
+      c.fillStyle = '#7d855e';
       c.fillRect(0, 0, s, s);
       for (let y = 0; y < s; y += 3) {
         c.fillStyle = `rgba(40,50,20,${0.05 + Math.random() * 0.07})`;
@@ -135,9 +141,9 @@ export function buildEnvironment(id: EnvironmentId): Group {
       c.fillStyle = '#0b0d12';
       c.fillRect(0, 0, s, s);
       const u = s / 28;
-      c.fillStyle = '#c9a227';
+      c.fillStyle = '#a98b2b';
       c.fillRect(s / 2 - 5 * u, s / 2 - 5 * u, 10 * u, 10 * u);
-      c.fillStyle = '#1d4ea3';
+      c.fillStyle = '#1b3f82';
       c.fillRect(s / 2 - 4 * u, s / 2 - 4 * u, 8 * u, 8 * u);
       speckle(c, s, 6000, 0.04);
     }, [1, 1]);

@@ -213,7 +213,6 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
     <div className="page">
       <BackLink to="/compete">Competition</BackLink>
       <header className="stack tight">
-        <span className="label red">Train</span>
         <h1 className="display d-lg">Round timer</h1>
       </header>
 

@@ -1,28 +1,33 @@
+// LIBRARY. Search, one row of filters, then results. Everything else about filtering lives in the filter sheet.
 import { useMemo, useState } from 'react';
 import { useProgress, progressMap } from '../data/db';
-import { ADULT_BELTS, CATEGORY_LABEL, POSITION_LABEL, type AdultBelt, type PositionId, type Technique, type TechniqueCategory } from '../data/types';
+import { ADULT_BELTS, CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, type AdultBelt, type PositionId, type Proficiency, type Technique, type TechniqueCategory } from '../data/types';
 import { TECHNIQUES, searchTechniques } from '../data/techniques';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { href, nav } from '../app/router';
-import { Chip, Empty, Pip, Seg } from '../ui/kit';
-import { IBookmark, IChevron, IClose, ILab, ISearch, IStar } from '../ui/icons';
+import { Chip, Empty, PageHeader, Pip, Seg, Sheet } from '../ui/kit';
+import { IBookmark, IChevron, IClose, IFilter, ILab, ISearch, IStar } from '../ui/icons';
 
 const CATS = Object.keys(CATEGORY_LABEL) as TechniqueCategory[];
 const POSITIONS = (Object.keys(POSITION_LABEL) as PositionId[]).filter((p) => TECHNIQUES.some((t) => t.position === p));
-type View = 'all' | 'positions';
+const WITH_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id));
+type View = 'positions' | 'cat' | 'az';
 type Quick = 'none' | '3d' | 'game' | 'fav';
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export function TechniqueRow({ t, state, inGame, favourite }: { t: Technique; state?: string; inGame?: boolean; favourite?: boolean }) {
+export function TechniqueRow({ t, state, inGame, favourite, sub = 'both' }: { t: Technique; state?: string; inGame?: boolean; favourite?: boolean; sub?: 'both' | 'category' | 'position' }) {
+  const s = (state as Proficiency | undefined) ?? 'unseen';
+  const where = sub === 'category' ? CATEGORY_LABEL[t.category] : sub === 'position' ? POSITION_LABEL[t.position] : `${CATEGORY_LABEL[t.category]} · ${POSITION_LABEL[t.position]}`;
   return (
     <a className="item" href={href('/learn/t/' + t.id)}>
-      <Pip state={(state as never) ?? 'unseen'} />
+      <Pip state={s} />
       <div className="grow">
         <div className="item-t">{t.name}</div>
-        <div className="item-s">{CATEGORY_LABEL[t.category]} · {POSITION_LABEL[t.position]}{t.attire !== 'both' ? ` · ${t.attire === 'gi' ? 'Gi' : 'No-gi'}` : ''}</div>
+        <div className="item-s">{where}{t.attire !== 'both' ? ` · ${t.attire === 'gi' ? 'Gi' : 'No-gi'}` : ''}{s !== 'unseen' && <> · <span style={{ color: 'var(--text-2)' }}>{PROFICIENCY_LABEL[s]}</span></>}</div>
       </div>
-      {favourite && <IStar size={16} style={{ color: 'var(--ti-2)' }} aria-label="Favourite" />}
-      {inGame && <IBookmark size={16} style={{ color: 'var(--red)' }} aria-label="In my game" />}
-      {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag red"><ILab size={12} />3D</span>}
+      {favourite && <IStar size={16} style={{ color: 'var(--ti-2)', fill: 'currentColor', flex: 'none' }} aria-label="Favourite" />}
+      {inGame && <IBookmark size={16} style={{ color: 'var(--text)', fill: 'currentColor', flex: 'none' }} aria-label="In my game" />}
+      {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag red" title="Has a 3D demonstration"><ILab size={12} style={{ marginRight: 4 }} />3D</span>}
       <IChevron className="chev" size={18} />
     </a>
   );
@@ -37,8 +42,9 @@ export function Learn({ query }: { query: URLSearchParams }) {
   const level = (query.get('lvl') ?? 'all') as AdultBelt | 'all';
   const attire = (query.get('att') ?? 'all') as 'gi' | 'nogi' | 'all';
   const quick = (query.get('quick') ?? 'none') as Quick;
-  const view = (query.get('view') ?? 'all') as View;
-  const [showFilters, setShowFilters] = useState(level !== 'all' || attire !== 'all' || position !== 'all');
+  const rawView = query.get('view');
+  const view: View = rawView === 'cat' || rawView === 'az' ? rawView : rawView === 'all' ? 'az' : 'positions';
+  const [sheet, setSheet] = useState(false);
 
   const setParam = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(query);
@@ -46,6 +52,7 @@ export function Learn({ query }: { query: URLSearchParams }) {
     const s = next.toString();
     nav('/learn' + (s ? '?' + s : ''), true);
   };
+  const clearAll = () => nav('/learn' + (q ? '?q=' + encodeURIComponent(q) : ''), true);
 
   const list = useMemo(() => {
     let out = searchTechniques({ q, category, position, level, attire });
@@ -57,75 +64,107 @@ export function Learn({ query }: { query: URLSearchParams }) {
   }, [q, category, position, level, attire, quick, pm]);
 
   const active = [category, position, level, attire].filter((x) => x !== 'all').length + (quick !== 'none' ? 1 : 0);
+  // a search ranks by relevance, so it stays one flat list
   const grouped = useMemo(() => {
-    if (view !== 'positions') return null;
-    return POSITIONS.map((p) => ({ p, items: list.filter((t) => t.position === p) })).filter((g) => g.items.length);
-  }, [view, list]);
+    if (q || view === 'az') return null;
+    if (view === 'cat') return CATS.map((c) => ({ key: c as string, label: CATEGORY_LABEL[c], items: list.filter((t) => t.category === c) })).filter((g) => g.items.length);
+    return POSITIONS.map((p) => ({ key: p as string, label: POSITION_LABEL[p], items: list.filter((t) => t.position === p) })).filter((g) => g.items.length);
+  }, [view, list, q]);
+  const rowSub = grouped ? (view === 'cat' ? 'position' : 'category') : 'both';
+  const row = (t: Technique) => <TechniqueRow key={t.id} t={t} sub={rowSub} state={pm.get(t.id)?.state} inGame={pm.get(t.id)?.inGame} favourite={pm.get(t.id)?.favourite} />;
+  const showRail = !q && active === 0 && WITH_3D.length > 0;
 
   return (
     <div className="page">
-      <header className="row between">
-        <h1 className="display d-lg">Library</h1>
-        <a className="btn sm" href={href('/learn/curriculum')}>Study plan</a>
-      </header>
+      <PageHeader title="Library" actions={<a className="btn sm" href={href('/learn/curriculum')}>Study plan</a>} />
 
-      <div className="search">
-        <ISearch size={20} />
-        <input className="input" type="search" placeholder={`Search ${TECHNIQUES.length} techniques`} value={q} onChange={(e) => setParam({ q: e.target.value })} aria-label="Search techniques" />
-      </div>
-
-      <div className="chips scroll" role="group" aria-label="Category">
-        <Chip on={category === 'all'} onClick={() => setParam({ cat: null })}>All</Chip>
-        {CATS.map((c) => <Chip key={c} on={category === c} onClick={() => setParam({ cat: category === c ? null : c })}>{CATEGORY_LABEL[c]}</Chip>)}
-      </div>
-
-      <div className="row wrap">
-        <Chip on={quick === '3d'} onClick={() => setParam({ quick: quick === '3d' ? null : '3d' })}><ILab size={14} />3D demo</Chip>
-        <Chip on={quick === 'game'} onClick={() => setParam({ quick: quick === 'game' ? null : 'game' })}><IBookmark size={14} />My game</Chip>
-        <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favourites</Chip>
-        <button className="chip" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>More filters</button>
-        {active > 0 && <button className="linkish row" onClick={() => nav('/learn' + (q ? '?q=' + encodeURIComponent(q) : ''), true)}><IClose size={14} />Clear</button>}
-      </div>
-
-      {showFilters && (
-        <div className="panel stack">
-          <div className="grid-2">
-            <label className="field"><span>Position</span>
-              <select className="select" value={position} onChange={(e) => setParam({ pos: e.target.value })}>
-                <option value="all">Any position</option>
-                {POSITIONS.map((p) => <option key={p} value={p}>{POSITION_LABEL[p]}</option>)}
-              </select>
-            </label>
-            <label className="field"><span>Usually introduced at</span>
-              <select className="select" value={level} onChange={(e) => setParam({ lvl: e.target.value })}>
-                <option value="all">Any belt</option>
-                {ADULT_BELTS.map((b) => <option key={b} value={b}>{b[0].toUpperCase() + b.slice(1)}</option>)}
-              </select>
-            </label>
-          </div>
-          <div className="row between wrap">
-            <Seg small label="Attire" value={attire} onChange={(v) => setParam({ att: v })} options={[{ value: 'all', label: 'Any' }, { value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }]} />
-            <Seg small label="Layout" value={view} onChange={(v) => setParam({ view: v === 'all' ? null : v })} options={[{ value: 'all', label: 'A–Z' }, { value: 'positions', label: 'By position' }]} />
-          </div>
+      <div className="stack">
+        <div className="search">
+          <ISearch size={20} />
+          <input className="input" type="search" placeholder={`Search ${TECHNIQUES.length} techniques`} value={q} onChange={(e) => setParam({ q: e.target.value })} aria-label="Search techniques" enterKeyHint="search" />
         </div>
+
+        <div className="chips scroll" role="group" aria-label="Filters">
+          <button className="chip" aria-haspopup="dialog" aria-label={active ? `Filters, ${active} active` : 'Filters'} onClick={() => setSheet(true)}><IFilter size={16} />Filters{active > 0 && <span className="n">{active}</span>}</button>
+          {active > 0 && <button className="chip" aria-label="Clear all filters" onClick={clearAll}><IClose size={14} />Clear</button>}
+          <Chip on={quick === '3d'} onClick={() => setParam({ quick: quick === '3d' ? null : '3d' })}><ILab size={14} />3D demo</Chip>
+          <Chip on={quick === 'game'} onClick={() => setParam({ quick: quick === 'game' ? null : 'game' })}><IBookmark size={14} />My game</Chip>
+          <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favourites</Chip>
+          <i className="sep" aria-hidden="true" />
+          <Chip on={category === 'all'} onClick={() => setParam({ cat: null })}>All</Chip>
+          {CATS.map((c) => <Chip key={c} on={category === c} onClick={() => setParam({ cat: category === c ? null : c })}>{CATEGORY_LABEL[c]}</Chip>)}
+        </div>
+      </div>
+
+      {showRail && (
+        <section className="stack tight" aria-label="Techniques with a 3D demonstration">
+          <div className="section-h"><span className="label">With a 3D demo · {WITH_3D.length} of {TECHNIQUES.length}</span><button className="linkish" onClick={() => setParam({ quick: '3d' })}>See all</button></div>
+          <div className="rail">
+            {WITH_3D.map((t) => (
+              <a key={t.id} className="rail-card" href={href('/learn/t/' + t.id)}>
+                <span className="t clamp-2">{t.name}</span>
+                <span className="s"><ILab size={13} style={{ color: 'var(--red)' }} />3D · {CATEGORY_LABEL[t.category]}</span>
+              </a>
+            ))}
+          </div>
+        </section>
       )}
 
-      <div className="row between">
-        <span className="label">{list.length} technique{list.length === 1 ? '' : 's'}</span>
-        <span className="tiny dim">All content is draft until instructor reviewed</span>
-      </div>
+      <section className="stack tight" aria-label="Results">
+        <div className="row between">
+          <span className="label" role="status">{list.length} technique{list.length === 1 ? '' : 's'}</span>
+          <span className="tiny dim">Draft until instructor reviewed</span>
+        </div>
 
-      {list.length === 0 ? (
-        <Empty title="No matches" action={<button className="btn" onClick={() => nav('/learn', true)}>Clear search and filters</button>}>Try a different name, or remove a filter. Portuguese and Japanese names work too.</Empty>
-      ) : grouped ? (
-        grouped.map((g) => (
-          <section key={g.p} className="stack tight">
-            <div className="section-h"><h2>{POSITION_LABEL[g.p]}</h2><span className="tiny dim">{g.items.length}</span></div>
-            <div className="list">{g.items.map((t) => <TechniqueRow key={t.id} t={t} state={pm.get(t.id)?.state} inGame={pm.get(t.id)?.inGame} favourite={pm.get(t.id)?.favourite} />)}</div>
-          </section>
-        ))
-      ) : (
-        <div className="list">{list.map((t) => <TechniqueRow key={t.id} t={t} state={pm.get(t.id)?.state} inGame={pm.get(t.id)?.inGame} favourite={pm.get(t.id)?.favourite} />)}</div>
+        {list.length === 0 ? (
+          <Empty title="No matches" action={<button className="btn" onClick={() => nav('/learn', true)}>Clear search and filters</button>}>Try a different name, or remove a filter. Portuguese and Japanese names work too.</Empty>
+        ) : grouped ? (
+          grouped.map((g) => (
+            <div key={g.key}>
+              <div className="group-h"><h2>{g.label}</h2><span className="tiny dim">{g.items.length}</span></div>
+              <div className="list">{g.items.map(row)}</div>
+            </div>
+          ))
+        ) : (
+          <div className="list">{list.map(row)}</div>
+        )}
+      </section>
+
+      {sheet && (
+        <Sheet title="Filters" onClose={() => setSheet(false)} footer={<><button className="btn ghost" disabled={active === 0} onClick={clearAll}>Clear all</button><button className="btn primary grow" onClick={() => setSheet(false)}>Show {list.length} technique{list.length === 1 ? '' : 's'}</button></>}>
+          <div className="field"><span className="field-l">Category</span>
+            <div className="chips" role="group" aria-label="Category">
+              <Chip on={category === 'all'} onClick={() => setParam({ cat: null })}>All</Chip>
+              {CATS.map((c) => <Chip key={c} on={category === c} onClick={() => setParam({ cat: category === c ? null : c })}>{CATEGORY_LABEL[c]}</Chip>)}
+            </div>
+          </div>
+          <label className="field"><span>Position</span>
+            <select className="select" value={position} onChange={(e) => setParam({ pos: e.target.value })}>
+              <option value="all">Any position</option>
+              {POSITIONS.map((p) => <option key={p} value={p}>{POSITION_LABEL[p]}</option>)}
+            </select>
+          </label>
+          <div className="field"><span className="field-l">Usually introduced at</span>
+            <div className="chips" role="group" aria-label="Usually introduced at">
+              <Chip on={level === 'all'} onClick={() => setParam({ lvl: null })}>Any belt</Chip>
+              {ADULT_BELTS.map((b) => <Chip key={b} on={level === b} onClick={() => setParam({ lvl: level === b ? null : b })}>{cap(b)}</Chip>)}
+            </div>
+            <small className="tiny dim">A study suggestion, not a requirement for any belt.</small>
+          </div>
+          <div className="field"><span className="field-l">Attire</span>
+            <Seg label="Attire" value={attire} onChange={(v) => setParam({ att: v })} options={[{ value: 'all', label: 'Any' }, { value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }]} />
+          </div>
+          <div className="field"><span className="field-l">Show</span>
+            <div className="chips" role="group" aria-label="Show">
+              <Chip on={quick === '3d'} onClick={() => setParam({ quick: quick === '3d' ? null : '3d' })}><ILab size={14} />3D demo</Chip>
+              <Chip on={quick === 'game'} onClick={() => setParam({ quick: quick === 'game' ? null : 'game' })}><IBookmark size={14} />My game</Chip>
+              <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favourites</Chip>
+            </div>
+          </div>
+          <div className="field"><span className="field-l">Group by</span>
+            <Seg label="Group by" value={view} onChange={(v) => setParam({ view: v === 'positions' ? null : v })} options={[{ value: 'positions', label: 'Position' }, { value: 'cat', label: 'Category' }, { value: 'az', label: 'A–Z' }]} />
+          </div>
+        </Sheet>
       )}
     </div>
   );

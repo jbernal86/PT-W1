@@ -37,14 +37,17 @@ slow: wait for `window.__stage` and for `.viewport .loader` to disappear.
 
 ## Map
 
-- `src/engine/` — 3D: skeleton, body SDF, surface-nets mesher (worker), pose model + IK (`pose.ts`), athlete, environments,
+- `src/engine/` — 3D: skeleton, body SDF, surface-nets mesher (worker), pose model + IK (`pose.ts`), athlete (material and
+  face/hair/cloth shader), `looks.ts` (look type, palettes, defaults, `upgradeLook`), `contactShadow.ts`, environments,
   `Stage` (render, camera, playback), demo format (`demo.ts`), `validate.ts`.
 - `src/demos/` — authored positions and technique demos. `index.ts` links demos to encyclopedia ids.
 - `src/data/` — `types.ts` (the data contract), `db.ts` (Dexie tables, hooks, backup/restore), `actions.ts` (writes),
   `techniques/` (records in batch files), `curriculum.ts`, `rulesets.ts` (+ `rulesets.json` copied from `docs/research/`).
 - `src/logic/` — pure, tested: `srs`, `analytics`, `coach`, `quiz`, `scoring`, `timer`, `gametree`, `editorState`, `voiceParse`, `dates`.
 - `src/screens/` — one file per screen; `gameplan/`, `compete/`, `editor/` are feature folders.
-- `src/ui/` — `kit.tsx`, `icons.tsx`, `StageView.tsx` (viewport + player), `AthleteCustomizer.tsx`.
+- `src/ui/` — `kit.tsx` (incl. `PageHeader`, `Section`, `Collapsible`, `ActionBar`), `icons.tsx`, `StageView.tsx` (viewport +
+  player), `AthleteCustomizer.tsx`, `flows/parts.tsx` (step dots, expandable notice, athlete preview).
+- `src/styles/` — `app.css` (tokens and every base class), `flows.css` (`fl-` classes for setup, settings, log, train, progress).
 - `src/app/` — `App.tsx` (shell, routes), `router.ts` (hash router), `store.ts`, `useCoach.ts`, `pwa.ts`.
 - `docs/` — requirements, architecture, design system, research, registries, testing report, limitations, progress.
 
@@ -56,7 +59,11 @@ slow: wait for `window.__stage` and for `.viewport .loader` to disappear.
   midpoint instead of blending.
 - After touching a demo run `npm run check:demos` and look at it in `/lab.html` or the Lab. Numbers passing is not enough.
 - UI: read `docs/ui-guide.md` and `docs/design-system.md`. One accent (red). No new colours, radii, shadows, gradients or emoji.
-  Filled red controls use `--red-fill` (white text needs 4.5:1).
+  Phone first (390×800 usable): `PageHeader` on every screen, one filled primary per screen, sticky `ActionBar` for the
+  action that must stay reachable, and the 3D player must fit without scrolling. Filled red controls use `--red-fill`
+  (white text needs 4.5:1).
+- Changing the look format: bump `LOOK_VERSION` and extend `upgradeLook` (tested) so stored profiles keep working; add any
+  new outfit field to `bodyKey` or the mesh cache will serve stale meshes.
 - Technique ids are permanent (journals and game plans reference them). Add records in a new batch file and spread it in
   `src/data/techniques/index.ts`; `validateTechniques()` must return no errors.
 - Curriculum item ids are stored in user data: add ids, never renumber or reuse.

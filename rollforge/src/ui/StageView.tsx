@@ -5,7 +5,7 @@ import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
 import type { CameraPreset, TechniqueDemo } from '../engine/demo';
 import type { PairPose } from '../engine/pose';
-import { IArrow, ICamera, IEye, IFull, IGrip, ILoop, IMirror, IPause, IPlay, IReplay, ISpeed, IStepB, IStepF, ITarget } from './icons';
+import { IArrow, ICamera, IClose, IDown, IEye, IFrameB, IFrameF, IFull, IGrip, ILoop, IMirror, IPause, IPlay, IReplay, IStepB, IStepF, ITarget } from './icons';
 import { Loader } from './kit';
 
 export function webglAvailable(): boolean {
@@ -133,6 +133,8 @@ const CAMS: { id: CameraPreset; label: string }[] = [
   { id: 'iso', label: '3/4' }, { id: 'front', label: 'Front' }, { id: 'back', label: 'Back' }, { id: 'left', label: 'Left' }, { id: 'right', label: 'Right' },
   { id: 'top', label: 'Overhead' }, { id: 'low', label: 'Mat level' }, { id: 'povA', label: 'POV one' }, { id: 'povB', label: 'POV two' },
 ];
+type Pop = 'none' | 'camera' | 'view' | 'steps';
+const POP_TITLE: Record<Exclude<Pop, 'none'>, string> = { camera: 'Camera', view: 'Show and fade', steps: 'Steps' };
 
 export interface DemoPlayerProps {
   demo: TechniqueDemo;
@@ -140,21 +142,28 @@ export interface DemoPlayerProps {
   lookB?: AthleteLook;
   environment?: EnvironmentId;
   quality?: Quality | 'auto';
-  /** viewport height CSS value */
+  /** viewport height CSS value (ignored on phones when `fit` is set) */
   height?: string;
   autoplay?: boolean;
   onStage?: (s: Stage | null) => void;
-  /** hide the step list (compact embed) */
+  /** hide the inline step list shown under the player on wide screens (the step menu in the caption always works) */
   compact?: boolean;
   /** start mirrored (demos are authored right-sided; left-dominant athletes see the other side by default) */
   mirror?: boolean;
+  /** on phones, fill the parent's height so viewport, caption, scrubber and controls share one screen */
+  fit?: boolean;
 }
 
-export function DemoPlayer({ demo, lookA, lookB, environment, quality, height = 'min(54dvh, 560px)', autoplay, onStage, compact, mirror = false }: DemoPlayerProps) {
+/**
+ * Instructional player. Top to bottom: 3D viewport (role tags and the draft tag only), step caption, scrubber, one row of
+ * transport, one row of tools (speed, mirror, camera, view, fullscreen). Camera, view and step menus open over the bottom
+ * of the viewport so the scene stays visible while you change them.
+ */
+export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, autoplay, onStage, compact, mirror = false, fit }: DemoPlayerProps) {
   const [stage, setStage] = useState<Stage | null>(null);
   const [st, setSt] = useState<PlaybackState>({ time: 0, duration: 1, playing: false, speed: 1, step: 0, loopStep: false, mirror: false });
   const [cam, setCam] = useState<CameraPreset>(demo.camera ?? 'iso');
-  const [panel, setPanel] = useState<'none' | 'camera' | 'view'>('none');
+  const [pop, setPop] = useState<Pop>('none');
   const [autoCam, setAutoCam] = useState(true);
   const [show, setShow] = useState({ arrows: true, grips: true, highlights: true, fadeA: false, fadeB: false });
   const wrap = useRef<HTMLDivElement>(null);
@@ -182,19 +191,21 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height = 
     stage.refreshVisuals();
   }, [show, stage]);
 
-  // keyboard: space, arrows, [ ], m, l
+  // keyboard: space, arrows, [ ], m, l, escape closes a menu
   useEffect(() => {
     if (!stage) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
-      if (e.key === ' ') { e.preventDefault(); stage.toggle(); }
+      if (document.querySelector('.sheet')) return; // a dialog is open over the player
+      if (e.key === ' ') { if (t && t.tagName === 'BUTTON' && !t.classList.contains('play')) return; e.preventDefault(); stage.toggle(); }
       else if (e.key === 'ArrowRight') stage.frame(1);
       else if (e.key === 'ArrowLeft') stage.frame(-1);
       else if (e.key === ']') stage.gotoStep(stage.state.step + 1);
       else if (e.key === '[') stage.gotoStep(stage.state.step - 1);
       else if (e.key === 'm') stage.setMirror(!stage.mirror);
       else if (e.key === 'l') stage.setLoopStep(!stage.loopStep);
+      else if (e.key === 'Escape') setPop('none');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -207,110 +218,137 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height = 
     stage.pause();
     stage.seek(x * st.duration);
   };
+  const onScrubKey = (e: React.KeyboardEvent) => {
+    if (!stage) return;
+    if (e.key === 'Home') { e.preventDefault(); stage.pause(); stage.seek(0); }
+    else if (e.key === 'End') { e.preventDefault(); stage.pause(); stage.seek(st.duration); }
+  };
 
   const step = demo.steps[st.step];
+  const nSteps = demo.steps.length;
   const segs = useMemo(() => demo.steps.map((s) => ({ from: s.from, to: s.to, w: s.to - s.from })), [demo]);
+  const toggle = (p: Exclude<Pop, 'none'>) => setPop(pop === p ? 'none' : p);
   const fullscreen = () => {
     const el = wrap.current;
     if (!el) return;
     if (document.fullscreenElement) document.exitFullscreen();
     else el.requestFullscreen?.().catch(() => {});
   };
+  const two = (n: number) => String(n).padStart(2, '0');
+  const vpStyle = height ? ({ '--vp-h': height } as React.CSSProperties) : undefined;
 
   return (
-    <div ref={wrap} className="player" style={{ background: 'var(--ob-0)', display: 'flex', flexDirection: 'column' }}>
-      <StageView demo={demo} lookA={lookA} lookB={lookB} environment={environment} quality={quality} autoplay={autoplay} onStage={handleStage} onState={setSt} style={{ height, flex: '1 1 auto', minHeight: 260 }}>
-        <div className="hud" style={{ left: 10, top: 10, display: 'flex', gap: 6, flexWrap: 'wrap', maxWidth: '70%' }}>
+    <div ref={wrap} className={`player${fit ? ' fit' : ''}`}>
+      <StageView demo={demo} lookA={lookA} lookB={lookB} environment={environment} quality={quality} autoplay={autoplay} onStage={handleStage} onState={setSt} className="player-vp" style={vpStyle}>
+        <div className="hud player-roles" aria-label="Athletes">
           <span className="tag solid">{demo.roles.A || 'Athlete one'}</span>
-          {!demo.solo && <span className="tag" style={{ background: 'rgba(7,8,10,.7)' }}>{demo.roles.B}</span>}
-          {demo.review === 'draft' && <span className="tag draft" style={{ background: 'rgba(7,8,10,.7)' }} title="Animation authored by the development team. Not yet checked by a qualified instructor.">Draft animation</span>}
+          {!demo.solo && <span className="tag">{demo.roles.B || 'Athlete two'}</span>}
         </div>
-        <div className="hud" style={{ right: 6, top: 6, display: 'flex', flexDirection: 'column', gap: 2, background: 'rgba(7,8,10,.55)' }}>
-          <button className="icon-btn" aria-label="Camera angles" aria-pressed={panel === 'camera'} onClick={() => setPanel(panel === 'camera' ? 'none' : 'camera')}><ICamera /></button>
-          <button className="icon-btn" aria-label="View options" aria-pressed={panel === 'view'} onClick={() => setPanel(panel === 'view' ? 'none' : 'view')}><IEye /></button>
-          <button className="icon-btn" aria-label="Mirror left and right" aria-pressed={st.mirror} onClick={() => stage?.setMirror(!st.mirror)}><IMirror /></button>
-          <button className="icon-btn" aria-label="Fullscreen" onClick={fullscreen}><IFull /></button>
-        </div>
-        {panel !== 'none' && (
-          <div className="hud panel raised" style={{ right: 56, top: 6, width: 208, padding: 10, maxHeight: 'calc(100% - 12px)', overflowY: 'auto' }}>
-            {panel === 'camera' ? (
-              <div className="stack tight">
-                <span className="label">Camera</span>
-                <div className="chips">
+        {demo.review === 'draft' && (
+          <div className="hud player-draft"><span className="tag draft" title="Animation authored by the development team. Not yet checked by a qualified instructor.">Draft animation</span></div>
+        )}
+        {pop !== 'none' && (
+          <div className="hud player-pop" role="group" aria-label={POP_TITLE[pop]}>
+            <div className="player-pop-h">
+              <span className="label">{POP_TITLE[pop]}</span>
+              <button className="icon-btn" aria-label={`Close ${POP_TITLE[pop].toLowerCase()}`} onClick={() => setPop('none')}><IClose size={20} /></button>
+            </div>
+            {pop === 'camera' && (
+              <>
+                <div className="chips scroll" role="group" aria-label="Camera angle">
+                  <button className="chip" aria-pressed={autoCam} onClick={() => setAutoCam(!autoCam)} title="Move the camera to the authored angle for each step">Follow steps</button>
+                  <i className="sep" aria-hidden="true" />
                   {CAMS.filter((c) => !(demo.solo && c.id === 'povB')).map((c) => (
-                    <button key={c.id} className="chip" style={{ minHeight: 32 }} aria-pressed={cam === c.id} onClick={() => { setCam(c.id); stage?.setCamera(c.id, true); }}>{c.label}</button>
+                    <button key={c.id} className="chip" aria-pressed={cam === c.id} onClick={() => { setCam(c.id); stage?.setCamera(c.id, true); }}>{c.label}</button>
                   ))}
                 </div>
-                <button className="chip" style={{ minHeight: 32 }} aria-pressed={autoCam} onClick={() => setAutoCam(!autoCam)}>Follow steps</button>
-                <span className="tiny dim">Drag to rotate · pinch or scroll to zoom · two fingers or right-drag to pan</span>
-              </div>
-            ) : (
-              <div className="stack tight">
-                <span className="label">Show</span>
-                <div className="chips">
-                  <button className="chip" style={{ minHeight: 32 }} aria-pressed={show.arrows} onClick={() => setShow({ ...show, arrows: !show.arrows })}><IArrow size={16} />Arrows</button>
-                  <button className="chip" style={{ minHeight: 32 }} aria-pressed={show.grips} onClick={() => setShow({ ...show, grips: !show.grips })}><IGrip size={16} />Grips</button>
-                  <button className="chip" style={{ minHeight: 32 }} aria-pressed={show.highlights} onClick={() => setShow({ ...show, highlights: !show.highlights })}><ITarget size={16} />Limbs</button>
+                <span className="tiny dim">Drag to rotate · pinch to zoom · two fingers to pan</span>
+              </>
+            )}
+            {pop === 'view' && (
+              <>
+                <div className="chips scroll" role="group" aria-label="Show">
+                  <button className="chip" aria-pressed={show.arrows} onClick={() => setShow({ ...show, arrows: !show.arrows })}><IArrow size={16} />Arrows</button>
+                  <button className="chip" aria-pressed={show.grips} onClick={() => setShow({ ...show, grips: !show.grips })}><IGrip size={16} />Grips</button>
+                  <button className="chip" aria-pressed={show.highlights} onClick={() => setShow({ ...show, highlights: !show.highlights })}><ITarget size={16} />Limbs</button>
                 </div>
-                <span className="label">Fade</span>
-                <div className="chips">
-                  <button className="chip" style={{ minHeight: 32 }} aria-pressed={show.fadeA} onClick={() => setShow({ ...show, fadeA: !show.fadeA })}>Athlete one</button>
-                  {!demo.solo && <button className="chip" style={{ minHeight: 32 }} aria-pressed={show.fadeB} onClick={() => setShow({ ...show, fadeB: !show.fadeB })}>Athlete two</button>}
+                <div className="chips scroll" role="group" aria-label="Fade an athlete to see through">
+                  <span className="label" style={{ alignSelf: 'center', marginRight: 4, flex: 'none' }}>Fade</span>
+                  <button className="chip" aria-pressed={show.fadeA} onClick={() => setShow({ ...show, fadeA: !show.fadeA })}>{demo.roles.A || 'Athlete one'}</button>
+                  {!demo.solo && <button className="chip" aria-pressed={show.fadeB} onClick={() => setShow({ ...show, fadeB: !show.fadeB })}>{demo.roles.B || 'Athlete two'}</button>}
                 </div>
+              </>
+            )}
+            {pop === 'steps' && (
+              <div className="steps-list">
+                {demo.steps.map((s, i) => (
+                  <button key={i} aria-current={i === st.step ? 'step' : undefined} onClick={() => { stage?.gotoStep(i, true); setPop('none'); }}>
+                    <span className="step-n">{two(i + 1)}</span>
+                    <span>{s.title}{i === st.step && s.details?.map((d, k) => <span key={k} className="small muted" style={{ display: 'block', marginTop: 4 }}>{d}</span>)}</span>
+                  </button>
+                ))}
               </div>
             )}
           </div>
         )}
       </StageView>
 
-      <div style={{ padding: '6px 14px 10px', borderTop: '1px solid var(--line)', background: 'var(--ob-1)' }}>
-        <div className="scrub" ref={scrub} onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); onScrub(e); }} onPointerMove={(e) => e.buttons && onScrub(e)}
-          role="slider" aria-label="Timeline" aria-valuemin={0} aria-valuemax={Math.round(st.duration * 10) / 10} aria-valuenow={Math.round(st.time * 10) / 10} tabIndex={0}>
+      {step && (
+        <div className="player-cap">
+          <button className="cap-step" aria-expanded={pop === 'steps'} aria-label={`Step ${st.step + 1} of ${nSteps}: ${step.title}. Show all steps`} onClick={() => toggle('steps')} disabled={nSteps < 2}>
+            <span className="step-n">{two(st.step + 1)}<span className="dim"> / {two(nSteps)}</span></span>
+            <span className="cap-title">{step.title}</span>
+            {nSteps > 1 && <IDown size={16} />}
+          </button>
+          <div className="step-card" aria-live="polite" style={{ border: 0, padding: 0 }}>
+            <span className="sr-only">Step {st.step + 1} of {nSteps}: {step.title}. </span>
+            <p className="cue">{step.cue}</p>
+          </div>
+        </div>
+      )}
+
+      <div className="player-bar">
+        <div className="scrub" ref={scrub} onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); onScrub(e); }} onPointerMove={(e) => e.buttons && onScrub(e)} onKeyDown={onScrubKey}
+          role="slider" aria-label="Timeline" aria-valuemin={0} aria-valuemax={Math.round(st.duration * 10) / 10} aria-valuenow={Math.round(st.time * 10) / 10} aria-valuetext={`${st.time.toFixed(1)} of ${st.duration.toFixed(1)} seconds`} tabIndex={0}>
           {segs.map((s, i) => (
             <div key={i} className={`segm${i === st.step ? ' on' : ''}`} style={{ flexGrow: s.w }}>
               <i style={{ width: `${Math.max(0, Math.min(1, (st.time - s.from) / s.w)) * 100}%` }} />
             </div>
           ))}
         </div>
-        <div className="row between wrap" style={{ gap: 6, rowGap: 8 }}>
-          <div className="transport">
-            <button className="icon-btn" aria-label="Previous frame" onClick={() => stage?.frame(-1)}><IStepB /></button>
-            <button className="play" aria-label={st.playing ? 'Pause' : 'Play'} onClick={() => stage?.toggle()}>{st.playing ? <IPause /> : <IPlay />}</button>
-            <button className="icon-btn" aria-label="Next frame" onClick={() => stage?.frame(1)}><IStepF /></button>
-            <button className="icon-btn" aria-label="Replay from the start" onClick={() => { stage?.seek(0); stage?.play(); }}><IReplay /></button>
-            <button className="icon-btn" aria-label="Loop this step" aria-pressed={st.loopStep} onClick={() => stage?.setLoopStep(!st.loopStep)}><ILoop /></button>
+        <div className="transport" role="group" aria-label="Playback">
+          <button className="icon-btn" aria-label="Previous step" disabled={nSteps < 2} onClick={() => stage?.gotoStep(Math.max(0, st.step - 1))}><IStepB /></button>
+          <button className="icon-btn" aria-label="Previous frame" onClick={() => stage?.frame(-1)}><IFrameB /></button>
+          <button className="play" aria-label={st.playing ? 'Pause' : 'Play'} onClick={() => stage?.toggle()}>{st.playing ? <IPause /> : <IPlay />}</button>
+          <button className="icon-btn" aria-label="Next frame" onClick={() => stage?.frame(1)}><IFrameF /></button>
+          <button className="icon-btn" aria-label="Next step" disabled={nSteps < 2} onClick={() => stage?.gotoStep(Math.min(nSteps - 1, st.step + 1))}><IStepF /></button>
+          <button className="icon-btn" aria-label="Replay from the start" onClick={() => { stage?.seek(0); stage?.play(); }}><IReplay /></button>
+          <button className="icon-btn" aria-label="Loop this step" aria-pressed={st.loopStep} onClick={() => stage?.setLoopStep(!st.loopStep)}><ILoop /></button>
+        </div>
+        <div className="tools">
+          <div className="seg sm" role="group" aria-label="Playback speed">
+            {SPEEDS.map((s) => <button key={s} aria-pressed={st.speed === s} onClick={() => stage?.setSpeed(s)}>{s === 1 ? '1×' : s}</button>)}
           </div>
-          <div className="row" style={{ gap: 6 }}>
-            <ISpeed size={18} style={{ color: 'var(--text-3)' }} />
-            <div className="seg sm" role="group" aria-label="Playback speed">
-              {SPEEDS.map((s) => <button key={s} aria-pressed={st.speed === s} onClick={() => stage?.setSpeed(s)} style={{ minWidth: 40, padding: '0 6px' }}>{s === 1 ? '1×' : s}</button>)}
-            </div>
+          <div className="tools-r">
+            <button className="tool" aria-label="Mirror left and right" aria-pressed={st.mirror} onClick={() => stage?.setMirror(!st.mirror)}><IMirror size={20} /><span aria-hidden="true">Mirror</span></button>
+            <button className="tool" aria-label="Camera angles" aria-expanded={pop === 'camera'} onClick={() => toggle('camera')}><ICamera size={20} /><span aria-hidden="true">Camera</span></button>
+            <button className="tool" aria-label="View options" aria-expanded={pop === 'view'} onClick={() => toggle('view')}><IEye size={20} /><span aria-hidden="true">View</span></button>
+            <button className="tool" aria-label="Fullscreen" onClick={fullscreen}><IFull size={20} /><span aria-hidden="true">Full</span></button>
           </div>
         </div>
       </div>
 
-      {step && (
-        <div style={{ padding: '14px 16px', background: 'var(--ob-1)' }}>
-          <div className="step-card" aria-live="polite">
-            <div className="row" style={{ gap: 8, marginBottom: 4 }}>
-              <span className="step-n">{String(st.step + 1).padStart(2, '0')}<span className="dim"> / {String(demo.steps.length).padStart(2, '0')}</span></span>
-              <span className="cond" style={{ textTransform: 'uppercase', letterSpacing: '.08em' }}>{step.title}</span>
-            </div>
-            <p className="cue">{step.cue}</p>
-            {step.details && step.details.length > 0 && (
-              <ul className="prose small muted" style={{ marginTop: 8 }}>{step.details.map((d, i) => <li key={i}>{d}</li>)}</ul>
-            )}
+      {!compact && nSteps > 1 && (
+        <div className="player-steps">
+          <div className="steps-list">
+            {demo.steps.map((s, i) => (
+              <button key={i} aria-current={i === st.step ? 'step' : undefined} onClick={() => stage?.gotoStep(i, true)}>
+                <span className="step-n">{two(i + 1)}</span>
+                <span>{s.title}</span>
+              </button>
+            ))}
           </div>
-          {!compact && demo.steps.length > 1 && (
-            <div className="steps-list" style={{ marginTop: 12 }}>
-              {demo.steps.map((s, i) => (
-                <button key={i} aria-current={i === st.step ? 'step' : undefined} onClick={() => stage?.gotoStep(i, true)}>
-                  <span className="step-n">{String(i + 1).padStart(2, '0')}</span>
-                  <span>{s.title}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {step?.details && step.details.length > 0 && <ul className="prose small muted" style={{ marginTop: 10 }}>{step.details.map((d, i) => <li key={i}>{d}</li>)}</ul>}
         </div>
       )}
     </div>

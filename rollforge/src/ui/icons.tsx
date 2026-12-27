@@ -59,6 +59,11 @@ export const ICalendar = base(<><rect x="3.5" y="5" width="17" height="15" /><pa
 export const IMore = base(<path d="M5 12h.5M12 12h.5M19 12h.5" strokeWidth={2.6} />);
 export const ICopy = base(<><rect x="8" y="8" width="12" height="12" /><path d="M16 8V4H4v12h4" /></>);
 export const IGrip = base(<><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="9" strokeDasharray="2 3.5" /></>);
+export const IFilter = base(<><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><rect x="14" y="4.5" width="4" height="5" /><rect x="6" y="14.5" width="4" height="5" /></>);
+export const IFrameF = base(<><path d="M6 5v14" /><path d="m11 7 6 5-6 5" /></>);
+export const IFrameB = base(<><path d="M18 5v14" /><path d="m13 7-6 5 6 5" /></>);
+export const ISteps = base(<><path d="M4 6.5h2M4 12h2M4 17.5h2M9.5 6.5H20M9.5 12H20M9.5 17.5H20" /></>);
+export const ISwap = base(<><path d="M4 8h14l-3-3M20 16H6l3 3" /></>);
 export const ISpeed = base(<><path d="M4 16a8 8 0 1 1 16 0" /><path d="m12 16 4-6" /></>);
 
 /** Brand mark: a square seal holding a tied belt knot (two bands crossing, one tail carrying the rank bar). */

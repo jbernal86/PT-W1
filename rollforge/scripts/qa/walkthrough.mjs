@@ -24,6 +24,7 @@ console.log('stripes pressed:', await page.locator('[aria-label="Stripes"] butto
 await page.click('text=Continue');
 await page.click('text=Escapes and defence'); await shot('02-training');
 await page.click('text=Continue'); await stageReady(); await shot('03-athlete');
+await page.click('text=Continue'); await page.waitForTimeout(300); await shot('04-set');
 await page.click('text=Enter ROLLFORGE');
 await page.waitForSelector('.nav', { timeout: 20000 }); await stageReady(); await shot('10-home');
 if (!only) {

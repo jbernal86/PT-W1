@@ -340,7 +340,6 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
     <div className="page wide">
       <BackLink to="/compete">Competition</BackLink>
       <header className="stack tight">
-        <span className="label red">Compete</span>
         <h1 className="display d-lg">Scoring simulator</h1>
         <p className="muted">Keep score the way the referee would under a ruleset. Practice only: nothing here goes on your record.</p>
       </header>

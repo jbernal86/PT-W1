@@ -307,7 +307,6 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
     <div className="page">
       <BackLink to={backTo}>{existing ? existing.name : 'Competition'}</BackLink>
       <header className="stack tight">
-        <span className="label red">Compete</span>
         <h1 className="display d-lg">{existing ? 'Edit tournament' : 'Plan a tournament'}</h1>
       </header>
 

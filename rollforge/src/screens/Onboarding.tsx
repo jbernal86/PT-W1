@@ -1,30 +1,33 @@
+// First-run setup: welcome, rank, how you train, athlete look, then a short "you're set" screen.
+// Every step fits a phone screen: the content scrolls, the Back / Continue bar never leaves the bottom edge.
 import { useMemo, useState } from 'react';
 import { defaultProfile, saveProfile } from '../data/db';
-import { ADULT_BELTS, type AdultBelt, type Attire, type Profile, type Rank, type YouthBelt } from '../data/types';
-import { AVATAR_IDLE } from '../demos';
+import { ADULT_BELTS, type Attire, type Profile, type Rank, type YouthBelt } from '../data/types';
 import { nav } from '../app/router';
-import { StageView } from '../ui/StageView';
+import { useUI } from '../app/store';
 import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
 import { Belt, Chip, Field, Seg, Stepper, rankLabel } from '../ui/kit';
-import { IArrow, IBack, IShield, Mark } from '../ui/icons';
+import { IArrow, IBack, IChevron, IShield, Mark } from '../ui/icons';
+import { AthletePreview, StepDots } from '../ui/flows/parts';
+import '../styles/flows.css';
 
 const YOUTH_GROUPS: YouthBelt[] = ['white', 'grey-white', 'grey', 'grey-black', 'yellow-white', 'yellow', 'yellow-black', 'orange-white', 'orange', 'orange-black', 'green-white', 'green', 'green-black'];
 export const GOALS = ['Solid fundamentals', 'Escapes and defence', 'Build a guard game', 'Guard passing', 'Submissions', 'Takedowns', 'Competition', 'Fitness', 'Self-defence'];
-const STEPS = ['Welcome', 'Rank', 'Training', 'Athlete'];
+const STEPS = ['Rank', 'Training', 'Athlete'];
+export const ATTIRE_LABEL: Record<Attire, string> = { gi: 'Gi', nogi: 'No-gi', both: 'Gi and no-gi' };
 
 export function RankPicker({ rank, onChange }: { rank: Rank; onChange: (r: Rank) => void }) {
   const youth = rank.system === 'youth';
   return (
     <div className="stack">
       <Seg label="Belt system" value={rank.system} onChange={(system) => onChange({ system, belt: 'white', stripes: 0 })} options={[{ value: 'adult', label: 'Adult' }, { value: 'youth', label: 'Youth (under 16)' }]} />
-      <div className="stack tight" role="radiogroup" aria-label="Belt">
+      <div className={`fl-belts${youth ? ' youth' : ''}`} role="radiogroup" aria-label="Belt">
         {(youth ? YOUTH_GROUPS : ADULT_BELTS).map((b) => {
           const on = rank.belt === b;
           const r: Rank = { system: rank.system, belt: b, stripes: on ? rank.stripes : 0, degree: on ? rank.degree : 0 };
           return (
-            <button key={b} type="button" role="radio" aria-checked={on} onClick={() => onChange({ ...r, stripes: on ? rank.stripes : 0 })}
-              style={{ display: 'grid', gridTemplateColumns: '96px 1fr', gap: 12, alignItems: 'center', padding: '8px 10px', border: `1px solid ${on ? 'var(--text)' : 'var(--line)'}`, background: on ? 'var(--ob-3)' : 'transparent', borderRadius: 2 }}>
-              <span className="cond" style={{ textAlign: 'left', textTransform: 'uppercase', letterSpacing: '.1em', fontSize: 14, color: on ? 'var(--text)' : 'var(--text-2)' }}>{b.replace('-', ' / ')}</span>
+            <button key={b} type="button" role="radio" aria-checked={on} className={`fl-belt${youth && b === 'white' ? ' wide' : ''}`} onClick={() => onChange({ ...r, stripes: on ? rank.stripes : 0 })}>
+              <b>{b.replace('-', ' / ')}</b>
               <Belt rank={r} small={youth} />
             </button>
           );
@@ -37,86 +40,178 @@ export function RankPicker({ rank, onChange }: { rank: Rank; onChange: (r: Rank)
           <Seg label="Stripes" value={String(rank.stripes)} onChange={(v) => onChange({ ...rank, stripes: Number(v) })} options={[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))} />
         </div>
       )}
-      <p className="tiny dim">Enter the rank your instructor has awarded. ROLLFORGE tracks your study and training; it never awards or predicts a belt or stripe.</p>
+      <p className="fl-hint">Enter the rank your instructor has awarded. ROLLFORGE tracks your study and training; it never awards or predicts a belt or stripe.</p>
     </div>
   );
 }
 
+type TrainingPrefs = Pick<Profile, 'weeklyTarget' | 'attire' | 'dominantSide' | 'competes' | 'goals'>;
+/** How you train: shared by setup and Settings. */
+export function TrainingFields({ p, set }: { p: TrainingPrefs; set: (patch: Partial<TrainingPrefs>) => void }) {
+  return (
+    <>
+      <div className="fl-pair">
+        <div className="field"><span className="field-l">Sessions a week</span><Stepper label="Weekly session target" value={p.weeklyTarget} onChange={(weeklyTarget) => set({ weeklyTarget })} min={1} max={14} /></div>
+        <div className="field"><span className="field-l">Dominant side</span><Seg label="Dominant side" value={p.dominantSide} onChange={(dominantSide) => set({ dominantSide })} options={[{ value: 'right', label: 'Right' }, { value: 'left', label: 'Left' }]} /></div>
+      </div>
+      <div className="field"><span className="field-l">I train</span><Seg<Attire> label="Attire preference" value={p.attire} onChange={(attire) => set({ attire })} options={[{ value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }, { value: 'both', label: 'Both' }]} /></div>
+      <div className="field"><span className="field-l">Do you compete</span><Seg label="Competes" value={p.competes ? 'y' : 'n'} onChange={(v) => set({ competes: v === 'y' })} options={[{ value: 'n', label: 'Not now' }, { value: 'y', label: 'Yes, or planning to' }]} /></div>
+      <div className="stack tight">
+        <div className="fl-sec"><span className="field-l">What matters most right now</span><span className="fl-hint">Pick any</span></div>
+        <div className="chips">{GOALS.map((g) => <Chip key={g} on={p.goals.includes(g)} onClick={() => set({ goals: p.goals.includes(g) ? p.goals.filter((x) => x !== g) : [...p.goals, g] })}>{g}</Chip>)}</div>
+      </div>
+    </>
+  );
+}
+
+function Brand({ className }: { className: string }) {
+  return <div className={className}><Mark size={30} /><span className="brand-word" style={{ fontSize: 24 }}>ROLL<b>FORGE</b></span></div>;
+}
+
 export function Onboarding() {
+  // 0 welcome, 1 rank, 2 training, 3 athlete, 4 done
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Profile>(() => defaultProfile());
+  const [lookTouched, setLookTouched] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const openLog = useUI((s) => s.openLog);
   const set = (patch: Partial<Profile>) => setP((cur) => ({ ...cur, ...patch }));
   const look = useMemo(() => ({ ...p.look, ...rankToLook(p.rank) }), [p.look, p.rank]);
 
-  const finish = async () => {
-    await saveProfile({ ...p, look, onboarded: true });
-    nav('/home', true);
+  const go = (to: number) => {
+    // someone who trains only no-gi should not have to say so twice: dress the athlete to match unless they already changed it
+    if (step === 2 && to === 3 && !lookTouched) {
+      const want = p.attire === 'nogi' ? 'nogi' : 'gi';
+      if (p.look.outfit.attire !== want) {
+        const base = defaultProfile().look;
+        set({ look: want === 'gi' ? { ...p.look, outfit: { ...p.look.outfit, attire: 'gi' }, top: base.top, bottom: base.bottom, trim: base.trim } : { ...p.look, outfit: { ...p.look.outfit, attire: 'nogi' }, top: '#1d1f24', bottom: '#1d1f24', trim: '#e11d2e' } });
+      }
+    }
+    setStep(to);
   };
-  const next = () => (step === STEPS.length - 1 ? finish() : setStep(step + 1));
 
-  return (
-    <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
-      {step === 0 ? (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', minHeight: '100dvh' }}>
-          <StageView demo={AVATAR_IDLE} solo orbit lookA={look} environment="forge" interactive={false} labels={false} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '58%' }} />
-          <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '58%', background: 'linear-gradient(180deg, rgba(7,8,10,.7) 0%, rgba(7,8,10,0) 22%, rgba(7,8,10,0) 78%, #07080a 100%)', pointerEvents: 'none' }} />
-          <div style={{ position: 'relative', padding: 'calc(20px + env(safe-area-inset-top)) 20px 0', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Mark size={30} /><span className="brand-word" style={{ fontSize: 24 }}>ROLL<b>FORGE</b></span>
+  const finish = async (then: 'home' | 'log' | 'plan') => {
+    if (saving) return;
+    setSaving(true);
+    await saveProfile({ ...p, name: p.name.trim(), look, onboarded: true });
+    if (then === 'log') openLog();
+    nav(then === 'plan' ? '/learn/curriculum' : '/home', true);
+  };
+
+  if (step === 0) {
+    return (
+      <div className="fl-welcome">
+        <div className="fl-welcome-stage">
+          <AthletePreview look={look} environment="forge" interactive={false} orbit>
+            <Brand className="hud fl-welcome-brand" />
+          </AthletePreview>
+        </div>
+        <div className="fl-welcome-copy">
+          <Brand className="fl-welcome-brand inline" />
+          <div className="stack tight">
+            <span className="label red">Brazilian Jiu-Jitsu, in three dimensions</span>
+            <h1 className="display"><span>Study it. </span><span>Drill it. </span><span>Own it.</span></h1>
           </div>
-          <div style={{ position: 'relative', marginTop: 'auto', padding: '0 20px calc(28px + env(safe-area-inset-bottom))', maxWidth: 560 }} className="stack loose">
-            <div className="stack tight">
-              <span className="label red">Brazilian Jiu-Jitsu, in three dimensions</span>
-              <h1 className="display d-xl">Study it.<br />Drill it.<br />Own it.</h1>
+          <p className="muted">Rotate every technique in 3D, follow a belt-by-belt study plan, log training in seconds and see what to work on next.</p>
+          <div className="note"><IShield size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>Private by design.</b> No account. What you enter stays on this device unless you export a backup yourself.</div></div>
+          <button className="btn primary block" onClick={() => go(1)}>Set up my profile<IArrow size={20} /></button>
+        </div>
+      </div>
+    );
+  }
+
+  const done = step === 4;
+  const first = p.name.trim().split(/\s+/)[0];
+  return (
+    <div className="fl-flow">
+      <div className="fl-flow-top">
+        <div className="fl-flow-top-in">
+          <div className="row between">
+            <span className="label">{done ? 'Setup complete' : `Step ${step} of ${STEPS.length} · ${STEPS[step - 1]}`}</span>
+            {(step === 2 || step === 3) && <button type="button" className="fl-skip" onClick={() => go(step + 1)}>Skip for now</button>}
+          </div>
+          <StepDots step={Math.min(step, STEPS.length)} total={STEPS.length} label={done ? 'All steps complete' : `Step ${step} of ${STEPS.length}`} />
+        </div>
+      </div>
+
+      {step === 1 && (
+        <div className="fl-scroll fl-onb-scroll" key="rank">
+          <div className="fl-col">
+            <header className="stack tight"><h1 className="display d-lg">Where are you now</h1><p className="muted">Your belt sets where your study plan starts.</p></header>
+            <RankPicker rank={p.rank} onChange={(rank) => set({ rank })} />
+            <Field label="Name (optional)"><input className="input" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="What should we call you" autoComplete="off" enterKeyHint="done" /></Field>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="fl-scroll fl-onb-scroll" key="training">
+          <div className="fl-col">
+            <header className="stack tight"><h1 className="display d-lg">How you train</h1><p className="muted">Paces your week and tunes suggestions. The defaults are fine to start with; change any of it later.</p></header>
+            <TrainingFields p={p} set={set} />
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="fl-studio-main" key="athlete">
+          <div className="fl-studio-preview">
+            <AthletePreview look={look} environment="forge">
+              <div className="hud fl-hud-title" aria-hidden="true"><b>Build your athlete</b></div>
+              <span className="hud fl-hud-hint">Drag to rotate</span>
+            </AthletePreview>
+          </div>
+          <div className="fl-studio-side">
+            <div className="fl-studio-opts fl-onb-scroll">
+              <header className="stack tight">
+                <h1 className="display d-md fl-studio-title">Build your athlete</h1>
+                <p className="muted small">This is you in every 3D demonstration. Your belt follows your rank.</p>
+              </header>
+              <AthleteCustomizer look={look} onChange={(l) => { setLookTouched(true); set({ look: l }); }} essentials />
+              <p className="fl-hint">Your training partner’s look and the training environment are in Settings.</p>
             </div>
-            <p className="muted">Rotate every technique in 3D, follow a belt-by-belt study plan, log training in seconds and see what to work on next.</p>
-            <div className="note"><IShield size={18} /><div><b>Private by design.</b> No account. Everything you enter stays on this device unless you export a backup yourself.</div></div>
-            <button className="btn primary block" onClick={next}>Set up my profile<IArrow size={20} /></button>
+          </div>
+        </div>
+      )}
+
+      {done && (
+        <div className="fl-scroll fl-onb-scroll" key="done">
+          <div className="fl-col">
+            <header className="stack tight">
+              <h1 className="display d-lg">You’re set{first ? `, ${first}` : ''}</h1>
+              <p className="muted">Saved on this device only. Change any of it later in Settings.</p>
+            </header>
+            <div className="fl-sum">
+              <div><span className="k">Rank</span><span className="v stack tight" style={{ alignItems: 'flex-end' }}><span style={{ textTransform: 'capitalize' }}>{rankLabel(p.rank)}</span><Belt rank={p.rank} small style={{ width: 132 }} /></span></div>
+              <div><span className="k">Training</span><span className="v">{p.weeklyTarget} session{p.weeklyTarget === 1 ? '' : 's'} a week · {ATTIRE_LABEL[p.attire]}</span></div>
+              <div><span className="k">Side</span><span className="v">{p.dominantSide === 'left' ? 'Left, demos start mirrored' : 'Right'}</span></div>
+              {p.goals.length > 0 && <div><span className="k">Focus</span><span className="v">{p.goals.join(', ')}</span></div>}
+            </div>
+            <div className="panel tick stack tight">
+              <span className="label">A good first move</span>
+              <div className="item-t">Put today’s training in your journal</div>
+              <p className="small muted">About twenty seconds. Your review queue, progress and suggestions all build from what you log.</p>
+            </div>
+            <button type="button" className="linkish row" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => finish('plan')}>Or open your study plan<IChevron size={16} /></button>
+          </div>
+        </div>
+      )}
+
+      {done ? (
+        <div className="fl-bar">
+          <div className="fl-bar-in" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+            <button className="btn primary block" disabled={saving} onClick={() => finish('log')}>Log your first session<IArrow size={20} /></button>
+            <div className="row">
+              <button className="btn ghost" disabled={saving} onClick={() => go(3)} aria-label="Back to the athlete step"><IBack size={18} />Back</button>
+              <button className="btn ghost grow" disabled={saving} onClick={() => finish('home')}>Enter ROLLFORGE</button>
+            </div>
           </div>
         </div>
       ) : (
-        <div className="page" style={{ paddingTop: 'calc(16px + env(safe-area-inset-top))', flex: 1 }}>
-          <div className="row between">
-            <button className="linkish row" onClick={() => setStep(step - 1)}><IBack size={16} />Back</button>
-            <span className="label">Step {step} of {STEPS.length - 1}</span>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${STEPS.length - 1}, 1fr)`, gap: 4 }} aria-hidden="true">
-            {STEPS.slice(1).map((_, i) => <i key={i} style={{ height: 3, background: i < step ? 'var(--red)' : 'var(--line-2)' }} />)}
-          </div>
-
-          {step === 1 && (
-            <>
-              <header className="stack tight"><h1 className="display d-lg">Where are you now</h1><p className="muted">Your belt sets the starting point of your study plan.</p></header>
-              <Field label="Name (optional)"><input className="input" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="What should we call you" autoComplete="off" /></Field>
-              <RankPicker rank={p.rank} onChange={(rank) => set({ rank })} />
-              <div className="panel"><div className="row between"><span className="cond" style={{ textTransform: 'uppercase' }}>{rankLabel(p.rank)}</span></div><Belt rank={p.rank} style={{ marginTop: 8 }} /></div>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <header className="stack tight"><h1 className="display d-lg">How you train</h1><p className="muted">Used to pace your week and tune suggestions. Change any of it later.</p></header>
-              <div className="field"><span className="field-l">Sessions per week I am aiming for</span><Stepper label="Weekly session target" value={p.weeklyTarget} onChange={(weeklyTarget) => set({ weeklyTarget })} min={1} max={14} /></div>
-              <div className="field"><span className="field-l">I train</span><Seg<Attire> label="Attire preference" value={p.attire} onChange={(attire) => set({ attire })} options={[{ value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }, { value: 'both', label: 'Both' }]} /></div>
-              <div className="field"><span className="field-l">Dominant side</span><Seg label="Dominant side" value={p.dominantSide} onChange={(dominantSide) => set({ dominantSide })} options={[{ value: 'right', label: 'Right' }, { value: 'left', label: 'Left' }]} /></div>
-              <div className="field"><span className="field-l">Do you compete</span><Seg label="Competes" value={p.competes ? 'y' : 'n'} onChange={(v) => set({ competes: v === 'y' })} options={[{ value: 'n', label: 'Not now' }, { value: 'y', label: 'Yes, or planning to' }]} /></div>
-              <div className="stack tight">
-                <span className="field-l">What matters most right now</span>
-                <div className="chips">{GOALS.map((g) => <Chip key={g} on={p.goals.includes(g)} onClick={() => set({ goals: p.goals.includes(g) ? p.goals.filter((x) => x !== g) : [...p.goals, g] })}>{g}</Chip>)}</div>
-              </div>
-            </>
-          )}
-
-          {step === 3 && (
-            <>
-              <header className="stack tight"><h1 className="display d-lg">Build your athlete</h1><p className="muted">This is you in every 3D demonstration. Your belt follows your rank.</p></header>
-              <StageView demo={AVATAR_IDLE} solo orbit lookA={look} environment="forge" labels={false} style={{ height: 'min(46dvh, 420px)', border: '1px solid var(--line)' }} />
-              <AthleteCustomizer look={look} onChange={(l) => set({ look: l })} essentials />
-              <p className="tiny dim">More options (hair, sleeves, detail colours, your training partner’s look, environments) are in Settings.</p>
-            </>
-          )}
-
-          <div style={{ marginTop: 'auto', paddingTop: 8 }}>
-            <button className="btn primary block" onClick={next}>{step === STEPS.length - 1 ? 'Enter ROLLFORGE' : 'Continue'}<IArrow size={20} /></button>
+        <div className="fl-bar">
+          <div className="fl-bar-in">
+            <button className="btn ghost" onClick={() => go(step - 1)}><IBack size={18} />Back</button>
+            <button className="btn primary grow" onClick={() => go(step + 1)}>Continue<IArrow size={20} /></button>
           </div>
         </div>
       )}

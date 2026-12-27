@@ -29,7 +29,6 @@ function RulesIndex() {
     <div className="page">
       <BackLink to="/compete">Competition</BackLink>
       <header className="stack tight">
-        <span className="label red">Compete</span>
         <h1 className="display d-lg">Rulesets</h1>
         <p className="muted">Points, penalties, match lengths and illegal techniques, as read from each organiser's document on {accessed}.</p>
       </header>

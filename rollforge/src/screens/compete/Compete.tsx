@@ -91,7 +91,6 @@ function HubHeader() {
     <>
       <BackLink to="/progress">Progress</BackLink>
       <header className="stack tight">
-        <span className="label red">Compete</span>
         <h1 className="display d-lg">Competition</h1>
         <p className="muted">Plan a tournament, learn the scoring, keep your record.</p>
       </header>

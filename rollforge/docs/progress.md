@@ -2,6 +2,34 @@
 
 Newest first. Dates are the build dates. "Verified" means a test or an inspected screenshot exists; see `docs/testing-report.md`.
 
+## Build 2 — 27 December 2026 · avatars and layout
+
+Asked for by the owner after using build 1 on a phone: better-looking athletes, and a better layout and setup throughout.
+
+### Athletes — done, verified by rendered contact sheets (headless only)
+- Faces: sculpted head (jaw, cheekbones, brow, nose, lips, ears) with eyes, brows, lips and facial hair drawn in the
+  shader so they stay crisp at low quality. Seven hair styles with real geometry, seven hair colours, stubble or beard.
+- Seven natural skin tones; graphite and titanium remain as stylised finishes.
+- Hands with four fingers and a thumb at finer mesh resolution; slimmer gi with stitched lapel, cuffs, skirt vents and a
+  tied belt; no-gi kit with a crew neck, waistband and side piping; matte cloth, warmer skin, darker creases.
+- Lighting: key, cool fill and a camera-relative rim so figures separate from the dark scene; soft contact shadows;
+  neutral tone mapping so colours match the swatches.
+- New defaults: you in a white gi, your partner in a blue gi with a different skin tone and hair. A stored profile that
+  still had the old grey default is upgraded on read (`upgradeLook`); a look the user customised is never changed.
+
+### Layout and UX — done, verified at 390×844, 360×640 and 1280×800
+- Shell: compact page headers, one filled primary per screen, panels without borders, flat lists, docked toasts, clear
+  active tab, skeleton loading, scroll position restored on back.
+- Home: rank, week against target and one next action on the first screen. Library: one filter row, a rail of the
+  techniques that have 3D, results grouped by position. Technique page: player first, collapsible sections, sticky
+  Add to my game / Log bar. Study plan: belt and stripe picker with a "You" marker. 3D Lab: the player fits the screen.
+- Setup: every step fits a phone with a fixed Back / Continue bar, skip on optional steps, and a "You're set" screen.
+- Settings: grouped index with current values and backup status; new Training page; Your data leads with export, shows
+  counts, previews a restore before replacing and puts erase behind a second step.
+- Log sheet ordered by how often fields change, with a reviewable "Fill from notes" proposal. Journal by month with
+  search. Review one card at a time. Quiz with an honest self-study result. Progress leads with consistency, strong and
+  needs-work, each with its sample size. Coach disclaimer is a one-line notice that expands.
+
 ## Build 1 — 27 December 2026
 
 ### Phase 1 · Research and foundations — done

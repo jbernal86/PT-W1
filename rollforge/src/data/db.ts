@@ -1,7 +1,7 @@
 // Local-first storage. Everything lives in IndexedDB on this device; nothing is sent anywhere.
 import Dexie, { liveQuery, type Table } from 'dexie';
 import { useEffect, useRef, useState } from 'react';
-import { LOOK_A, LOOK_B } from '../engine/athlete';
+import { LOOK_A, LOOK_B, upgradeProfileLooks } from '../engine/looks';
 import { IS_ARTIFACT } from '../app/env';
 import type {
   BackupFile, CurriculumMark, CustomDemo, GamePlan, KV, MatchRecord, Profile, ReviewLog, Session, TechniqueProgress, Tournament,
@@ -39,6 +39,11 @@ export class RollforgeDB extends Dexie {
 }
 
 export const db = new RollforgeDB();
+
+// Profiles saved before the athletes had faces still hold the old grey mannequin defaults. Every read of the profile
+// (getProfile, useProfile, direct table reads, a restored backup) maps an untouched old default to the new one;
+// a look the user customised is left alone. Nothing is rewritten until the profile is next saved.
+db.profile.hook('reading', (p) => upgradeProfileLooks(p));
 
 export const TABLES = ['profile', 'sessions', 'progress', 'reviews', 'gamePlans', 'tournaments', 'matches', 'curriculumMarks', 'customDemos', 'kv'] as const;
 export type TableName = (typeof TABLES)[number];
