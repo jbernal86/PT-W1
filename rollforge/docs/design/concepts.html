@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ROLLFORGE — visual concepts</title>
+<script type="module">import '/src/styles/fonts.ts';</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0b0c0e; color: #e9eaec; font: 15px/1.5 'Barlow', system-ui, sans-serif; padding: 40px 32px 64px; }
+  h1 { font: 900 44px/1 'Big Shoulders Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+  h2 { font: 800 26px/1.1 'Big Shoulders Display', sans-serif; text-transform: uppercase; }
+  .lede { color: #a9adb5; max-width: 760px; margin-top: 10px; }
+  .k { font: 600 12px/1 'Barlow Condensed', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #7d828c; }
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 36px; max-width: 1500px; }
+  .concept { display: flex; flex-direction: column; gap: 16px; }
+  .concept header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #2a2d33; padding-bottom: 10px; }
+  .pick { font: 700 12px/1 'Barlow Condensed'; letter-spacing: .16em; text-transform: uppercase; padding: 5px 8px; background: #ff2a3c; color: #fff; }
+  .phones { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .phone { aspect-ratio: 9 / 17.5; border: 1px solid #2a2d33; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .sw { display: flex; gap: 6px; align-items: center; }
+  .sw i { width: 26px; height: 26px; border: 1px solid #3a3d44; }
+  .notes { color: #a9adb5; font-size: 14px; }
+  .notes b { color: #e9eaec; font-weight: 600; }
+  ul.pc { list-style: none; padding: 0; display: grid; gap: 4px; font-size: 14px; color: #a9adb5; }
+  ul.pc li::before { content: '+ '; color: #3ccf91; font-weight: 700; }
+  ul.pc li.c::before { content: '– '; color: #ff5a68; }
+  table { border-collapse: collapse; width: 100%; max-width: 1100px; margin-top: 16px; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #23262b; }
+  th { font: 600 12px/1 'Barlow Condensed'; letter-spacing: .14em; text-transform: uppercase; color: #7d828c; }
+  td.n { font: 800 20px/1 'Big Shoulders Display'; }
+  tr.win td { background: #15171a; }
+  section { margin-top: 52px; }
+
+  /* figure silhouettes: two abstract grapplers, drawn once and recoloured per concept */
+  .fig { position: absolute; left: 50%; transform: translateX(-50%); }
+
+  /* ---------- A. FORGE LINE ---------- */
+  .fl { background: #07080a; font-family: 'Barlow', sans-serif; color: #f3f4f5; }
+  .fl .top { display: flex; align-items: center; gap: 6px; padding: 9px 10px; border-bottom: 1px solid #1f2227; font: 900 13px/1 'Big Shoulders Display'; letter-spacing: .04em; }
+  .fl .top b { color: #ff2a3c; font-weight: 900; }
+  .fl .mk { width: 14px; height: 14px; background: #ff2a3c; clip-path: polygon(0 0, 80% 0, 100% 20%, 100% 100%, 0 100%); }
+  .fl .log { margin-left: auto; background: #ff2a3c; color: #fff; font: 700 9px/1 'Barlow Condensed'; letter-spacing: .14em; padding: 5px 8px; clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px)); }
+  .fl .vp { flex: 1; position: relative; background: linear-gradient(180deg, #0c0d10 0%, #121317 55%, #2a2b2f 56%, #1a1b1e 100%); border-bottom: 1px solid #1f2227; }
+  .fl .vp::before { content: ''; position: absolute; left: 0; right: 0; top: 34%; height: 1px; background: #ff2a3c; opacity: .8; }
+  .fl .tag { position: absolute; left: 8px; top: 8px; font: 700 8px/1 'Barlow Condensed'; letter-spacing: .14em; background: #f3f4f5; color: #07080a; padding: 3px 5px; }
+  .fl .ticks { height: 6px; margin: 8px 10px 0; background: repeating-linear-gradient(90deg, #4a4f59 0 1px, transparent 1px 8px); position: relative; }
+  .fl .ticks::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: #ff2a3c; }
+  .fl .body { padding: 8px 10px 10px; }
+  .fl .n { font: 900 20px/1 'Big Shoulders Display'; color: #ff2a3c; }
+  .fl h3 { font: 800 17px/1 'Big Shoulders Display'; text-transform: uppercase; margin: 2px 0 4px; }
+  .fl p { font-size: 9.5px; line-height: 1.35; color: #a9adb5; }
+  .fl .nav { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid #1f2227; font: 600 7px/1 'Barlow Condensed'; letter-spacing: .14em; color: #7d828c; text-align: center; padding: 8px 0; }
+  .fl .nav span.on { color: #f3f4f5; box-shadow: 0 -9px 0 -7px #ff2a3c; }
+  .fl .stat { border: 1px solid #1f2227; background: #0e0f12; padding: 8px 9px; margin: 8px 10px 0; position: relative; }
+  .fl .stat::before { content: ''; position: absolute; left: -1px; top: 8px; width: 2px; height: 12px; background: #ff2a3c; }
+  .fl .big { font: 900 34px/1 'Big Shoulders Display'; }
+  .fl .belt { height: 12px; margin-top: 6px; background: linear-gradient(90deg, #1f55c7 0 62%, #111317 62% 88%, #1f55c7 88%); position: relative; }
+  .fl .belt::after { content: ''; position: absolute; left: 70%; top: 2px; bottom: 2px; width: 6px; border-left: 2px solid #fff; border-right: 2px solid #fff; }
+  .fl .cta { margin: 8px 10px 0; background: #ff2a3c; color: #fff; text-align: center; font: 700 10px/1 'Barlow Condensed'; letter-spacing: .16em; padding: 9px; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
+  .fl .row { display: flex; justify-content: space-between; font: 600 8px/1 'Barlow Condensed'; letter-spacing: .14em; color: #7d828c; text-transform: uppercase; }
+  .fl .li { border: 1px solid #1f2227; border-top: 0; padding: 7px 9px; margin: 0 10px; font-size: 10px; }
+  .fl .li:first-of-type { border-top: 1px solid #1f2227; margin-top: 6px; }
+  .fl .li small { display: block; color: #7d828c; font-size: 8.5px; }
+
+  /* ---------- B. SUMI ---------- */
+  .su { background: #ece6d8; color: #17150f; font-family: Georgia, 'Noto Serif', serif; }
+  .su .top { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 6px; font: italic 11px/1 Georgia, serif; letter-spacing: .02em; }
+  .su .seal { width: 20px; height: 20px; background: #b3261a; color: #ece6d8; display: grid; place-items: center; font: 700 11px/1 Georgia; border-radius: 2px; }
+  .su .vp { flex: 1; position: relative; }
+  .su .vp::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: 16%; height: 10px; background: radial-gradient(ellipse at center, rgba(23,21,15,.5), transparent 70%); filter: blur(3px); }
+  .su .kanji { position: absolute; right: 10px; top: 4px; writing-mode: vertical-rl; font: 400 9px/1.4 Georgia, serif; letter-spacing: .3em; color: #8a8375; }
+  .su .body { padding: 6px 14px 14px; border-top: 1px solid #17150f; margin: 0 12px; }
+  .su .n { font: italic 10px/1 Georgia; color: #b3261a; }
+  .su h3 { font: 400 19px/1.1 Georgia, serif; margin: 3px 0 5px; }
+  .su p { font: 9.5px/1.45 Georgia, serif; color: #4d483d; }
+  .su .nav { display: grid; grid-template-columns: repeat(5, 1fr); font: italic 8px/1 Georgia; color: #8a8375; text-align: center; padding: 9px 0; border-top: 1px solid #cfc8b8; }
+  .su .nav span.on { color: #17150f; text-decoration: underline; text-decoration-color: #b3261a; text-underline-offset: 3px; }
+  .su .big { font: 400 46px/1 Georgia; }
+  .su .hr { height: 1px; background: #17150f; margin: 10px 14px; }
+  .su .pad { padding: 0 14px; }
+  .su .brush { height: 9px; margin-top: 8px; background: #1f3f8f; border-radius: 40% 60% 55% 45% / 60% 40% 60% 40%; opacity: .92; }
+  .su .cta { margin: 12px 14px 0; border: 1px solid #17150f; text-align: center; font: italic 11px/1 Georgia; padding: 9px; }
+  .su .li { padding: 7px 14px; border-bottom: 1px solid #cfc8b8; font: 10px/1.3 Georgia; }
+  .su .li small { display: block; color: #8a8375; font-size: 8.5px; font-style: italic; }
+
+  /* ---------- C. ARENA HUD ---------- */
+  .ah { background: #05060a; color: #fff; font-family: 'Barlow Condensed', sans-serif; }
+  .ah .top { display: flex; align-items: stretch; font: 700 italic 12px/1 'Barlow Condensed'; letter-spacing: .06em; }
+  .ah .top > span { padding: 9px 10px; }
+  .ah .top .a { background: #ff2a3c; transform: skewX(-12deg); margin-left: -6px; padding-left: 16px; }
+  .ah .top .b { margin-left: auto; color: #ffd21a; }
+  .ah .vp { flex: 1; position: relative; background: radial-gradient(ellipse at 50% 70%, #1b2440 0%, #05060a 70%); }
+  .ah .vp::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 4px); }
+  .ah .score { position: absolute; left: 8px; right: 8px; top: 8px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px; font: 800 italic 11px/1 'Barlow Condensed'; z-index: 2; }
+  .ah .score span { padding: 5px 7px; background: rgba(255,255,255,.1); }
+  .ah .score .r { background: #ff2a3c; }
+  .ah .score .t { background: #ffd21a; color: #05060a; }
+  .ah .score .bl { background: #2f6bff; text-align: right; }
+  .ah .body { padding: 9px 10px 10px; background: linear-gradient(90deg, #ff2a3c 0 4px, #0c0e15 4px); }
+  .ah .n { font: 800 italic 11px/1 'Barlow Condensed'; color: #ffd21a; letter-spacing: .1em; }
+  .ah h3 { font: 800 italic 20px/1 'Barlow Condensed'; text-transform: uppercase; margin: 2px 0 4px; }
+  .ah p { font: 500 10px/1.3 'Barlow Condensed'; color: #b9c0d4; letter-spacing: .02em; }
+  .ah .nav { display: grid; grid-template-columns: repeat(5, 1fr); font: 700 italic 8px/1 'Barlow Condensed'; letter-spacing: .12em; color: #6c7692; text-align: center; padding: 9px 0; background: #0c0e15; }
+  .ah .nav span.on { color: #05060a; background: #ffd21a; padding: 4px 0; margin: -4px 4px; transform: skewX(-12deg); }
+  .ah .tile { margin: 8px 10px 0; padding: 8px 10px; background: linear-gradient(135deg, #16203c, #0c0e15); border-left: 4px solid #2f6bff; }
+  .ah .big { font: 800 italic 44px/0.9 'Barlow Condensed'; }
+  .ah .bar { height: 8px; background: #1b2440; margin-top: 6px; transform: skewX(-20deg); }
+  .ah .bar i { display: block; height: 100%; width: 62%; background: linear-gradient(90deg, #2f6bff, #6fd0ff); }
+  .ah .cta { margin: 8px 10px 0; background: #ffd21a; color: #05060a; text-align: center; font: 800 italic 12px/1 'Barlow Condensed'; letter-spacing: .1em; padding: 9px; transform: skewX(-8deg); }
+  .ah .li { margin: 4px 10px 0; padding: 6px 9px; background: #0c0e15; border-left: 4px solid #ff2a3c; font: 600 11px/1.2 'Barlow Condensed'; }
+  .ah .li small { display: block; color: #6c7692; font-size: 9px; }
+</style>
+</head>
+<body>
+<span class="k">ROLLFORGE · design exploration</span>
+<h1>Three visual concepts</h1>
+<p class="lede">The same two screens — a 3D technique step and the home dashboard — drawn in three directions, then scored against the brief: premium, athletic, technical, immersive and serious; modern Japanese martial-arts influence; not a generic AI dashboard; legible on a phone held at arm’s length in a gym.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- two abstract grapplers in closed guard: bottom player (a) and kneeling top player (b) -->
+    <g id="pa"><ellipse cx="34" cy="78" rx="11" ry="10"/><path d="M42 74c18-8 44-8 60 0l6 14c-20 8-48 8-66 0z"/><path d="M96 70c10-22 30-30 44-20l-6 12c-10-4-18 2-24 16z"/><path d="M100 88c14 10 32 8 44-4l8 10c-16 16-40 18-58 6z"/><path d="M50 72c4-14 16-22 30-22l2 10c-10 0-18 6-22 16z"/></g>
+      <g id="pb"><ellipse cx="74" cy="30" rx="11" ry="12"/><path d="M82 38c22 2 44 14 54 34l-14 10c-10-16-26-26-46-28z"/><path d="M128 70c12 6 20 20 20 36h-16c0-10-6-20-14-24z"/><path d="M148 104h34v10h-40z"/><path d="M80 44c-10 8-16 20-14 32l10 2c0-10 4-18 12-24z"/></g>
+    </g>
+  </defs>
+</svg>
+
+<div class="board">
+  <!-- A -->
+  <div class="concept">
+    <header><div><span class="k">Concept A</span><h2>Forge Line</h2></div><span class="pick">Selected</span></header>
+    <div class="phones">
+      <div class="phone fl">
+        <div class="top"><i class="mk"></i><span>ROLL<b>FORGE</b></span><span class="log">+ LOG</span></div>
+        <div class="vp"><span class="tag">BOTTOM — SWEEPING</span>
+          <svg class="fig" style="bottom:14%" width="78%" viewBox="0 0 190 120"><use href="#pa" fill="#1d2026" stroke="#ff2a3c" stroke-width="1.2"/><use href="#pb" fill="#e4e0d6"/></svg>
+        </div>
+        <div class="ticks"></div>
+        <div class="body"><div class="row"><span class="n">02 <span style="color:#4a4f59">/ 05</span></span><span>0.5×</span></div><h3>Load the shin</h3><p>Pull the collar and sleeve to bring their weight onto your shin. Hips out, knee across the belt line.</p></div>
+        <div class="nav"><span>HOME</span><span class="on">LEARN</span><span style="color:#ff2a3c">3D LAB</span><span>TRAIN</span><span>PROGRESS</span></div>
+      </div>
+      <div class="phone fl">
+        <div class="top"><i class="mk"></i><span>ROLL<b>FORGE</b></span><span class="log">+ LOG</span></div>
+        <div class="stat"><div class="row"><span>Blue belt · 2 stripes</span><span>Customise</span></div><div class="belt"></div></div>
+        <div class="stat"><div class="row"><span>This week</span><span>Target 3</span></div><div class="big">2<span style="color:#4a4f59;font-size:20px"> / 3</span></div></div>
+        <div class="cta">+ LOG A SESSION</div>
+        <div class="row" style="margin:12px 10px 0"><span style="font:800 13px/1 'Big Shoulders Display';color:#f3f4f5;letter-spacing:0">WORK ON NEXT</span><span>All</span></div>
+        <div class="li">Review 4 techniques<small>Due today · from your schedule</small></div>
+        <div class="li">Escapes from mount<small>Caught 3 times in 6 sessions · n=6</small></div>
+        <div class="li">Knee slice pass<small>Next in your study plan</small></div>
+        <div style="flex:1"></div>
+        <div class="nav"><span class="on">HOME</span><span>LEARN</span><span style="color:#ff2a3c">3D LAB</span><span>TRAIN</span><span>PROGRESS</span></div>
+      </div>
+    </div>
+    <div class="sw"><i style="background:#07080a"></i><i style="background:#15171a"></i><i style="background:#8b9099"></i><i style="background:#f3f4f5"></i><i style="background:#ff2a3c"></i><span class="k" style="margin-left:8px">Obsidian · graphite · titanium · white · electric red</span></div>
+    <p class="notes"><b>Idea.</b> A machined instrument. Obsidian surfaces, hairline borders, 2&nbsp;px corners, one cut corner on primary actions, a measured tick ruler for time and progress, and a single red accent that always means “act” or “you”. Big Shoulders Display for headlines and numerals, Barlow for reading.</p>
+    <ul class="pc"><li>3D athletes stay the brightest thing on screen</li><li>One accent keeps hierarchy obvious in a gym at a glance</li><li>Belt colours read cleanly against neutral surfaces</li><li>Japanese influence comes through restraint, the seal mark and the belt bar, not costume</li><li class="c">Needs discipline: a second accent would break it</li></ul>
+  </div>
+
+  <!-- B -->
+  <div class="concept">
+    <header><div><span class="k">Concept B</span><h2>Sumi</h2></div></header>
+    <div class="phones">
+      <div class="phone su">
+        <div class="top"><span>Rollforge</span><span class="seal">鍛</span></div>
+        <div class="vp"><span class="kanji">挟み返し</span>
+          <svg class="fig" style="bottom:18%" width="80%" viewBox="0 0 190 120"><use href="#pa" fill="#17150f"/><use href="#pb" fill="#ece6d8" stroke="#17150f" stroke-width="2.2"/></svg>
+        </div>
+        <div class="body"><span class="n">ii of v</span><h3>Load the shin</h3><p>Pull the collar and sleeve to bring their weight onto your shin. Hips out, knee across the belt line.</p></div>
+        <div class="nav"><span>Home</span><span class="on">Learn</span><span>Lab</span><span>Train</span><span>Progress</span></div>
+      </div>
+      <div class="phone su">
+        <div class="top"><span>Rollforge</span><span class="seal">鍛</span></div>
+        <div class="pad" style="margin-top:8px"><span style="font:italic 10px Georgia;color:#8a8375">Blue belt, two stripes</span><div class="brush"></div></div>
+        <div class="hr"></div>
+        <div class="pad"><span style="font:italic 10px Georgia;color:#8a8375">This week</span><div class="big">2<span style="font-size:18px;color:#8a8375"> of 3</span></div></div>
+        <div class="cta">Log a session</div>
+        <div class="hr"></div>
+        <div class="li">Review four techniques<small>Due today</small></div>
+        <div class="li">Escapes from mount<small>Caught three times in six sessions</small></div>
+        <div class="li">Knee slice pass<small>Next in your study plan</small></div>
+        <div style="flex:1"></div>
+        <div class="nav"><span class="on">Home</span><span>Learn</span><span>Lab</span><span>Train</span><span>Progress</span></div>
+      </div>
+    </div>
+    <div class="sw"><i style="background:#ece6d8"></i><i style="background:#cfc8b8"></i><i style="background:#8a8375"></i><i style="background:#17150f"></i><i style="background:#b3261a"></i><span class="k" style="margin-left:8px">Washi · ash · ink · seal vermilion</span></div>
+    <p class="notes"><b>Idea.</b> Ink on paper. A warm washi ground, serif type, brush-stroke belt marks, a hanko seal as the logo, generous negative space and ink-wash athletes. Calm, bookish, the dojo scroll.</p>
+    <ul class="pc"><li>Distinctive and beautiful; nothing else in the category looks like it</li><li>Strongest explicit Japanese reference</li><li class="c">Light ground flattens the 3D: athletes lose depth, contact cues and the electric-red athlete detailing the brief asks for</li><li class="c">Bright screen in a dim gym; serif body type is slower to scan mid-round</li><li class="c">Leans decorative and risks pastiche; reads “book”, not “training instrument”</li></ul>
+  </div>
+
+  <!-- C -->
+  <div class="concept">
+    <header><div><span class="k">Concept C</span><h2>Arena HUD</h2></div></header>
+    <div class="phones">
+      <div class="phone ah">
+        <div class="top"><span class="a">ROLLFORGE</span><span class="b">LIVE 3D</span></div>
+        <div class="vp"><div class="score"><span class="r">YOU 2</span><span class="t">3:41</span><span class="bl">0 OPP</span></div>
+          <svg class="fig" style="bottom:12%" width="80%" viewBox="0 0 190 120"><use href="#pa" fill="#ff2a3c"/><use href="#pb" fill="#2f6bff"/></svg>
+        </div>
+        <div class="body"><span class="n">STEP 2 / 5</span><h3>Load the shin</h3><p>Pull the collar and sleeve to bring their weight onto your shin. Hips out, knee across the belt line.</p></div>
+        <div class="nav"><span>HOME</span><span class="on">LEARN</span><span>3D LAB</span><span>TRAIN</span><span>STATS</span></div>
+      </div>
+      <div class="phone ah">
+        <div class="top"><span class="a">ROLLFORGE</span><span class="b">LVL 14</span></div>
+        <div class="tile"><span class="n" style="color:#6fd0ff">BLUE BELT · 2 STRIPES</span><div class="bar"><i></i></div></div>
+        <div class="tile" style="border-color:#ffd21a"><span class="n">THIS WEEK</span><div class="big">2<span style="font-size:20px;color:#6c7692">/3</span></div></div>
+        <div class="cta">LOG A SESSION</div>
+        <div class="li" style="margin-top:12px">REVIEW 4 TECHNIQUES<small>DUE TODAY</small></div>
+        <div class="li" style="border-color:#ffd21a">ESCAPES FROM MOUNT<small>CAUGHT 3× IN 6 SESSIONS</small></div>
+        <div class="li" style="border-color:#2f6bff">KNEE SLICE PASS<small>NEXT IN STUDY PLAN</small></div>
+        <div style="flex:1"></div>
+        <div class="nav"><span class="on">HOME</span><span>LEARN</span><span>3D LAB</span><span>TRAIN</span><span>STATS</span></div>
+      </div>
+    </div>
+    <div class="sw"><i style="background:#05060a"></i><i style="background:#16203c"></i><i style="background:#2f6bff"></i><i style="background:#ffd21a"></i><i style="background:#ff2a3c"></i><span class="k" style="margin-left:8px">Night · navy · broadcast blue · yellow · red</span></div>
+    <p class="notes"><b>Idea.</b> Tournament broadcast. Skewed condensed italics, scoreboard numerals, red-versus-blue athletes, glowing gradients and scan lines. Fast, loud, competitive.</p>
+    <ul class="pc"><li>Scoreboard numerals are superb for the timer and scoring simulator</li><li>Instant energy; red versus blue is easy to read</li><li class="c">Three accents plus gradients compete with the athletes and with belt colours</li><li class="c">Reads as esports and gamification, which the brief rules out</li><li class="c">Red versus blue capsules is the look of the reference app we are meant to surpass</li><li class="c">Tiring for long study and journal reading</li></ul>
+  </div>
+</div>
+
+<section>
+  <span class="k">Evaluation</span>
+  <h2>Scored against the brief</h2>
+  <table>
+    <tr><th>Criterion (1–5)</th><th>A · Forge Line</th><th>B · Sumi</th><th>C · Arena HUD</th></tr>
+    <tr><td>Premium, serious, not childish</td><td class="n">5</td><td class="n">5</td><td class="n">2</td></tr>
+    <tr><td>Athletic and technical</td><td class="n">5</td><td class="n">2</td><td class="n">4</td></tr>
+    <tr><td>Makes the 3D athletes the hero</td><td class="n">5</td><td class="n">2</td><td class="n">3</td></tr>
+    <tr><td>Matches the requested palette and type</td><td class="n">5</td><td class="n">1</td><td class="n">2</td></tr>
+    <tr><td>Modern Japanese influence without pastiche</td><td class="n">4</td><td class="n">4</td><td class="n">1</td></tr>
+    <tr><td>Avoids generic dashboard / gradient / gamified look</td><td class="n">5</td><td class="n">5</td><td class="n">1</td></tr>
+    <tr><td>Legible in a gym, one-handed, at a glance</td><td class="n">5</td><td class="n">3</td><td class="n">4</td></tr>
+    <tr><td>Belt colours stay readable and meaningful</td><td class="n">5</td><td class="n">3</td><td class="n">2</td></tr>
+    <tr class="win"><td><b>Total (of 40)</b></td><td class="n" style="color:#ff2a3c">39</td><td class="n">25</td><td class="n">19</td></tr>
+  </table>
+  <p class="lede" style="margin-top:18px"><b style="color:#e9eaec">Decision: Forge Line.</b> It is the only direction where the interface recedes and the two athletes carry the screen, and the only one that fits the requested palette. Two ideas are carried over from the others: Sumi’s restraint and seal (the cut-corner belt-knot mark, generous spacing, one accent), and Arena HUD’s very large condensed numerals, used only where a scoreboard belongs: the round timer and the scoring simulator.</p>
+</section>
+</body>
+</html>

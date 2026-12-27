@@ -16,26 +16,47 @@ export function KeyTools({ ed, compact }: { ed: Ed; compact?: boolean }) {
   const { demo, selKey } = ed;
   const key = demo.keys[selKey];
   const onKey = ed.keyIndex >= 0;
+  const ease = (
+    <label className="ed-inline">
+      <span className="label">Ease in</span>
+      <select className="select ed-select" data-act="ease" value={key?.ease ?? 'io'} disabled={selKey === 0} onChange={(e) => { ed.apply((d) => updateKey(d, selKey, { ease: e.target.value as (typeof EASES)[number] })); ed.seal(); }}
+        title="How the motion arrives at this key from the previous one">
+        {EASES.map((x) => <option key={x} value={x}>{EASE_LABEL[x]}</option>)}
+      </select>
+    </label>
+  );
+  const copy = (
+    <label className="ed-inline">
+      <span className="label">Copy pose</span>
+      <select className="select ed-select" data-act="copy-pose" value="" onChange={(e) => { const from = Number(e.target.value); if (e.target.value !== '' && Number.isInteger(from)) { ed.apply((d) => copyPoseFromKey(d, selKey, from)); ed.seal(); } }} title="Replace this key's pose with another key's pose">
+        <option value="">from key…</option>
+        {demo.keys.map((k, i) => (i === selKey ? null : <option key={i} value={i}>Key {i + 1} · {fmtT(k.t)} s</option>))}
+      </select>
+    </label>
+  );
+  const mirror = () => { ed.apply((d) => mirrorKey(d, selKey)); ed.seal(); };
+  if (compact) {
+    return (
+      <div className="ed-keytools compact" data-region="keytools">
+        <div className="ed-keytools-row">
+          <span className="label grow">Key {selKey + 1} · {fmtT(key?.t ?? 0)} s</span>
+          <button className="btn sm" data-act="add-key" onClick={ed.addKeyHere} disabled={onKey || ed.playing} title="Add a key at the playhead"><IPlus size={16} />Key</button>
+          <button className="icon-btn" data-act="dup-key" aria-label="Duplicate key" title="Duplicate the selected key" onClick={ed.duplicateKey} disabled={ed.playing}><ICopy size={20} /></button>
+          <button className="icon-btn" data-act="mirror-key" aria-label="Mirror key left to right" title="Mirror the selected key left to right" onClick={mirror} disabled={ed.playing}><IMirror size={20} /></button>
+          <button className="icon-btn" data-act="del-key" aria-label="Delete key" title="Delete the selected key" onClick={ed.deleteKey} disabled={demo.keys.length <= 2 || ed.playing}><ITrash size={20} /></button>
+        </div>
+        <div className="ed-keytools-row two">{ease}{copy}</div>
+      </div>
+    );
+  }
   return (
-    <div className={`ed-keytools${compact ? ' compact' : ''}`}>
+    <div className="ed-keytools" data-region="keytools">
       <button className="btn sm" data-act="add-key" onClick={ed.addKeyHere} disabled={onKey || ed.playing} title="Add a key at the playhead (K)"><IPlus size={16} />Key</button>
       <button className="btn sm ghost" data-act="dup-key" onClick={ed.duplicateKey} disabled={ed.playing} title="Duplicate the selected key"><ICopy size={16} />Duplicate</button>
-      <button className="btn sm ghost" data-act="mirror-key" onClick={() => { ed.apply((d) => mirrorKey(d, selKey)); ed.seal(); }} disabled={ed.playing} title="Mirror the selected key left to right"><IMirror size={16} />Mirror</button>
-      <button className="btn sm ghost danger" data-act="del-key" onClick={ed.deleteKey} disabled={demo.keys.length <= 2 || ed.playing} title="Delete the selected key (Delete)" aria-label="Delete key"><ITrash size={16} />{compact ? 'Delete' : ''}</button>
-      <label className="ed-inline">
-        <span className="label">Ease in</span>
-        <select className="select ed-select" data-act="ease" value={key?.ease ?? 'io'} disabled={selKey === 0} onChange={(e) => { ed.apply((d) => updateKey(d, selKey, { ease: e.target.value as (typeof EASES)[number] })); ed.seal(); }}
-          title="How the motion arrives at this key from the previous one">
-          {EASES.map((x) => <option key={x} value={x}>{EASE_LABEL[x]}</option>)}
-        </select>
-      </label>
-      <label className="ed-inline">
-        <span className="label">Copy pose</span>
-        <select className="select ed-select" data-act="copy-pose" value="" onChange={(e) => { const from = Number(e.target.value); if (Number.isInteger(from)) { ed.apply((d) => copyPoseFromKey(d, selKey, from)); ed.seal(); } }} title="Replace this key's pose with another key's pose">
-          <option value="">from key…</option>
-          {demo.keys.map((k, i) => (i === selKey ? null : <option key={i} value={i}>Key {i + 1} · {fmtT(k.t)} s</option>))}
-        </select>
-      </label>
+      <button className="btn sm ghost" data-act="mirror-key" onClick={mirror} disabled={ed.playing} title="Mirror the selected key left to right"><IMirror size={16} />Mirror</button>
+      <button className="btn sm ghost danger" data-act="del-key" onClick={ed.deleteKey} disabled={demo.keys.length <= 2 || ed.playing} title="Delete the selected key (Delete)" aria-label="Delete key"><ITrash size={16} /></button>
+      {ease}
+      {copy}
     </div>
   );
 }
@@ -116,9 +137,13 @@ export function Timeline({ ed, showKeyTools }: { ed: Ed; showKeyTools: boolean }
           <span className="num" data-readout="time">{fmtT(time)}</span><span className="dim cond"> / {fmtT(dur)} s</span>
           <span className={`tag${ed.keyIndex >= 0 ? ' solid' : ''}`} data-readout="key">{ed.keyIndex >= 0 ? `Key ${ed.keyIndex + 1} / ${demo.keys.length}` : ed.playing ? 'Playing' : 'Between keys'}</span>
         </div>
-        <div className="seg sm ed-speed" role="group" aria-label="Preview speed">
-          {SPEEDS.map((s) => <button key={s} aria-pressed={ed.speed === s} onClick={() => ed.setSpeed(s)}>{s === 1 ? '1×' : `${s}×`}</button>)}
-        </div>
+        {showKeyTools ? (
+          <div className="seg sm ed-speed" role="group" aria-label="Preview speed">
+            {SPEEDS.map((s) => <button key={s} aria-pressed={ed.speed === s} data-speed={s} onClick={() => ed.setSpeed(s)}>{s === 1 ? '1×' : `${s}×`}</button>)}
+          </div>
+        ) : (
+          <button className="btn sm ghost ed-speed one" data-act="speed" aria-label={`Preview speed ${ed.speed}×. Tap to change.`} onClick={() => ed.setSpeed(SPEEDS[(SPEEDS.indexOf(ed.speed) + 1) % SPEEDS.length])}>{ed.speed}×</button>
+        )}
         {showKeyTools && <KeyTools ed={ed} />}
       </div>
 

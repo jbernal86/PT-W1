@@ -1,0 +1,129 @@
+// Storage helpers and the undo history for the game plan screens.
+import { useCallback, useMemo, useReducer } from 'react';
+import { db, downloadJson, kvGet, localIso, uid } from '../../data/db';
+import type { Attire, GameEdge, GameNode, GamePlan } from '../../data/types';
+import { techniqueById } from '../../data/techniques';
+import { blankPlan, buildTemplate, duplicatePlan, parsePlanFile, planToFile, templateById, type LayoutDirection } from '../../logic/gametree';
+
+// ------------------------------------------------------------------------------------------------
+// Per-plan view settings (not part of the plan itself: kept in the kv table so they travel in backups)
+
+export interface PlanView { collapsed: string[]; direction: LayoutDirection; minimap: boolean }
+export const viewKey = (planId: string) => `gameplan-view:${planId}`;
+export const DEFAULT_VIEW: PlanView = { collapsed: [], direction: 'TB', minimap: true };
+
+export async function loadView(planId: string): Promise<PlanView> {
+  const v = await kvGet<Partial<PlanView> | null>(viewKey(planId), null);
+  return {
+    collapsed: Array.isArray(v?.collapsed) ? v.collapsed.filter((x): x is string => typeof x === 'string') : [],
+    direction: v?.direction === 'LR' ? 'LR' : 'TB',
+    minimap: v?.minimap !== false,
+  };
+}
+export const saveView = (planId: string, view: PlanView) => db.kv.put({ key: viewKey(planId), value: view });
+
+// ------------------------------------------------------------------------------------------------
+// Plans
+
+export async function createPlan(opts: { name?: string; attire?: Attire; templateId?: string }): Promise<GamePlan> {
+  const ctx = { uid, now: localIso() };
+  const t = opts.templateId ? templateById(opts.templateId) : undefined;
+  const plan = t
+    ? { ...buildTemplate(t, { ...ctx, name: opts.name?.trim() || undefined, hasTechnique: (id) => !!techniqueById(id) }), ...(opts.attire ? { attire: opts.attire } : {}) }
+    : blankPlan({ ...ctx, name: opts.name, attire: opts.attire });
+  await db.gamePlans.put(plan);
+  return plan;
+}
+
+export async function removePlan(planId: string): Promise<void> {
+  await db.transaction('rw', db.gamePlans, db.kv, async () => {
+    await db.gamePlans.delete(planId);
+    await db.kv.delete(viewKey(planId));
+  });
+}
+
+export async function copyPlan(planId: string): Promise<GamePlan | null> {
+  const plan = await db.gamePlans.get(planId);
+  if (!plan) return null;
+  const copy = duplicatePlan(plan, { uid, now: localIso() });
+  const view = await kvGet<PlanView | null>(viewKey(planId), null);
+  await db.gamePlans.put(copy);
+  if (view) await db.kv.put({ key: viewKey(copy.id), value: view });
+  return copy;
+}
+
+export const renamePlan = (planId: string, name: string) => db.gamePlans.update(planId, { name: name.trim() || 'Untitled plan', updatedAt: localIso() });
+
+const fileSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'plan';
+export function exportPlan(plan: GamePlan): void {
+  downloadJson(`rollforge-game-plan-${fileSlug(plan.name)}.json`, planToFile(plan, new Date().toISOString()));
+}
+
+export async function importPlan(file: File): Promise<{ ok: true; plan: GamePlan; fixes: number } | { ok: false; error: string }> {
+  if (file.size > 5_000_000) return { ok: false, error: 'That file is too large to be a game plan.' };
+  let data: unknown;
+  try { data = JSON.parse(await file.text()); } catch { return { ok: false, error: 'That file is not valid JSON.' }; }
+  const res = parsePlanFile(data, { uid, now: localIso() });
+  if (!res.ok) return res;
+  await db.gamePlans.put(res.plan);
+  return res;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Editor document + undo history
+
+/** Everything the editor can undo. `collapsed` rides along so "expand and tidy" is one step. */
+export interface Doc {
+  name: string;
+  description: string;
+  attire: Attire;
+  nodes: GameNode[];
+  edges: GameEdge[];
+  collapsed: string[];
+}
+
+export const docOf = (plan: GamePlan, view: PlanView): Doc => {
+  const ids = new Set(plan.nodes.map((n) => n.id));
+  return { name: plan.name, description: plan.description ?? '', attire: plan.attire, nodes: plan.nodes, edges: plan.edges, collapsed: view.collapsed.filter((c) => ids.has(c)) };
+};
+
+export const HISTORY_LIMIT = 100;
+/** edits with the same key inside this window are merged into one undo step (typing in a field) */
+const COALESCE_MS = 1200;
+
+interface Hist<T> { past: T[]; present: T; future: T[]; key: string | null; at: number; rev: number }
+type Act<T> =
+  | { type: 'set'; next: T | ((cur: T) => T); key?: string; at: number }
+  | { type: 'undo' } | { type: 'redo' } | { type: 'reset'; doc: T };
+
+function reducer<T>(h: Hist<T>, a: Act<T>): Hist<T> {
+  switch (a.type) {
+    case 'set': {
+      const next = typeof a.next === 'function' ? (a.next as (c: T) => T)(h.present) : a.next;
+      if (next === h.present) return h;
+      if (a.key && a.key === h.key && a.at - h.at < COALESCE_MS && h.past.length) return { ...h, present: next, future: [], at: a.at, rev: h.rev + 1 };
+      const past = h.past.length >= HISTORY_LIMIT ? [...h.past.slice(1), h.present] : [...h.past, h.present];
+      return { past, present: next, future: [], key: a.key ?? null, at: a.at, rev: h.rev + 1 };
+    }
+    case 'undo':
+      if (!h.past.length) return h;
+      return { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future], key: null, at: 0, rev: h.rev + 1 };
+    case 'redo':
+      if (!h.future.length) return h;
+      return { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1), key: null, at: 0, rev: h.rev + 1 };
+    case 'reset':
+      return { past: [], present: a.doc, future: [], key: null, at: 0, rev: 0 };
+  }
+}
+
+export function useHistory<T>(initial: T) {
+  const [h, dispatch] = useReducer(reducer<T>, { past: [], present: initial, future: [], key: null, at: 0, rev: 0 });
+  const set = useCallback((next: T | ((cur: T) => T), key?: string) => dispatch({ type: 'set', next, key, at: Date.now() }), []);
+  const undo = useCallback(() => dispatch({ type: 'undo' }), []);
+  const redo = useCallback(() => dispatch({ type: 'redo' }), []);
+  const reset = useCallback((doc: T) => dispatch({ type: 'reset', doc }), []);
+  return useMemo(
+    () => ({ doc: h.present, rev: h.rev, canUndo: h.past.length > 0, canRedo: h.future.length > 0, undoDepth: h.past.length, set, undo, redo, reset }),
+    [h, set, undo, redo, reset],
+  );
+}

@@ -28,7 +28,12 @@ let libPromise: Promise<TechniqueLib | null> | null = null;
 function loadTechniqueLib(): Promise<TechniqueLib | null> {
   libPromise ??= import('../../data/techniques/index')
     .then((m): TechniqueLib => ({
-      search: (q) => m.searchTechniques({ q }).slice(0, 8),
+      // a finish is a submission: those first, then anything else that matches
+      search: (q) => {
+        const subs = m.searchTechniques({ q, category: 'submission' });
+        const rest = m.searchTechniques({ q }).filter((t) => t.category !== 'submission');
+        return [...subs, ...rest].slice(0, 8);
+      },
       name: (x) => m.techniqueById(x)?.name ?? x,
       has: (x) => m.techniqueById(x) !== undefined,
     }))
@@ -60,7 +65,7 @@ export function MatchRow({ match, showDate, onOpen }: { match: MatchRecord; show
   const lib = useTechniqueLib();
   const finish = match.finish ? (lib ? lib.name(match.finish) : match.finish) : '';
   const bits = [
-    METHOD_LABEL[match.method] + (match.method === 'submission' && finish ? `: ${finish}` : ''),
+    match.method === 'submission' ? finish : '',
     matchScoreLine(match),
     fmtDuration(match.durationSec),
     showDate ? fmtDate(match.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '',

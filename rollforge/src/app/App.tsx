@@ -5,6 +5,7 @@ import { useUI } from './store';
 import { IGear, IHome, ILab, ILearn, IPlus, IProgress, ITrain, Mark } from '../ui/icons';
 import { ErrorNote, Loader, ToastHost } from '../ui/kit';
 import { QuickLog } from '../screens/QuickLog';
+import { applyUpdate, usePwa } from './pwa';
 
 const Onboarding = lazy(() => import('../screens/Onboarding').then((m) => ({ default: m.Onboarding })));
 const Home = lazy(() => import('../screens/Home').then((m) => ({ default: m.Home })));
@@ -91,6 +92,7 @@ export function App() {
   const { path, parts, query } = useRoute();
   const openLog = useUI((s) => s.openLog);
   const logOpen = useUI((s) => s.logOpen);
+  const pwa = usePwa();
 
   useEffect(() => { document.getElementById('boot')?.remove(); }, []);
   useEffect(() => { if (profile?.onboarded) requestPersistence(); }, [profile?.onboarded]);
@@ -134,6 +136,12 @@ export function App() {
             <button className="log-btn" onClick={() => openLog()} aria-label="Log a training session"><IPlus size={18} />LOG</button>
             <a className="icon-btn" href={href('/settings')} aria-label="Settings"><IGear /></a>
           </header>
+          {pwa.updateReady && (
+            <div className="note red" role="status" style={{ alignItems: 'center' }}>
+              <div className="grow">A new version is ready.</div>
+              <button className="btn sm" onClick={() => applyUpdate()}>Update now</button>
+            </div>
+          )}
           <main className="app-main" id="main">
             <Boundary resetKey={path}>
               <Suspense fallback={<Loader />}>

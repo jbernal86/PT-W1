@@ -23,6 +23,8 @@
   --red: #ff2a3c;
   --red-hi: #ff5564;
   --red-lo: #c4162a;
+  /* filled controls that carry white text: 4.59:1, where --red itself is only 3.72:1 */
+  --red-fill: #e61c30;
   --red-wash: rgba(255, 42, 60, 0.12);
   /* status */
   --ok: #3ccf91;
@@ -170,8 +172,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn:hover { border-color: var(--ti-1); }
 .btn:active { transform: translateY(1px); background: var(--ob-4); }
 .btn[disabled] { opacity: 0.4; pointer-events: none; }
-.btn.primary { background: var(--red); border-color: var(--red); color: #fff; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); padding: 0 var(--s-6); }
-.btn.primary:hover { background: var(--red-hi); }
+.btn.primary { background: var(--red-fill); border-color: var(--red-fill); color: #fff; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); padding: 0 var(--s-6); }
+.btn.primary:hover { background: var(--red-lo); }
 .btn.primary:active { background: var(--red-lo); }
 .btn.ghost { background: transparent; }
 .btn.quiet { background: transparent; border-color: transparent; color: var(--ti-2); padding: 0 var(--s-3); }
@@ -182,7 +184,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--ti-2); border-radius: var(--r-1); transition: color var(--t-fast), background var(--t-fast); flex: none; }
 .icon-btn:hover { color: var(--text); background: var(--ob-3); }
 .icon-btn[aria-pressed='true'] { color: var(--red); }
-.log-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 9px; background: var(--red); color: #fff; font-family: var(--f-label); font-weight: 700; font-size: 14px; letter-spacing: 0.14em; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+.log-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 9px; background: var(--red-fill); color: #fff; font-family: var(--f-label); font-weight: 700; font-size: 14px; letter-spacing: 0.14em; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
 .log-btn:active { background: var(--red-lo); }
 
 /* ---------- chips / segmented ---------- */

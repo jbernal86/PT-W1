@@ -77,7 +77,7 @@
 .cp-console {
   display: grid; gap: var(--s-2);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'clock clock' 'board board' 'status status' 'padme padopp' 'end end';
+  grid-template-areas: 'clock clock' 'board board' 'status status' 'end end' 'padme padopp';
 }
 .cp-clockrow { grid-area: clock; display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .cp-clockrow .time { font-size: 44px; min-width: 2.6em; }
@@ -115,6 +115,8 @@
 .cp-act.finish .p { font-size: 13px; font-family: var(--f-label); font-weight: 700; letter-spacing: 0.12em; color: var(--red-hi); }
 .cp-end { grid-area: end; display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .cp-end .btn { flex: 1; padding: 0 var(--s-3); }
+/* a finished match has nothing left to tap: on a narrow screen the pads make way for the result */
+.cp-console[data-finished='true'] .cp-pad { display: none; }
 
 /* side-by-side console: phones on their side, and desktop */
 @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
@@ -124,6 +126,7 @@
     grid-template-areas: 'padme clock padopp' 'padme board padopp' 'padme status padopp' 'padme end padopp';
     align-items: start;
   }
+  .cp-console[data-finished='true'] .cp-pad { display: flex; }
 }
 
 /* mat mode: the console (or the round clock) covers the whole screen, above the app's top bar and tab bar */
@@ -131,7 +134,7 @@
   position: fixed; inset: 0; z-index: 30; background: var(--ob-0); overflow: hidden;
   padding: calc(var(--safe-t) + 8px) calc(env(safe-area-inset-right, 0px) + 10px) calc(var(--safe-b) + 8px) calc(env(safe-area-inset-left, 0px) + 10px);
 }
-.cp-console.cp-full { grid-template-rows: auto auto auto minmax(0, 1fr) auto; align-content: stretch; }
+.cp-console.cp-full { grid-template-rows: auto auto auto auto minmax(0, 1fr); align-content: stretch; }
 .cp-console.cp-full .cp-pad { overflow-y: auto; align-self: stretch; scrollbar-width: none; }
 .cp-console.cp-full .cp-pad::-webkit-scrollbar { display: none; }
 @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
@@ -197,7 +200,7 @@
   .cp-timer.cp-full { display: grid; grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'phase ctl' 'dial ctl' 'sub ctl'; column-gap: var(--s-3); }
   .cp-timer.cp-full .cp-phase { grid-area: phase; }
   .cp-timer.cp-full .cp-dial { grid-area: dial; }
-  .cp-timer.cp-full .cp-sub { grid-area: sub; }
+  .cp-timer.cp-full .cp-sub-wrap { grid-area: sub; }
   .cp-timer.cp-full .cp-side-ctl { grid-area: ctl; display: flex; flex-direction: column; gap: var(--s-2); justify-content: center; min-width: 0; }
   .cp-timer.cp-full .cp-ctl { grid-template-columns: 1fr; }
   .cp-timer.cp-full .cp-ctl .btn { min-height: 52px; }

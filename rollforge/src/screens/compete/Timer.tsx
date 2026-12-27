@@ -175,7 +175,7 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
       <div className="cp-dial">
         <span className={`num cp-count${clock.length > 5 ? ' long' : ''}${low ? ' low' : ''}${v.status === 'paused' ? ' paused' : ''}`} data-testid="timer-count" role="timer" aria-label={`${PHASE_WORD[v.phase]}, ${clock} left`}>{clock}</span>
       </div>
-      <div className="stack tight cp-sub-wrap" style={{ gridArea: 'sub' }}>
+      <div className="stack tight cp-sub-wrap">
         <Meter value={progress} tone={v.phase === 'work' ? 'red' : undefined} />
         <div className="cp-sub">
           <span data-testid="timer-next">{nextLine}</span>

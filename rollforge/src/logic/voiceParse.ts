@@ -54,16 +54,17 @@ export function parseLog(input: string, techniques: Technique[]): ParsedLog {
   const eat = (m: RegExpMatchArray | null) => { if (m) leftover = leftover.replace(m[0], ' '); };
 
   // duration
-  let m = text.match(new RegExp(String.raw`\b${NUM}\s*(?:and a half\s*)?(hours?|hrs?|h)\b`));
-  if (m) {
+  let m: RegExpMatchArray | null = text.match(/\bhalf an hour\b/);
+  if (m) { patch.durationMin = 30; eat(m); }
+  else if ((m = text.match(new RegExp(String.raw`\b${NUM}\s*(?:and a half\s*)?(hours?|hrs?|h)\b`)))) {
     let mins = toNum(m[1]) * 60;
-    if (/and a half/.test(m[0])) mins += 30;
+    const rest = text.slice((m.index ?? 0) + m[0].length);
+    if (/and a half/.test(m[0]) || /^\s*and a half\b/.test(rest)) mins += 30;
     const extra = text.slice((m.index ?? 0) + m[0].length).match(new RegExp(String.raw`^\s*(?:and\s*)?${NUM}\s*(?:minutes?|mins?)`));
     if (extra) mins += toNum(extra[1]);
     patch.durationMin = Math.round(mins);
     eat(m);
-  } else if ((m = text.match(/\bhalf an hour\b/))) { patch.durationMin = 30; eat(m); }
-  else if ((m = text.match(/\ban hour and a half\b/))) { patch.durationMin = 90; eat(m); }
+  }
   else if ((m = text.match(new RegExp(String.raw`\b${NUM}\s*(?:minutes?|mins?)\b(?!\s*(?:rounds?|rest))`)))) {
     // "5 minute rounds" is round length, not session length
     const after = text.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 8);

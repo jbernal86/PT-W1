@@ -11,6 +11,7 @@ import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
 import { Belt, Chip, Confirm, ErrorNote, Field, Loader, Seg, Stepper, rankLabel, useToast } from '../ui/kit';
 import { IBack, IChevron, IDownload, IShield, ITrash, IUpload } from '../ui/icons';
 import { GOALS, RankPicker } from './Onboarding';
+import { promptInstall, useOnline, usePwa } from '../app/pwa';
 
 const APP_VERSION = '0.1.0';
 
@@ -54,7 +55,7 @@ function AthletePage({ p }: { p: Profile }) {
   const [who, setWho] = useState<'me' | 'partner'>('me');
   const me = useMemo(() => ({ ...p.look, ...rankToLook(p.rank) }), [p.look, p.rank]);
   const partner = p.opponentLook ?? LOOK_B;
-  const pair = POSITION_DEMOS.find((d) => d.id === 'pos-standing') ?? POSITION_DEMOS[0];
+  const pair = POSITION_DEMOS.find((d) => d.id === 'pos-stance') ?? POSITION_DEMOS[0];
   const stageWrap = useRef<HTMLDivElement>(null);
   return (
     <div className="page wide">
@@ -214,6 +215,21 @@ function CoachSettings() {
   );
 }
 
+function InstallPanel() {
+  const pwa = usePwa();
+  const online = useOnline();
+  const toast = useToast();
+  return (
+    <section className="panel stack tight">
+      <div className="row between"><span className="label">Install and offline</span><span className={`tag ${online ? '' : 'draft'}`}>{online ? 'Online' : 'Offline'}</span></div>
+      {pwa.standalone ? <p className="small">Installed. ROLLFORGE opens from your home screen and works without a connection.</p>
+        : pwa.canInstall ? <><p className="small muted">Install ROLLFORGE to your home screen or desktop. It opens full screen and works with no connection.</p><button className="btn" onClick={async () => { if (await promptInstall()) toast('Installed'); }}>Install ROLLFORGE</button></>
+        : <p className="small muted">To install: on Android Chrome open the browser menu and choose “Install app” or “Add to Home screen”. On Windows use the install icon in the address bar of Chrome or Edge. Installing needs the app to be served over HTTPS or from localhost.</p>}
+      <p className="tiny dim">{import.meta.env.PROD ? (pwa.offlineReady ? 'Offline copy is ready on this device.' : 'After the first full load the app is stored for offline use.') : 'Development server: offline storage is only active in a production build.'}</p>
+    </section>
+  );
+}
+
 function AboutPage() {
   const errs = useMemo(() => validateTechniques(), []);
   return (
@@ -223,6 +239,7 @@ function AboutPage() {
         <span className="label">ROLLFORGE {APP_VERSION}</span>
         <p className="small">{TECHNIQUES.length} technique records · {ALL_DEMOS.length} 3D demonstrations · {errs.length === 0 ? 'data checks pass' : `${errs.length} data check problem${errs.length === 1 ? '' : 's'}`}</p>
       </section>
+      <InstallPanel />
       <section className="note warn"><div className="stack tight">
         <b>Technical accuracy has not been professionally validated.</b>
         <span>Every technique record and every 3D animation in this build is a draft written by the development team from widely taught fundamentals. None has been reviewed by a qualified instructor yet, and each one is labelled Draft until that happens. Treat it as study support; your coach’s instruction comes first.</span>

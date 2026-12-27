@@ -1,5 +1,5 @@
 // Tournament detail (prep checklist, matches, linked game plan) and the tournament editor.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { db, kvSet, localDate, localIso, uid } from '../../data/db';
 import { href, nav } from '../../app/router';
 import type { GamePlan, MatchRecord, Tournament } from '../../data/types';
@@ -160,7 +160,7 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
           <div className="list">
             <a className="item" href={href(`/game/${plan.id}`)} data-testid="game-plan-link">
               <ITree />
-              <div className="grow"><div className="item-t">{plan.name}</div><div className="item-s">{plan.nodes.length} steps · {plan.attire === 'both' ? 'gi and no-gi' : plan.attire === 'gi' ? 'gi' : 'no-gi'}</div></div>
+              <div className="grow"><div className="item-t">{plan.name}</div><div className="item-s">{plan.nodes.length} {plan.nodes.length === 1 ? 'step' : 'steps'} · {plan.attire === 'both' ? 'gi and no-gi' : plan.attire === 'gi' ? 'gi' : 'no-gi'}</div></div>
               <IChevron className="chev" size={18} />
             </a>
           </div>
@@ -265,6 +265,9 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // a validation message goes away as soon as the form is touched again
+  useEffect(() => { setError(''); }, [name, date, rulesetId]);
+
   const ruleset = rulesetById(rulesetId);
   const backTo = existing ? `/compete/t/${existing.id}` : '/compete';
   const weightOptions = useMemo(() => weightSuggestions(ruleset, attire), [ruleset, attire]);
@@ -326,7 +329,7 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
         <div className="stack tight">
           <Field label="Ruleset">
             <select className="select" value={rulesetId} onChange={(e) => setRulesetId(e.target.value)} data-testid="t-ruleset">
-              {RULESETS.map((r) => <option key={r.id} value={r.id}>{r.name}{r.verified ? '' : ' — unverified'}</option>)}
+              {RULESETS.map((r) => <option key={r.id} value={r.id}>{shortName(r.name)}{r.verified ? '' : ' — unverified'}</option>)}
               {!ruleset && rulesetId && <option value={rulesetId}>{rulesetId} (not in the ruleset data)</option>}
             </select>
           </Field>

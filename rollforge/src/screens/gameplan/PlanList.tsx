@@ -1,0 +1,192 @@
+// Saved game plans: open, create (blank or from a starter template), rename, duplicate, export/import, delete.
+import { useMemo, useRef, useState } from 'react';
+import { href, nav } from '../../app/router';
+import { db, useLive } from '../../data/db';
+import type { Attire, GamePlan } from '../../data/types';
+import { TEMPLATES, boundsOf } from '../../logic/gametree';
+import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, relDay, useToast } from '../../ui/kit';
+import { IChevron, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, ITrash, ITree, IUpload } from '../../ui/icons';
+import { copyPlan, createPlan, exportPlan, importPlan, removePlan, renamePlan } from './store';
+
+const ATTIRE_LABEL: Record<Attire, string> = { gi: 'Gi', nogi: 'No-gi', both: 'Gi and no-gi' };
+const ATTIRE_OPTIONS: { value: Attire; label: string }[] = [{ value: 'both', label: 'Both' }, { value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }];
+const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+/** Tiny picture of the plan's shape for the list row. */
+function Thumb({ plan }: { plan: GamePlan }) {
+  const view = useMemo(() => {
+    const b = boundsOf(plan.nodes);
+    if (!b) return null;
+    const pad = 60;
+    return { b, box: `${b.x0 - pad} ${b.y0 - pad} ${b.x1 - b.x0 + pad * 2} ${b.y1 - b.y0 + pad * 2}`, s: Math.max((b.x1 - b.x0 + pad * 2) / 56, (b.y1 - b.y0 + pad * 2) / 44) };
+  }, [plan.nodes]);
+  if (!view) return <svg className="gp-thumb" aria-hidden="true" />;
+  const byId = new Map(plan.nodes.map((n) => [n.id, n]));
+  // keep marks at least ~3 px on screen however big the plan is
+  const w = Math.max(176, view.s * 4), h = Math.max(60, view.s * 3);
+  return (
+    <svg className="gp-thumb" viewBox={view.box} aria-hidden="true">
+      {plan.nodes.length <= 60 && plan.edges.map((e) => {
+        const a = byId.get(e.from), c = byId.get(e.to);
+        return a && c ? <line key={e.id} x1={a.x} y1={a.y} x2={c.x} y2={c.y} vectorEffect="non-scaling-stroke" /> : null;
+      })}
+      {plan.nodes.map((n) => <rect key={n.id} className={n.kind === 'position' ? 'pos' : undefined} x={n.x - w / 2} y={n.y - h / 2} width={w} height={h} />)}
+    </svg>
+  );
+}
+
+export function PlanList() {
+  const toast = useToast();
+  const plans = useLive<GamePlan[] | undefined>(() => db.gamePlans.orderBy('updatedAt').reverse().toArray(), [], undefined);
+  const [creating, setCreating] = useState(false);
+  const [menuFor, setMenuFor] = useState<GamePlan | null>(null);
+  const [renaming, setRenaming] = useState<GamePlan | null>(null);
+  const [deleting, setDeleting] = useState<GamePlan | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const onImport = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    try {
+      const res = await importPlan(file);
+      if (!res.ok) { setError(res.error); return; }
+      toast(res.fixes ? `Imported. ${count(res.fixes, 'broken item')} left out` : 'Plan imported');
+    } catch (e) {
+      setError(`Could not import the file. ${e instanceof Error ? e.message : ''}`);
+    }
+  };
+  const run = async (what: string, fn: () => Promise<unknown>) => {
+    setError(null);
+    try { await fn(); } catch (e) { setError(`${what} failed. ${e instanceof Error ? e.message : ''}`); }
+  };
+
+  const actions = (
+    <div className="row wrap">
+      <button type="button" className="btn primary" onClick={() => setCreating(true)}><IPlus size={18} />New plan</button>
+      <button type="button" className="btn ghost" onClick={() => fileRef.current?.click()}><IUpload size={18} />Import</button>
+      <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-label="Import a game plan file" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ''; }} />
+    </div>
+  );
+
+  return (
+    <div className="page">
+      <header className="stack tight">
+        <span className="label red">My game</span>
+        <h1 className="display d-lg">Game plans</h1>
+        <p className="muted">Map what you do from each position and what happens next. Rehearse it before you roll.</p>
+      </header>
+
+      {error && <ErrorNote>{error}</ErrorNote>}
+
+      {plans === undefined ? (
+        <Loader label="Loading plans" />
+      ) : plans.length === 0 ? (
+        <Empty title="No game plans yet" action={actions}>
+          Start from a blank canvas or from a starter chain built from the encyclopedia, then make it yours.
+        </Empty>
+      ) : (
+        <>
+          {actions}
+          <section className="stack">
+            <div className="section-h"><h2>Saved plans</h2><span className="label">{count(plans.length, 'plan')}</span></div>
+            <div className="list">
+              {plans.map((p) => (
+                <div className="gp-plan" key={p.id}>
+                  <a href={href(`/game/${p.id}`)}>
+                    <Thumb plan={p} />
+                    <div className="grow">
+                      <div className="item-t">{p.name}</div>
+                      <div className="item-s">{ATTIRE_LABEL[p.attire] ?? 'Gi and no-gi'} · {count(p.nodes.length, 'node')} · updated {relDay(p.updatedAt).toLowerCase()}</div>
+                    </div>
+                    <IChevron className="chev" size={18} style={{ color: 'var(--text-3)', marginRight: 10 }} />
+                  </a>
+                  <button type="button" aria-label={`Actions for ${p.name}`} onClick={() => setMenuFor(p)}><IMore /></button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+
+      {creating && <NewPlanSheet onClose={() => setCreating(false)} onError={setError} />}
+
+      {menuFor && (
+        <Sheet title={menuFor.name} onClose={() => setMenuFor(null)}>
+          <div className="gp-menu">
+            <a href={href(`/game/${menuFor.id}`)}><ITree size={20} />Open in the editor</a>
+            <a href={href(`/game/${menuFor.id}/play`)}><IPlay size={20} />What happens next?</a>
+            <button type="button" onClick={() => { setRenaming(menuFor); setMenuFor(null); }}><IEdit size={20} />Rename</button>
+            <button type="button" onClick={() => { const p = menuFor; setMenuFor(null); void run('Duplicate', async () => { if (await copyPlan(p.id)) toast('Plan duplicated'); }); }}><ICopy size={20} />Duplicate</button>
+            <button type="button" onClick={() => { exportPlan(menuFor); setMenuFor(null); toast('Plan exported'); }}><IDownload size={20} />Export as JSON</button>
+            <button type="button" className="danger" onClick={() => { setDeleting(menuFor); setMenuFor(null); }}><ITrash size={20} />Delete</button>
+          </div>
+        </Sheet>
+      )}
+      {renaming && <RenameSheet plan={renaming} onClose={() => setRenaming(null)} onSave={(name) => run('Rename', async () => { await renamePlan(renaming.id, name); toast('Plan renamed'); })} />}
+      {deleting && (
+        <Confirm
+          title="Delete this plan?" danger confirm="Delete plan" onClose={() => setDeleting(null)}
+          onConfirm={() => { const p = deleting; void run('Delete', async () => { await removePlan(p.id); toast('Plan deleted'); }); }}
+          body={<>“{deleting.name}” and its {count(deleting.nodes.length, 'node')} will be removed from this device. This cannot be undone. Export it first if you want a copy.</>}
+        />
+      )}
+    </div>
+  );
+}
+
+function RenameSheet({ plan, onClose, onSave }: { plan: GamePlan; onClose: () => void; onSave: (name: string) => void }) {
+  const [name, setName] = useState(plan.name);
+  const save = () => { if (name.trim()) { onSave(name); onClose(); } };
+  return (
+    <Sheet title="Rename plan" onClose={onClose} footer={<><button className="btn ghost grow" onClick={onClose}>Cancel</button><button className="btn primary grow" disabled={!name.trim()} onClick={save}>Save</button></>}>
+      <label className="field"><span>Name</span>
+        <input className="input" value={name} maxLength={80} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} onFocus={(e) => e.target.select()} />
+      </label>
+    </Sheet>
+  );
+}
+
+function NewPlanSheet({ onClose, onError }: { onClose: () => void; onError: (msg: string) => void }) {
+  const [templateId, setTemplateId] = useState<string>('blank');
+  const [name, setName] = useState('');
+  const [attire, setAttire] = useState<Attire>('both');
+  const [busy, setBusy] = useState(false);
+  const template = TEMPLATES.find((t) => t.id === templateId);
+  const create = async () => {
+    setBusy(true);
+    try {
+      const plan = await createPlan({ name: name.trim() || template?.name, attire, templateId: template?.id });
+      onClose();
+      nav(`/game/${plan.id}`);
+    } catch (e) {
+      setBusy(false);
+      onClose();
+      onError(`Could not create the plan. ${e instanceof Error ? e.message : ''}`);
+    }
+  };
+  return (
+    <Sheet title="New game plan" onClose={onClose} footer={<><button className="btn ghost grow" onClick={onClose}>Cancel</button><button className="btn primary grow" disabled={busy} onClick={() => { void create(); }}>Create plan</button></>}>
+      <div className="stack tight" role="group" aria-label="Start from">
+        <span className="label">Start from</span>
+        <button type="button" className="gp-tpl" aria-pressed={templateId === 'blank'} onClick={() => setTemplateId('blank')}>
+          <div className="grow"><div className="item-t">Blank canvas</div><div className="item-s">Build your own tree from nothing.</div></div>
+        </button>
+        {TEMPLATES.map((t) => (
+          <button key={t.id} type="button" className="gp-tpl" aria-pressed={templateId === t.id} onClick={() => setTemplateId(t.id)}>
+            <div className="grow">
+              <div className="item-t">{t.name}</div>
+              <div className="item-s">{t.description}</div>
+              <div className="row" style={{ gap: 6, marginTop: 8 }}><span className="tag">Starter</span><span className="tag">{count(t.nodes.length, 'node')}</span></div>
+            </div>
+          </button>
+        ))}
+        {template && <p className="tiny dim">Starter chains link to draft encyclopedia records that have not been checked by a qualified instructor. Change anything that does not match how you were taught.</p>}
+      </div>
+      <label className="field"><span>Name</span>
+        <input className="input" value={name} maxLength={80} placeholder={template?.name ?? 'Untitled plan'} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !busy) void create(); }} />
+      </label>
+      <div className="field"><span className="field-l">Attire</span><Seg<Attire> value={attire} onChange={setAttire} label="Attire" options={ATTIRE_OPTIONS} /></div>
+    </Sheet>
+  );
+}

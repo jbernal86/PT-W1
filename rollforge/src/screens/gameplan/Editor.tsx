@@ -1,0 +1,705 @@
+// Game plan editor: toolbar, canvas, selection dock (mobile) / side panel (desktop), sheets, undo history, autosave.
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { href, nav } from '../../app/router';
+import { db, localIso, uid } from '../../data/db';
+import type { Attire, GameEdge, GameEdgeKind, GameNode, GameNodeKind, GamePlan, Technique } from '../../data/types';
+import { techniqueById } from '../../data/techniques';
+import {
+  EDGE_KINDS, EDGE_KIND_LABEL, NODE_KINDS, NODE_KIND_HELP, NODE_KIND_LABEL, applyPositions, buildIndex, collapseBelow, collapsedAbove, descendants, findOverlaps,
+  freeSpot, hiddenCounts, layoutVisible, lineage, placeChild, repairPlan, visibleNodeIds, type LayoutDirection, type Point,
+} from '../../logic/gametree';
+import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, useToast } from '../../ui/kit';
+import { IBack, ICheck, IClose, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, IRedo, ISearch, ITarget, ITrash, ITree, IUndo } from '../../ui/icons';
+import { AddNodeSheet, EdgeKindPicker, NodeKindPicker, TechniquePicker, defaultEdgeKind, techniqueMeta, type Attach, type NewNodeSpec } from './AddNodeSheet';
+import { Canvas, EdgeSwatch, KindSwatch, nodeSub, type CanvasHandle } from './Canvas';
+import { IConnect, IFit, IFold, IMinus, ISwap, IUnfold } from './icons';
+import { copyPlan, docOf, exportPlan, loadView, removePlan, saveView, useHistory, type Doc, type PlanView } from './store';
+
+type Selection = { type: 'node' | 'edge'; id: string } | null;
+type SheetName = null | 'add' | 'find' | 'plan' | 'node' | 'edge' | 'link' | 'delete';
+type LoadState = { status: 'loading' } | { status: 'missing' } | { status: 'error'; message: string } | { status: 'ready'; plan: GamePlan; view: PlanView };
+
+export function Editor({ planId }: { planId: string }) {
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  useEffect(() => {
+    let alive = true;
+    setState({ status: 'loading' });
+    Promise.all([db.gamePlans.get(planId), loadView(planId)])
+      .then(([plan, view]) => {
+        if (!alive) return;
+        if (!plan) { setState({ status: 'missing' }); return; }
+        // a stored plan is repaired on the way in so the canvas never has to deal with a dangling connection
+        setState({ status: 'ready', plan: { ...plan, ...repairPlan({ nodes: plan.nodes ?? [], edges: plan.edges ?? [] }).plan }, view });
+      })
+      .catch((e: unknown) => { if (alive) setState({ status: 'error', message: e instanceof Error ? e.message : String(e) }); });
+    return () => { alive = false; };
+  }, [planId]);
+
+  if (state.status === 'loading') return <Loader label="Opening plan" />;
+  if (state.status === 'ready') return <EditorReady plan={state.plan} view0={state.view} />;
+  return (
+    <div className="page">
+      <a className="linkish row" href={href('/game')}><IBack size={16} />Game plans</a>
+      {state.status === 'missing'
+        ? <Empty title="Plan not found" action={<a className="btn" href={href('/game')}>All game plans</a>}>This plan is not on this device. It may have been deleted.</Empty>
+        : <ErrorNote>Could not open the plan. {state.message}</ErrorNote>}
+    </div>
+  );
+}
+
+/** Open collapsed branches; if what comes out would sit on top of something, tidy the visible layout in the same step. */
+function expandBranches(d: Doc, open: string[], direction: LayoutDirection): { doc: Doc; tidied: boolean } {
+  const collapsed = d.collapsed.filter((c) => !open.includes(c));
+  if (collapsed.length === d.collapsed.length) return { doc: d, tidied: false };
+  const before = visibleNodeIds(d.nodes, d.edges, d.collapsed);
+  const after = visibleNodeIds(d.nodes, d.edges, collapsed);
+  const clash = findOverlaps(d.nodes.filter((n) => after.has(n.id)), undefined, 6).some(([a, b]) => !before.has(a) || !before.has(b));
+  const nodes = clash ? applyPositions(d.nodes, layoutVisible(d.nodes, d.edges, collapsed, { direction })) : d.nodes;
+  return { doc: { ...d, nodes, collapsed }, tidied: clash };
+}
+
+function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
+  const toast = useToast();
+  const hist = useHistory<Doc>(docOf(plan, view0));
+  const { doc } = hist;
+  const [direction, setDirection] = useState<LayoutDirection>(view0.direction);
+  const [minimap, setMinimap] = useState(view0.minimap);
+  const [sel, setSel] = useState<Selection>(null);
+  const [focus, setFocus] = useState(false);
+  const [connectFrom, setConnectFrom] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<SheetName>(null);
+  const canvas = useRef<CanvasHandle>(null);
+
+  // ---------------------------------------------------------------- derived graph state
+  const ix = useMemo(() => buildIndex(doc.nodes, doc.edges), [doc.nodes, doc.edges]);
+  const collapsed = useMemo(() => new Set(doc.collapsed), [doc.collapsed]);
+  const visible = useMemo(() => visibleNodeIds(doc.nodes, doc.edges, collapsed, ix), [doc.nodes, doc.edges, collapsed, ix]);
+  const visNodes = useMemo(() => (visible.size === doc.nodes.length ? doc.nodes : doc.nodes.filter((n) => visible.has(n.id))), [doc.nodes, visible]);
+  const visEdges = useMemo(() => doc.edges.filter((e) => visible.has(e.from) && visible.has(e.to)), [doc.edges, visible]);
+  const hidden = useMemo(() => hiddenCounts(doc.nodes, doc.edges, collapsed, visible, ix), [doc.nodes, doc.edges, collapsed, visible, ix]);
+  const parents = useMemo(() => new Set([...ix.out].filter(([, out]) => out.length > 0).map(([id]) => id)), [ix]);
+  const selNode = sel?.type === 'node' && visible.has(sel.id) ? ix.byId.get(sel.id) : undefined;
+  const selEdge = sel?.type === 'edge' ? visEdges.find((e) => e.id === sel.id) : undefined;
+  const selNodeId = selNode?.id ?? null;
+  const lit = useMemo(() => (focus && selNodeId ? lineage(selNodeId, ix) : null), [focus, selNodeId, ix]);
+  const sourceNode = connectFrom && visible.has(connectFrom) ? ix.byId.get(connectFrom) : undefined;
+
+  // latest values for the stable callbacks handed to the (memoised) canvas
+  const cur = useRef({ doc, direction, minimap, connectFrom, visible, parents, collapsed, ix, sheet, sel });
+  cur.current = { doc, direction, minimap, connectFrom, visible, parents, collapsed, ix, sheet, sel };
+
+  // ---------------------------------------------------------------- autosave (debounced) + "Saved" indicator
+  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
+  const lastSaved = useRef({ doc, direction, minimap });
+  const timer = useRef(0);
+  const gone = useRef(false);
+  const flush = useCallback(async () => {
+    window.clearTimeout(timer.current);
+    timer.current = 0;
+    const c = cur.current;
+    if (gone.current || (lastSaved.current.doc === c.doc && lastSaved.current.direction === c.direction && lastSaved.current.minimap === c.minimap)) return;
+    const snapshot = { doc: c.doc, direction: c.direction, minimap: c.minimap };
+    const prev = lastSaved.current;
+    lastSaved.current = snapshot;
+    try {
+      await db.transaction('rw', db.gamePlans, db.kv, async () => {
+        if (prev.doc !== snapshot.doc) await db.gamePlans.put(planOf(plan, snapshot.doc));
+        await saveView(plan.id, { collapsed: snapshot.doc.collapsed, direction: snapshot.direction, minimap: snapshot.minimap });
+      });
+      if (lastSaved.current.doc === cur.current.doc) setSaveState('saved');
+    } catch (e) {
+      console.error('[gameplan] save failed', e);
+      lastSaved.current = prev;
+      setSaveState('error');
+    }
+  }, [plan]);
+  useEffect(() => {
+    const s = lastSaved.current;
+    if (s.doc === doc && s.direction === direction && s.minimap === minimap) return;
+    setSaveState('saving');
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { void flush(); }, 450);
+  }, [doc, direction, minimap, flush]);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') void flush(); };
+    const onLeave = () => { void flush(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onLeave);
+    return () => { document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', onLeave); void flush(); };
+  }, [flush]);
+
+  // keep the selected node on screen (the dock takes space on a phone) and drop a selection that no longer exists
+  useEffect(() => {
+    if (!selNodeId) return;
+    const n = cur.current.ix.byId.get(selNodeId);
+    if (n) canvas.current?.ensureVisible(n);
+  }, [selNodeId]);
+  useEffect(() => {
+    if (sel && !selNode && !selEdge) setSel(null);
+    if (connectFrom && !sourceNode) setConnectFrom(null);
+  }, [sel, selNode, selEdge, connectFrom, sourceNode]);
+
+  // ---------------------------------------------------------------- actions
+  const { set } = hist;
+
+  const connect = useCallback((from: string, to: string) => {
+    const d = cur.current.doc;
+    setConnectFrom(null);
+    const existing = d.edges.find((e) => e.from === from && e.to === to);
+    if (existing) { setSel({ type: 'edge', id: existing.id }); toast('Already connected'); return; }
+    const id = uid();
+    const kind = defaultEdgeKind(cur.current.ix.byId.get(from) ?? null);
+    set({ ...d, edges: [...d.edges, { id, from, to, kind }] });
+    setSel({ type: 'edge', id });
+  }, [set, toast]);
+
+  const onNodeTap = useCallback((id: string) => {
+    const from = cur.current.connectFrom;
+    if (from) {
+      if (from === id) { toast('Pick a different node'); return; }
+      connect(from, id);
+      return;
+    }
+    setSel({ type: 'node', id });
+  }, [connect, toast]);
+  const onEdgeTap = useCallback((id: string) => { if (!cur.current.connectFrom) setSel({ type: 'edge', id }); }, []);
+  const onBackgroundTap = useCallback(() => { if (cur.current.connectFrom) setConnectFrom(null); else setSel(null); }, []);
+
+  const onMove = useCallback((id: string, x: number, y: number) => {
+    set((d) => {
+      const n = d.nodes.find((m) => m.id === id);
+      if (!n) return d;
+      const dx = x - n.x, dy = y - n.y;
+      const movers = new Set([id]);
+      // a collapsed node carries its hidden branch with it
+      if (d.collapsed.includes(id)) {
+        const vis = visibleNodeIds(d.nodes, d.edges, d.collapsed);
+        for (const h of descendants(id, buildIndex(d.nodes, d.edges))) if (!vis.has(h)) movers.add(h);
+      }
+      return { ...d, nodes: d.nodes.map((m) => (movers.has(m.id) ? { ...m, x: m.x + dx, y: m.y + dy } : m)) };
+    });
+  }, [set]);
+
+  const toggleFold = useCallback((id: string) => {
+    const c = cur.current;
+    if (c.collapsed.has(id)) {
+      const r = expandBranches(c.doc, [id], c.direction);
+      set(r.doc);
+      if (r.tidied) {
+        const vis = visibleNodeIds(r.doc.nodes, r.doc.edges, r.doc.collapsed);
+        canvas.current?.fitPoints(r.doc.nodes.filter((n) => vis.has(n.id)));
+        toast('Layout tidied to make room');
+      }
+    } else if (c.parents.has(id)) {
+      set({ ...c.doc, collapsed: [...c.doc.collapsed, id] });
+      setSel({ type: 'node', id });
+    }
+  }, [set, toast]);
+
+  const addNode = (spec: NewNodeSpec, attach: Attach | null) => {
+    const c = cur.current;
+    let d = c.doc;
+    if (attach && c.collapsed.has(attach.parentId)) d = expandBranches(d, [attach.parentId], c.direction).doc;
+    const vis = visibleNodeIds(d.nodes, d.edges, d.collapsed);
+    const shown = d.nodes.filter((n) => vis.has(n.id));
+    const centre = canvas.current?.viewCenter() ?? { x: 0, y: 0 };
+    const p: Point = attach ? placeChild(attach.parentId, shown, d.edges, c.direction) : freeSpot({ x: Math.round(centre.x), y: Math.round(centre.y) }, shown, c.direction);
+    const id = uid();
+    const node: GameNode = { id, kind: spec.kind, label: spec.label, x: p.x, y: p.y, ...(spec.techniqueId ? { techniqueId: spec.techniqueId } : {}) };
+    const edges = attach ? [...d.edges, { id: uid(), from: attach.parentId, to: id, kind: attach.edgeKind }] : d.edges;
+    set({ ...d, nodes: [...d.nodes, node], edges });
+    setSheet(null);
+    setSel({ type: 'node', id });
+  };
+
+  const updateNode = (id: string, patch: Partial<Pick<GameNode, 'label' | 'kind' | 'techniqueId'>>, key?: string) => {
+    set((d) => ({
+      ...d,
+      nodes: d.nodes.map((n) => {
+        if (n.id !== id) return n;
+        const next: GameNode = { ...n, ...patch };
+        // only techniques and positions can point at an encyclopedia record
+        if (next.techniqueId === undefined || (next.kind !== 'technique' && next.kind !== 'position')) delete next.techniqueId;
+        return next;
+      }),
+    }), key);
+  };
+  const linkNode = (id: string, t: Technique) => {
+    const n = cur.current.ix.byId.get(id);
+    if (!n) return;
+    updateNode(id, { techniqueId: t.id, kind: t.category === 'position' ? 'position' : 'technique', label: n.label.trim() && n.techniqueId === undefined ? n.label : t.name });
+    setSheet(null);
+  };
+  const deleteNode = (id: string) => {
+    set((d) => ({ ...d, nodes: d.nodes.filter((n) => n.id !== id), edges: d.edges.filter((e) => e.from !== id && e.to !== id), collapsed: d.collapsed.filter((c) => c !== id) }));
+    setSel(null);
+    setSheet(null);
+  };
+  const updateEdge = (id: string, patch: Partial<Pick<GameEdge, 'kind' | 'label'>>, key?: string) => {
+    set((d) => ({
+      ...d,
+      edges: d.edges.map((e) => {
+        if (e.id !== id) return e;
+        const next: GameEdge = { ...e, ...patch };
+        if (!next.label) delete next.label;
+        return next;
+      }),
+    }), key);
+  };
+  const reverseEdge = (id: string) => {
+    const d = cur.current.doc;
+    const e = d.edges.find((x) => x.id === id);
+    if (!e) return;
+    if (d.edges.some((x) => x.from === e.to && x.to === e.from)) { toast('Already connected the other way'); return; }
+    set({ ...d, edges: d.edges.map((x) => (x.id === id ? { ...x, from: e.to, to: e.from } : x)) });
+  };
+  const deleteEdge = (id: string) => {
+    set((d) => ({ ...d, edges: d.edges.filter((e) => e.id !== id) }));
+    setSel(null);
+    setSheet(null);
+  };
+  const deleteSelection = () => {
+    const s = cur.current.sel;
+    if (s?.type === 'node') deleteNode(s.id);
+    else if (s?.type === 'edge') deleteEdge(s.id);
+  };
+
+  const runLayout = (dir: LayoutDirection = cur.current.direction) => {
+    const d = cur.current.doc;
+    if (!d.nodes.length) { toast('Add a node first'); return; }
+    const nodes = applyPositions(d.nodes, layoutVisible(d.nodes, d.edges, d.collapsed, { direction: dir }));
+    const changed = nodes.some((n, i) => n !== d.nodes[i]);
+    if (changed) set({ ...d, nodes });
+    const vis = visibleNodeIds(nodes, d.edges, d.collapsed);
+    const litNow = focus && selNodeId ? lineage(selNodeId, cur.current.ix) : null;
+    canvas.current?.fitPoints(nodes.filter((n) => vis.has(n.id) && (!litNow || litNow.has(n.id))));
+    toast(changed ? 'Layout tidied' : 'Already tidy');
+  };
+  const changeDirection = (dir: LayoutDirection) => { setDirection(dir); runLayout(dir); };
+  const collapseAll = () => {
+    const d = cur.current.doc;
+    const ids = collapseBelow(d.nodes, d.edges, 1);
+    if (!ids.length) { toast('Nothing to collapse'); return; }
+    set({ ...d, collapsed: ids });
+    setSheet(null);
+    const vis = visibleNodeIds(d.nodes, d.edges, ids);
+    canvas.current?.fitPoints(d.nodes.filter((n) => vis.has(n.id)));
+  };
+  const expandAll = () => {
+    const c = cur.current;
+    if (!c.doc.collapsed.length) { toast('Everything is already open'); return; }
+    const r = expandBranches(c.doc, c.doc.collapsed, c.direction);
+    set(r.doc);
+    setSheet(null);
+    canvas.current?.fitPoints(r.doc.nodes);
+    if (r.tidied) toast('Layout tidied to make room');
+  };
+  const reveal = (id: string) => {
+    const c = cur.current;
+    const open = collapsedAbove(id, c.doc.collapsed, c.ix);
+    let d = c.doc;
+    if (open.length) { d = expandBranches(d, open, c.direction).doc; set(d); }
+    const n = d.nodes.find((x) => x.id === id);
+    setSheet(null);
+    setSel({ type: 'node', id });
+    if (n) canvas.current?.centerOn(n, 0.85);
+  };
+  const toggleFocus = () => {
+    const next = !focus;
+    setFocus(next);
+    if (next && selNodeId) {
+      const keep = lineage(selNodeId, ix);
+      canvas.current?.fitPoints(visNodes.filter((n) => keep.has(n.id)));
+    } else if (next) toast('Select a node to focus on its branch');
+  };
+  const startConnect = (id: string) => { setSheet(null); setConnectFrom(id); };
+
+  const duplicate = async () => {
+    await flush();
+    const copy = await copyPlan(plan.id);
+    if (!copy) return;
+    toast('Plan duplicated');
+    nav(`/game/${copy.id}`);
+  };
+  const destroy = async () => {
+    gone.current = true;
+    window.clearTimeout(timer.current);
+    await removePlan(plan.id);
+    toast('Plan deleted');
+    nav('/game', true);
+  };
+
+  // ---------------------------------------------------------------- keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const c = cur.current;
+      const t = e.target as HTMLElement | null;
+      if (c.sheet || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) hist.redo(); else hist.undo(); }
+      else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); hist.redo(); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && c.sel) { e.preventDefault(); deleteSelection(); }
+      else if (e.key === 'Escape') { if (c.connectFrom) setConnectFrom(null); else setSel(null); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hist.undo, hist.redo]);
+
+  // ---------------------------------------------------------------- pieces
+  const selTechnique = selNode?.techniqueId ? techniqueById(selNode.techniqueId) : undefined;
+  const selHidden = selNode ? hidden.get(selNode.id) ?? 0 : 0;
+  const selCanFold = !!selNode && parents.has(selNode.id);
+  const edgeFrom = selEdge ? ix.byId.get(selEdge.from) : undefined;
+  const edgeTo = selEdge ? ix.byId.get(selEdge.to) : undefined;
+  const existingChildTechniqueIds = useMemo(
+    () => new Set(selNode ? (ix.out.get(selNode.id) ?? []).map((e) => ix.byId.get(e.to)?.techniqueId).filter((x): x is string => !!x) : []),
+    [selNode, ix],
+  );
+
+  const nodeForm = selNode && (
+    <NodeForm
+      node={selNode} technique={selTechnique} outgoing={ix.out.get(selNode.id) ?? []} incoming={ix.inn.get(selNode.id) ?? []} labelOf={(id) => ix.byId.get(id)?.label || 'Untitled'}
+      onLabel={(label) => updateNode(selNode.id, { label }, `label:${selNode.id}`)}
+      onKind={(kind) => updateNode(selNode.id, { kind })}
+      onUnlink={() => updateNode(selNode.id, { techniqueId: undefined })}
+      onLink={() => setSheet('link')}
+      onJump={(id) => reveal(id)}
+    />
+  );
+  const edgeForm = selEdge && edgeFrom && edgeTo && (
+    <EdgeForm
+      edge={selEdge} from={edgeFrom} to={edgeTo}
+      onKind={(kind) => updateEdge(selEdge.id, { kind })}
+      onLabel={(label) => updateEdge(selEdge.id, { label }, `elabel:${selEdge.id}`)}
+      onJump={(id) => reveal(id)}
+    />
+  );
+
+  return (
+    <div className="gp-editor" data-save={saveState} data-nodes={doc.nodes.length} data-edges={doc.edges.length} data-undo={hist.undoDepth}>
+      <div className="gp-head">
+        <div className="gp-bar">
+          <a className="icon-btn" href={href('/game')} aria-label="All game plans"><IBack /></a>
+          <button type="button" className="gp-name" onClick={() => setSheet('plan')} title="Plan options">{doc.name || 'Untitled plan'}</button>
+          <span className={`gp-saved${saveState === 'error' ? ' err' : ''}`} role="status" aria-live="polite">
+            {saveState === 'saved' ? <><ICheck size={14} />Saved</> : saveState === 'saving' ? 'Saving' : 'Not saved'}
+          </span>
+          <button type="button" className="icon-btn" aria-label="Undo" title="Undo" disabled={!hist.canUndo} onClick={hist.undo}><IUndo /></button>
+          <button type="button" className="icon-btn" aria-label="Redo" title="Redo" disabled={!hist.canRedo} onClick={hist.redo}><IRedo /></button>
+          <button type="button" className="icon-btn" aria-label="Plan options" title="Plan options" onClick={() => setSheet('plan')}><IMore /></button>
+        </div>
+        <div className="gp-tools" role="toolbar" aria-label="Plan tools">
+          <button type="button" className="gp-tool add" onClick={() => setSheet('add')} aria-label="Add node"><IPlus size={20} />Add</button>
+          <button type="button" className="gp-tool" onClick={() => runLayout()} aria-label="Auto layout" title="Auto layout: arrange the tree automatically"><ITree size={20} />Layout</button>
+          <button type="button" className="gp-tool" aria-pressed={focus} onClick={toggleFocus} aria-label="Focus mode" title="Focus: show only the selected node's branch"><ITarget size={20} />Focus</button>
+          <button type="button" className="gp-tool" onClick={() => setSheet('find')} aria-label="Find a node"><ISearch size={20} />Find</button>
+          <a className="gp-tool" href={href(`/game/${plan.id}/play`)} aria-disabled={doc.nodes.length === 0} aria-label="What happens next? walkthrough" onClick={() => { void flush(); }}><IPlay size={20} />Play</a>
+        </div>
+      </div>
+
+      <div className="gp-body">
+        <div className="gp-main">
+          <div className="gp-stage">
+            <Canvas
+              ref={canvas} nodes={visNodes} edges={visEdges} direction={direction} selectedNode={selNodeId} selectedEdge={selEdge?.id ?? null} lit={lit} connectFrom={sourceNode?.id ?? null}
+              hidden={hidden} parents={parents} minimap={minimap} onNodeTap={onNodeTap} onEdgeTap={onEdgeTap} onBackgroundTap={onBackgroundTap} onMove={onMove} onToggleFold={toggleFold}
+            />
+            {sourceNode ? (
+              <div className="gp-banner" role="status">
+                <div className="grow">Tap the node that follows <b>{sourceNode.label || 'Untitled'}</b></div>
+                <button type="button" className="gp-act" onClick={() => setConnectFrom(null)}>Cancel</button>
+              </div>
+            ) : focus ? (
+              <div className="gp-focus-tag"><i />{selNode ? 'Focus: this branch only' : 'Focus: select a node'}</div>
+            ) : null}
+            {doc.nodes.length === 0 && (
+              <div className="gp-start">
+                <div className="panel stack">
+                  <div className="ticks" style={{ width: 64 }} />
+                  <h2 className="display d-sm">Build your game</h2>
+                  <p className="muted small">A game plan is a map of what you do and what happens next. Three moves get you there.</p>
+                  <ol className="gp-steps">
+                    <li><span className="n">01</span><div><b>Add</b><span>Start with a position you reach often, then add what you do from it.</span></div></li>
+                    <li><span className="n">02</span><div><b>Connect</b><span>Select a node, press Connect and tap what follows: if it works, if they defend, their counter.</span></div></li>
+                    <li><span className="n">03</span><div><b>Auto layout</b><span>Press Layout to arrange the tree. Drag any node to fine-tune it.</span></div></li>
+                  </ol>
+                  <button type="button" className="btn primary block" onClick={() => setSheet('add')}><IPlus size={18} />Add first node</button>
+                </div>
+              </div>
+            )}
+            <div className="gp-zoom" role="group" aria-label="Zoom">
+              <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => canvas.current?.zoomBy(1.3)}><IPlus size={20} /></button>
+              <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => canvas.current?.zoomBy(1 / 1.3)}><IMinus size={20} /></button>
+              <button type="button" aria-label="Fit to screen" title="Fit to screen" onClick={() => canvas.current?.fitAll()}><IFit size={20} /></button>
+            </div>
+          </div>
+
+          {selNode && !sourceNode && (
+            <div className="gp-dock" role="region" aria-label="Selected node">
+              <div className="gp-dock-h">
+                <KindSwatch kind={selNode.kind} width={40} />
+                <div className="grow">
+                  <div className="gp-dock-t">{selNode.label || 'Untitled'}</div>
+                  <div className="gp-dock-s">{nodeSub(selNode)}{selHidden ? ` · ${selHidden} hidden` : ''}</div>
+                </div>
+                <button type="button" className="icon-btn" aria-label="Deselect" onClick={() => setSel(null)}><IClose /></button>
+              </div>
+              <div className="gp-acts">
+                <button type="button" className="gp-act red" onClick={() => setSheet('add')}><IPlus size={16} />Next step</button>
+                <button type="button" className="gp-act" onClick={() => startConnect(selNode.id)}><IConnect size={16} />Connect</button>
+                <button type="button" className="gp-act" onClick={() => setSheet('node')}><IEdit size={16} />Edit</button>
+                {selCanFold && (
+                  <button type="button" className="gp-act" onClick={() => toggleFold(selNode.id)}>
+                    {collapsed.has(selNode.id) ? <><IUnfold size={16} />Expand</> : <><IFold size={16} />Collapse</>}
+                  </button>
+                )}
+                {selTechnique && <a className="gp-act" href={href(`/learn/t/${selTechnique.id}`)}>Open technique</a>}
+                <button type="button" className="gp-act danger" onClick={() => deleteNode(selNode.id)}><ITrash size={16} />Delete</button>
+              </div>
+            </div>
+          )}
+          {selEdge && edgeFrom && edgeTo && !sourceNode && (
+            <div className="gp-dock" role="region" aria-label="Selected connection">
+              <div className="gp-dock-h">
+                <EdgeSwatch kind={selEdge.kind} width={40} />
+                <div className="grow">
+                  <div className="gp-dock-t">{edgeFrom.label || 'Untitled'} → {edgeTo.label || 'Untitled'}</div>
+                  <div className="gp-dock-s">Connection · {EDGE_KIND_LABEL[selEdge.kind]}{selEdge.label ? ` · ${selEdge.label}` : ''}</div>
+                </div>
+                <button type="button" className="icon-btn" aria-label="Deselect" onClick={() => setSel(null)}><IClose /></button>
+              </div>
+              <div className="gp-acts" role="group" aria-label="Connection kind">
+                {EDGE_KINDS.map((k) => <button key={k} type="button" className="gp-act" aria-pressed={selEdge.kind === k} onClick={() => updateEdge(selEdge.id, { kind: k })}>{EDGE_KIND_LABEL[k]}</button>)}
+                <button type="button" className="gp-act" onClick={() => setSheet('edge')}><IEdit size={16} />Label</button>
+                <button type="button" className="gp-act danger" onClick={() => deleteEdge(selEdge.id)}><ITrash size={16} />Delete</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <aside className="gp-side" aria-label="Details">
+          {selNode ? (
+            <>
+              <div className="row between"><span className="label red">Selected node</span><button type="button" className="linkish" onClick={() => setSel(null)}>Deselect</button></div>
+              {nodeForm}
+              <div className="gp-actgrid">
+                <button type="button" className="gp-act red span" onClick={() => setSheet('add')}><IPlus size={16} />Add next step</button>
+                <button type="button" className="gp-act" onClick={() => startConnect(selNode.id)}><IConnect size={16} />Connect</button>
+                <button type="button" className="gp-act" disabled={!selCanFold} style={selCanFold ? undefined : { opacity: 0.4, pointerEvents: 'none' }} onClick={() => toggleFold(selNode.id)}>
+                  {collapsed.has(selNode.id) ? <><IUnfold size={16} />Expand</> : <><IFold size={16} />Collapse</>}
+                </button>
+                <button type="button" className="gp-act danger span" onClick={() => deleteNode(selNode.id)}><ITrash size={16} />Delete node</button>
+              </div>
+            </>
+          ) : selEdge && edgeForm ? (
+            <>
+              <div className="row between"><span className="label red">Selected connection</span><button type="button" className="linkish" onClick={() => setSel(null)}>Deselect</button></div>
+              {edgeForm}
+              <div className="gp-actgrid">
+                <button type="button" className="gp-act" onClick={() => reverseEdge(selEdge.id)}><ISwap size={16} />Reverse</button>
+                <button type="button" className="gp-act danger" onClick={() => deleteEdge(selEdge.id)}><ITrash size={16} />Delete</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="stack tight">
+                <span className="label red">Game plan</span>
+                <h2 className="display d-sm" style={{ overflowWrap: 'anywhere' }}>{doc.name || 'Untitled plan'}</h2>
+                {doc.description && <p className="muted small">{doc.description}</p>}
+              </div>
+              <div className="grid-3">
+                <div className="stat"><span className="num" style={{ fontSize: 26 }}>{doc.nodes.length}</span><span className="stat-n">nodes</span></div>
+                <div className="stat"><span className="num" style={{ fontSize: 26 }}>{doc.edges.length}</span><span className="stat-n">connections</span></div>
+                <div className="stat"><span className="num" style={{ fontSize: 26 }}>{doc.nodes.length - visible.size}</span><span className="stat-n">hidden</span></div>
+              </div>
+              <button type="button" className="btn sm" style={{ minHeight: 44 }} onClick={() => setSheet('plan')}><IEdit size={16} />Plan options</button>
+              <div className="note">Select a node to edit it, add the next step or connect it. Drag the background to move around; scroll to zoom.</div>
+              <span className="label hr-label">Legend</span>
+              <Legend />
+            </>
+          )}
+        </aside>
+      </div>
+
+      {sheet === 'add' && <AddNodeSheet parent={selNode ?? null} existingChildTechniqueIds={existingChildTechniqueIds} onAdd={addNode} onClose={() => setSheet(null)} />}
+      {sheet === 'find' && <FindSheet nodes={doc.nodes} visible={visible} onPick={reveal} onClose={() => setSheet(null)} />}
+      {sheet === 'node' && selNode && (
+        <Sheet title="Edit node" onClose={() => setSheet(null)} footer={<button className="btn grow" onClick={() => setSheet(null)}>Done</button>}>{nodeForm}</Sheet>
+      )}
+      {sheet === 'edge' && selEdge && (
+        <Sheet
+          title="Edit connection" onClose={() => setSheet(null)}
+          footer={<><button className="btn ghost" onClick={() => reverseEdge(selEdge.id)}><ISwap size={16} />Reverse</button><button className="btn grow" onClick={() => setSheet(null)}>Done</button></>}
+        >{edgeForm}</Sheet>
+      )}
+      {sheet === 'link' && selNode && (
+        <Sheet title="Link to encyclopedia" onClose={() => setSheet(null)}><TechniquePicker onPick={(t) => linkNode(selNode.id, t)} autoFocus /></Sheet>
+      )}
+      {sheet === 'plan' && (
+        <Sheet title="Plan options" onClose={() => setSheet(null)} footer={<button className="btn grow" onClick={() => setSheet(null)}>Done</button>}>
+          <label className="field"><span>Name</span>
+            <input className="input" value={doc.name} maxLength={80} onChange={(e) => set((d) => ({ ...d, name: e.target.value }), 'name')} />
+          </label>
+          <div className="field"><span className="field-l">Attire</span>
+            <Seg<Attire> value={doc.attire} onChange={(attire) => set((d) => ({ ...d, attire }))} label="Attire" options={[{ value: 'both', label: 'Both' }, { value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }]} />
+          </div>
+          <label className="field"><span>Notes</span>
+            <textarea className="textarea" value={doc.description} maxLength={600} placeholder="What this plan is for" onChange={(e) => set((d) => ({ ...d, description: e.target.value }), 'description')} />
+          </label>
+          <span className="label hr-label">View</span>
+          <div className="field"><span className="field-l">Auto layout direction</span>
+            <Seg<LayoutDirection> value={direction} onChange={changeDirection} label="Auto layout direction" options={[{ value: 'TB', label: 'Top down' }, { value: 'LR', label: 'Left to right' }]} />
+            <small className="tiny dim">Changing this re-runs auto layout. Left to right packs large plans tighter.</small>
+          </div>
+          <div className="grid-2">
+            <button type="button" className="gp-act" onClick={collapseAll}><IFold size={16} />Collapse all</button>
+            <button type="button" className="gp-act" onClick={expandAll}><IUnfold size={16} />Expand all</button>
+          </div>
+          <button type="button" className="gp-switch" aria-pressed={minimap} onClick={() => setMinimap(!minimap)}>Minimap<i /></button>
+          <span className="label hr-label">Legend</span>
+          <Legend />
+          <span className="label hr-label">Plan file</span>
+          <div className="gp-menu">
+            <button type="button" onClick={() => { exportPlan(planOf(plan, doc)); toast('Plan exported'); }}><IDownload size={20} />Export as JSON</button>
+            <button type="button" onClick={() => { void duplicate(); }}><ICopy size={20} />Duplicate plan</button>
+            <button type="button" className="danger" onClick={() => setSheet('delete')}><ITrash size={20} />Delete plan</button>
+          </div>
+        </Sheet>
+      )}
+      {sheet === 'delete' && (
+        <Confirm
+          title="Delete this plan?" danger confirm="Delete plan" onClose={() => setSheet(null)} onConfirm={() => { void destroy(); }}
+          body={<>“{doc.name || 'Untitled plan'}” and its {doc.nodes.length} {doc.nodes.length === 1 ? 'node' : 'nodes'} will be removed from this device. This cannot be undone.</>}
+        />
+      )}
+    </div>
+  );
+}
+
+function planOf(plan: GamePlan, doc: Doc): GamePlan {
+  const description = doc.description.trim();
+  return {
+    id: plan.id, name: doc.name.trim() || 'Untitled plan', ...(description ? { description } : {}), attire: doc.attire,
+    nodes: doc.nodes, edges: doc.edges, createdAt: plan.createdAt, updatedAt: localIso(),
+  };
+}
+
+// ------------------------------------------------------------------------------------------------
+// Forms shared by the desktop side panel and the mobile sheets
+
+function NodeForm({ node, technique, outgoing, incoming, labelOf, onLabel, onKind, onLink, onUnlink, onJump }: {
+  node: GameNode; technique: Technique | undefined; outgoing: GameEdge[]; incoming: GameEdge[]; labelOf: (id: string) => string;
+  onLabel: (v: string) => void; onKind: (k: GameNodeKind) => void; onLink: () => void; onUnlink: () => void; onJump: (id: string) => void;
+}) {
+  const linkable = node.kind === 'technique' || node.kind === 'position';
+  return (
+    <div className="stack">
+      <label className="field"><span>Label</span>
+        <input className="input" value={node.label} maxLength={80} placeholder="Name this node" onChange={(e) => onLabel(e.target.value)} />
+      </label>
+      <div className="field"><span className="field-l">Kind</span><NodeKindPicker value={node.kind} onChange={onKind} /></div>
+      {linkable && (
+        <div className="field">
+          <span className="field-l">Encyclopedia</span>
+          {node.techniqueId && technique ? (
+            <div className="panel stack tight">
+              <div><div className="item-t">{technique.name}</div><div className="item-s">{techniqueMeta(technique)}</div></div>
+              <div className="row wrap" style={{ gap: 6 }}>
+                <a className="gp-act red" href={href(`/learn/t/${technique.id}`)}>Open technique</a>
+                <button type="button" className="gp-act" onClick={onLink}>Change</button>
+                <button type="button" className="gp-act" onClick={onUnlink}>Unlink</button>
+              </div>
+            </div>
+          ) : node.techniqueId ? (
+            <div className="stack tight">
+              <div className="note warn">This node links to “{node.techniqueId}”, which is not in the installed library.</div>
+              <div className="row" style={{ gap: 6 }}><button type="button" className="gp-act" onClick={onLink}>Relink</button><button type="button" className="gp-act" onClick={onUnlink}>Unlink</button></div>
+            </div>
+          ) : (
+            <button type="button" className="gp-act" onClick={onLink}><ISearch size={16} />Link to a technique or position</button>
+          )}
+        </div>
+      )}
+      {outgoing.length > 0 && (
+        <div className="field"><span className="field-l">Leads to</span>
+          <div className="gp-links">
+            {outgoing.map((e) => (
+              <button key={e.id} type="button" className="gp-link" onClick={() => onJump(e.to)}><span className="tag">{EDGE_KIND_LABEL[e.kind]}</span><span className="t">{labelOf(e.to)}</span></button>
+            ))}
+          </div>
+        </div>
+      )}
+      {incoming.length > 0 && (
+        <div className="field"><span className="field-l">Comes from</span>
+          <div className="gp-links">
+            {incoming.map((e) => (
+              <button key={e.id} type="button" className="gp-link" onClick={() => onJump(e.from)}><span className="tag">{EDGE_KIND_LABEL[e.kind]}</span><span className="t">{labelOf(e.from)}</span></button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EdgeForm({ edge, from, to, onKind, onLabel, onJump }: {
+  edge: GameEdge; from: GameNode; to: GameNode; onKind: (k: GameEdgeKind) => void; onLabel: (v: string) => void; onJump: (id: string) => void;
+}) {
+  return (
+    <div className="stack">
+      <div className="gp-links">
+        <button type="button" className="gp-link" onClick={() => onJump(from.id)}><span className="tag">From</span><span className="t">{from.label || 'Untitled'}</span></button>
+        <button type="button" className="gp-link" onClick={() => onJump(to.id)}><span className="tag">To</span><span className="t">{to.label || 'Untitled'}</span></button>
+      </div>
+      <div className="field"><span className="field-l">Kind</span><EdgeKindPicker value={edge.kind} onChange={onKind} /></div>
+      <label className="field"><span>Label (optional)</span>
+        <input className="input" value={edge.label ?? ''} maxLength={28} placeholder="For example: they post a hand" onChange={(e) => onLabel(e.target.value)} />
+      </label>
+    </div>
+  );
+}
+
+function Legend() {
+  return (
+    <div className="gp-legend">
+      {NODE_KINDS.map((k) => <Fragment key={k}><KindSwatch kind={k} width={52} /><span><b>{NODE_KIND_LABEL[k]}</b> · {NODE_KIND_HELP[k].toLowerCase()}</span></Fragment>)}
+      {EDGE_KINDS.map((k) => <Fragment key={k}><EdgeSwatch kind={k} width={52} /><span><b>{EDGE_KIND_LABEL[k]}</b></span></Fragment>)}
+    </div>
+  );
+}
+
+function FindSheet({ nodes, visible, onPick, onClose }: { nodes: GameNode[]; visible: Set<string>; onPick: (id: string) => void; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const results = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const list = nodes.filter((n) => { const h = `${n.label} ${nodeSub(n)}`.toLowerCase(); return words.every((w) => h.includes(w)); });
+    return list.sort((a, b) => a.label.localeCompare(b.label));
+  }, [nodes, q]);
+  return (
+    <Sheet title="Find a node" onClose={onClose}>
+      <div className="search">
+        <ISearch size={20} />
+        <input className="input" type="search" value={q} autoFocus placeholder="Search this plan" aria-label="Search this plan" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) onPick(results[0].id); }} />
+      </div>
+      {nodes.length === 0 ? (
+        <div className="note">This plan has no nodes yet.</div>
+      ) : results.length === 0 ? (
+        <div className="note">No node in this plan matches “{q}”.</div>
+      ) : (
+        <>
+          <span className="label">{results.length} {results.length === 1 ? 'node' : 'nodes'}</span>
+          <div className="list">
+            {results.slice(0, 60).map((n) => (
+              <button key={n.id} type="button" className="item" onClick={() => onPick(n.id)}>
+                <KindSwatch kind={n.kind} width={40} />
+                <div className="grow"><div className="item-t">{n.label || 'Untitled'}</div><div className="item-s">{nodeSub(n)}{visible.has(n.id) ? '' : ' · in a collapsed branch'}</div></div>
+              </button>
+            ))}
+          </div>
+          {results.length > 60 && <p className="tiny dim">Showing the first 60. Keep typing to narrow it down.</p>}
+        </>
+      )}
+    </Sheet>
+  );
+}

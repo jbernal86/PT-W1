@@ -150,7 +150,7 @@ export function QuickLog() {
                   <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Remove ${techniqueName(t.techniqueId)}`} onClick={() => dropTech(t.techniqueId)}><IClose size={18} /></button>
                 </div>
                 <div className="chips" style={{ marginTop: 6 }}>
-                  {OUTCOMES.map((o) => <button key={o} className={`chip${o === 'got-caught' ? ' red' : ''}`} style={{ minHeight: 30, fontSize: 13, padding: '0 8px' }} aria-pressed={t.outcome === o} onClick={() => setTech(t.techniqueId, { outcome: o })}>{OUTCOME_LABEL[o]}</button>)}
+                  {OUTCOMES.map((o) => <button key={o} className={`chip${o === 'got-caught' ? ' red' : ''}`} style={{ minHeight: 38, fontSize: 13, padding: '0 9px' }} aria-pressed={t.outcome === o} onClick={() => setTech(t.techniqueId, { outcome: o })}>{OUTCOME_LABEL[o]}</button>)}
                 </div>
               </div>
             ))}
