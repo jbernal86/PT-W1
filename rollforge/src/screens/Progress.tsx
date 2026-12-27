@@ -92,7 +92,7 @@ function CoachPage() {
         <div className="section-h"><h2>How the coach thinks</h2></div>
         <p className="small muted">These are all of its rules. There is no model, no network call and no hidden scoring. Confidence comes only from sample size: under {CONFIDENCE_THRESHOLDS.medium} is an early signal, {CONFIDENCE_THRESHOLDS.medium}–{CONFIDENCE_THRESHOLDS.high - 1} moderate, {CONFIDENCE_THRESHOLDS.high}+ strong.</p>
         <div className="list">{RULES.map((r) => <div key={r.id} className="item" style={{ alignItems: 'flex-start', paddingTop: 10, paddingBottom: 10 }}><div className="grow"><div className="label">{r.id}</div><div className="small">{r.description}</div></div></div>)}</div>
-        <p className="tiny dim">An optional external AI coach is not connected. It stays off unless you set it up in Settings, and nothing leaves this device until you do.</p>
+        <p className="tiny dim">There is no external AI coach in this build. Nothing here makes a network call, and nothing leaves this device.</p>
       </section>
     </div>
   );

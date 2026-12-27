@@ -360,7 +360,7 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
         <Handles ed={ed} />
         <div className="hud ed-hud-tl">
           <span className="tag solid">{ed.who} · {(ed.who === 'A' ? demo.roles.A : demo.roles.B) || 'Athlete'}</span>
-          {reachHere.length > 0 && <button className="tag red ed-hud-warn" data-readout="hud-reach" onClick={() => setTab('checks')}>{reachHere.length} out of reach</button>}
+          {reachHere.length > 0 && <button className="ed-hud-warn" data-readout="hud-reach" aria-label={`${reachHere.length} out of reach. Open the checks.`} onClick={() => setTab('checks')}><span className="tag red">{reachHere.length} out of reach</span></button>}
         </div>
         <div className="hud ed-hud-tr">
           <select className="select ed-select ed-cam" aria-label="Viewport camera" value={cam} onChange={(e) => { const c = e.target.value as CameraPreset | ''; setCam(c); if (c) stage?.setCamera(c, true); }}>

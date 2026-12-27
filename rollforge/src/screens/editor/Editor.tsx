@@ -55,7 +55,7 @@ function LoadAndEdit({ id, quality, listPath }: { id: string; quality?: Quality;
   const builtIn = demoById(id);
   return (
     <div className="page">
-      <a className="linkish row" href={href(listPath)}><IBack size={16} />Editor</a>
+      <a className="linkish row ed-back" href={href(listPath)}><IBack size={16} />Editor</a>
       {rec.state === 'missing' ? (
         <Empty title="No such custom demo" action={builtIn
           ? <button className="btn primary" onClick={() => nav(`/lab/editor/new?from=${encodeURIComponent(id)}${quality ? `&q=${quality}` : ''}`)}>Edit a copy</button>
@@ -103,7 +103,7 @@ function CreateAndOpen({ from, editorPath, listPath }: { from: string | null; ed
   if (!error) return <div className="page"><Loader label="Creating demo" /></div>;
   return (
     <div className="page">
-      <a className="linkish row" href={href(listPath)}><IBack size={16} />Editor</a>
+      <a className="linkish row ed-back" href={href(listPath)}><IBack size={16} />Editor</a>
       <ErrorNote>{error}</ErrorNote>
     </div>
   );

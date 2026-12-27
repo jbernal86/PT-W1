@@ -14,8 +14,8 @@ Written to be read before trusting the app with anything that matters. Nothing h
   There is no cloth simulation: the gi is part of the body surface, so collar and sleeve grips are shown at anchor points.
   Bodies can visibly intersect where limbs are tightly entangled (closed guard, back control).
 - **Two demos have minor validator warnings** (a limb 4–5 cm below the mat for a moment): Americana from mount and scissor sweep.
-- **Only 5 techniques and 5 positions have 3D demos.** The other 66 records show "No 3D animation yet". No placeholder
-  animation is ever shown.
+- **Only 10 demos exist: 5 positions and 5 techniques.** They cover 9 of the 71 encyclopedia records; the other 62 show
+  "No 3D animation yet". No placeholder animation is ever shown.
 
 ## Rules and curriculum
 

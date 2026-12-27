@@ -68,7 +68,7 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
 
   return (
     <div className="page wide ed-listpage" data-screen="editor-list">
-      <a className="linkish row" href={href('/lab')}><IBack size={16} />3D Lab</a>
+      <a className="linkish row ed-back" href={href('/lab')}><IBack size={16} />3D Lab</a>
       <header className="stack tight">
         <span className="label red">Developer tool</span>
         <h1 className="display d-lg">Technique editor</h1>
