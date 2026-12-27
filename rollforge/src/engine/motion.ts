@@ -42,7 +42,7 @@ const CAP0: Record<Limb, number> = { armL: 6, legL: 9, armR: 12, legR: 15 };
 export const SLACK = 0.02;
 
 // planner weights (cost is unitless; roughly "1 = a 5 cm overlap for one planning step")
-const W = { depth: 700, pole: 0.5, joint: 14, floor: 700, step: 90, stepEnd: 130, off: 26 };
+const W = { depth: 700, pole: 0.5, joint: 14, floor: 2800, step: 90, stepEnd: 130, off: 26 };
 
 /** states this much worse than the best one at a frame are not explored */
 const PRUNE = 12;
@@ -139,7 +139,7 @@ export function bakeDemo(d: TechniqueDemo, o: BakeOptions): MotionClip {
   if (!solo) for (const t of [A, B]) for (const s of t.s) s.mat = (A.rig.s + B.rig.s) / 2;
   const K = gauss(0.075, dt);
 
-  bodyTracks(poses, A, B, K, dt, solo);
+  bodyTracks(poses, A, B, K, dt, solo, d.level);
   const pairs: [Track, Track][] = solo ? [[A, B]] : [[A, B], [B, A]];
 
   // authored intent everywhere first, so that obstacles exist before planning
@@ -218,13 +218,13 @@ export function sampleClip(c: MotionClip, t: number, A: SolvedAthlete, B: Solved
 // ---------------------------------------------------------------------------------------------
 // 1. body tracks
 
-function bodyTracks(poses: PairPose[], A: Track, B: Track, K: { r: number; k: number[] }, dt: number, solo: boolean) {
+function bodyTracks(poses: PairPose[], A: Track, B: Track, K: { r: number; k: number[] }, dt: number, solo: boolean, level = false) {
   const n = poses.length;
   // the head and upper spine follow the hips a beat later: force starts at the hips
   const lagSpine = Math.round(0.04 / dt), lagHead = Math.round(0.08 / dt);
   const aDep = poses.some((p) => p.A.root.a?.startsWith('opp'));
   const order: [Track, Track][] = aDep ? [[B, A], [A, B]] : [[A, B], [B, A]];
-  const offs: Record<AthleteId, Vector3[]> = { A: poses.map(() => new Vector3()), B: poses.map(() => new Vector3()) };
+  const offs: Record<AthleteId, Vector3[]> = { A: poses.map(() => new Vector3(0, level ? Math.max(0, B.rig.s - A.rig.s) * 0.55 : 0, 0)), B: poses.map(() => new Vector3()) };
   const roots: Record<AthleteId, { q: Quaternion; spine: [number, number, number]; head: [number, number, number] }[]> = { A: [], B: [] };
   for (const [me] of order) {
     for (let i = 0; i < n; i++) {
@@ -416,6 +416,16 @@ interface PlanFrame {
   l2: number;
 }
 
+/** Is this hand or foot meant to stay where it is on the mat? One on its way to another spot may go up and round. */
+function standing(poses: PairPose[], who: AthleteId, limb: Limb, i: number, dt: number) {
+  const at = (j: number) => poses[clampI(j, poses.length)][who][limb].t as Target & { b?: Target };
+  const t = at(i);
+  if ((t.a && t.a !== 'world') || t.b) return false;
+  const a = at(i - 1), b = at(i + 1);
+  if (a.b || b.b || (a.a ?? 'world') !== (b.a ?? 'world')) return true;
+  return Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]) < 0.2 * 2 * dt;
+}
+
 function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number, dt: number, solo: boolean) {
   const leg = isLeg(limb), side = sideOf(limb), rig = me.rig, k = rig.s;
   const iR = BONE_INDEX[(leg ? 'thigh' : 'upperArm') + side], iP = leg ? BONE_INDEX.pelvis : BONE_INDEX.spine2;
@@ -444,7 +454,7 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
       pushFrom(c.t, ob, q, need);
     }
     if (c.t.y < floorEnd) c.t.y = floorEnd;
-    const planted = (!t.a || t.a === 'world') && !t.b && c.t.y < 0.12 * k;
+    const planted = c.t.y < 0.12 * k && standing(poses, me.id, limb, i, dt);
     const fixed = planted || near;
     if (!fixed) anyFree = true;
     frames.push({ S: me.s[i].pos[iR].clone(), T: c.t.clone(), pole: c.pole.clone(), parent: me.s[i].quat[iP], ob, count, opp: oppN, touch, fixed, l2: leg ? rig.len.shin : rig.len.forearm + rig.len.palm * (1 - (c.flat ?? 0)) });
@@ -519,17 +529,19 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
   };
 
   /** Shortest path through (frame, state). Returns the chosen state per frame. */
-  const search = (idx: number[], offs: (Vector3 | null)[], sw: (i: number) => number[], nS: number, stepScale: number) => {
+  const search = (idx: number[], offs: (Vector3 | null)[], sw: (i: number) => number[], nS: number, stepScale: number, mayDetour?: Uint8Array) => {
     const nO = offs.length, N = nO * nS, F = idx.length;
     const mids = idx.map(() => new Float64Array(N * 3)), cost = idx.map(() => new Float64Array(N));
     for (let q = 0; q < F; q++) {
       const f = frames[idx[q]], sws = sw(q);
       for (let o = 0; o < nO; o++) {
-        if (o > 0 && f.fixed) { cost[q].fill(1e9, o * nS, (o + 1) * nS); continue; }
+        if (o > 0 && (f.fixed || (mayDetour && !mayDetour[q]))) { cost[q].fill(1e9, o * nS, (o + 1) * nS); continue; }
         evalFrame(f, offs[o], sws, mids[q], cost[q], o * nS);
       }
     }
-    const back = idx.map(() => new Int16Array(N));
+    const hop = new Float64Array(nO * nO), zero = new Vector3();
+    for (let a = 0; a < nO; a++) for (let b = 0; b < nO; b++) hop[a * nO + b] = W.stepEnd * stepScale * (offs[a] ?? zero).distanceToSquared(offs[b] ?? zero);
+    const back = idx.map(() => new Int16Array(N)), step = W.step * stepScale;
     let prev = cost[0].slice();
     for (let q = 1; q < F; q++) {
       const cur = new Float64Array(N), Sa = frames[idx[q - 1]].S, Sb = frames[idx[q]].S;
@@ -546,14 +558,10 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
         let best = 1e15, bi = 0;
         for (const r of order) {
           if (prev[r] >= best) break;
+          let c = prev[r] + hop[((r / nS) | 0) * nO + os];
+          if (c >= best) continue;
           const ax = ma[r * 3] - x, ay = ma[r * 3 + 1] - y, az = ma[r * 3 + 2] - z;
-          let c = prev[r] + W.step * stepScale * (ax * ax + ay * ay + az * az);
-          const or = (r / nS) | 0;
-          if (or !== os) {
-            const p = offs[or], w = offs[os];
-            const ex = (p?.x ?? 0) - (w?.x ?? 0), ey = (p?.y ?? 0) - (w?.y ?? 0), ez = (p?.z ?? 0) - (w?.z ?? 0);
-            c += W.stepEnd * stepScale * (ex * ex + ey * ey + ez * ez);
-          }
+          c += step * (ax * ax + ay * ay + az * az);
           if (c < best) { best = c; bi = r; }
         }
         cur[s] = best + cost[q][s];
@@ -584,7 +592,10 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
       if (r2 && r2 <= 9 && (x + y + z) % 2 === 0) lat.push(new Vector3(x * g, y * g, z * g));
     }
     const wide = Array.from({ length: 12 }, (_, b) => ((b - 6) * Math.PI) / 6);
-    const alt = search(idx, lat, () => wide, wide.length, 1);
+    // only around the trouble: elsewhere the straight way is already fine
+    const may = new Uint8Array(idx.length), reach = Math.round(0.7 / (every * dt));
+    res.total.forEach((c, q) => { if (c > 0.3) may.fill(1, Math.max(0, q - reach), q + reach + 1); });
+    const alt = search(idx, lat, () => wide, wide.length, 1, may);
     const bad = (r: typeof res) => r.total.reduce((a, c) => a + Math.max(0, c - 0.3), 0);
     if (bad(alt) < bad(res) * 0.7) { res = alt; offs = lat; }
   }
@@ -642,7 +653,7 @@ function relax(poses: PairPose[], pairs: [Track, Track][], n: number, dt: number
       for (let i = 0; i < n; i++) {
         const mine = me.caps[i], t = poses[i][me.id][limb].t as Target & { b?: Target; w?: number };
         const w = t.b ? t.w ?? 0 : 0, holdsNow = !(t.b && w > 0.1 && w < 0.9) && ((!!t.a && t.a !== 'world') || (!!t.b?.a && t.b.a !== 'world'));
-        const planted = (!t.a || t.a === 'world') && !t.b && me.ctl[limb][i].t.y < 0.12 * k;
+        const planted = me.ctl[limb][i].t.y < 0.12 * k && standing(poses, me.id, limb, i, dt);
         const mid = me.s[i].pos[BONE_INDEX[(leg ? 'shin' : 'forearm') + limb[3]]];
         if (mid.y < floorMid) M[i].y += floorMid - mid.y;
         const against = (o: Capsule, slack: number, share: number) => {

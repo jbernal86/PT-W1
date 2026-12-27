@@ -1,14 +1,14 @@
-// Demo validation: runs the solver across a demo's whole timeline and reports where the authored
-// keyframes ask for something the bodies cannot do. Used by the pose editor (warnings panel),
-// by `npm run check:demos` and by the unit tests. It checks mechanics, NOT technical BJJ accuracy.
-import { DEFAULT_BODY, BONES, buildRig, type BodyParams } from './skeleton';
-import { newSolved, solvePair, type SolveIssue } from './pose';
-import { demoDuration, samplePose, type TechniqueDemo } from './demo';
-import { newCapsules, pairOverlaps, updateCapsules } from './collide';
+// Demo validation: plans a demo's whole movement and reports where the authored keyframes ask for something
+// bodies cannot do. Used by the pose editor (checks panel), by `npm run check:demos` and by the unit tests.
+// It checks mechanics on simplified bodies, NOT technical BJJ accuracy.
+import { DEFAULT_BODY, type BodyParams } from './skeleton';
+import { demoDuration, type TechniqueDemo } from './demo';
+import { bakeDemo, type MotionClip } from './motion';
+import { checkMotion, clipSampler, type MotionIssueKind } from './motionCheck';
 
 export interface DemoWarning {
   severity: 'error' | 'warn' | 'info';
-  kind: 'reach' | 'ground' | 'timing' | 'structure' | 'overlap';
+  kind: 'reach' | 'timing' | 'structure' | MotionIssueKind;
   t?: number;
   who?: 'A' | 'B';
   part?: string;
@@ -19,30 +19,29 @@ export interface DemoWarning {
 export interface ValidateOptions {
   bodyA?: BodyParams;
   bodyB?: BodyParams;
-  /** seconds between samples */
-  dt?: number;
-  /** reach error (m) that counts as a warning / error */
-  reachWarn?: number;
-  reachError?: number;
 }
 
-const GROUND_TOL = -0.035;
-// Body-through-body limits, measured on the contact capsules after the solver has resolved what it can.
-// A grip or a tight pin overlaps a few centimetres; a limb passing through the other body overlaps far more.
-const OVERLAP_WARN = 0.045;
-const OVERLAP_ERROR = 0.07;
-const OVERLAP_GRIP = 0.06;
-const END_PART = /^(hand|foot)/;
-const OVERLAP_ERROR_RATIO = 0.45;
+/**
+ * [warn, error] per check, measured on the planned movement (what is played), 30 times a second.
+ * Overlap: metres one body is inside the other; tissue and cloth give about 4 cm in a tight pin, a limb is 8 to 15 cm thick.
+ * Ground: metres below the mat. Snap: m/s2 of a joint (a fast but human limb stays under about 90). Joint: degrees past which
+ * a knee, elbow or hip is not healthy. Slide: m/s of a foot that should be planted. Grip: metres a holding hand is off its grip.
+ */
+export const MOTION_LIMITS: Record<MotionIssueKind, [number, number]> = {
+  overlap: [0.05, 0.085], ground: [0.015, 0.035], snap: [70, 120], joint: [0, 1e9], slide: [0.35, 0.6], grip: [0.07, 0.13],
+};
+/** joints report only past their comfortable limit; these are the hard stops, degrees */
+const JOINT_STOP: [RegExp, number][] = [[/^knee/, 165], [/^elbow/, 165], [/^hipOut/, 100], [/^hipIn/, 65], [/^hipBack/, 55]];
+const REACH: [number, number] = [0.06, 0.15];
 const PART_LABEL: Record<string, string> = {
   hips: 'hips', waist: 'waist', ribs: 'ribs', chest: 'chest', neck: 'neck', head: 'head',
   upperArmL: 'left upper arm', upperArmR: 'right upper arm', forearmL: 'left forearm', forearmR: 'right forearm', handL: 'left hand', handR: 'right hand',
-  thighL: 'left thigh', thighR: 'right thigh', shinL: 'left shin', shinR: 'right shin', footL: 'left foot', footR: 'right foot',
+  toeL: 'left toes', toeR: 'right toes', thighL: 'left thigh', thighR: 'right thigh', shinL: 'left shin', shinR: 'right shin', footL: 'left foot', footR: 'right foot',
 };
 
-export function validateDemo(d: TechniqueDemo, o: ValidateOptions = {}): DemoWarning[] {
+/** Keyframes, steps and timing only: instant. */
+export function validateStructure(d: TechniqueDemo): DemoWarning[] {
   const out: DemoWarning[] = [];
-  const dt = o.dt ?? 0.1, reachWarn = o.reachWarn ?? 0.06, reachError = o.reachError ?? 0.15;
 
   // ---- structure / timing
   if (d.keys.length < 2) out.push({ severity: 'error', kind: 'structure', message: 'A demo needs at least two keyframes.' });
@@ -57,51 +56,53 @@ export function validateDemo(d: TechniqueDemo, o: ValidateOptions = {}): DemoWar
     if (i > 0 && Math.abs(s.from - d.steps[i - 1].to) > 1e-6) out.push({ severity: 'warn', kind: 'timing', t: s.from, message: `Gap or overlap between steps ${i} and ${i + 1}.` });
     if (!s.cue.trim()) out.push({ severity: 'warn', kind: 'structure', t: s.from, message: `Step ${i + 1} has no coaching cue.` });
   });
+  return out;
+}
 
-  // ---- mechanics: solve the whole timeline
-  const A = newSolved(buildRig(o.bodyA ?? DEFAULT_BODY));
-  const B = newSolved(buildRig(o.bodyB ?? DEFAULT_BODY));
-  const capsA = newCapsules(), capsB = newCapsules();
+const cm = (m: number) => (m * 100).toFixed(0);
+const name = (p: string) => PART_LABEL[p] ?? p.replace(/([LR])$/, (x) => (x === 'L' ? ' (left)' : ' (right)'));
+
+/** Mechanical checks on a planned clip of this demo. */
+export function validateMotion(d: TechniqueDemo, clip: MotionClip, o: ValidateOptions = {}): DemoWarning[] {
   const worst = new Map<string, DemoWarning>();
   const note = (w: DemoWarning) => {
-    const k = `${w.kind}:${w.who}:${w.part}`;
-    const prev = worst.get(k);
+    const k = `${w.kind}:${w.who}:${w.part}`, prev = worst.get(k);
     if (!prev || (w.amount ?? 0) > (prev.amount ?? 0)) worst.set(k, w);
   };
-  for (let t = 0; t <= dur + 1e-6; t += dt) {
-    const issues: SolveIssue[] = [];
-    solvePair(samplePose(d, t), A, B, issues);
-    for (const is of issues) {
-      if (d.solo && is.athlete === 'B') continue;
-      if (is.kind === 'reach' && is.amount >= reachWarn) {
-        note({ severity: is.amount >= reachError ? 'error' : 'warn', kind: 'reach', t, who: is.athlete, part: is.part, amount: is.amount,
-          message: `${is.athlete} ${is.part} cannot reach its target (${(is.amount * 100).toFixed(0)} cm short) at ${t.toFixed(1)} s.` });
-      }
-    }
-    if (!d.solo) {
-      updateCapsules(A, capsA);
-      updateCapsules(B, capsB);
-      for (const o of pairOverlaps(capsA, capsB, OVERLAP_WARN)) {
-        // a hand or foot holding on sits a little inside what it holds
-        if (o.depth < OVERLAP_GRIP && (END_PART.test(o.a) || END_PART.test(o.b))) continue;
-        const bad = o.depth >= OVERLAP_ERROR && o.ratio >= OVERLAP_ERROR_RATIO;
-        note({ severity: bad ? 'error' : 'warn', kind: 'overlap', t, who: 'A', part: `${o.a}/${o.b}`, amount: o.depth,
-          message: `A ${PART_LABEL[o.a] ?? o.a} is ${(o.depth * 100).toFixed(0)} cm inside B ${PART_LABEL[o.b] ?? o.b} at ${t.toFixed(1)} s.` });
-      }
-    }
-    for (const [who, s] of [['A', A], ['B', B]] as const) {
-      if (d.solo && who === 'B') continue;
-      for (let i = 0; i < BONES.length; i++) {
-        const y = s.pos[i].y;
-        if (y < GROUND_TOL) {
-          note({ severity: y < -0.08 ? 'error' : 'warn', kind: 'ground', t, who, part: BONES[i], amount: -y,
-            message: `${who} ${BONES[i]} is ${(-y * 100).toFixed(0)} cm below the mat at ${t.toFixed(1)} s.` });
-        }
-      }
-    }
+  for (const { t, issue } of clip.issues) {
+    if (issue.kind !== 'reach' || issue.amount < REACH[0] || (d.solo && issue.athlete === 'B')) continue;
+    note({ severity: issue.amount >= REACH[1] ? 'error' : 'warn', kind: 'reach', t, who: issue.athlete, part: issue.part, amount: issue.amount,
+      message: `${issue.athlete} ${issue.part} cannot reach its target (${cm(issue.amount)} cm short) at ${t.toFixed(1)} s.` });
   }
-  out.push(...worst.values());
-  return out.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+  for (const i of checkMotion(d, clip.duration, clipSampler(clip), o)) {
+    const [warn, error] = MOTION_LIMITS[i.kind];
+    if (i.amount < warn) continue;
+    const stop = i.kind === 'joint' ? JOINT_STOP.find(([r]) => r.test(i.part))?.[1] ?? 180 : error;
+    const at = `at ${i.t.toFixed(1)} s`;
+    const [a, b] = i.part.split('/');
+    note({
+      severity: i.amount >= stop ? 'error' : 'warn', kind: i.kind, t: i.t, who: i.who, part: i.part, amount: i.amount,
+      message: {
+        overlap: `A ${name(a)} is ${cm(i.amount)} cm inside B ${name(b ?? '')} ${at}.`,
+        ground: `${i.who} ${name(i.part)} is ${cm(i.amount)} cm below the mat ${at}.`,
+        snap: `${i.who} ${name(i.part)} jerks ${at}. Give it more time or a key in between.`,
+        joint: `${i.who} ${JOINT_TEXT.find(([r]) => r.test(i.part))?.[1] ?? i.part} is at ${i.amount.toFixed(0)}° ${at}.`,
+        slide: `${i.who} ${name(i.part)} slides on the mat ${at}.`,
+        grip: `${i.who} ${name(i.part)} is ${cm(i.amount)} cm off its grip ${at}.`,
+      }[i.kind],
+    });
+  }
+  return [...worst.values()].sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+}
+const JOINT_TEXT: [RegExp, string][] = [[/^knee/, 'knee bend'], [/^elbow/, 'elbow bend'], [/^hipOut/, 'hip turned out'], [/^hipIn/, 'hip turned in'], [/^hipBack/, 'hip extension']];
+
+/** Everything, including planning the movement: takes seconds, so interactive code uses the two parts on their own. */
+export function validateDemo(d: TechniqueDemo, o: ValidateOptions = {}): DemoWarning[] {
+  const s = validateStructure(d);
+  // a broken timeline cannot be planned
+  if (s.some((w) => w.severity === 'error')) return s;
+  const clip = bakeDemo(d, { bodyA: o.bodyA ?? DEFAULT_BODY, bodyB: o.bodyB ?? DEFAULT_BODY });
+  return [...s, ...validateMotion(d, clip, o)].sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
 }
 
 export const hasErrors = (w: DemoWarning[]) => w.some((x) => x.severity === 'error');

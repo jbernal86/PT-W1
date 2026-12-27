@@ -57,6 +57,8 @@ export interface TechniqueDemo {
   camera?: CameraPreset;
   /** solo drill: only athlete A is shown */
   solo?: boolean;
+  /** chest-to-back demos: a shorter athlete A sits higher so the shoulders still line up */
+  level?: boolean;
   /** honest content status: authored by the dev team, not yet checked by a qualified instructor */
   review: 'draft' | 'instructor-reviewed';
   notes?: string;

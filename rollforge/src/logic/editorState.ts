@@ -383,7 +383,7 @@ export function normalizeDemo(d: TechniqueDemo): TechniqueDemo {
   });
   return stripUndef({
     id: d.id, name: d.name, techniqueId: d.techniqueId || undefined, kind: d.kind, attire: d.attire, roles: { A: d.roles.A, B: d.roles.B },
-    keys, steps, camera: d.camera, solo: d.solo || undefined, review: 'draft' as const, notes: d.notes || undefined,
+    keys, steps, camera: d.camera, solo: d.solo || undefined, level: d.level || undefined, review: 'draft' as const, notes: d.notes || undefined,
   });
 }
 
@@ -676,7 +676,9 @@ const BONE_PART: Record<string, EditorPart> = (() => {
   return m;
 })();
 /** Which editor part a validation warning (or solver issue) is about. */
-export function partOfWarning(part: string | undefined): EditorPart | null {
+export function partOfWarning(whole: string | undefined): EditorPart | null {
+  // pass-through warnings name a part of each athlete: "forearmL/neck"
+  const part = whole?.split('/')[0];
   if (!part) return null;
   if ((EDITOR_PARTS as string[]).includes(part)) return part as EditorPart;
   return BONE_PART[part] ?? null;
@@ -869,7 +871,7 @@ export function importDemo(input: unknown): ImportResult {
   else x.steps.forEach((s: unknown, i: number) => steps.push(readStep(s, `steps[${i}]`, bad)));
 
   const camera = optEnum(x.camera, CAMERA_PRESETS, 'camera', bad);
-  const solo = optBool(x.solo, 'solo', bad);
+  const solo = optBool(x.solo, 'solo', bad), level = optBool(x.level, 'level', bad);
   if (x.techniqueId !== undefined && !isStr(x.techniqueId)) bad.add('techniqueId', 'must be text');
   if (x.notes !== undefined && !isStr(x.notes)) bad.add('notes', 'must be text');
   if (x.review !== undefined && x.review !== 'draft' && x.review !== 'instructor-reviewed') bad.add('review', 'must be "draft" or "instructor-reviewed"');
@@ -884,7 +886,7 @@ export function importDemo(input: unknown): ImportResult {
   }
   const demo: TechniqueDemo = stripUndef({
     id: x.id as string, name: x.name as string, techniqueId: isStr(x.techniqueId) ? x.techniqueId : undefined, kind: kind!, attire: attire!, roles,
-    keys, steps, camera, solo, review: 'draft' as const, notes: isStr(x.notes) ? x.notes : undefined,
+    keys, steps, camera, solo, level, review: 'draft' as const, notes: isStr(x.notes) ? x.notes : undefined,
   });
   return { ok: true, demo, notes };
 }

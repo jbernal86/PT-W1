@@ -5,7 +5,9 @@ import { db, localIso, useProfile } from '../../data/db';
 import type { CameraPreset, TechniqueDemo } from '../../engine/demo';
 import type { AthleteId, SolveIssue } from '../../engine/pose';
 import type { PlaybackState, Quality, Stage } from '../../engine/stage';
-import { validateDemo, type DemoWarning } from '../../engine/validate';
+import { hasErrors, validateMotion, validateStructure, type DemoWarning } from '../../engine/validate';
+import { requestClip } from '../../engine/clips';
+import { LOOK_A, LOOK_B } from '../../engine/looks';
 import {
   CAMERA_LABEL, CAMERA_PRESETS,
   addKey, canRedo, canUndo, commit, deleteKey, duplicateKey, duration, initHistory, keyIndexAt, nearestKey, redo, retimeKey, seal, undo, warningCounts,
@@ -219,15 +221,26 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
   // ---- validation (debounced) --------------------------------------------------------------------
   const [warnings, setWarnings] = useState<DemoWarning[]>([]);
   const [checkedFor, setCheckedFor] = useState<TechniqueDemo | null>(null);
+  const bodyA = profile?.look?.body ?? LOOK_A.body, bodyB = profile?.opponentLook?.body ?? LOOK_B.body;
   useEffect(() => {
-    const h = window.setTimeout(() => {
-      let w: DemoWarning[];
-      try { w = validateDemo(demo); } catch (e) { w = [{ severity: 'error', kind: 'structure', message: `Validation could not run: ${e instanceof Error ? e.message : 'unknown error'}` }]; }
+    let live = true;
+    const h = window.setTimeout(async () => {
+      const structure = validateStructure(demo);
+      let w = structure;
+      if (!hasErrors(structure)) {
+        try {
+          // the same movement the viewport plays
+          const clip = await requestClip(demo, { bodyA, bodyB });
+          if (!live) return;
+          w = [...structure, ...validateMotion(demo, clip, { bodyA, bodyB })].sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+        } catch (e) { w = [...structure, { severity: 'error', kind: 'structure', message: `Validation could not run: ${e instanceof Error ? e.message : 'unknown error'}` }]; }
+      }
+      if (!live) return;
       setWarnings(w);
       setCheckedFor(demo);
     }, VALIDATE_MS);
-    return () => window.clearTimeout(h);
-  }, [demo]);
+    return () => { live = false; window.clearTimeout(h); };
+  }, [demo, bodyA, bodyB]);
   const checking = checkedFor !== demo;
   const counts = useMemo(() => warningCounts(warnings), [warnings]);
 

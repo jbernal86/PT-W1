@@ -29,6 +29,8 @@ export function pose(p: Pair): PairPose {
   const plain = (b: Body): AthletePose => {
     const o = { ...b } as Body;
     for (const [l] of LIMBS) { const { joint, ...rest } = o[l] as Leg; void joint; (o as unknown as Record<string, unknown>)[l] = rest; }
+    // a key without turn or offset is written without them, exactly as the editor saves it
+    if (!o.root.spin) { o.root = { ...o.root }; delete o.root.spin; }
     return o as AthletePose;
   };
   const out: PairPose = { A: plain(p.A), B: plain(p.B) };

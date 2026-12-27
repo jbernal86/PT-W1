@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_DEMOS, AVATAR_IDLE, POSITION_DEMOS, TECHNIQUE_DEMOS } from './index';
-import { validateDemo } from '../engine/validate';
+import type { TechniqueDemo } from '../engine/demo';
+import { DEFAULT_BODY } from '../engine/skeleton';
+import { validateDemo, type ValidateOptions } from '../engine/validate';
 import { techniqueById } from '../data/techniques';
 
 describe('3D demonstrations', () => {
@@ -18,10 +20,16 @@ describe('3D demonstrations', () => {
     for (const d of ALL_DEMOS) expect(d.review, d.id).toBe('draft');
   });
 
-  it.each([...ALL_DEMOS, AVATAR_IDLE].map((d) => [d.id, d] as const))('%s solves without reach or ground errors', (_id, demo) => {
-    const errors = validateDemo(demo).filter((w) => w.severity === 'error');
-    expect(errors.map((e) => e.message)).toEqual([]);
-  });
+  // the whole movement, 30 times a second: reach, bodies passing through each other, mat, joints, jerks, feet, grips
+  const errorsOf = (d: TechniqueDemo, o?: ValidateOptions) => validateDemo(d, o).filter((w) => w.severity === 'error').map((e) => e.message);
+  it.each([...ALL_DEMOS, AVATAR_IDLE].map((d) => [d.id, d] as const))('%s moves without mechanical errors', (_id, demo) => {
+    expect(errorsOf(demo)).toEqual([]);
+  }, 30_000);
+
+  it.each(TECHNIQUE_DEMOS.filter((d) => !d.solo).map((d) => [d.id, d] as const))('%s also works for a short and a tall athlete', (_id, demo) => {
+    expect(errorsOf(demo, { bodyA: { sex: 'f', height: 1.58, build: -0.6 }, bodyB: DEFAULT_BODY })).toEqual([]);
+    expect(errorsOf(demo, { bodyA: { sex: 'm', height: 1.95, build: 0.6 }, bodyB: DEFAULT_BODY })).toEqual([]);
+  }, 30_000);
 
   it('keeps steps inside the timeline and in order', () => {
     for (const d of ALL_DEMOS) {

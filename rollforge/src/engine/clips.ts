@@ -1,5 +1,6 @@
 // Planned clips, computed off the main thread and kept in memory while the demo object is alive.
 import type { TechniqueDemo } from './demo';
+import { readClip, writeClip } from './clipStore';
 import { bakeDemo, mirrorClip, type BakeOptions, type MotionClip } from './motion';
 
 const cache = new WeakMap<TechniqueDemo, Map<string, Promise<MotionClip>>>();
@@ -42,15 +43,18 @@ export function requestClip(demo: TechniqueDemo, o: BakeOptions, mirror = false)
   const key = clipKey(o);
   let p = m.get(key);
   if (!p) {
-    const w = getWorker();
-    p = w
-      ? new Promise<MotionClip>((done) => {
-          const id = ++seq;
-          pending.set(id, { demo, o, done });
-          w.postMessage({ id, demo, o });
-        })
-      : Promise.resolve().then(() => bakeDemo(demo, o));
+    p = readClip(demo, key).then((saved) => saved ?? plan(demo, o).then((clip) => { writeClip(demo, key, clip); return clip; }));
     m.set(key, p);
   }
   return p;
+}
+
+function plan(demo: TechniqueDemo, o: BakeOptions): Promise<MotionClip> {
+  const w = getWorker();
+  if (!w) return Promise.resolve().then(() => bakeDemo(demo, o));
+  return new Promise<MotionClip>((done) => {
+    const id = ++seq;
+    pending.set(id, { demo, o, done });
+    w.postMessage({ id, demo, o });
+  });
 }

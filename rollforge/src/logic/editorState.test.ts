@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { ALL_DEMOS, demoById } from '../demos';
+import { ALL_DEMOS } from '../demos';
+import saved from './fixtures/demos.build2.json';
 import { samplePose, type TechniqueDemo } from '../engine/demo';
 import { mirrorPair, newSolved, solvePair, targetWorld, type PairPose } from '../engine/pose';
 import { BONES, DEFAULT_BODY, buildRig } from '../engine/skeleton';
-import { validateDemo } from '../engine/validate';
+import { validateDemo, validateStructure } from '../engine/validate';
 import {
   COALESCE_MS, HISTORY_LIMIT, MIN_KEY_GAP, NEUTRAL_STANDING,
   addKey, addSavedPose, addStep, bakePose, canRedo, canUndo, commit, copyOfDemo, copyPoseFromKey, deleteKey, deleteStep, duplicateKey, exportDemo,
@@ -16,6 +17,8 @@ import {
 } from './editorState';
 
 const json = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+// Editor behaviour is tested on demos frozen as they were saved in build 2, so re-authoring a demo cannot change these tests.
+const demoById = (id: string) => (saved as unknown as TechniqueDemo[]).find((d) => d.id === id);
 const scissor = () => copyOfDemo('custom-test', demoById('tech-scissor-sweep')!);
 const pair = (body = DEFAULT_BODY, bodyB = DEFAULT_BODY) => ({ A: newSolved(buildRig(body)), B: newSolved(buildRig(bodyB)) });
 function bonePositions(pose: PairPose) {
@@ -137,7 +140,7 @@ describe('keys', () => {
     expect(longer.keys[longer.keys.length - 1].t).toBe(9);
     // the poses did not move with the times
     expect(late.keys.map((k) => k.pose)).toEqual(d.keys.map((k) => k.pose));
-    expect(validateDemo(late).filter((w) => w.kind === 'timing' && w.severity === 'error')).toEqual([]);
+    expect(validateStructure(late).filter((w) => w.kind === 'timing' && w.severity === 'error')).toEqual([]);
   });
 
   it('retime carries step boundaries that sit on the key', () => {
@@ -356,7 +359,7 @@ describe('steps and properties', () => {
     expect(demo.steps.length).toBe(6);
     expect(demo.steps[4].to).toBe(5.4);
     expect(demo.steps[5]).toMatchObject({ from: 5.4, to: 6.4 });
-    expect(validateDemo(demo).filter((w) => /Gap or overlap/.test(w.message))).toEqual([]);
+    expect(validateStructure(demo).filter((w) => /Gap or overlap/.test(w.message))).toEqual([]);
 
     const cue = updateStep(demo, 5, { cue: 'Settle your weight.', details: ['Knees wide', 'Head up'] });
     expect(cue.steps[5].cue).toBe('Settle your weight.');
@@ -372,7 +375,7 @@ describe('steps and properties', () => {
     const del = deleteStep(d, 2);
     expect(del.steps.length).toBe(d.steps.length - 1);
     expect(del.steps[1].to).toBe(d.steps[2].to);
-    expect(validateDemo(del).filter((w) => /Gap or overlap/.test(w.message))).toEqual([]);
+    expect(validateStructure(del).filter((w) => /Gap or overlap/.test(w.message))).toEqual([]);
 
     const ranged = setStepRange(d, 1, { to: 3.3 });
     expect(ranged.steps[1].to).toBe(3.4);
@@ -389,7 +392,7 @@ describe('steps and properties', () => {
     const earlier = setStepRange(later, 4, { from: 4.3 });
     expect(earlier.steps[3]).toMatchObject({ from: 3.4, to: 4.3 });
     expect(earlier.steps[4]).toMatchObject({ from: 4.3, to: 6.4 });
-    expect(validateDemo(later).filter((w) => /Gap or overlap/.test(w.message))).toEqual([]);
+    expect(validateStructure(later).filter((w) => /Gap or overlap/.test(w.message))).toEqual([]);
     // ...but a neighbour is never squeezed to nothing
     const swallow = setStepRange(d, 0, { to: 2.2 });
     expect(swallow.steps[0].to).toBe(2.2);
