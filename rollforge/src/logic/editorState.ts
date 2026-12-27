@@ -206,13 +206,13 @@ function cleanTarget(t: Target): Target {
 }
 function cleanArm(a: ArmPose, t: Target = cleanTarget(a.t)): ArmPose {
   return stripUndef({
-    t, pole: a.pole && ([...a.pole] as V3), poleWorld: a.poleWorld || undefined, hand: a.hand, palm: a.palm && ([...a.palm] as V3),
+    t, bend: a.bend && cleanTarget(a.bend), pole: a.pole && ([...a.pole] as V3), poleWorld: a.poleWorld || undefined, hand: a.hand, palm: a.palm && ([...a.palm] as V3),
     wrist: a.wrist && ([...a.wrist] as V3), dir: a.dir && ([...a.dir] as V3),
   });
 }
 function cleanLeg(l: LegPose, t: Target = cleanTarget(l.t)): LegPose {
   return stripUndef({
-    t, pole: l.pole && ([...l.pole] as V3), poleWorld: l.poleWorld || undefined, foot: l.foot,
+    t, bend: l.bend && cleanTarget(l.bend), pole: l.pole && ([...l.pole] as V3), poleWorld: l.poleWorld || undefined, foot: l.foot,
     footRot: l.footRot && ([l.footRot[0], l.footRot[1]] as [number, number]),
   });
 }
@@ -287,8 +287,8 @@ export function bakePose(pose: PairPose, solved?: { A: SolvedAthlete; B: SolvedA
       return needSolve ? { ...c, p: roundV(c.p, P_DECIMALS) } : c;
     };
     const rv = (v: V3 | undefined, d: number) => (v ? (needSolve ? roundV(v, d) : ([...v] as V3)) : undefined);
-    const armOut = (arm: ArmPose) => cleanArm({ ...arm, pole: rv(arm.pole, 4), palm: rv(arm.palm, 4), wrist: rv(arm.wrist, 2), dir: rv(arm.dir, 4) }, limbT(arm.t));
-    const legOut = (leg: LegPose) => cleanLeg({ ...leg, pole: rv(leg.pole, 4), footRot: leg.footRot && (needSolve ? [round(leg.footRot[0], 2), round(leg.footRot[1], 2)] : leg.footRot) }, limbT(leg.t));
+    const armOut = (arm: ArmPose) => cleanArm({ ...arm, bend: arm.bend && limbT(arm.bend), pole: rv(arm.pole, 4), palm: rv(arm.palm, 4), wrist: rv(arm.wrist, 2), dir: rv(arm.dir, 4) }, limbT(arm.t));
+    const legOut = (leg: LegPose) => cleanLeg({ ...leg, bend: leg.bend && limbT(leg.bend), pole: rv(leg.pole, 4), footRot: leg.footRot && (needSolve ? [round(leg.footRot[0], 2), round(leg.footRot[1], 2)] : leg.footRot) }, limbT(leg.t));
     return stripUndef({
       root: rootOut,
       spine: rv(a.spine, 2),
@@ -359,7 +359,7 @@ function cleanStep(s: DemoStep): DemoStep {
     highlight: s.highlight && (s.highlight.A?.length || s.highlight.B?.length)
       ? stripUndef({ A: s.highlight.A?.length ? [...s.highlight.A] : undefined, B: s.highlight.B?.length ? [...s.highlight.B] : undefined })
       : undefined,
-    arrows: s.arrows && s.arrows.length ? s.arrows.map((a) => stripUndef({ who: a.who, from: cleanTarget(a.from), to: cleanTarget(a.to), lift: a.lift })) : undefined,
+    arrows: s.arrows && s.arrows.length ? s.arrows.map((a) => stripUndef({ who: a.who, from: cleanTarget(a.from), to: a.to && cleanTarget(a.to), lift: a.lift })) : undefined,
     grips: s.grips && s.grips.length ? s.grips.map((g) => ({ who: g.who, hand: g.hand, label: g.label })) : undefined,
     contacts: s.contacts && s.contacts.length ? s.contacts.map((c) => ({ who: c.who, at: cleanTarget(c.at), label: c.label })) : undefined,
   });
@@ -738,7 +738,7 @@ function optEnum<T extends string>(x: unknown, allowed: readonly T[], path: stri
 function readArm(x: unknown, path: string, bad: Bad): ArmPose {
   if (!isObj(x)) { bad.add(path, 'missing arm'); return { t: { p: [0, 0, 0] } }; }
   return stripUndef({
-    t: readTarget(x.t, path + '.t', bad),
+    t: readTarget(x.t, path + '.t', bad), bend: x.bend === undefined ? undefined : readTarget(x.bend, path + '.bend', bad),
     pole: optV3(x.pole, path + '.pole', bad), poleWorld: optBool(x.poleWorld, path + '.poleWorld', bad),
     hand: optEnum(x.hand, HAND_SHAPES, path + '.hand', bad), palm: optV3(x.palm, path + '.palm', bad),
     wrist: optV3(x.wrist, path + '.wrist', bad), dir: optV3(x.dir, path + '.dir', bad),
@@ -752,7 +752,7 @@ function readLeg(x: unknown, path: string, bad: Bad): LegPose {
     else bad.add(path + '.footRot', 'must be two finite numbers');
   }
   return stripUndef({
-    t: readTarget(x.t, path + '.t', bad),
+    t: readTarget(x.t, path + '.t', bad), bend: x.bend === undefined ? undefined : readTarget(x.bend, path + '.bend', bad),
     pole: optV3(x.pole, path + '.pole', bad), poleWorld: optBool(x.poleWorld, path + '.poleWorld', bad),
     foot: optEnum(x.foot, FOOT_MODES, path + '.foot', bad), footRot,
   });
@@ -813,7 +813,7 @@ function readStep(x: unknown, path: string, bad: Bad): DemoStep {
     arrows: optArr(x.arrows, path + '.arrows', bad, (v, p): ArrowSpec => {
       if (!isObj(v)) { bad.add(p, 'arrow must be an object'); return blankArrow(); }
       if (v.lift !== undefined && !isNum(v.lift)) bad.add(p + '.lift', 'must be a number');
-      return stripUndef({ who: readWho(v.who, p + '.who', bad), from: readTarget(v.from, p + '.from', bad), to: readTarget(v.to, p + '.to', bad), lift: isNum(v.lift) ? v.lift : undefined });
+      return stripUndef({ who: readWho(v.who, p + '.who', bad), from: readTarget(v.from, p + '.from', bad), to: v.to === undefined ? undefined : readTarget(v.to, p + '.to', bad), lift: isNum(v.lift) ? v.lift : undefined });
     }),
     grips: optArr(x.grips, path + '.grips', bad, (v, p): GripSpec => {
       if (!isObj(v)) { bad.add(p, 'grip must be an object'); return blankGrip(); }

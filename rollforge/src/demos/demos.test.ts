@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_DEMOS, AVATAR_IDLE, POSITION_DEMOS, TECHNIQUE_DEMOS } from './index';
+import { BODY_PAIRS } from './bodies';
+import { HOLDS } from './holds';
 import type { TechniqueDemo } from '../engine/demo';
 import { DEFAULT_BODY } from '../engine/skeleton';
-import { validateDemo, type ValidateOptions } from '../engine/validate';
+import { validateDemo } from '../engine/validate';
 import { techniqueById } from '../data/techniques';
 
 describe('3D demonstrations', () => {
@@ -20,16 +22,26 @@ describe('3D demonstrations', () => {
     for (const d of ALL_DEMOS) expect(d.review, d.id).toBe('draft');
   });
 
-  // the whole movement, 30 times a second: reach, bodies passing through each other, mat, joints, jerks, feet, grips
-  const errorsOf = (d: TechniqueDemo, o?: ValidateOptions) => validateDemo(d, o).filter((w) => w.severity === 'error').map((e) => e.message);
+  // the whole movement, 30 times a second: reach, bodies passing through each other, mat, joints, jerks, feet, grips, contacts
+  const errorsOf = (d: TechniqueDemo, bodyA = DEFAULT_BODY, bodyB = DEFAULT_BODY) =>
+    validateDemo(d, { bodyA, bodyB, holds: HOLDS[d.id] }).filter((w) => w.severity === 'error').map((e) => e.message);
   it.each([...ALL_DEMOS, AVATAR_IDLE].map((d) => [d.id, d] as const))('%s moves without mechanical errors', (_id, demo) => {
     expect(errorsOf(demo)).toEqual([]);
   }, 30_000);
 
-  it.each(TECHNIQUE_DEMOS.filter((d) => !d.solo).map((d) => [d.id, d] as const))('%s also works for a short and a tall athlete', (_id, demo) => {
-    expect(errorsOf(demo, { bodyA: { sex: 'f', height: 1.58, build: -0.6 }, bodyB: DEFAULT_BODY })).toEqual([]);
-    expect(errorsOf(demo, { bodyA: { sex: 'm', height: 1.95, build: 0.6 }, bodyB: DEFAULT_BODY })).toEqual([]);
+  // default pair is above; the pairs that differ least from it are left to `npm run check:demos -- --bodies`
+  const hard = BODY_PAIRS.filter(([n]) => ['small on big', 'big on small', 'both small', 'both big'].includes(n));
+  it.each(TECHNIQUE_DEMOS.flatMap((d) => hard.map(([n, a, b]) => [d.id, n, d, a, b] as const)))('%s also works for %s', (_id, _n, demo, a, b) => {
+    expect(errorsOf(demo, a, b)).toEqual([]);
   }, 30_000);
+
+  it('names real demos and times inside them in the contact list', () => {
+    for (const [id, list] of Object.entries(HOLDS)) {
+      const d = ALL_DEMOS.find((x) => x.id === id);
+      expect(d, id).toBeDefined();
+      for (const h of list) { expect(h.from).toBeLessThan(h.to); expect(h.to).toBeLessThanOrEqual(d!.keys[d!.keys.length - 1].t); }
+    }
+  });
 
   it('keeps steps inside the timeline and in order', () => {
     for (const d of ALL_DEMOS) {

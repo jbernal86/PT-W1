@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HAIR_COLORS, LOOK_A, LOOK_B, LOOK_VERSION, SKIN_TONES, STYLISED_TONES, isStylisedSkin, upgradeLook, upgradeProfileLooks, type AthleteLook } from './looks';
+import { HAIR_COLORS, LOOK_A, LOOK_B, LOOK_VERSION, SKIN_TONES, STYLISED_TONES, MAX_HEIGHT_RATIO, isStylisedSkin, matchBodies, upgradeLook, upgradeProfileLooks, type AthleteLook } from './looks';
 
 // the default looks exactly as the first release stored them
 const OLD_A = {
@@ -105,5 +105,28 @@ describe('upgradeProfileLooks', () => {
     expect(upgradeProfileLooks(p)).toBe(p);
     const empty = {};
     expect(upgradeProfileLooks(empty)).toBe(empty);
+  });
+});
+
+describe('matchBodies', () => {
+  const at = (height: number) => ({ sex: 'm' as const, height, build: 0.3 });
+  it('leaves partners of similar size exactly as chosen', () => {
+    const a = at(1.8), b = at(1.7);
+    expect(matchBodies(a, b)).toEqual([a, b]);
+    expect(matchBodies(a, b)[0]).toBe(a);
+  });
+  it('moves both towards each other when the difference is too big, keeping who is taller, build and body type', () => {
+    for (const [x, y] of [[1.5, 2.05], [2.05, 1.5], [1.58, 1.8]] as const) {
+      const [a, b] = matchBodies(at(x), at(y));
+      expect(Math.max(a.height / b.height, b.height / a.height)).toBeCloseTo(MAX_HEIGHT_RATIO, 2);
+      expect(a.height > b.height).toBe(x > y);
+      expect(Math.abs(a.height * b.height - x * y)).toBeLessThan(0.01); // both move by the same share
+      expect(a).toMatchObject({ sex: 'm', build: 0.3 });
+    }
+  });
+  it('gives the same answer when applied twice', () => {
+    const once = matchBodies(at(1.5), at(2.05));
+    const twice = matchBodies(...once);
+    expect(Math.abs(twice[0].height - once[0].height)).toBeLessThan(0.002);
   });
 });

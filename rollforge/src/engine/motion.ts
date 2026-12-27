@@ -13,7 +13,7 @@
 // It is a mechanical model. It knows nothing about whether a technique is taught correctly.
 import { Quaternion, Vector3 } from 'three';
 import { BONES, BONE_INDEX, PARENT, SIDES, buildRig, mirrorName, type BodyParams, type Rig, type Side } from './skeleton';
-import { newSolved, rootQ, solveArm, solveLeg, solveTorso, targetWorld, type ArmPose, type AthleteId, type LimbControl, type PairPose, type SolvedAthlete, type SolveIssue, type Target } from './pose';
+import { newSolved, rootQ, solveArm, solveLeg, solveTorso, targetWorld, type ArmPose, type AthleteId, type AthletePose, type LimbControl, type PairPose, type SolvedAthlete, type SolveIssue, type Target } from './pose';
 import { demoDuration, samplePose, type TechniqueDemo } from './demo';
 import { CAPSULE_COUNT, closestSegSegN, newCapsules, updateCapsules, type Capsule } from './collide';
 
@@ -42,7 +42,7 @@ const CAP0: Record<Limb, number> = { armL: 6, legL: 9, armR: 12, legR: 15 };
 export const SLACK = 0.02;
 
 // planner weights (cost is unitless; roughly "1 = a 5 cm overlap for one planning step")
-const W = { depth: 700, pole: 0.5, joint: 14, floor: 2800, step: 90, stepEnd: 130, off: 26 };
+const W = { depth: 700, pole: 0.5, joint: 14, floor: 2800, step: 90, stepEnd: 130, off: 26, cross: 24, bend: 6 };
 
 /** states this much worse than the best one at a frame are not explored */
 const PRUNE = 12;
@@ -335,7 +335,8 @@ function authored(poses: PairPose[], me: Track, op: Track, limb: Limb, i: number
       c.flat += g;
     }
     if (withPole) {
-      if (lp.pole) { _v.fromArray(lp.pole); if (!lp.poleWorld) _v.applyQuaternion(parent); }
+      if (lp.bend) targetWorld(lp.bend, me.s[i], op.s[i], _v).sub(me.s[i].pos[BONE_INDEX[(leg ? 'thigh' : 'upperArm') + limb[3]]]);
+      else if (lp.pole) { _v.fromArray(lp.pole); if (!lp.poleWorld) _v.applyQuaternion(parent); }
       else (leg ? _v.set(sg * 0.22, 0.1, 1) : _v.set(sg * 0.55, -0.75, -0.4)).applyQuaternion(parent);
       c.pole.addScaledVector(_v.normalize(), g);
     }
@@ -388,6 +389,12 @@ function heldLimb(t: Target & { b?: Target; w?: number }): string | null {
   return m ? 'arm' + m[2] : l ? 'leg' + l[2] : null;
 }
 
+/** Own arm that this arm holds (or is held by), e.g. a figure-four: the two are meant to touch. */
+const ownHold = (p: AthletePose, a: 'armL' | 'armR', b: 'armL' | 'armR') => [[a, b], [b, a]].some(([x, y]) => {
+  const t = p[x as 'armL'].t as Target & { b?: Target };
+  return [t.a, t.b?.a].some((n) => !!n?.startsWith('self:') && ARM_PARTS.exec(n.slice(5))?.[2] === y[3]);
+});
+
 /** Obstacles for one limb at one frame: the opponent's 18 capsules and the relevant parts of one's own body. */
 function obstacles(pose: PairPose, me: Track, op: Track, limb: Limb, i: number, solo: boolean, out: Float64Array): number {
   let k = 0;
@@ -401,7 +408,13 @@ function obstacles(pose: PairPose, me: Track, op: Track, limb: Limb, i: number, 
   if (isLeg(limb)) {
     const other = CAP0[limb === 'legL' ? 'legR' : 'legL'];
     for (let c = other; c < other + 3; c++) put(own[c], own[c].r - 0.025);
-  } else for (let c = 0; c < 6; c++) put(own[c], own[c].r - 0.03);
+  } else {
+    for (let c = 0; c < 6; c++) put(own[c], own[c].r - 0.03);
+    // arms also stay out of one's own legs and the other arm
+    for (const l of ['legL', 'legR'] as const) for (let c = CAP0[l]; c < CAP0[l] + 2; c++) put(own[c], own[c].r - 0.02);
+    const other = limb === 'armL' ? 'armR' : 'armL', held = ownHold(pose[me.id], 'armL', 'armR');
+    for (let c = CAP0[other]; c < CAP0[other] + 3; c++) put(own[c], held ? -1 : own[c].r - 0.015);
+  }
   return k / FLAT;
 }
 
@@ -414,6 +427,8 @@ interface PlanFrame {
   fixed: boolean;
   /** joint to end length */
   l2: number;
+  /** how much the bend direction matters */
+  bend: number;
 }
 
 /** Is this hand or foot meant to stay where it is on the mat? One on its way to another spot may go up and round. */
@@ -425,6 +440,9 @@ function standing(poses: PairPose[], who: AthleteId, limb: Limb, i: number, dt: 
   if (a.b || b.b || (a.a ?? 'world') !== (b.a ?? 'world')) return true;
   return Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]) < 0.2 * 2 * dt;
 }
+
+/** Extra price near the point where two centre lines meet: past it, a limb comes out on the other side like a ghost. */
+const crossing = (depth: number, radii: number) => { const x = depth / radii - 0.5; return x > 0 ? W.cross * x : 0; };
 
 function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number, dt: number, solo: boolean) {
   const leg = isLeg(limb), side = sideOf(limb), rig = me.rig, k = rig.s;
@@ -438,8 +456,8 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
   for (let i = 0; i < n; i++) {
     const c = me.ctl[limb][i], t = poses[i][me.id][limb].t as Target & { b?: Target };
     asked.push(c.t.clone());
-    const ob = new Float64Array(24 * FLAT), count = obstacles(poses[i], me, op, limb, i, solo, ob);
-    const touch = new Uint8Array(24), oppN = solo ? 0 : CAPSULE_COUNT;
+    const ob = new Float64Array(32 * FLAT), count = obstacles(poses[i], me, op, limb, i, solo, ob);
+    const touch = new Uint8Array(32), oppN = solo ? 0 : CAPSULE_COUNT;
     const holds = (x: Target) => !!x.a && x.a !== 'world';
     let near = false;
     // on its way from one hold to the next a hand or foot is in the air: nothing to touch, free to go round
@@ -457,7 +475,7 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
     const planted = c.t.y < 0.12 * k && standing(poses, me.id, limb, i, dt);
     const fixed = planted || near;
     if (!fixed) anyFree = true;
-    frames.push({ S: me.s[i].pos[iR].clone(), T: c.t.clone(), pole: c.pole.clone(), parent: me.s[i].quat[iP], ob, count, opp: oppN, touch, fixed, l2: leg ? rig.len.shin : rig.len.forearm + rig.len.palm * (1 - (c.flat ?? 0)) });
+    frames.push({ S: me.s[i].pos[iR].clone(), T: c.t.clone(), pole: c.pole.clone(), parent: me.s[i].quat[iP], ob, count, opp: oppN, touch, fixed, l2: leg ? rig.len.shin : rig.len.forearm + rig.len.palm * (1 - (c.flat ?? 0)), bend: poses[i][me.id][limb].bend ? W.bend : 1 });
   }
 
   // state = end detour x swivel bin
@@ -488,7 +506,7 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
     for (let b = 0; b < sw.length; b++) {
       const cs = Math.cos(sw[b]), sn = Math.sin(sw[b]);
       const mx = _S.x + _u.x * a + (_p1.x * cs + _p2.x * sn) * hh, my = _S.y + _u.y * a + (_p1.y * cs + _p2.y * sn) * hh, mz = _S.z + _u.z * a + (_p1.z * cs + _p2.z * sn) * hh;
-      let c = endCost + W.pole * (1 - cs) * Math.min(1, hh / 0.12);
+      let c = endCost + W.pole * f.bend * (1 - cs) * Math.min(1, hh / 0.12);
       if (my < floorMid) c += W.floor * (floorMid - my) ** 2;
       // skip the first part of the upper segment: the joint itself cannot move away
       const sx = _S.x + (mx - _S.x) * 0.3, sy = _S.y + (my - _S.y) * 0.3, sz = _S.z + (mz - _S.z) * 0.3;
@@ -497,11 +515,11 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
         const r = f.ob[q + 6];
         if (!own || leg) {
           const dep = r + c0 - Math.sqrt(segSeg(sx, sy, sz, mx, my, mz, f.ob, q));
-          if (dep > 0) c += W.depth * dep * dep * (own ? 0.5 : 1);
+          if (dep > 0) c += W.depth * dep * dep * (own ? 0.5 : 1) + crossing(dep, r + c0);
         }
         const cut = f.touch[j] ? 0.55 : 1;
         const dep = r + c1 - Math.sqrt(segSeg(mx, my, mz, mx + (_E.x - mx) * cut, my + (_E.y - my) * cut, mz + (_E.z - mz) * cut, f.ob, q));
-        if (dep > 0) c += W.depth * dep * dep * (own ? 0.5 : 1);
+        if (dep > 0) c += W.depth * dep * dep * (own ? 0.5 : 1) + (f.touch[j] ? 0 : crossing(dep, r + c1));
       }
       if (leg && hh > 0.02) {
         _M.set(mx, my, mz);
@@ -577,7 +595,7 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
   };
 
   // coarse pass: ten frames a second, 15 degree bins, detours only if the straight plan still collides
-  const every = Math.max(1, Math.round(0.1 / dt));
+  const every = Math.max(1, Math.round((leg ? 0.1 : 0.067) / dt));
   const idx: number[] = [];
   for (let i = 0; i < n; i += every) idx.push(i);
   if (idx[idx.length - 1] !== n - 1) idx.push(n - 1);
@@ -681,7 +699,11 @@ function relax(poses: PairPose[], pairs: [Track, Track][], n: number, dt: number
         const holding = heldLimb(t);
         if (!solo) for (const o of op.caps[i]) if (o.group === 'torso' || ((o.seg === 0 || heldLimb(poses[i][op.id][o.group].t) !== limb) && holding !== o.group)) against(o, SLACK, o.group === 'torso' ? 0.8 : 0.45);
         if (leg) for (let c = CAP0[own as Limb]; c < CAP0[own as Limb] + 3; c++) against(mine[c], 0.025, 0.45);
-        else for (let c = 0; c < 4; c++) against(mine[c], 0.03, 0.8);
+        else {
+          for (let c = 0; c < 4; c++) against(mine[c], 0.03, 0.8);
+          for (const l of ['legL', 'legR'] as const) for (let c = CAP0[l]; c < CAP0[l] + 2; c++) against(mine[c], 0.02, 0.8);
+          if (!ownHold(poses[i][me.id], 'armL', 'armR')) for (let c = CAP0[own as Limb]; c < CAP0[own as Limb] + 3; c++) against(mine[c], 0.015, 0.45);
+        }
         // never more than a few centimetres per step, or limbs jump across thin obstacles
         E[i].clampLength(0, 0.05);
         M[i].clampLength(0, 0.06);

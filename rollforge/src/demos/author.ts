@@ -43,8 +43,10 @@ export function pose(p: Pair): PairPose {
       if (!j) continue;
       const v = targetWorld(j, s, other).sub(s.pos[BONE_INDEX[root]]).normalize();
       const limb = out[who][l];
-      limb.pole = [v.x, v.y, v.z].map((x) => Math.round(x * 1000) / 1000) as V3;
+      limb.pole = [v.x, v.y, v.z].map((x) => Math.round(x * 1000) / 1000 || 0) as V3; // || 0: no -0, which JSON cannot keep
       limb.poleWorld = true;
+      // a place on a body stays a place, so it fits partners of any size
+      if (j.a && j.a !== 'world') limb.bend = j;
     }
   }
   return out;

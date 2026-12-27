@@ -7,7 +7,7 @@ import type { AthleteId, SolveIssue } from '../../engine/pose';
 import type { PlaybackState, Quality, Stage } from '../../engine/stage';
 import { hasErrors, validateMotion, validateStructure, type DemoWarning } from '../../engine/validate';
 import { requestClip } from '../../engine/clips';
-import { LOOK_A, LOOK_B } from '../../engine/looks';
+import { LOOK_A, LOOK_B, matchBodies } from '../../engine/looks';
 import {
   CAMERA_LABEL, CAMERA_PRESETS,
   addKey, canRedo, canUndo, commit, deleteKey, duplicateKey, duration, initHistory, keyIndexAt, nearestKey, redo, retimeKey, seal, undo, warningCounts,
@@ -221,7 +221,7 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
   // ---- validation (debounced) --------------------------------------------------------------------
   const [warnings, setWarnings] = useState<DemoWarning[]>([]);
   const [checkedFor, setCheckedFor] = useState<TechniqueDemo | null>(null);
-  const bodyA = profile?.look?.body ?? LOOK_A.body, bodyB = profile?.opponentLook?.body ?? LOOK_B.body;
+  const [bodyA, bodyB] = useMemo(() => matchBodies(profile?.look?.body ?? LOOK_A.body, profile?.opponentLook?.body ?? LOOK_B.body), [profile?.look?.body, profile?.opponentLook?.body]);
   useEffect(() => {
     let live = true;
     const h = window.setTimeout(async () => {

@@ -8,6 +8,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Athlete, LOOK_A, LOOK_B, type AthleteLook } from './athlete';
+import { matchBodies } from './looks';
 import { applyEnvAtmosphere, buildEnvironment, ENVIRONMENTS, type EnvironmentId } from './environments';
 import { newSolved, solvePair, targetWorld, type AthleteId, type PairPose, type SolveIssue, type SolvedAthlete } from './pose';
 import { demoDuration, mirrorParts, mirrorTargetSpec, samplePose, stepAt, type CameraPreset, type DemoStep, type TechniqueDemo } from './demo';
@@ -136,10 +137,12 @@ export class Stage {
     this.rim.position.set(-3.5, 3.2, -4.5);
     this.scene.add(this.key, this.key.target, this.rim, this.rim.target, this.fill, this.fill.target, this.hemi, this.env, this.overlay, this.contact.mesh);
 
-    this.A = new Athlete(opts.lookA ?? LOOK_A, q.voxel);
-    this.B = new Athlete(opts.lookB ?? LOOK_B, q.voxel);
-    this.scene.add(this.A.group);
     this.soloStage = !!opts.solo;
+    this.wanted = [opts.lookA ?? LOOK_A, opts.lookB ?? LOOK_B];
+    const [lookA, lookB] = this.matched();
+    this.A = new Athlete(lookA, q.voxel);
+    this.B = new Athlete(lookB, q.voxel);
+    this.scene.add(this.A.group);
     this.scene.add(this.B.group);
     this.B.group.visible = !opts.solo;
 
@@ -235,8 +238,20 @@ export class Stage {
     this.invalidate();
   }
 
+  /** the looks as chosen; on the mat the two heights are kept close enough for the movements to work */
+  private wanted: [AthleteLook, AthleteLook];
+  private matched(): [AthleteLook, AthleteLook] {
+    const [a, b] = this.wanted;
+    if (this.soloStage) return [a, b];
+    const [ba, bb] = matchBodies(a.body, b.body);
+    return [ba === a.body ? a : { ...a, body: ba }, bb === b.body ? b : { ...b, body: bb }];
+  }
+
   async setLooks(a?: AthleteLook, b?: AthleteLook) {
-    await Promise.all([a ? this.A.setLook(a) : null, b ? this.B.setLook(b) : null]);
+    if (a) this.wanted[0] = a;
+    if (b) this.wanted[1] = b;
+    const [la, lb] = this.matched();
+    await Promise.all([this.A.setLook(la), this.B.setLook(lb)]);
     if (this.demo) { this.seek(this.time); void this.plan(); }
     else if (this.pose) this.applyPose(this.pose);
     this.invalidate();
@@ -525,7 +540,7 @@ export class Stage {
   }
 
   // ---- overlays: arrows, grip rings, contact markers ----------------------------------------------
-  private arrowMeshes: { spec: NonNullable<DemoStep['arrows']>[number]; tube: Mesh; head: Mesh }[] = [];
+  private arrowMeshes: { spec: NonNullable<DemoStep['arrows']>[number]; tube: Mesh; head: Mesh; path?: { t: number; p: Vector3 }[]; clip?: MotionClip }[] = [];
   private markers: { get: () => Vector3; mesh: Mesh }[] = [];
   /** projected overlay labels for the UI layer */
   labels: { text: string; kind: 'grip' | 'contact'; pos: Vector3 }[] = [];
@@ -577,15 +592,45 @@ export class Stage {
     }
   }
 
+  /** Where an arrow without an end goes from here: the planned way of its point to the end of the step. Empty when it has (almost) arrived. */
+  private pathAhead(a: (typeof this.arrowMeshes)[number]): Vector3[] {
+    const step = this.demo?.steps[stepAt(this.demo, this.time)];
+    if (!step || !this.hasClip()) return [];
+    const clip = this.clip!.clip;
+    if (!a.path || a.clip !== clip) {
+      const A = newSolved(this.A.solved.rig), B = newSolved(this.B.solved.rig), at = this.mirror ? mirrorTargetSpec(a.spec.from) : a.spec.from;
+      const n = Math.max(2, Math.ceil((step.to - step.from) * 20));
+      a.clip = clip;
+      a.path = Array.from({ length: n + 1 }, (_, i) => {
+        const t = step.from + ((step.to - step.from) * i) / n;
+        sampleClip(clip, t, A, B);
+        return { t, p: targetWorld(at, a.spec.who === 'A' ? A : B, a.spec.who === 'A' ? B : A, new Vector3()) };
+      });
+      // only the way out: what comes back later in the step (a release, a reset) is not what the arrow is about
+      const far = a.path.reduce((m, x, i) => (x.p.distanceTo(a.path![0].p) > a.path![m].p.distanceTo(a.path![0].p) ? i : m), 0);
+      a.path.length = far + 1;
+    }
+    const ahead = a.path.filter((x) => x.t >= this.time - 0.025).map((x) => x.p);
+    if (ahead.length < 3 || ahead[0].distanceTo(ahead[ahead.length - 1]) < 0.07) return [];
+    // even spacing, and no knot where the point rests
+    const even = ahead.filter((p, i) => i === 0 || i === ahead.length - 1 || p.distanceTo(ahead[i - 1]) > 0.004);
+    return new CatmullRomCurve3(even, false, 'centripetal').getSpacedPoints(18);
+  }
+
   private updateOverlay() {
     for (const a of this.arrowMeshes) {
       const self = a.spec.who === 'A' ? this.A : this.B, opp = a.spec.who === 'A' ? this.B : this.A;
-      const from = targetWorld(this.mirror ? mirrorTargetSpec(a.spec.from) : a.spec.from, self.solved, opp.solved, new Vector3());
-      const to = targetWorld(this.mirror ? mirrorTargetSpec(a.spec.to) : a.spec.to, self.solved, opp.solved, new Vector3());
-      const midp = from.clone().lerp(to, 0.5);
-      midp.y += a.spec.lift ?? 0.18;
-      const curve = new QuadraticBezierCurve3(from, midp, to);
-      const pts = curve.getPoints(18);
+      let pts: Vector3[];
+      if (a.spec.to) {
+        const from = targetWorld(this.mirror ? mirrorTargetSpec(a.spec.from) : a.spec.from, self.solved, opp.solved, new Vector3());
+        const to = targetWorld(this.mirror ? mirrorTargetSpec(a.spec.to) : a.spec.to, self.solved, opp.solved, new Vector3());
+        const midp = from.clone().lerp(to, 0.5);
+        midp.y += a.spec.lift ?? 0.18;
+        pts = new QuadraticBezierCurve3(from, midp, to).getPoints(18);
+      } else pts = this.pathAhead(a);
+      a.tube.visible = a.head.visible = pts.length > 0;
+      if (!pts.length) continue;
+      const to = pts[18];
       const endDir = pts[18].clone().sub(pts[17]).normalize();
       const body = new CatmullRomCurve3(pts.slice(0, 18));
       a.tube.geometry.dispose();

@@ -23,6 +23,8 @@ interface BlendT extends Target {
 }
 export interface ArmPose {
   t: Target;
+  /** where the elbow should be, on either body. Wins over `pole`, and unlike a direction it still fits when the partner is taller or shorter */
+  bend?: Target;
   /** elbow direction hint, in chest space unless poleWorld */
   pole?: V3;
   poleWorld?: boolean;
@@ -36,6 +38,8 @@ export interface ArmPose {
 }
 export interface LegPose {
   t: Target;
+  /** where the knee should be, on either body (see ArmPose.bend) */
+  bend?: Target;
   /** knee direction hint, in pelvis space unless poleWorld */
   pole?: V3;
   poleWorld?: boolean;
@@ -273,6 +277,7 @@ export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
 
   const pole = _d2;
   if (ctl) pole.copy(ctl.pole);
+  else if (arm.bend) targetWorld(arm.bend, s, opp, pole).sub(_S);
   else if (arm.pole) {
     pole.set(arm.pole[0], arm.pole[1], arm.pole[2]);
     if (!arm.poleWorld) pole.applyQuaternion(chest);
@@ -359,6 +364,7 @@ export function solveLeg(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
   _S.copy(s.pos[iT]);
   const pole = _d2;
   if (ctl) pole.copy(ctl.pole);
+  else if (leg.bend) targetWorld(leg.bend, s, opp, pole).sub(_S);
   else if (leg.pole) {
     pole.set(leg.pole[0], leg.pole[1], leg.pole[2]);
     if (!leg.poleWorld) pole.applyQuaternion(pelvis);
@@ -486,6 +492,7 @@ function blendArm(a: ArmPose, b: ArmPose, t: number, side: Side): ArmPose {
   const sameSpace = !!a.poleWorld === !!b.poleWorld;
   return {
     t: blendTarget(a.t, b.t, t),
+    bend: a.bend && b.bend ? blendTarget(a.bend, b.bend, t) : undefined,
     pole: a.pole || b.pole ? (sameSpace ? optV(a.pole, b.pole, t, defPole) : t < 0.5 ? a.pole : b.pole) : undefined,
     poleWorld: sameSpace ? a.poleWorld : t < 0.5 ? a.poleWorld : b.poleWorld,
     hand: t < 0.5 ? a.hand : b.hand,
@@ -500,6 +507,7 @@ function blendLeg(a: LegPose, b: LegPose, t: number, side: Side): LegPose {
   const sameSpace = !!a.poleWorld === !!b.poleWorld;
   return {
     t: blendTarget(a.t, b.t, t, true),
+    bend: a.bend && b.bend ? blendTarget(a.bend, b.bend, t) : undefined,
     pole: a.pole || b.pole ? (sameSpace ? optV(a.pole, b.pole, t, defPole) : t < 0.5 ? a.pole : b.pole) : undefined,
     poleWorld: sameSpace ? a.poleWorld : t < 0.5 ? a.poleWorld : b.poleWorld,
     foot: t < 0.5 ? a.foot : b.foot,
@@ -542,10 +550,10 @@ function mirrorTarget(t: Target): Target {
   return { a, p: mx(t.p) };
 }
 function mirrorArm(a: ArmPose): ArmPose {
-  return { ...a, t: mirrorTarget(a.t), pole: a.pole && mx(a.pole), palm: a.palm && mx(a.palm), dir: a.dir && mx(a.dir), wrist: a.wrist && [a.wrist[0], -a.wrist[1], -a.wrist[2]] };
+  return { ...a, t: mirrorTarget(a.t), ...(a.bend && { bend: mirrorTarget(a.bend) }), pole: a.pole && mx(a.pole), palm: a.palm && mx(a.palm), dir: a.dir && mx(a.dir), wrist: a.wrist && [a.wrist[0], -a.wrist[1], -a.wrist[2]] };
 }
 function mirrorLeg(l: LegPose): LegPose {
-  return { ...l, t: mirrorTarget(l.t), pole: l.pole && mx(l.pole) };
+  return { ...l, t: mirrorTarget(l.t), ...(l.bend && { bend: mirrorTarget(l.bend) }), pole: l.pole && mx(l.pole) };
 }
 export function mirrorAthlete(p: AthletePose): AthletePose {
   let ra = p.root.a;

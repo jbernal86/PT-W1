@@ -1,21 +1,21 @@
 // npm run check:demos [id part] [--bodies]
 // Mechanical validation of every authored demo on its planned movement: reach, body pass-through, mat, joints, jerks, feet, grips.
-// --bodies repeats it for a small, a tall and a heavy athlete against the default partner, and for both swapped.
+// --bodies repeats it for every pair in src/demos/bodies.ts. Contacts a movement depends on (src/demos/holds.ts) must be kept in every case.
 import { ALL_DEMOS, AVATAR_IDLE } from '../src/demos';
-import { DEFAULT_BODY, type BodyParams } from '../src/engine/skeleton';
+import { HOLDS } from '../src/demos/holds';
+import { BODY_PAIRS } from '../src/demos/bodies';
 import { validateDemo } from '../src/engine/validate';
 
 const args = process.argv.slice(2), only = args.find((a) => !a.startsWith('--'));
-const sizes: [string, BodyParams][] = [['default', DEFAULT_BODY]];
-if (args.includes('--bodies')) sizes.push(['small', { sex: 'f', height: 1.58, build: -0.6 }], ['tall', { sex: 'm', height: 1.95, build: 0.6 }], ['heavy', { sex: 'm', height: 1.74, build: 1 }]);
+const pairs = args.includes('--bodies') ? BODY_PAIRS : BODY_PAIRS.slice(0, 1);
 let errors = 0;
 for (const d of [...ALL_DEMOS, AVATAR_IDLE]) {
   if (only && !d.id.includes(only)) continue;
-  for (const [n, body] of sizes) for (const swap of n === 'default' || d.solo ? [false] : [false, true]) {
-    const w = validateDemo(d, swap ? { bodyA: DEFAULT_BODY, bodyB: body } : { bodyA: body, bodyB: DEFAULT_BODY });
+  for (const [label, bodyA, bodyB] of pairs) {
+    const w = validateDemo(d, { bodyA, bodyB, holds: HOLDS[d.id] });
     const e = w.filter((x) => x.severity === 'error').length;
     errors += e;
-    console.log(`${e ? '✗' : w.length ? '!' : '✓'} ${d.id}${sizes.length > 1 ? `  ${swap ? 'partner' : 'athlete'} ${n}` : ''}  (${w.length} notes)`);
+    console.log(`${e ? '✗' : w.length ? '!' : '✓'} ${d.id}${pairs.length > 1 ? `  ${label}` : ''}  (${w.length} notes)`);
     for (const x of w) console.log(`    [${x.severity}] ${x.message}`);
   }
 }

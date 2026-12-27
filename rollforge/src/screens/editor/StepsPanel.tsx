@@ -141,8 +141,9 @@ function StepCard({ ed, s, i, current, open, onToggle, onMoved }: { ed: Ed; s: D
                 </div>
                 <AnchorSelect label="From" value={a.from.a} onChange={(v) => { setArrow(j, { from: anchorOf(a.from, v) }); ed.seal(); }} />
                 <Mini3 label="From offset" value={a.from.p} onChange={(v) => setArrow(j, { from: { ...a.from, p: v } }, 'from')} onCommit={ed.seal} />
-                <AnchorSelect label="To" value={a.to.a} onChange={(v) => { setArrow(j, { to: anchorOf(a.to, v) }); ed.seal(); }} />
-                <Mini3 label="To offset" value={a.to.p} onChange={(v) => setArrow(j, { to: { ...a.to, p: v } }, 'to')} onCommit={ed.seal} />
+                <Seg small label="Arrow end" value={a.to ? 'point' : 'path'} onChange={(v) => { setArrow(j, { to: v === 'path' ? undefined : { ...a.from } }); ed.seal(); }} options={[{ value: 'path', label: 'Follow movement' }, { value: 'point', label: 'To a point' }]} />
+                {a.to && <AnchorSelect label="To" value={a.to.a} onChange={(v) => { setArrow(j, { to: anchorOf(a.to!, v) }); ed.seal(); }} />}
+                {a.to && <Mini3 label="To offset" value={a.to.p} onChange={(v) => setArrow(j, { to: { ...a.to, p: v } }, 'to')} onCommit={ed.seal} />}
               </div>
             ))}
           </Group>

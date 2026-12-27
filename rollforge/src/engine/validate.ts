@@ -4,7 +4,7 @@
 import { DEFAULT_BODY, type BodyParams } from './skeleton';
 import { demoDuration, type TechniqueDemo } from './demo';
 import { bakeDemo, type MotionClip } from './motion';
-import { checkMotion, clipSampler, type MotionIssueKind } from './motionCheck';
+import { checkMotion, clipSampler, type HoldSpec, type MotionIssueKind } from './motionCheck';
 
 export interface DemoWarning {
   severity: 'error' | 'warn' | 'info';
@@ -19,6 +19,8 @@ export interface DemoWarning {
 export interface ValidateOptions {
   bodyA?: BodyParams;
   bodyB?: BodyParams;
+  /** contacts the movement depends on */
+  holds?: HoldSpec[];
 }
 
 /**
@@ -26,9 +28,11 @@ export interface ValidateOptions {
  * Overlap: metres one body is inside the other; tissue and cloth give about 4 cm in a tight pin, a limb is 8 to 15 cm thick.
  * Ground: metres below the mat. Snap: m/s2 of a joint (a fast but human limb stays under about 90). Joint: degrees past which
  * a knee, elbow or hip is not healthy. Slide: m/s of a foot that should be planted. Grip: metres a holding hand is off its grip.
+ * Through: a limb came out on the other side of a limb. Self: metres an athlete is inside their own body. Hold: metres off a contact the move needs.
  */
 export const MOTION_LIMITS: Record<MotionIssueKind, [number, number]> = {
   overlap: [0.05, 0.085], ground: [0.015, 0.035], snap: [70, 120], joint: [0, 1e9], slide: [0.35, 0.6], grip: [0.07, 0.13],
+  through: [0.5, 0.5], self: [0.05, 0.085], hold: [0.02, 0.045],
 };
 /** joints report only past their comfortable limit; these are the hard stops, degrees */
 const JOINT_STOP: [RegExp, number][] = [[/^knee/, 165], [/^elbow/, 165], [/^hipOut/, 100], [/^hipIn/, 65], [/^hipBack/, 55]];
@@ -88,6 +92,9 @@ export function validateMotion(d: TechniqueDemo, clip: MotionClip, o: ValidateOp
         snap: `${i.who} ${name(i.part)} jerks ${at}. Give it more time or a key in between.`,
         joint: `${i.who} ${JOINT_TEXT.find(([r]) => r.test(i.part))?.[1] ?? i.part} is at ${i.amount.toFixed(0)}° ${at}.`,
         slide: `${i.who} ${name(i.part)} slides on the mat ${at}.`,
+        through: `${i.who} ${name(a)} passes through ${i.ratio ? 'B' : 'their own'} ${name(b ?? '')} ${at}.`,
+        self: `${i.who} ${name(a)} is ${cm(i.amount)} cm inside their own ${name(b ?? '')} ${at}.`,
+        hold: `${i.who} ${name(a)} has lost contact with ${i.who === 'A' ? 'B' : 'A'} ${name(b ?? '')} (${cm(i.amount)} cm) ${at}.`,
         grip: `${i.who} ${name(i.part)} is ${cm(i.amount)} cm off its grip ${at}.`,
       }[i.kind],
     });

@@ -126,7 +126,7 @@ uniform vec4 uRigA, uBend;
 uniform vec2 uBendHip;
 uniform float uFootX;
 varying vec4 vG; varying vec4 vX; varying vec3 vRest; varying float vHi;
-float rfFoldH, rfCloth, rfSkin, rfGloss, rfHair, rfBump, rfFace;
+float rfFoldH, rfCloth, rfSkin, rfGloss, rfHair, rfBump, rfFace, rfRank;
 ${FACE_GLSL}
 float rfHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float rfNoise(vec2 p) {
@@ -212,7 +212,7 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
   float aa = clamp(px * uScale, 0.0005, 0.004);
   float cav = vX.z;
   vec3 col = uSkin;
-  rfSkin = 1.0; rfGloss = 0.0; rfHair = 0.0; rfBump = 0.0; rfFace = 0.0; rfFoldH = 0.0;
+  rfSkin = 1.0; rfGloss = 0.0; rfHair = 0.0; rfBump = 0.0; rfFace = 0.0; rfFoldH = 0.0; rfRank = 0.0;
 
   // ---- face: eyes, brows, lips and facial hair painted on the sculpt ------------------------------------
   if (p.y > 1.555 && p.y < 1.74 && p.z > -0.04) {
@@ -434,6 +434,7 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
     }
     col = mix(col, rank, inRank);
     rfCloth = max(rfCloth, inRank);
+    rfRank = inRank;
   }
   rfSkin *= 1.0 - rfCloth;
   // woven fabric micro-pattern (gi pearl weave / jersey knit); fades out before it can moire
@@ -473,7 +474,7 @@ roughnessFactor = mix(roughnessFactor, 0.16, rfGloss);`)
   rimCol = mix(rimCol, uRim * (diffuseColor.rgb * 1.1 + 0.05), rfCloth);
   // the rim belongs on silhouettes: keep it off the nose and the middle of the face
   outgoingLight += rimCol * fres * uRimPower * (1.0 - 0.55 * rfHair) * (1.0 - 0.9 * rfFace);
-  outgoingLight = mix(outgoingLight, uHiColor * (0.5 + 1.1 * fres), clamp(vHi, 0.0, 1.0) * (0.3 + 0.5 * fres));
+  outgoingLight = mix(outgoingLight, uHiColor * (0.5 + 1.1 * fres), clamp(vHi, 0.0, 1.0) * (0.3 + 0.5 * fres) * (1.0 - rfRank));
 }
 #include <opaque_fragment>`);
   };

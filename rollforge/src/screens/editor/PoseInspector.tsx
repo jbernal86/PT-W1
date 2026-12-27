@@ -159,7 +159,7 @@ function LimbControls({ ed, a, k, dis, tag, part }: PartProps & { part: LimbPart
     ed.apply((d) => setLimbTarget(d, k, who, part, nt));
     ed.seal();
   };
-  const customPole = !!limb.pole;
+  const customPole = !!limb.pole || !!limb.bend;
   const pole = limb.pole ?? defaultPole(part);
 
   return (
@@ -180,11 +180,11 @@ function LimbControls({ ed, a, k, dis, tag, part }: PartProps & { part: LimbPart
       </Group>
 
       <Group title={isArm(part) ? 'Elbow direction (pole)' : 'Knee direction (pole)'} aside={
-        <Toggle name="pole.custom" on={customPole} disabled={dis} onChange={(v) => once({ pole: v ? defaultPole(part) : undefined, poleWorld: v ? limb.poleWorld : undefined })}>Custom</Toggle>
+        <Toggle name="pole.custom" on={customPole} disabled={dis} onChange={(v) => once({ bend: undefined, pole: v ? defaultPole(part) : undefined, poleWorld: v ? limb.poleWorld : undefined })}>Custom</Toggle>
       }>
         {customPole ? (
           <>
-            <Vec name="pole" value={pole} min={-1} max={1} step={0.05} decimals={2} disabled={dis} onChange={(v, i) => patch({ pole: v }, 'pole.' + i)} onCommit={ed.seal} />
+            <Vec name="pole" value={pole} min={-1} max={1} step={0.05} decimals={2} disabled={dis} onChange={(v, i) => patch({ bend: undefined, pole: v }, 'pole.' + i)} onCommit={ed.seal} />
             <div className="row wrap" style={{ gap: 6 }}>
               <Toggle name="poleWorld" on={!!limb.poleWorld} disabled={dis} onChange={(v) => once({ poleWorld: v || undefined })}>World space</Toggle>
               <span className="tiny dim">{limb.poleWorld ? 'Hint is a mat-space direction.' : `Hint is in ${isArm(part) ? 'chest' : 'pelvis'} space.`}</span>

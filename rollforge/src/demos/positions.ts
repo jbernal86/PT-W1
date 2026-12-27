@@ -42,7 +42,7 @@ export const CLOSED_GUARD: Pair = {
     root: { p: [0, 0.17, 0.02], r: [0, -90, 0] },
     spine: [22, 0, 0], head: [24, 0, 0],
     // right hand deep in B's right collar across the body, left hand on B's right sleeve
-    armR: arm(on('opp:lapelR', 0.02, -0.05, 0.02), w(-0.3, 0.2, -0.22), 'grip'),
+    armR: arm(on('opp:collarR', 0, -0.06, 0.02), w(-0.3, 0.2, -0.22), 'grip'),
     armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.42, 0.24, -0.2), 'grip'),
     // thighs clamp the waist, shins run across the lower back, ankles crossed
     legL: leg(on('opp:pelvis', -0.02, 0.1, -0.25), w(0.4, 0.4, 0.38), 'flex'),
@@ -67,7 +67,7 @@ export const SIDE_CONTROL: Pair = {
     armL: arm(w(0.19, 0.11, -0.6), w(-0.14, 0.1, -0.64), 'grip', { palm: [0.3, 1, 0.6] }),
     armR: arm(w(0.3, 0.03, -0.02), w(0.22, 0.3, 0.12), 'flat', { dir: [1, 0, 0.2] }),
     // near knee on the mat against the hip, other leg sprawled on the ball of the foot
-    legR: leg(w(-0.72, 0.06, 0.2), w(-0.32, 0.06, 0.12)),
+    legR: leg(w(-0.72, 0.075, 0.2), w(-0.32, 0.06, 0.12)),
     legL: leg(w(-1.2, 0.09, -0.42), w(-0.82, 0.12, -0.38), 'ball'),
   },
   B: supine({
@@ -81,37 +81,38 @@ export const SIDE_CONTROL: Pair = {
 /** A = top (mounted, hips on the belly, shins along B's sides), B = bottom, elbows in, hands framing on the thighs. */
 export const MOUNT: Pair = {
   A: {
-    root: { p: [0, 0.45, -0.1], r: [180, 30, 0] },
+    root: { p: [0, 0.42, -0.02], r: [180, 34, 0] },
     spine: [14, 0, 0], head: [12, 0, 0],
-    armL: arm(on('opp:sternum', 0.08, 0.02, 0.02), w(-0.34, 0.55, -0.3), 'open', { palm: [0, -1, 0] }),
-    armR: arm(on('opp:sternum', -0.08, 0.02, 0.02), w(0.34, 0.55, -0.3), 'open', { palm: [0, -1, 0] }),
-    legL: leg(w(-0.2, 0.055, 0.1), w(-0.3, 0.08, -0.31), 'point'),
-    legR: leg(w(0.2, 0.055, 0.1), w(0.3, 0.08, -0.31), 'point'),
+    armL: arm(on('opp:sternum', -0.08, 0.02, 0.02), w(-0.34, 0.55, -0.3), 'open', { palm: [0, -1, 0] }),
+    armR: arm(on('opp:sternum', 0.08, 0.02, 0.02), w(0.34, 0.55, -0.3), 'open', { palm: [0, -1, 0] }),
+    legL: leg(w(-0.23, 0.055, 0.2), w(-0.28, 0.06, -0.21), 'point'),
+    legR: leg(w(0.23, 0.055, 0.2), w(0.28, 0.06, -0.21), 'point'),
   },
   B: supine({
-    armL: arm(on('opp:thighR', -0.03, -0.24, 0.1), w(0.42, 0.14, -0.52), 'open'),
-    armR: arm(on('opp:thighL', 0.03, -0.24, 0.1), w(-0.42, 0.14, -0.52), 'open'),
+    armL: arm(on('opp:thighR', -0.03, -0.2, 0.09), w(0.36, 0.1, -0.33), 'open'),
+    armR: arm(on('opp:thighL', 0.03, -0.2, 0.09), w(-0.36, 0.1, -0.33), 'open'),
   }),
 };
 
 /** A = on the back with hooks and a seatbelt (right arm over, left arm under), B = seated in front, two hands on the choking arm. */
 export const BACK_CONTROL: Pair = {
   A: {
-    root: { p: [0, 0.15, -0.22], r: [0, -20, 0] },
+    root: { p: [0, 0.15, -0.14], r: [0, -20, 0] },
     spine: [22, 0, 0], head: [10, 18, -6],
     armR: arm(on('opp:sternum', 0.05, -0.02, 0.05), w(-0.22, 0.66, 0.08), 'grip'),
     armL: arm(on('opp:sternum', 0.0, -0.09, 0.06), w(0.33, 0.36, 0.0), 'grip'),
     // hooks: shins over the top of the thighs, feet inside
-    legL: leg(on('opp:thighL', -0.07, -0.21, 0.12), w(0.4, 0.36, 0.06), 'flex'),
-    legR: leg(on('opp:thighR', 0.07, -0.21, 0.12), w(-0.4, 0.36, 0.06), 'flex'),
+    legL: leg(on('opp:thighL', -0.1, -0.22, 0.05), w(0.42, 0.36, 0.1), 'flex'),
+    legR: leg(on('opp:thighR', 0.1, -0.22, 0.05), w(-0.42, 0.36, 0.1), 'flex'),
   },
   B: {
     root: { p: [0, 0.15, 0.1], r: [0, -26, 0] },
     spine: [26, 0, 0], head: [18, 0, 0],
-    armL: arm(on('opp:wristR', 0.03, 0.03, 0.06), w(0.32, 0.34, 0.24), 'grip'),
-    armR: arm(on('opp:wristR', -0.03, -0.03, 0.06), w(-0.34, 0.34, 0.22), 'grip'),
-    legL: leg(w(0.36, 0.085, 0.72)),
-    legR: leg(w(-0.36, 0.085, 0.72)),
+    // both hands from the front, on the wrist and forearm that threaten the neck
+    armL: arm(on('self:sternum', 0.04, 0.05, 0.14), w(0.32, 0.36, 0.24), 'grip'),
+    armR: arm(on('self:sternum', -0.07, 0.1, 0.13), w(-0.34, 0.36, 0.22), 'grip'),
+    legL: leg(w(0.38, 0.085, 0.7), w(0.36, 0.38, 0.44)),
+    legR: leg(w(-0.38, 0.085, 0.7), w(-0.36, 0.38, 0.44)),
   },
 };
 

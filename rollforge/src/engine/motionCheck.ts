@@ -2,12 +2,12 @@
 // These are mechanical checks on simplified bodies. Passing them does not make a technique correct or good looking.
 import { Quaternion, Vector3 } from 'three';
 import { BONE_INDEX, DEFAULT_BODY, SIDES, buildRig, type BodyParams } from './skeleton';
-import { newSolved, targetWorld, type SolvedAthlete } from './pose';
+import { newSolved, targetWorld, type ArmPose, type AthletePose, type SolvedAthlete } from './pose';
 import { samplePose, type TechniqueDemo } from './demo';
-import { newCapsules, pairOverlaps, updateCapsules } from './collide';
+import { closestSegSegN, newCapsules, pairOverlaps, updateCapsules, type Capsule } from './collide';
 import { HIP_LIMIT, hipRotation, sampleClip, type MotionClip } from './motion';
 
-export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'joint' | 'slide' | 'grip';
+export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'hold';
 export interface MotionIssue {
   kind: MotionIssueKind;
   who: 'A' | 'B';
@@ -18,13 +18,49 @@ export interface MotionIssue {
   /** overlap only: depth as a share of the two radii */
   ratio?: number;
 }
+/**
+ * Contact a movement depends on, e.g. the choking forearm on the neck. Checked from `from` to `to`:
+ * the two surfaces may be at most `gap` metres apart. Written next to the demos (src/demos/holds.ts).
+ */
+export interface HoldSpec { who: 'A' | 'B'; part: string; on: string; from: number; to: number; gap?: number }
+
 export type Sampler = (t: number, A: SolvedAthlete, B: SolvedAthlete) => void;
 
 const JOINTS = ['pelvis', 'spine2', 'head', 'forearmL', 'forearmR', 'handL', 'handR', 'shinL', 'shinR', 'footL', 'footR'];
 const deg = (a: number) => (a * 180) / Math.PI;
 
+interface TunnelPair { x: Capsule; y: Capsule; /** set when both belong to one athlete */ who?: 'A' | 'B'; /** a hand resting on oneself is normal */ hand?: boolean }
+function tunnelPairs(ca: Capsule[], cb: Capsule[], solo: boolean): TunnelPair[] {
+  const out: TunnelPair[] = [];
+  if (!solo) for (const x of ca) for (const y of cb) if (x.group !== 'torso' || y.group !== 'torso') out.push({ x, y });
+  for (const [who, cs] of [['A', ca], ['B', cb]] as const) {
+    if (solo && who === 'B') continue;
+    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
+      const x = cs[i], y = cs[j];
+      // neighbours along a chain always overlap, and the inner thighs touch
+      if (x.group === y.group || (x.group === 'torso' && y.seg === 0) || (x.seg === 0 && y.seg === 0)) continue;
+      out.push({ x, y, who, hand: (x.group.startsWith('arm') && x.seg === 2) || (y.group.startsWith('arm') && y.seg === 2) });
+    }
+  }
+  return out;
+}
+
+/** For each hand that is closed on a limb: which limb, e.g. L → 'opp:armR'. */
+function gripped(p: AthletePose): Record<'L' | 'R', string[]> {
+  const of = (arm: ArmPose) => arm.hand !== 'grip' ? [] : [arm.t.a, (arm.t as { b?: { a?: string } }).b?.a].flatMap((a) => {
+    const m = /^(opp|self):(wrist|sleeve|elbow|bicep|hand|forearm|upperArm|ankle|foot|shin|knee|thigh)([LR])$/.exec(a ?? '');
+    return m ? [`${m[1]}:${/ankle|foot|shin|knee|thigh/.test(m[2]) ? 'leg' : 'arm'}${m[3]}`] : [];
+  });
+  return { L: of(p.armL), R: of(p.armR) };
+}
+function holds(p: TunnelPair, [a, b]: Record<'L' | 'R', string[]>[]): boolean {
+  const isHand = (c: Capsule) => c.group.startsWith('arm') && c.seg === 2, side = (c: Capsule) => c.group.slice(-1) as 'L' | 'R';
+  const pre = p.who ? 'self' : 'opp', gx = p.who === 'B' ? b : a, gy = p.who === 'A' ? a : b;
+  return (isHand(p.x) && gx[side(p.x)].includes(`${pre}:${p.y.group}`)) || (isHand(p.y) && gy[side(p.y)].includes(`${pre}:${p.x.group}`));
+}
+
 /** Worst value of each (kind, who, part) over the clip. */
-export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler, o: { bodyA?: BodyParams; bodyB?: BodyParams; dt?: number; mirror?: boolean } = {}): MotionIssue[] {
+export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler, o: { bodyA?: BodyParams; bodyB?: BodyParams; dt?: number; mirror?: boolean; holds?: HoldSpec[] } = {}): MotionIssue[] {
   const dt = o.dt ?? 1 / 30, n = Math.round(duration / dt) + 1;
   const rigA = buildRig(o.bodyA ?? DEFAULT_BODY), rigB = buildRig(o.bodyB ?? DEFAULT_BODY);
   const A = newSolved(rigA), B = newSolved(rigB), ca = newCapsules(), cb = newCapsules();
@@ -34,6 +70,8 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
     if (!p || i.amount > p.amount) worst.set(k, i);
   };
   const hist: Vector3[][][] = [[], []];
+  const c1 = new Vector3(), c2 = new Vector3(), sideNow = new Vector3();
+  const pairs = tunnelPairs(ca, cb, !!d.solo), seen = pairs.map(() => ({ dist: 9, v: new Vector3() }));
   const v = new Vector3(), w = new Vector3(), h = new Vector3(), q = new Quaternion();
   for (let f = 0; f < n; f++) {
     const t = Math.min(f * dt, duration);
@@ -43,7 +81,23 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
       updateCapsules(B, cb);
       for (const x of pairOverlaps(ca, cb, 0.02)) note({ kind: 'overlap', who: 'A', part: `${x.a}/${x.b}`, t, amount: x.depth, ratio: x.ratio });
     }
-    const pose = samplePose(d, t, o.mirror);
+    // limbs that end up on the other side of a limb they were touching went through it
+    if (d.solo) updateCapsules(A, ca);
+    const pose = samplePose(d, t, o.mirror), grips = [gripped(pose.A), gripped(pose.B)];
+    pairs.forEach((p, i) => {
+      const closed = holds(p, grips); // a hand closed around a limb may turn around it
+      const dist = Math.sqrt(closestSegSegN(p.x, p.y, c1, c2)), rr = p.x.r + p.y.r, was = seen[i];
+      if (p.who && rr - dist > 0.03 && !p.hand) note({ kind: 'self', who: p.who, part: `${p.x.part}/${p.y.part}`, t, amount: rr - dist });
+      if (dist > rr * 1.4) { was.dist = 9; return; }
+      sideNow.subVectors(c2, c1).normalize();
+      if (!closed && was.dist < rr && dist < rr && was.v.dot(sideNow) < -0.3) note({ kind: 'through', who: p.who ?? 'A', part: `${p.x.part}/${p.y.part}`, t, amount: 1, ratio: p.who ? 0 : 1 });
+      was.dist = dist;
+      was.v.copy(sideNow);
+    });
+    for (const h of o.holds ?? []) if (t >= h.from - 1e-6 && t <= h.to + 1e-6) {
+      const mine = (h.who === 'A' ? ca : cb).find((c) => c.part === h.part)!, theirs = (h.who === 'A' ? cb : ca).find((c) => c.part === h.on)!;
+      note({ kind: 'hold', who: h.who, part: `${h.part}/${h.on}`, t, amount: Math.sqrt(closestSegSegN(mine, theirs, c1, c2)) - mine.r - theirs.r - (h.gap ?? 0) });
+    }
     for (const [k, s, other] of [[0, A, B], [1, B, A]] as const) {
       const who = k ? 'B' : 'A';
       if (k && d.solo) continue;

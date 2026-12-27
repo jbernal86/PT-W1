@@ -17,7 +17,8 @@ export interface DemoKey {
 export interface ArrowSpec {
   who: AthleteId;
   from: Target;
-  to: Target;
+  /** left out: the arrow draws the way `from` really goes in the rest of the step, so it cannot point the wrong way */
+  to?: Target;
   /** arc height in metres */
   lift?: number;
 }
