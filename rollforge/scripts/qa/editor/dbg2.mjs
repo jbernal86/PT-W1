@@ -1,0 +1,10 @@
+import { launch, newPage, BASE, stageReady } from './lib.mjs';
+const browser = await launch();
+const page = await newPage(browser, 1280, 800);
+await page.goto(BASE + '#/lab/editor/new?blank=1&q=low');
+await page.waitForSelector('.ed[data-mode="edit"]');
+await stageReady(page);
+await page.click('[data-tab="checks"]');
+await page.waitForFunction(() => document.querySelector('[data-readout="check-state"]')?.textContent === 'Up to date');
+console.log(await page.locator('[data-pane="checks"]').innerText());
+await browser.close();

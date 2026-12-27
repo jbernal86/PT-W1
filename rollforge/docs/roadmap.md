@@ -1,9 +1,11 @@
 # ROLLFORGE roadmap
 
-Written from the code as it stood on 27 December 2026. "Done" below means the code or document is on disk. It does not mean
-it was exercised on a device or reviewed by an instructor; `docs/feature-registry.md` records how each feature was verified.
+Written from the final code of build 1 (27 December 2026). "Done" below means the code is on disk, wired into the app and
+covered by the evidence named in the row. Evidence comes from `docs/testing-report.md` and from commands run for this
+document; `docs/feature-registry.md` records how each feature was verified.
 
-All technique content and all animations are drafts. None has been reviewed by a qualified instructor.
+Nothing was tested on a physical device, in Safari or in Firefox. All technique content and all animations are drafts. None
+has been reviewed by a qualified instructor.
 
 ## Phases 1 to 7
 
@@ -26,19 +28,21 @@ All technique content and all animations are drafts. None has been reviewed by a
 | Stage: rendering, camera presets, playback, overlays, three quality tiers | Done | `src/engine/stage.ts` |
 | Five positions: stance, closed guard, side control, mount, back control | Done (draft) | `src/demos/positions.ts` |
 | One synchronised paired transition | Done (draft) | `tech-side-to-mount` in `src/demos/techniques.ts` |
-| Mechanical validator | Done | `src/engine/validate.ts`, `scripts/check-demos.ts` |
+| Mechanical validator | Done | `src/engine/validate.ts`, `scripts/check-demos.ts`; `npm run check:demos` covers 11 demos (10 plus the avatar idle) |
+| Lab loads two athletes, plays, orbits, mirrors, steps | Done | `scripts/qa-flow.mjs` checks 5 and 6 |
 
 ### Phase 3: functional app
 
 | Item | State | Evidence |
 |---|---|---|
 | Shell, tabs, hash router, error boundary | Done | `src/app/App.tsx`, `src/app/router.ts` |
-| Onboarding | Done | `src/screens/Onboarding.tsx` |
+| Onboarding | Done | `src/screens/Onboarding.tsx`; `scripts/qa-flow.mjs` checks 1 and 2 |
 | Home dashboard | Done | `src/screens/Home.tsx` |
-| Journal and quick log | Done | `src/screens/QuickLog.tsx`, `src/screens/Train.tsx`, `src/data/actions.ts` |
+| Journal and quick log | Done | `src/screens/QuickLog.tsx`, `src/screens/Train.tsx`, `src/data/actions.ts`; `scripts/qa-flow.mjs` check 8 |
 | Settings: profile, athletes, graphics, data, coach and voice, about | Done | `src/screens/Settings.tsx` |
-| Backup, restore (replace or merge), erase | Done | `src/data/db.ts` |
+| Backup, restore (replace or merge), erase | Done | `src/data/db.ts`, `db.test.ts`; `scripts/qa-offline.mjs` (export, erase, restore, bad file rejected). Merge restore is covered by the unit test only |
 | Athlete customiser | Done | `src/ui/AthleteCustomizer.tsx` |
+| Dominant side: demos start mirrored for a left-dominant user | Done | `DemoPlayer` `mirror` prop, `TechniqueDetail.tsx`, `Lab.tsx`; testing report section 2 |
 
 ### Phase 4: content (at least 50 technique records, at least 5 interactive demos)
 
@@ -46,8 +50,8 @@ All technique content and all animations are drafts. None has been reviewed by a
 |---|---|---|
 | Technique records | Done (draft): 71 records, target was 50 | `src/data/techniques/batch1.ts` (35), `batch2.ts` (36) |
 | Interactive demos | Done (draft): 5 technique demos and 5 position demos, target was 5 | `src/demos/` |
-| Encyclopedia screens | Done | `src/screens/Learn.tsx`, `TechniqueDetail.tsx` |
-| Study plan: 21 adult and 5 youth stages | Done (draft) | `src/data/curriculum.ts`, `src/screens/Curriculum.tsx` |
+| Encyclopedia screens | Done | `src/screens/Learn.tsx`, `TechniqueDetail.tsx`; `scripts/qa-flow.mjs` checks 4 and 7 |
+| Study plan: 21 adult and 5 youth stages | Done (draft) | `src/data/curriculum.ts`, `src/screens/Curriculum.tsx`; `scripts/qa-flow.mjs` check 3 |
 | Rulesets: nine, five flagged verified | Done | `src/data/rulesets.json` |
 
 ### Phase 5: intelligence (spaced repetition, analytics, coach, quiz)
@@ -57,37 +61,51 @@ All technique content and all animations are drafts. None has been reviewed by a
 | Proficiency states and SM-2 style scheduling | Done | `src/logic/srs.ts`, `srs.test.ts` |
 | Review queue and recall grading | Done | `src/screens/Train.tsx` |
 | Quiz from encyclopedia fields | Done, with a known distractor limit | `src/logic/quiz.ts`, `quiz.test.ts` |
-| Analytics with sample sizes | Done | `src/logic/analytics.ts`, `src/screens/Progress.tsx` |
-| Rules-based coach (ten rules) | Done | `src/logic/coach.ts`, `coach.test.ts` |
+| Analytics with sample sizes | Done | `src/logic/analytics.ts`, `src/screens/Progress.tsx`; `scripts/qa-flow.mjs` checks 9 and 12 |
+| Rules-based coach (ten rules) | Done | `src/logic/coach.ts`, `coach.test.ts`; `scripts/qa-flow.mjs` check 10 |
 
 ### Phase 6: advanced features (game tree, competition, editor, voice)
 
 | Item | State | Evidence |
 |---|---|---|
-| Game tree logic: graph, layout, validation, templates, import and export | Done | `src/logic/gametree.ts`, `gametree.test.ts` |
-| Game plan screens: list, tree editor, "What happens next?" | In progress at time of writing | `src/screens/gameplan/` |
-| Scoring engine and timer state machine | Done | `src/logic/scoring.ts`, `src/logic/timer.ts` and their tests |
-| Competition screens: hub, tournaments, matches, rules, simulator, timer | In progress at time of writing | `src/screens/compete/` |
-| Editor logic: history, key and step edits, import | Done | `src/logic/editorState.ts`, `editorState.test.ts` |
-| Pose and technique editor screens | In progress at time of writing | `src/screens/editor/` |
-| Voice: "Fill from notes" text parser | Done | `src/logic/voiceParse.ts`, `voiceParse.test.ts` |
-| Voice: dictation | Partial: optional, off by default, depends on the browser's speech service | `src/screens/QuickLog.tsx`, `/settings/coach` |
+| Game tree logic: graph, layout, validation, templates, import and export | Done | `src/logic/gametree.ts`, `gametree.test.ts` (42) |
+| Game plan screens: list, tree editor, "What happens next?" walkthrough | Done | `src/screens/gameplan/`; agent Playwright runs, 170 checks passing (55/55, 27/27, 32/32, 48/48, 8/8); main-session check in the app shell; `scripts/qa-flow.mjs` check 11 (testing report section 5) |
+| Scoring engine and timer state machine | Done | `src/logic/scoring.ts` (43 tests), `src/logic/timer.ts` (31 tests) |
+| Competition screens: hub, tournaments, matches, rules, simulator, timer | Done | `src/screens/compete/`; agent Playwright runs flow 126/126, timer 40/40, views 21/21; main-session check of each screen in the app shell (testing report section 5) |
+| Editor logic: history, key and step edits, import | Done | `src/logic/editorState.ts`, `editorState.test.ts` (34) |
+| Pose and technique editor screens | Done | `src/screens/editor/`; agent Playwright runs desktop 97/97, mobile 26/26, handle drags 14/14; main-session check in the app shell (testing report section 5) |
+| Voice: "Fill from notes" text parser | Done | `src/logic/voiceParse.ts`, `voiceParse.test.ts`; `scripts/qa-flow.mjs` check 8 |
+| Voice: dictation | Partial: optional, off by default, depends on the browser's speech service. Not verified | `src/screens/QuickLog.tsx`, `/settings/coach` |
 | Spoken step cues during playback | Not built | No speech-synthesis code exists |
+
+Not exercised in the browser runs, by area (testing report section 5):
+
+| Area | Not exercised |
+|---|---|
+| Game plans | Some keyboard shortcuts; editor-side export, duplicate and delete; the multi-root start chooser |
+| Competition | Audible beeps, vibration and wake lock on a real phone. The scoring engine was tested against the data file, not independently against the rule books |
+| Editor | Solo mode; spine, head, pole and hand-shape controls; numeric editing of arrows and contacts |
 
 ### Phase 7: QA and hardening
 
 | Item | State | Evidence |
 |---|---|---|
-| Unit tests for data and logic | Present: 15 files, about 331 cases by text count. Not run for this document | `*.test.ts` beside the code |
-| Demo validation | Run for this document: exit 0, two warnings | `docs/animation-registry.md` |
-| Contrast check of the design tokens | Run for this document: 19 of 19 pairs pass | `scripts/contrast.mjs` |
-| Combined check script | Present | `npm run check` |
-| Production build with service worker | Present: a `dist/` existed at time of writing. Not rebuilt for this document | `dist/` |
-| Offline and install test | Not verified for this document | – |
+| Type check | Done | `npx tsc --noEmit`: 0 errors (run for this document) |
+| Unit tests for data and logic | Done | `npx vitest run`: 348 passed, 15 files (run for this document) |
+| Demo validation | Done | `npm run check:demos`: 11 demos, 0 errors, 2 warnings (run for this document); `docs/animation-registry.md` |
+| Contrast check of the design tokens | Done | `node scripts/contrast.mjs`: 19 of 19 pairs pass (run for this document) |
+| Combined check script | Done | `npm run check`; passing per testing report section 1 |
+| Core-flow click-through in a browser | Done | `scripts/qa-flow.mjs`: 27 of 27, no console errors (testing report section 2) |
+| Production build with service worker | Done | `dist/` contains `sw.js`, the manifest, the `GamePlans`, `Editor` and `Compete` chunks and `licenses/`; 48 precache entries |
+| Offline, persistence and backup round trip | Done (not tested on a physical device) | `scripts/qa-offline.mjs`: 20 of 20 against the production build (testing report section 3) |
+| Visual review at phone and laptop sizes | Done | Testing report section 4 |
+| Testing report, known limitations, README | Done | `docs/testing-report.md`, `docs/known-limitations.md`, `README.md` |
+| Install prompt, home-screen launch, update prompt | Not tested | Needs a real device and a second deployed version |
 | Real-device testing | Not done | – |
-| Component or end-to-end tests in the repository | Not built | – |
+| Safari and Firefox | Not tested | – |
+| Screen-reader pass; keyboard-only use of the tree canvas and pose handles | Not tested | – |
+| Component tests in the repository | Not built | The per-area agent Playwright scripts are not in the repository either |
 | Instructor review | Not done | – |
-| Testing report | Not on disk at time of writing | `docs/testing-report.md` is referenced by `CLAUDE.md` and `docs/progress.md` |
 
 ## Next, in priority order
 
@@ -101,7 +119,7 @@ All technique content and all animations are drafts. None has been reviewed by a
 
 ### 2. More 3D demos
 
-Clear the two open validator warnings first (`tech-americana-mount`, `tech-scissor-sweep`).
+Clear the two known validator warnings first (`tech-americana-mount`, `tech-scissor-sweep`).
 
 Then author demos for the white-belt stages of the study plan. The list below was computed from `src/data/curriculum.ts` and
 `src/demos/index.ts`: techniques referenced by a white-belt stage that have no demo. There are 35.
@@ -118,11 +136,14 @@ Suggested order: the two mount escapes and the side-control guard recovery (they
 side-control poses), then the closed-guard group, then takedowns (only one standing pose, `pos-stance`, exists so far).
 Each new demo is a draft and needs the same instructor review.
 
-### 3. Real-device Android performance testing
+### 3. Real-device testing, Android first
 
 - Measure mesh build time, frame rate and memory on a low and a mid-range Android phone at each quality tier.
 - Tune `detectQuality()` and the tier values in `src/engine/stage.ts` from the measurements.
-- Test install, offline start, update prompt, wake lock, vibration and timer audio on the device.
+- Test install (the USB port-forwarding route in `README.md` is untested), offline start, update prompt, wake lock,
+  vibration and timer audio on the device.
+- Check touch on the tree canvas and the pose handles, which were only driven by scripted touch events.
+- Repeat the core flows in Safari on iOS and in Firefox.
 - Record the results in `docs/testing-report.md`.
 
 ### 4. Richer avatar body shapes
@@ -153,15 +174,22 @@ youth-specific records are added.
 goals, free text, tournament names and exact dates. Nothing calls it. Wiring it up needs a clear consent screen that shows
 exactly what would be sent, an off switch, and the owner's approval. The rules-based coach stays the default.
 
-## Smaller follow-ups found while writing these documents
+## Smaller follow-ups
+
+Resolved since the first version of this document: the demo check script now covers the avatar idle; the coach page no
+longer says an external AI coach can be set up; the OFL licence texts ship in `public/licenses/`; the PNG icons have a
+script (`scripts/make-icons.mjs`); `docs/known-limitations.md` gives the demo count the code gives (62 records without a demo);
+the font licences are linked from About and precached; the per-area browser scripts are kept in `scripts/qa/`.
+
+Still open:
 
 | Item | Where |
 |---|---|
-| Add `avatar-idle` to the demo check script (it is only covered by the unit test) | `scripts/check-demos.ts` |
-| The coach page says the external AI coach can be set up in Settings; Settings has no such control | `src/screens/Progress.tsx`, `src/screens/Settings.tsx` |
-| Ship the three OFL font notices with any distributed build | `docs/licenses.md` |
-| Record how the four PNG app icons were rendered, or add the script | `public/icons/` |
 | Improve quiz distractor filtering so a "wrong" option cannot also be true | `src/logic/quiz.ts` |
-| Add component or end-to-end tests for the screens | – |
 | No record cites a source; add real ones as they are consulted | `src/data/techniques/` |
-| `docs/known-limitations.md` counts 66 records without a demo; by the code it is 62 | `docs/known-limitations.md` |
+| Exercise the controls the browser runs skipped (table under Phase 6) | `src/screens/gameplan/`, `src/screens/editor/` |
+| Add component tests for the screens | – |
+| Link the font licence texts from the About page, and decide whether to precache them | `src/screens/Settings.tsx`, `vite.config.ts` |
+| Dictation has no recorded test | `src/screens/QuickLog.tsx` |
+| The pose editor keeps a last-moment stash in `localStorage`; it is not part of a backup | `src/screens/editor/Workspace.tsx` |
+| No migration code exists beyond schema version 1 | `src/data/db.ts` |

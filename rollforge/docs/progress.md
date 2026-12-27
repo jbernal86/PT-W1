@@ -16,7 +16,8 @@ Newest first. Dates are the build dates. "Verified" means a test or an inspected
 - Original procedural athletes: a signed-distance body turned into a skinned mesh in a worker, 31 bones, gi and no-gi,
   belts with stripes, hair options, male and female proportions, three builds, adjustable height.
 - Paired-athlete animation engine: authored keyframes of intentions, two-bone IK with poles, hands and feet anchored to the
-  mat, to the athlete's own body or to the partner (grips and hooks), joint limits, mirroring, blending, variable speed.
+  mat, to the athlete's own body or to the partner (grips and hooks), reach and forearm-twist limits, mirroring,
+  blending, variable speed.
 - Six environments and three graphics tiers with an automatic setting.
 - Five foundation positions and five technique demonstrations, each with steps, cues, grip labels and contact markers.
 - A validator that solves every frame and reports unreachable targets and limbs through the mat.

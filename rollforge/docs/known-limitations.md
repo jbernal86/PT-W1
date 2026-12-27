@@ -13,6 +13,9 @@ Written to be read before trusting the app with anything that matters. Nothing h
 - **3D demos show the shape of a technique, not its fine detail.** Grips are approximate attachments, not finger-accurate.
   There is no cloth simulation: the gi is part of the body surface, so collar and sleeve grips are shown at anchor points.
   Bodies can visibly intersect where limbs are tightly entangled (closed guard, back control).
+- **There is no general joint-limit system.** The solver limits reach and forearm twist and keeps limbs above the mat;
+  it does not stop an elbow or knee being authored at an angle a body could not make. The validator catches unreachable
+  targets, not implausible ones. Authored demos were checked by eye.
 - **Two demos have minor validator warnings** (a limb 4–5 cm below the mat for a moment): Americana from mount and scissor sweep.
 - **Only 10 demos exist: 5 positions and 5 techniques.** They cover 9 of the 71 encyclopedia records; the other 62 show
   "No 3D animation yet". No placeholder animation is ever shown.

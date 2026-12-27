@@ -1,7 +1,13 @@
 # ROLLFORGE technique database
 
 Facts in this file were extracted from `src/data/techniques/` on 27 December 2026 by importing the modules and counting.
-`validateTechniques()` returned no errors at that time.
+`validateTechniques()` returned no errors. The record files have not changed since; on the final code
+`techniques.test.ts` (5 tests) and `curriculum.test.ts` (27 tests) pass as part of the 348-test suite.
+
+How the encyclopedia was exercised in a browser (`scripts/qa-flow.mjs`, `docs/testing-report.md` section 2): 71 records
+listed, a search for "triangle" gives 5, the Submission filter gives 16, a technique is added to "my game" and its
+proficiency set. With the network off, the library still lists 71 (`scripts/qa-offline.mjs`). These checks cover the
+screens, not the accuracy of the content.
 
 **Every record is a draft.** The text was written by the development team from general knowledge. No record has been
 reviewed by a qualified instructor, and no record cites a source. The app says so on every technique page.

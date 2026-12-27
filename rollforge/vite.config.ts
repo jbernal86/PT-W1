@@ -39,7 +39,7 @@ export default defineConfig({
       },
       workbox: {
         // Everything the app needs is precached: it must open and work with no network at all.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,txt}'],
         globIgnores: ['**/lab.html'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',

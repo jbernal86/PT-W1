@@ -1,0 +1,15 @@
+import { launch, newPage, BASE, SHOTS, stageReady } from './lib.mjs';
+const browser = await launch();
+const page = await newPage(browser, 1280, 800);
+await page.goto(BASE + '#/lab/editor?q=low');
+await page.waitForSelector('[data-screen="editor-list"]');
+await page.waitForTimeout(800);
+await page.screenshot({ path: SHOTS + '/smoke-list.png' });
+await page.click('[data-builtin="tech-scissor-sweep"]');
+await page.waitForSelector('.ed[data-mode="edit"]');
+const t0 = Date.now();
+await stageReady(page);
+console.log('stage ready in', Date.now() - t0, 'ms', page.url());
+await page.screenshot({ path: SHOTS + '/smoke-editor.png' });
+console.log('errors', page.errors);
+await browser.close();

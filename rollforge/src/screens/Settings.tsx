@@ -257,6 +257,7 @@ function AboutPage() {
       <section className="panel stack tight">
         <span className="label">Open source used</span>
         <p className="small muted">React, three.js, Dexie, Zustand, Vite and the Big Shoulders Display, Barlow and Barlow Condensed typefaces (SIL Open Font License). All are permissively licensed; details are in docs/licenses.md.</p>
+        <p className="small">Font licences: {[['Big Shoulders Display', 'big-shoulders-display'], ['Barlow', 'barlow'], ['Barlow Condensed', 'barlow-condensed']].map(([n, f], i) => <span key={f}>{i ? ' · ' : ''}<a className="linkish" href={`${import.meta.env.BASE_URL}licenses/OFL-${f}.txt`} target="_blank" rel="noreferrer">{n}</a></span>)}</p>
       </section>
       {errs.length > 0 && <ErrorNote>{errs.slice(0, 6).join(' · ')}</ErrorNote>}
     </div>

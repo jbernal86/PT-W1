@@ -1,8 +1,6 @@
 # ROLLFORGE architecture
 
-Written from the code as it stood on 27 December 2026. Three folders were being edited by other agents while this was
-written (`src/screens/gameplan/`, `src/screens/compete/`, `src/screens/editor/`); statements about them describe the files
-on disk at that moment and are marked "in progress at time of writing".
+Written from the final code of build 1 (27 December 2026). Test evidence is in `docs/testing-report.md`.
 
 ## 1. Stack
 
@@ -34,12 +32,13 @@ There is no backend. Nothing under `src/` calls `fetch`, `XMLHttpRequest`, `send
 | `src/styles/` | `app.css` (design tokens and classes), `fonts.ts` (self-hosted font imports) |
 | `src/dev/` | Entry scripts for harness pages: `harness.ts` (engine, exposes `window.RF`), `compete-harness.tsx`, `editor-harness.tsx`, `gameplan-harness.tsx` |
 | `dev/` | Harness HTML pages served only by the dev server: `compete.html`, `editor.html`, `gameplan.html` |
-| `scripts/` | `check-demos.ts` (validate every demo), `contrast.mjs` (WCAG contrast of the tokens), `meshbench.ts` (mesher timing), `shots.mjs` (Playwright screenshots of `lab.html`) |
-| `docs/` | This documentation, `design-system.md`, `ui-guide.md`, `progress.md`, `known-limitations.md`, `design/` (concept board), `research/` (competitive analysis, rules and curriculum research, `rulesets.json`) |
-| `public/` | `favicon.svg` and four PNG app icons. Nothing else |
-| `tests/` | Empty. Tests live beside the code they cover |
+| `scripts/` | `check-demos.ts` (validate every demo and the avatar idle), `contrast.mjs` (WCAG contrast of the tokens), `qa-flow.mjs` (click-through of the core flows against the dev server), `qa-offline.mjs` (service worker, offline, persistence and backup against the production build), `make-icons.mjs` with `icon-any.svg` and `icon-maskable.svg` (renders the PNG app icons), `meshbench.ts` (mesher timing), `shots.mjs` (screenshots of `lab.html`) |
+| `docs/` | This documentation, `testing-report.md`, `design-system.md`, `ui-guide.md`, `progress.md`, `known-limitations.md`, `design/` (concept board), `research/` (competitive analysis, rules and curriculum research, `rulesets.json`) |
+| `public/` | `favicon.svg`, `icons/` (four PNG app icons) and `licenses/` (the three OFL font licence texts). Nothing else |
+| `README.md` | Run, install and Android instructions |
 
 Root HTML entries: `index.html` (the app, `src/main.tsx`) and `lab.html` (engine harness). Both are Rollup inputs.
+There is no separate `tests/` folder; tests live beside the code they cover.
 
 ## 3. Data flow
 
@@ -72,7 +71,11 @@ in IndexedDB. User data references it by id, which is why technique ids and curr
 | `matches` | `id, tournamentId, date` | Match records |
 | `curriculumMarks` | `id, stageId` | Manual ticks and custom study-plan items |
 | `customDemos` | `id` | Demos made in the editor |
-| `kv` | `key` | Small settings: last backup time, dictation toggle, timer and simulator preferences, tournament checklists, game-plan view state, editor pose library |
+| `kv` | `key` | Small settings: last backup time, dictation toggle, timer and simulator preferences, tournament checklists, game-plan view state (`gameplan-view:<planId>`), editor pose library (`editor.poseLibrary`) |
+
+One exception to "everything is in IndexedDB": when the page is hidden or closed with unsaved edits, the pose editor writes
+the current demo to `localStorage` under `rollforge.editor.pending:<demoId>` and finishes that save the next time the demo
+is opened (`src/screens/editor/Workspace.tsx`, `Editor.tsx`). It stays on the device and is not part of a backup.
 
 ### Writes worth knowing
 
@@ -95,8 +98,8 @@ Until onboarding is complete the shell renders `Onboarding` instead of any route
 | `/learn/t/:id` | `TechniqueDetail.tsx` | |
 | `/learn/curriculum` | `Curriculum.tsx` | |
 | `/lab`, `/lab/d/:demoId` | `Lab.tsx` | |
-| `/lab/editor` | `editor/Editor.tsx` → `EditorList` | In progress at time of writing |
-| `/lab/editor/:customDemoId` | `editor/Workspace.tsx` | In progress at time of writing |
+| `/lab/editor` | `editor/Editor.tsx` → `EditorList` | Custom demos, built-ins (opened as copies), new, import |
+| `/lab/editor/:customDemoId` | `editor/Workspace.tsx` | The editor for one stored custom demo |
 | `/lab/editor/new?from=<demoId>` or `?blank=1` | Creates a demo, then opens it | Optional `?q=low\|medium\|high` on every editor route |
 | `/train` | `Train.tsx` (journal) | |
 | `/train/review` | `Train.tsx` (review queue) | |
@@ -105,10 +108,10 @@ Until onboarding is complete the shell renders `Onboarding` instead of any route
 | `/train/log` | Opens the log sheet, then replaces the route with `/train` | |
 | `/progress` | `Progress.tsx` | |
 | `/progress/coach` | `CoachPage` in `Progress.tsx` | |
-| `/game` | `gameplan/GamePlans.tsx` → `PlanList` | In progress at time of writing |
-| `/game/:id` | `gameplan/Editor.tsx` | In progress at time of writing |
+| `/game` | `gameplan/GamePlans.tsx` → `PlanList` | Saved plans |
+| `/game/:id` | `gameplan/Editor.tsx` | Tree editor |
 | `/game/:id/play` | `gameplan/Play.tsx` | Optional `?from=<nodeId>&mode=study\|recall` |
-| `/compete` | `compete/Compete.tsx` hub | In progress at time of writing |
+| `/compete` | `compete/Compete.tsx` hub | Next tournament, tools, record, tournaments, loose matches |
 | `/compete/t/new`, `/compete/t/:id` (`?edit=1`) | `compete/Tournament.tsx` | |
 | `/compete/rules`, `/compete/rules/:id` | `compete/Rules.tsx` | |
 | `/compete/sim` (alias `/compete/simulator`) | `compete/Simulator.tsx` | |
@@ -195,8 +198,7 @@ adjacent keys the pole is not interpolated; it switches at the midpoint. Keep th
 | Body part below the mat | more than 3.5 cm | more than 8 cm |
 
 It checks mechanics only. It says nothing about whether the technique is taught correctly.
-Run it with `npm run check:demos` (or `npx tsx scripts/check-demos.ts`). The script covers `ALL_DEMOS`; the avatar idle is
-covered only by `demos.test.ts`.
+Run it with `npm run check:demos`. The script covers `ALL_DEMOS` and the avatar idle: 11 demos.
 
 ### Stage
 
@@ -211,6 +213,9 @@ covered only by `demos.test.ts`.
 
 React talks to it only through `StageView` and `DemoPlayer` in `src/ui/StageView.tsx`.
 
+Demos are authored right-sided. `DemoPlayer` takes a `mirror` prop; `TechniqueDetail.tsx` and `Lab.tsx` pass
+`profile.dominantSide === 'left'`, so a left-dominant user starts with demos mirrored and can switch back with the mirror button.
+
 ### Quality tiers
 
 | Tier | Voxel size (m) | Device pixel ratio cap | Shadow map |
@@ -221,7 +226,7 @@ React talks to it only through `StageView` and `DemoPlayer` in `src/ui/StageView
 
 `detectQuality()`: device memory of 2 GB or less, or four cores or fewer, gives low on mobile and medium on desktop;
 other mobiles get medium; everything else gets high. The user can override it in Settings or the Lab.
-Performance on real Android hardware: not verified.
+Performance on real hardware: not verified. All testing used software WebGL in headless Chromium.
 
 ## 6. How to add things
 
@@ -287,34 +292,56 @@ From `vite.config.ts`:
 
 There is no runtime caching of network requests because the app makes none.
 
-A `dist/` folder with `sw.js`, `manifest.webmanifest` and hashed assets existed at the time of writing. It was produced by
-another agent's build; the build was not re-run for this document. Installing and running offline on a phone: not verified.
+`scripts/qa-offline.mjs` exercises this against the production build served by `vite preview`: 20 of 20 checks passed
+(`docs/testing-report.md` section 3). The worker registers and activates, 48 files are precached, and with the network off
+the shell reloads, the library lists 71 records, a 3D demo loads from cache, the lazily loaded competition screen opens and
+a session can be logged. The `dist/` on disk contains the `GamePlans`, `Editor` and `Compete` chunks and `licenses/`, and its
+`sw.js` lists 48 precache entries (counted for this document). The build and the browser script were not re-run for this document.
+
+Not tested: the browser's install prompt, home-screen launch, the update prompt, and anything on a physical device.
+Install and offline use need `localhost` or HTTPS; `README.md` describes the USB port-forwarding route for Android.
 
 ## 9. Tests
 
-All tests are Vitest files beside the code. Counts are `it`/`test` lines found by text search, so treat them as approximate.
+Unit tests are Vitest files beside the code. Counts are from `npx vitest run --reporter=verbose`, run for this document:
+**348 passed, 0 failed, 15 files**.
 
-| File | Cases | Covers |
+| File | Tests | Covers |
 |---|---|---|
-| `src/data/db.test.ts` | 7 | Profile save, session to mat evidence, review grading, backup round trip, merge restore, rejection of foreign files |
-| `src/data/curriculum.test.ts` | 27 | Stage structure, items and origins, youth stages, agreement with the graduation data, promotion wording, stage helpers |
-| `src/data/techniques/techniques.test.ts` | 5 | Record count, `validateTechniques`, all draft, safety notes, search |
-| `src/demos/demos.test.ts` | 5 | Demo set, unique ids, links resolve, all draft, no validator errors |
-| `src/logic/analytics.test.ts` | 24 | Aggregations and sample sizes |
-| `src/logic/coach.test.ts` | 45 | Each rule, ordering, confidence, the external-AI context seam |
-| `src/logic/dates.test.ts` | 14 | Local-time date helpers |
-| `src/logic/editorState.test.ts` | 34 | History, key and step edits, anchor re-expression, import |
-| `src/logic/gametree.test.ts` | 40 | Graph helpers, layout, validation, templates |
-| `src/logic/quiz.test.ts` | 17 | Question building and distractors |
-| `src/logic/scoring.test.ts` | 38 | Scoring engine; also fails if `src/data/rulesets.json` and `docs/research/rulesets.json` differ |
+| `src/logic/coach.test.ts` | 45 | Each rule, ordering, confidence from sample size, the external-AI context seam |
+| `src/logic/scoring.test.ts` | 43 | Points, advantages, penalties, endings per ruleset, undo; also fails if `src/data/rulesets.json` and `docs/research/rulesets.json` differ |
+| `src/logic/gametree.test.ts` | 42 | Graph helpers, layout, collapse, validation and repair, file parsing, templates, branch grouping for the walkthrough |
+| `src/logic/editorState.test.ts` | 34 | History, key and step edits, mirror, anchor re-expression, import validation |
+| `src/logic/timer.test.ts` | 31 | Timer phases, pause and resume, skip, cues, large clock jumps |
 | `src/logic/srs.test.ts` | 30 | Scheduling, mat evidence, due queue, retention |
-| `src/logic/timer.test.ts` | 31 | Timer state machine and cues |
+| `src/data/curriculum.test.ts` | 27 | Stage structure, items and origins, youth stages, agreement with the graduation data, promotion wording, stage helpers |
+| `src/logic/analytics.test.ts` | 24 | Aggregations and sample sizes |
+| `src/logic/quiz.test.ts` | 17 | Question building and distractors |
+| `src/demos/demos.test.ts` | 15 | Demo set, unique ids, links resolve, all draft, no validator errors |
+| `src/logic/dates.test.ts` | 14 | Local-time date helpers |
+| `src/data/db.test.ts` | 7 | Profile save, session to mat evidence, review grading, backup round trip, merge restore, rejection of foreign files |
 | `src/logic/voiceParse.test.ts` | 7 | Log-note parser |
-| `src/screens/compete/record.test.ts` | 7 | Competition record sums |
+| `src/screens/compete/record.test.ts` | 7 | Competition record sums, tournament buckets, days out |
+| `src/data/techniques/techniques.test.ts` | 5 | Record count, `validateTechniques`, all draft, safety notes, search |
 
-Commands: `npm test` (Vitest), `npm run check` (type-check, Vitest, demo validator, contrast check).
-The Vitest suite was not run for this document. `npx tsx scripts/check-demos.ts` and `node scripts/contrast.mjs` were run
-and both exited 0. There are no component or end-to-end tests in the repository.
+| Command | What it does | Result when run for this document |
+|---|---|---|
+| `npx tsc --noEmit` | Strict type check | 0 errors |
+| `npx vitest run` (`npm test`) | Unit tests | 348 passed, 15 files |
+| `npm run check:demos` | Solves every demo | 11 demos, 0 errors, 2 warnings |
+| `node scripts/contrast.mjs` | Contrast of the design tokens | 19 of 19 pairs pass |
+| `npm run check` | All four of the above | Not run as one command; each part was run |
+
+Browser checks are Playwright scripts, not part of `npm run check`. They were not re-run for this document; results are
+from `docs/testing-report.md`.
+
+| Script | Target | Result in the testing report |
+|---|---|---|
+| `scripts/qa-flow.mjs` | Dev server, 390×844 | 27 of 27, no console errors |
+| `scripts/qa-offline.mjs` | Production build under `vite preview` | 20 of 20, no console errors |
+| Per-area agent Playwright runs (harness pages in `dev/`) | Competition, editor, game plans | Counts in testing report section 5; those scripts are not in the repository |
+
+There are no component tests in the repository. Nothing was tested on a physical device, in Safari or in Firefox.
 
 ## 10. Design decisions and trade-offs
 
@@ -330,12 +357,80 @@ and both exited 0. There are no component or end-to-end tests in the repository.
 | SM-2 style scheduling, not FSRS | Small, well understood, easy to test | Less adaptive than FSRS; named honestly in the UI (`SRS_ALGORITHM`) |
 | Self-hosted fonts | No request to a font CDN | Nine woff2 files in the bundle |
 
-## 11. Known mismatches between comments and code
+## 11. Remaining mismatches
+
+Checked against the final code. Items found earlier and since fixed (the missing game-plan route entry, the demo check
+script skipping the avatar idle, the coach page copy about an external AI coach, the demo count in
+`docs/known-limitations.md`, the missing testing report) are no longer listed.
 
 | Where | What |
 |---|---|
-| `dist/` | The build output present at the time of writing was made at 07:02, one minute before `src/screens/gameplan/GamePlans.tsx` was created. It contains no game-plan chunk, so that build shows "Not in this build" at `/game`. Rebuild before testing game plans |
-| `scripts/check-demos.ts` | Does not validate `avatar-idle` (it is not in `ALL_DEMOS`) |
-| `Progress.tsx` coach page | Says the external AI coach "stays off unless you set it up in Settings"; Settings offers no way to set it up |
-| `CLAUDE.md`, `docs/progress.md` | Point to `docs/testing-report.md`, which did not exist at the time of writing |
-| `docs/known-limitations.md` | Says "Only 5 techniques and 5 positions have 3D demos. The other 66 records show 'No 3D animation yet'". By `demoForTechnique`, 9 records have a demo (four of the position demos are linked to position records), so 62 records show the message |
+| `docs/progress.md`, Phase 2 | Resolved: it now says "reach and forearm-twist limits". `src/engine/pose.ts` clamps reach and forearm twist (±150°) and keeps hands and feet above the mat; there is no general per-joint limit system (see `docs/known-limitations.md`) |
+
+## 12. Feature areas
+
+Each area keeps its rules in a pure module under `src/logic/` and its screens in a folder under `src/screens/`.
+The app shell loads each folder through `import.meta.glob`. Test evidence for all three is in `docs/testing-report.md` section 5.
+
+### Game plans (`src/logic/gametree.ts`, `src/screens/gameplan/`)
+
+| File | Role |
+|---|---|
+| `gametree.ts` | Graph index and traversal, roots and depth, collapse and visibility, a deterministic layered layout (top-down or left-to-right), free-spot placement, edge routing, text wrapping, plan validation and repair, plan file format, two starter templates, a seeded plan generator used by the tests and the dev harness |
+| `GamePlans.tsx` | Route entry: `/game`, `/game/:id`, `/game/:id/play` |
+| `PlanList.tsx` | Saved plans with a thumbnail of each tree; new plan (blank or from a template), import, rename, duplicate, export, delete |
+| `Editor.tsx` | Toolbar (add, auto layout, focus, find, play), zoom controls, selection dock on phones and side panel on desktop, node and connection forms, plan options (notes, layout direction, collapse and expand all, minimap, export, duplicate, delete), undo and redo, debounced autosave with a "Saved" indicator |
+| `Canvas.tsx` | SVG canvas. Pan, zoom and node drag write straight to the DOM inside an animation frame and update React state once at the end of the gesture |
+| `AddNodeSheet.tsx` | Add a node from the encyclopedia or as free text, attached to the selected node with an edge kind |
+| `Play.tsx` | "What happens next?" walkthrough |
+| `store.ts` | Dexie helpers, per-plan view settings in `kv`, the undo history reducer (limit 100, edits to the same field within 1.2 s merge) |
+| `measure.ts` | Text measuring for SVG labels, re-measured when the web fonts load |
+
+- A plan is `{ nodes, edges }`. Node kinds: `position`, `technique`, `reaction`, `goal`, `note`. Edge kinds: `then`, `if-success`, `if-defended`, `counter`. A technique or position node can link to an encyclopedia record.
+- A stored plan is repaired on load, so the canvas never sees a dangling connection. An imported file is validated and repaired and the plan gets a new id (a full backup file or a file from a newer version is refused); the list reports how many broken items were left out.
+- Moving a node by hand turns auto layout off; the Layout button turns it back on.
+- The walkthrough has Study mode (branches shown) and Recall mode (think, reveal, mark yourself). The tally is self-assessed and is never stored.
+- Stated limits: free positioning by drag has no keyboard-only equivalent; a very wide single-root plan is unreadable when fitted to a phone screen (focus, find, collapse and the minimap are the tools for that); the two templates are developer-written suggestions. Not exercised in the browser runs: some keyboard shortcuts, editor-side export, duplicate and delete, the multi-root start chooser.
+
+### Pose and technique editor (`src/logic/editorState.ts`, `src/screens/editor/`)
+
+| File | Role |
+|---|---|
+| `editorState.ts` | Undo history with coalescing of continuous gestures (limit 200), immutable key, pose and step edits, anchor re-expression (world position to and from a target's own anchor space), `bakePose` (turn an interpolated pose into a clean authored one), demo import validation, saved-pose library helpers |
+| `Editor.tsx` | Route entry; loads a custom demo, or creates one (blank, or a copy of a built-in or custom demo) and opens it |
+| `EditorList.tsx` | Start blank or from a position, import JSON, list of the user's demos (rename, duplicate, export, delete), built-in demos (open as a copy) |
+| `Workspace.tsx` | Owns the document, playhead and selection; drives the `Stage`; debounced validation (350 ms) and autosave (600 ms); preview in the normal player; keyboard shortcuts |
+| `Timeline.tsx` | Transport, time ruler, step band, draggable keys; add, duplicate, delete, mirror, copy pose, easing |
+| `Handles.tsx` | Draggable IK handles over the viewport for the selected athlete's four limb targets and root; a drag moves the target in the camera-facing plane and writes it back in the target's own anchor space |
+| `PoseInspector.tsx` | Numeric controls for the selected part, anchor pickers, hand shapes, foot modes, saved pose library (in `kv`) |
+| `StepsPanel.tsx` | Step titles, cues, time range, camera, highlighted limbs, arrows, grip labels, contact markers |
+| `DemoPanel.tsx` | Name, kind, attire, roles, solo flag, linked technique, default camera, notes, export |
+| `ChecksPanel.tsx` | `validateDemo` results for the whole timeline and solver issues at the playhead |
+
+- Built-in demos are never modified. Opening one creates a copy in the `customDemos` table.
+- Everything made here is tagged Draft. Nothing in the editor can mark a demo as instructor reviewed.
+- Pose edits need a key under the playhead; a demo needs at least two keys.
+- The reach indicator in the viewport uses the validator's 6 cm warning threshold.
+- Stated limits: it is a developer tool, not a full animation package (no curve editor, no whole-body drag); handle dragging has no keyboard-only equivalent. Not exercised in a browser: solo mode, spine, head, pole and hand-shape controls, numeric editing of arrows and contacts.
+
+### Competition (`src/logic/scoring.ts`, `src/logic/timer.ts`, `src/screens/compete/`)
+
+| File | Role |
+|---|---|
+| `scoring.ts` | A match is a ruleset id, options and a log of events (`score`, `advantage`, `penalty`, `disqualification`, `submission`, `time`). Everything else is derived. Point values, the advantages flag and the verified flag are read from `rulesets.json`; the penalty ladder and tie-break order are parsed from the ruleset's own text. A ruleset that is unverified, or whose text does not support a rule, falls back to points only and says so in `caveat` |
+| `timer.ts` | Interval timer as a pure state machine. State holds wall-clock timestamps; `tick(state, nowMs)` derives phase, round and remaining time, so a throttled tab or a sleeping phone lands on the right second. Segments: prep, round, rest; no rest after the last round |
+| `Compete.tsx` | Route entry and hub |
+| `Tournament.tsx` | Tournament detail and form; prep checklist (nine default items) stored in `kv`; deleting a tournament deletes its matches and checklist |
+| `MatchSheet.tsx` | Match record editor and row |
+| `record.ts` | Sums over match records, always with `n` |
+| `Rules.tsx` | Ruleset browser; shows only what is in `rulesets.json` |
+| `Simulator.tsx` | Scoreboard for two sides driven by `scoring.ts`, a one-round match clock from `timer.ts`, undo, timeline, result with reason, saved practice notes in `kv` |
+| `Timer.tsx` | Round timer screen: presets and custom settings, skip, full screen |
+| `audio.ts` | Web Audio beeps, vibration and Screen Wake Lock. Each call feature-detects and fails quietly; the timer does not depend on it |
+| `shared.tsx` | Local icons, provenance and verified labels, the "organiser's current rule book is the authority" note, `kv` keys |
+
+- Simulator runs are practice only. Saved practice notes are kept apart from match records and never count in the record.
+- The simulator records what the referee awarded. It does not judge whether a position was held for the required count or whether two scores may be chained.
+- Five of the nine rulesets are flagged verified in the data; four (both NAGA rulesets, SJJIF, the EBI format) are shown as Unverified.
+- Stated limits: audible beeps, vibration and wake lock were not verified on a real phone; timer sound needs a user gesture first; the scoring engine was tested against the data file, not independently against the rule books.
+

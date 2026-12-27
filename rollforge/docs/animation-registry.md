@@ -4,7 +4,8 @@
 They were written by the development team from widely taught fundamentals. The validator checks mechanics only (reach,
 mat penetration, timing). It does not check whether a technique is shown correctly.
 
-Facts below were read from `src/demos/` and produced by running the validator on 27 December 2026.
+Facts below were read from `src/demos/` and produced by running `npm run check:demos` on the final code of build 1
+(27 December 2026).
 
 ## 1. Bundled demos
 
@@ -30,12 +31,12 @@ Duration is the time of the last key. "Paired" means both athletes are shown; "s
 | `avatar-idle` | Ready stance | – | position | both | solo | 3.4 | 3 | 1 | draft | 0 notes |
 
 `AVATAR_IDLE` is used on the home screen and in onboarding and settings previews. It is exported from `src/demos/index.ts`
-but is not in `ALL_DEMOS`, so `scripts/check-demos.ts` does not check it. The result above comes from calling
-`validateDemo(AVATAR_IDLE)` directly; `src/demos/demos.test.ts` also asserts it has no validator errors.
+and is not in `ALL_DEMOS` (it does not appear in the Lab's lists). `scripts/check-demos.ts` checks it together with
+`ALL_DEMOS`, and `src/demos/demos.test.ts` asserts it has no validator errors.
 
 ## 3. Validator output
 
-Command: `npx tsx scripts/check-demos.ts` (also `npm run check:demos`). Exit code 0. Output, exactly:
+Command: `npm run check:demos`. Exit code 0. 11 demos solved, 0 errors, 2 warnings. Output, exactly:
 
 ```
 ✓ pos-stance  (0 notes)
@@ -50,6 +51,7 @@ Command: `npx tsx scripts/check-demos.ts` (also `npm run check:demos`). Exit cod
 ✓ tech-rnc  (0 notes)
 ! tech-scissor-sweep  (1 notes)
     [warn] B shinR is 4 cm below the mat at 3.9 s.
+✓ avatar-idle  (0 notes)
 ```
 
 What the thresholds mean (`src/engine/validate.ts`):
@@ -59,7 +61,8 @@ What the thresholds mean (`src/engine/validate.ts`):
 | Limb short of its target | 6 cm or more | 15 cm or more |
 | Body part below the mat | more than 3.5 cm | more than 8 cm |
 
-The script exits non-zero only on errors. The two warnings above are open.
+The script exits non-zero only on errors. The two warnings above are known and left in: each is a limb a few centimetres
+below the mat for a moment (`docs/testing-report.md` section 1, `docs/known-limitations.md`).
 
 ## 4. Coverage
 
@@ -76,7 +79,21 @@ Records with a demo: `closed-guard-position`, `side-control-position`, `mount-po
 A record without a demo shows "No 3D animation yet" on its page. No placeholder animation is generated.
 
 Demos made in the editor are stored on the device in the `customDemos` table and listed under "My demos" in the Lab.
-They are not part of this registry.
+They are always tagged Draft and are not part of this registry.
+
+### How the demos were exercised
+
+| Check | Result | Source |
+|---|---|---|
+| Every demo solves without reach or mat errors; ids and links valid; all draft | 15 tests pass | `src/demos/demos.test.ts`, run for this document |
+| A technique demo loads with both athletes and playback advances | Pass | `scripts/qa-flow.mjs` check 5 (testing report section 2) |
+| Orbit, 0.5× speed, mirror, step forward | Pass | `scripts/qa-flow.mjs` check 6 |
+| A technique demo loads with the network off | Pass | `scripts/qa-offline.mjs` (testing report section 3) |
+| Demos start mirrored for a left-dominant user | Pass | Testing report section 2, "Separately verified" |
+
+All of this was headless Chromium with software WebGL. Frame rate and appearance on real hardware: not verified.
+Known visual limits (`docs/known-limitations.md`): grips are approximate attachments, there is no cloth simulation, and
+bodies can visibly intersect where limbs are tightly entangled.
 
 ## 5. Authoring notes
 
@@ -84,6 +101,7 @@ They are not part of this registry.
 
 - Metres, Y up. An athlete faces +Z. The athlete's LEFT is +X.
 - Athlete A and athlete B are named in each demo's `roles`.
+- Demos are authored right-sided. The player mirrors them on request, and starts mirrored when the profile's dominant side is Left.
 - Supine is root rotation `[0, -90, 0]` (head toward −Z); the `supine()` helper in `src/demos/positions.ts` sets it.
 
 ### Anchors

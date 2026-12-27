@@ -68,8 +68,11 @@ So all three typefaces are under the SIL Open Font License, Version 1.1.
   No font is fetched from a CDN.
 - The OFL allows bundling and redistribution with software. Its conditions apply to the fonts: they may not be sold on their
   own, and a modified font must stay under the OFL. The app does not modify the fonts.
-- If the app is ever distributed, ship the three OFL notices with it. This is not done automatically today: not verified
-  that the notices are in `dist/`.
+- The three OFL licence texts ship with the app: `public/licenses/OFL-barlow.txt`, `OFL-barlow-condensed.txt` and
+  `OFL-big-shoulders-display.txt`. Each is byte-identical to the `LICENSE` file of its `@fontsource` package (compared with
+  `cmp` for this document). Vite copies `public/` into the build, and the three files are present in `dist/licenses/`.
+- The files are served at `licenses/<name>.txt` beside the app, are in the service worker's precache list (so they are
+  available offline), and are linked from Settings → About → Open source used.
 
 ## 5. Original material and bundled assets
 
@@ -80,11 +83,11 @@ So all three typefaces are under the SIL Open Font License, Version 1.1.
 | Animations | Hand-authored pose data in `src/demos/` | Read |
 | UI icons and logo | Inline SVG written in `src/ui/icons.tsx`, `src/screens/compete/shared.tsx`, `src/screens/gameplan/icons.tsx` | Read |
 | `public/favicon.svg` | Hand-written SVG of the logo mark (three paths) | Read |
-| `public/icons/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `maskable-512.png` | PNG renderings of the same logo mark | `icon-512.png` was opened and shows the mark from `favicon.svg`. The script or tool that rendered the four PNGs is not in the repository, so how they were produced is not verified |
+| `public/icons/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `maskable-512.png` | PNG renderings of the same logo mark | Rendered by `scripts/make-icons.mjs` from `scripts/icon-any.svg` (192, 512 and the 180 px Apple icon) and `scripts/icon-maskable.svg` (maskable 512). The script screenshots each SVG in headless Chromium. Both SVGs are hand-written paths of the same mark. `icon-512.png` was opened and shows the mark from `favicon.svg`. The script was not re-run for this document |
 | Timer sounds | Synthesised at run time with the Web Audio API (`src/screens/compete/audio.ts`). No audio file | No `.mp3`, `.wav` or `.ogg` import anywhere under `src/` |
 | Video | None | No `<video>` element and no video import anywhere under `src/` |
 
-`public/` contains only `favicon.svg` and the four PNG icons. A text search of `src/`, `index.html` and `lab.html` for
+`public/` contains only `favicon.svg`, the four PNG icons and the three licence texts in `public/licenses/`. A text search of `src/`, `index.html` and `lab.html` for
 references to `png`, `jpg`, `gif`, `webp`, `glb`, `gltf`, `fbx`, `obj`, `mp4`, `webm`, `mp3`, `wav`, `ogg`, `woff` and `woff2`
 files found one hit: the `apple-touch-icon.png` link in `index.html`.
 

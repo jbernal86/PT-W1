@@ -74,7 +74,7 @@ Separately verified: choosing Left as dominant side starts demos mirrored (stage
 Run against the **production build** served by `vite preview` on localhost. **20 of 20 checks passed, no console errors.**
 
 - Manifest linked; name, standalone display and three icons present.
-- Service worker registers and activates; 48 files precached (1.9 MB).
+- Service worker registers and activates; 51 files precached (1.9 MB).
 - Profile and a logged session survive a reload.
 - With the network switched off: the app shell reloads, the library lists 71 records, a 3D technique demo loads (three.js,
   the mesh worker and fonts all from cache), the lazily loaded competition screen opens, Settings shows Offline, and a new
@@ -88,7 +88,7 @@ a new version is deployed.
 
 ## 4. Visual review
 
-Scripted walkthroughs (`walk.mjs`, kept outside the repository) captured every main screen at 390×844 and 1280×800:
+Scripted walkthroughs (`scripts/qa/walkthrough.mjs`) captured every main screen at 390×844 and 1280×800:
 welcome, rank, training, athlete, home, log sheet, library, technique with and without 3D, study plan, 3D Lab, journal,
 review, quiz, progress, coach, settings, athletes, data. Screens were also captured with 12 weeks of generated sample
 history to check charts and coach output with real numbers. All screenshots were opened and read. Issues found and fixed:
@@ -104,7 +104,8 @@ history to check charts and coach output with real numbers. All screenshots were
 ## 5. Feature areas built by sub-teams, then re-checked in the real app
 
 Each area was built and tested in its own harness by a separate agent, then opened inside the real app shell by the main
-session at both viewport sizes with no console errors.
+session at both viewport sizes with no console errors. The agents' scripts are kept in `scripts/qa/`; the pass counts
+below are from their original runs and were not re-run from that location.
 
 ### Competition mode
 Agent-reported Playwright results: flow 126/126, timer 40/40 (real time), views 21/21 (desktop and landscape).
