@@ -132,9 +132,11 @@ interface EdgeViewProps {
   selected: boolean;
   dim: boolean;
   epoch: number;
+  /** every node on the canvas: a connection steps around the boxes that sit on its direct path */
+  obstacles: readonly Point[];
 }
-const EdgeView = memo(function EdgeView({ edge, ax, ay, bx, by, direction, selected, dim }: EdgeViewProps) {
-  const r = routeEdge({ x: ax, y: ay }, { x: bx, y: by }, direction);
+const EdgeView = memo(function EdgeView({ edge, ax, ay, bx, by, direction, selected, dim, obstacles }: EdgeViewProps) {
+  const r = routeEdge({ x: ax, y: ay }, { x: bx, y: by }, direction, undefined, obstacles);
   const text = (edge.label?.trim() || EDGE_KIND_SHORT[edge.kind]).slice(0, 28);
   const w = text ? Math.ceil(textWidth(text.toUpperCase(), EDGE_FONT)) + 12 : 0;
   return (
@@ -262,7 +264,7 @@ type Gesture =
   | { type: 'none' }
   | { type: 'pending'; pointerId: number; sx: number; sy: number; target: Target; slop: number }
   | { type: 'pan'; pointerId: number; lx: number; ly: number }
-  | { type: 'drag'; pointerId: number; id: string; ox: number; oy: number; x: number; y: number; x0: number; y0: number; el: Element | null; edges: { el: Element; from: string; to: string }[] }
+  | { type: 'drag'; pointerId: number; id: string; ox: number; oy: number; x: number; y: number; x0: number; y0: number; el: Element | null; edges: { el: Element; from: string; to: string }[]; others: Point[] }
   | { type: 'pinch'; d0: number; k0: number; wx: number; wy: number };
 
 export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas(props, ref) {
@@ -304,7 +306,7 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
     const dir = live.current.direction;
     for (const e of g.edges) {
       const a = e.from === g.id ? g : posRef.current.get(e.from), b = e.to === g.id ? g : posRef.current.get(e.to);
-      if (a && b) paintEdge(e.el, routeEdge(a, b, dir));
+      if (a && b) paintEdge(e.el, routeEdge(a, b, dir, undefined, g.others));
     }
   }, []);
   const schedule = useCallback(() => {
@@ -470,7 +472,7 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
           if (from === id || to === id) attached.push({ el: eg, from, to });
         });
         el?.classList.add('is-dragging');
-        g = gesture.current = { type: 'drag', pointerId: g.pointerId, id, ox: (g.sx - v.x) / v.k - n.x, oy: (g.sy - v.y) / v.k - n.y, x: n.x, y: n.y, x0: n.x, y0: n.y, el, edges: attached };
+        g = gesture.current = { type: 'drag', pointerId: g.pointerId, id, ox: (g.sx - v.x) / v.k - n.x, oy: (g.sy - v.y) / v.k - n.y, x: n.x, y: n.y, x0: n.x, y0: n.y, el, edges: attached, others: live.current.nodes.filter((o) => o.id !== id) };
       } else {
         svgRef.current?.classList.add('is-panning');
         g = gesture.current = { type: 'pan', pointerId: g.pointerId, lx: g.sx, ly: g.sy };
@@ -560,7 +562,7 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
               if (!a || !b) return null;
               return (
                 <EdgeView
-                  key={e.id} edge={e} ax={a.x} ay={a.y} bx={b.x} by={b.y} direction={direction} selected={e.id === selectedEdge} epoch={epoch}
+                  key={e.id} edge={e} ax={a.x} ay={a.y} bx={b.x} by={b.y} direction={direction} selected={e.id === selectedEdge} epoch={epoch} obstacles={nodes}
                   dim={!!lit && !(lit.has(e.from) && lit.has(e.to))}
                 />
               );

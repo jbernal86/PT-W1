@@ -10,7 +10,7 @@ jiu-jitsu is right.
 | Check | Command | Result |
 |---|---|---|
 | Type check, strict | `tsc --noEmit` | 0 errors |
-| Unit tests | `vitest run` | 347 passed, 0 failed, 15 files |
+| Unit tests | `vitest run` | 348 passed, 0 failed, 15 files |
 | 3D demo validation | `npm run check:demos` | 11 demos solved (10 demos + avatar idle), 0 errors, 2 warnings |
 | Colour contrast | `npm run check:contrast` | 19 of 19 pairs pass (AA or better) |
 | Production build | `npm run build` | succeeds; service worker generated |
@@ -20,7 +20,7 @@ jiu-jitsu is right.
 |---|---|---|
 | `src/logic/coach.test.ts` | 45 | Every coach rule, confidence from sample size, no rank claims, redaction of the optional AI context |
 | `src/logic/scoring.test.ts` | 43 | Points, advantages, penalties, submission and time endings per ruleset, undo |
-| `src/logic/gametree.test.ts` | 41 | Tree model, layout, validation, play-through of branches |
+| `src/logic/gametree.test.ts` | 42 | Tree model, layout, validation, play-through of branches |
 | `src/logic/editorState.test.ts` | 34 | Key and step editing, undo/redo, mirror, import/export validation |
 | `src/logic/timer.test.ts` | 31 | Interval timer phases, pause/resume, clock jumps |
 | `src/logic/srs.test.ts` | 30 | Review scheduling, lapses, mat evidence, never auto-"reliable" |
@@ -59,7 +59,7 @@ Phone viewport 390×844, dev server. **27 of 27 checks passed, no console errors
 | 8 | Log a session | Typed notes → proposed entry → applied → saved: 90 min, no-gi, 5 rounds, scissor sweep hit, RNC got-caught | Pass |
 | 9 | Strengths and weaknesses | With 1 session the screen declines to guess ("needs at least 5") | Pass |
 | 10 | Recommendations | Coach lists suggestions with its "rules engine" disclaimer | Pass |
-| 11 | Decision tree | See section 5 | See section 5 |
+| 11 | Decision tree | New plan from a starter chain, editor, "What happens next?" walkthrough, reload (section 5) | Pass |
 | 12 | Long-term tracking | Progress shows totals with `n` | Pass |
 | 13 | Offline core | See section 3 | Pass |
 | 14 | Export and restore | See section 3 | Pass |
@@ -126,7 +126,19 @@ with the validator's 6 cm threshold.
 Not exercised in a browser: solo mode, spine/head/pole/hand-shape controls, numeric editing of arrows and contacts.
 
 ### Game plan tree
-GAMEPLAN_SECTION
+Agent-reported Playwright results: 170 checks, all passing on the final run — editor and list on desktop 55/55, on a
+touch phone viewport 27/27, a 120-node plan 32/32, the walkthrough 48/48, inside the app shell 8/8.
+Covers creating a blank plan and both starter chains, adding nodes from the encyclopedia or as free text, connecting with
+"then / if it works / if they defend / they counter", drag to move (mouse and touch) with positions saved, automatic
+layout without overlaps, zoom, pan, pinch, find, focus, collapse, minimap, undo/redo, rename, duplicate, export, import,
+rejection of bad files, delete, and the "What happens next?" walkthrough in Study and Recall modes with a self-assessed
+tally that is not saved. A drag on a 120-node plan redraws only the dragged node (median frame 16.7 ms in the test).
+Main-session check (definition of done item 11): in the real app at 390×844 and 1280×800, New plan → "Closed guard attack
+chain" creates a stored plan of 16 nodes and 15 connections, the editor renders with no page overflow, Play opens the
+walkthrough with the three first branches, and the plan is listed after a reload. No console errors. **Pass.**
+Not exercised: some keyboard shortcuts, editor-side export/duplicate/delete, the multi-root start chooser. A very wide
+single-root plan is unreadable when fitted to a phone screen; focus, find, overview and the minimap are the tools for that.
+The two starter chains are developer-written suggestions, like the rest of the content.
 
 ## 6. Privacy checks
 

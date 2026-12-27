@@ -68,6 +68,13 @@ Written to be read before trusting the app with anything that matters. Nothing h
 - **The pose editor is a developer tool.** It edits joint targets and keyframes with numeric fields and drag handles; it is not
   a full animation package (no curve editor, no inverse-kinematics ragdoll dragging of the whole body).
 - **Dragging in the game tree and editor has no keyboard-only equivalent** for free positioning.
+- **The two starter game plans** ("Closed guard attack chain", "Escape first") are developer-written suggestions, like the
+  rest of the content. They are starting points to edit, not a recommended game.
+- **Very wide game plans** (a single root with 100+ nodes) are unreadable when fitted to a phone screen. Focus, find,
+  overview and the minimap are the tools for that; there is no compact layout.
+- **The editor keeps an unsaved-edit safety copy in the browser's localStorage** for a moment if the page is closed
+  mid-save. It stays on the device and is not included in backup files.
+- **A running round timer or simulator match does not survive a full page reload.** Settings and presets do.
 - **The scoring simulator applies the points tables** of the selected ruleset. It does not judge whether a position was held
   for the required three seconds; you tell it what happened.
 - **Timer audio** depends on the browser allowing sound after a user gesture; the screen may sleep on some phones if the

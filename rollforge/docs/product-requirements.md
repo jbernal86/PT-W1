@@ -1,10 +1,13 @@
 # ROLLFORGE product requirements
 
-Written from the code as it stood on 27 December 2026. Statuses describe what is on disk, not what is planned.
-Where something could not be checked from the code or from a command, it says "not verified".
+Written from the final code of build 1 (27 December 2026). Statuses describe what is on disk, not what is planned.
+The evidence base is `docs/testing-report.md`. Where something was not checked, it says "not verified".
+
+Two limits apply to everything below: nothing was tested on a physical device, in Safari or in Firefox, and no instructor
+has reviewed any content.
 
 Related documents: `docs/architecture.md`, `docs/feature-registry.md`, `docs/technique-database.md`,
-`docs/animation-registry.md`, `docs/licenses.md`, `docs/roadmap.md`.
+`docs/animation-registry.md`, `docs/licenses.md`, `docs/roadmap.md`, `docs/testing-report.md`, `docs/known-limitations.md`.
 
 ## 1. Who it is for
 
@@ -70,7 +73,7 @@ How each rule shows up in the code:
 | 2 | `reviewStatus` on `Technique`, `review` on `TechniqueDemo`; `ReviewTag` in `src/ui/kit.tsx`; tests in `techniques.test.ts` and `demos.test.ts` assert every item is `draft` |
 | 3 | `TechniqueDetail.tsx` shows a "No 3D animation yet" panel when `demoForTechnique` returns nothing; 0 of 71 records carry a `sources` entry (none invented) |
 | 4 | `src/logic/analytics.ts` header rule ("every result carries its sample size `n`"); `Progress.tsx` prints n beside each figure; `Recommendation.n` in `coach.ts` |
-| 5 | No `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource` call anywhere under `src/` (searched on 27 December 2026); data layer is Dexie only (`src/data/db.ts`) |
+| 5 | No `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource` call anywhere under `src/` (searched on 27 December 2026; also `docs/testing-report.md` section 6); data layer is Dexie only (`src/data/db.ts`) |
 | 6 | `docs/licenses.md`: all 19 direct packages are MIT, Apache-2.0 or OFL-1.1 |
 | 7 | `RequirementOrigin` in `src/data/types.ts` (`official`, `legality`, `suggested`, `academy`, `personal`); `ORIGIN_LABEL` groups in `Curriculum.tsx` |
 
@@ -79,46 +82,50 @@ and some browsers send the audio to their vendor for recognition. The setting sc
 
 ## 6. Requirements and status
 
-Status values: **Built**, **Built (draft content)**, **Partial**, **In progress**, **Not built**.
+Status values: **Built**, **Built (draft content)**, **Built (not tested on a physical device)**, **Partial**, **Not built**.
 
-"Built" means the code is on disk and wired into the app. It does not mean it was exercised in a browser for this document;
-see `docs/feature-registry.md` for how each feature was or was not verified.
+"Built" means the code is on disk, wired into the app, and exercised as recorded in `docs/testing-report.md`. That testing
+was headless Chromium with software WebGL at phone and laptop viewport sizes. `docs/feature-registry.md` gives the evidence
+feature by feature.
+
+Checks run again for this document: `npx tsc --noEmit` (0 errors), `npx vitest run` (348 passed, 15 files),
+`npm run check:demos` (11 demos, 0 errors, 2 warnings), `node scripts/contrast.mjs` (19 of 19 pairs pass).
+The browser scripts were not re-run for this document; their results are quoted from the testing report.
 
 | Brief section | Status | Evidence |
 |---|---|---|
 | Competitive research | Built | `docs/research/competitive-analysis.md` (method and sources, product profiles, feature matrix, gaps, patterns). Content not audited for this document |
 | Product vision | Built | This document; rules enforced in copy and tests as listed in section 5 |
-| Visual identity | Built | `docs/design-system.md` ("Forge Line"), `docs/ui-guide.md`, `src/styles/app.css`, `src/ui/icons.tsx`. `node scripts/contrast.mjs` passed all 19 pairs when run for this document |
-| 3D athletes and avatar customisation | Built | `src/engine/skeleton.ts`, `bodySdf.ts`, `mesher.ts`, `athlete.ts`; `src/ui/AthleteCustomizer.tsx`; `/settings/athlete`. Body variation is limited to two base shapes, three builds and height |
-| Animation engine | Built (draft content) | `src/engine/pose.ts`, `demo.ts`, `stage.ts`, `validate.ts`; 10 demos plus the avatar idle in `src/demos/`. All are `draft`; two carry a validator warning |
-| Animation editor | In progress | `src/screens/editor/` (12 files) and `src/logic/editorState.ts` exist and are routed at `/lab/editor`. Other agents were still editing this folder at the time of writing |
-| Belt and stripe curriculum | Built (draft content) | `src/data/curriculum.ts`: 26 stages; `src/screens/Curriculum.tsx`. Suggested milestones are the development team's, not an instructor's |
-| Technique encyclopedia | Built (draft content) | `src/data/techniques/`: 71 records, all `reviewStatus: 'draft'`; `Learn.tsx`, `TechniqueDetail.tsx` |
-| Game tree | In progress | `src/logic/gametree.ts` and `src/screens/gameplan/` (route entry, plan list, tree editor, canvas, play screen, store), routed at `/game`. Other agents were still editing this folder at the time of writing; the route entry `GamePlans.tsx` was added while this document was being written |
-| Coach | Built | `src/logic/coach.ts` (10 rules), `src/app/useCoach.ts`, `Home.tsx`, `Progress.tsx` (`/progress/coach`). External AI coach: Not built, deliberately |
-| Training journal | Built | `src/screens/QuickLog.tsx`, `Train.tsx`, `src/data/actions.ts`, `src/logic/voiceParse.ts` |
-| Proficiency, spaced repetition and quizzes | Built | `src/logic/srs.ts` (SM-2 style, not FSRS), `src/logic/quiz.ts`, `Train.tsx` (`/train/review`, `/train/quiz`), proficiency control in `TechniqueDetail.tsx` |
-| Dashboard and analytics | Built | `Home.tsx`, `Progress.tsx`, `src/logic/analytics.ts` |
-| Competition mode | In progress | `src/screens/compete/` (hub, tournament, match sheet, rules, simulator, timer), `src/logic/scoring.ts`, `src/logic/timer.ts`, `src/data/rulesets.json`. Other agents were still editing this folder at the time of writing |
-| Mobile / PWA / offline | Partial | `vite.config.ts` (vite-plugin-pwa), `src/app/pwa.ts`, install panel in Settings. A `dist/` with `sw.js` and a manifest existed at the time of writing. Install and offline behaviour on a real phone: not verified |
-| Privacy | Built | No network calls in `src/`; backup export and restore in `src/data/db.ts`; erase-everything in Settings |
-| QA | Partial | 15 test files beside the code (about 331 `it`/`test` cases by text count). The suite was not run for this document. `npx tsx scripts/check-demos.ts` was run: exit 0, two warnings. No real-device testing recorded |
+| Visual identity | Built | `docs/design-system.md` ("Forge Line"), `docs/ui-guide.md`, `src/styles/app.css`, `src/ui/icons.tsx`. Contrast script: 19 of 19 pairs pass. Screenshot review: testing report section 4 |
+| 3D athletes and avatar customisation | Built | `src/engine/skeleton.ts`, `bodySdf.ts`, `mesher.ts`, `athlete.ts`; `src/ui/AthleteCustomizer.tsx`; `/settings/athlete`. `scripts/qa-flow.mjs` check 1 (athlete created and stored). Body variation is limited to two base shapes, three builds and height |
+| Animation engine | Built (draft content) | `src/engine/pose.ts`, `demo.ts`, `stage.ts`, `validate.ts`; 10 demos plus the avatar idle in `src/demos/`. `scripts/qa-flow.mjs` checks 5 and 6 (two athletes load, playback, orbit, speed, mirror, step). All demos are `draft`; two carry a validator warning |
+| Animation editor | Built | `src/screens/editor/` and `src/logic/editorState.ts`, routed at `/lab/editor`. `editorState.test.ts` (34). Testing report section 5: agent Playwright runs desktop 97/97, mobile 26/26, handle drags 14/14; main-session check in the app shell at both viewport sizes. A developer tool: solo mode, spine, head, pole and hand-shape controls and numeric editing of arrows and contacts were not exercised in a browser |
+| Belt and stripe curriculum | Built (draft content) | `src/data/curriculum.ts`: 26 stages; `src/screens/Curriculum.tsx`. `curriculum.test.ts` (27); `scripts/qa-flow.mjs` check 3. Suggested milestones are the development team's, not an instructor's |
+| Technique encyclopedia | Built (draft content) | `src/data/techniques/`: 71 records, all `reviewStatus: 'draft'`; `Learn.tsx`, `TechniqueDetail.tsx`. `techniques.test.ts` (5); `scripts/qa-flow.mjs` check 4 |
+| Game tree | Built | `src/logic/gametree.ts` and `src/screens/gameplan/`, routed at `/game`. `gametree.test.ts` (42). Testing report section 5: agent Playwright runs, 170 checks passing; main-session check of definition-of-done item 11 in the app shell. Some keyboard shortcuts, editor-side export, duplicate and delete, and the multi-root start chooser were not exercised |
+| Coach | Built | `src/logic/coach.ts` (10 rules), `src/app/useCoach.ts`, `Home.tsx`, `Progress.tsx` (`/progress/coach`). `coach.test.ts` (45); `scripts/qa-flow.mjs` check 10. External AI coach: Not built, deliberately |
+| Training journal | Built | `src/screens/QuickLog.tsx`, `Train.tsx`, `src/data/actions.ts`, `src/logic/voiceParse.ts`. `db.test.ts`, `voiceParse.test.ts`; `scripts/qa-flow.mjs` check 8 |
+| Proficiency, spaced repetition and quizzes | Built | `src/logic/srs.ts` (SM-2 style, not FSRS), `src/logic/quiz.ts`, `Train.tsx`, proficiency control in `TechniqueDetail.tsx`. `srs.test.ts` (30), `quiz.test.ts` (17); `scripts/qa-flow.mjs` (check 7; review and quiz screens open) |
+| Dashboard and analytics | Built | `Home.tsx`, `Progress.tsx`, `src/logic/analytics.ts`. `analytics.test.ts` (24); `scripts/qa-flow.mjs` checks 9 and 12 |
+| Competition mode | Built | `src/screens/compete/`, `src/logic/scoring.ts`, `src/logic/timer.ts`, `src/data/rulesets.json`. `scoring.test.ts` (43), `timer.test.ts` (31), `record.test.ts` (7). Testing report section 5: agent Playwright runs flow 126/126, timer 40/40, views 21/21; main-session check of hub, timer, simulator, rulesets and tournament screens. Beeps, vibration and wake lock on a real phone: not verified. The scoring engine was tested against the data file, not independently against the rule books |
+| Mobile / PWA / offline | Built (not tested on a physical device) | `vite.config.ts`, `src/app/pwa.ts`. `scripts/qa-offline.mjs`: 20 of 20 against the production build (testing report section 3); 48 files precached. The browser's install prompt, home-screen launch and the update prompt: not tested |
+| Privacy | Built | No network calls in `src/`; backup export, erase and restore covered by `db.test.ts` and `scripts/qa-offline.mjs`; testing report section 6 |
+| QA | Partial | `npm run check` passes (type check, 348 unit tests, demo validation, contrast). `scripts/qa-flow.mjs` 27/27 and `scripts/qa-offline.mjs` 20/20. Missing: any physical device, Safari, Firefox, screen readers, long-term data volumes, instructor review of content |
 
-## 7. Reasons for every status that is not "Built"
+## 7. Reasons for every status that is not plain "Built"
 
 | Item | Status | Reason |
 |---|---|---|
 | Animation engine content | Built (draft content) | Demos are hand-authored by the development team and unreviewed; two have a small below-mat warning |
 | Curriculum | Built (draft content) | Official items are transcribed from the cited IBJJF documents; suggested milestones are unreviewed |
 | Encyclopedia | Built (draft content) | All 71 records are `draft`; none cites a source; open questions are listed in `docs/technique-database.md` |
-| Animation editor | In progress | Under active edit when this was written |
-| Game tree | In progress | Under active edit when this was written; the route entry appeared during writing |
-| Competition mode | In progress | Under active edit when this was written |
-| Mobile / PWA / offline | Partial | Configuration and build output present; no device test |
-| QA | Partial | Tests exist but were not run here; no device or instructor review |
+| Mobile / PWA / offline | Built (not tested on a physical device) | Offline, persistence and backup pass in headless Chromium against the production build; no phone, no real install, no update-prompt test |
+| QA | Partial | Automated and scripted checks pass; device, browser-compatibility, accessibility and content-accuracy testing have not been done |
+| Dictation | Partial | Optional and off by default; depends on the browser's speech service, which may send audio to its vendor. The testing report records no dictation test: not verified |
 | External AI coach | Not built | Deliberately not wired. Only the aggregate-only `buildCoachContext` seam exists and nothing calls it |
 | Video fallback | Not built | No video element, upload or attachment code exists |
 | Cloud sync | Not built | No server; conflicts with rule 5 unless made optional and encrypted |
-| Multi-user | Not built | One profile row (`profile` table, single id) |
+| Multi-user | Not built | One profile row (`profile` table, id `me`) |
 | Youth technique content | Not built | Only the five youth curriculum stages exist; records are adult-oriented |
 | Instructor review workflow | Not built | The data fields exist (`reviewStatus`, `reviewedBy`) but there is no screen or process to set them |
+| Spoken step cues | Not built | No speech-synthesis code exists |

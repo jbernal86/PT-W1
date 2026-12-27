@@ -254,6 +254,34 @@ describe('edge routing and view helpers', () => {
     expect(r.ly).toBeGreaterThan(NODE_H / 2);
     expect(r.ly).toBeLessThan(200 - NODE_H / 2);
   });
+  it('steps around a box that sits on the direct path instead of running through it', () => {
+    // a -> b skips a rank; `mid` sits exactly between them (what longest-path ranking produces for a shortcut edge)
+    const a = { x: 0, y: 0 }, b = { x: 0, y: 272 }, mid = { x: 0, y: 136 }, aside = { x: 204, y: 136 };
+    const direct = routeEdge(a, b, 'TB');
+    expect(direct.d).not.toContain('L');
+    // nothing in the way: the path is the same with or without the obstacle list
+    expect(routeEdge(a, b, 'TB', undefined, [a, b, aside])).toEqual(direct);
+    const r = routeEdge(a, b, 'TB', undefined, [a, b, mid, aside]);
+    expect(r.d).toContain('L');
+    // the straight run sits in the gap beside the blocking box, clear of it and of the neighbour
+    const [, lane] = /C[^C]+ ([-\d.]+) [-\d.]+L/.exec(r.d)!;
+    const laneX = Number(lane);
+    expect(Math.abs(laneX - mid.x)).toBeGreaterThan(NODE_W / 2);
+    expect(Math.abs(laneX - aside.x)).toBeGreaterThan(NODE_W / 2);
+    expect(r.arrow).toBe(direct.arrow); // still arrives on the same spot
+    expect(Math.abs(r.lx - mid.x)).toBeGreaterThan(NODE_W / 2); // the label moved out with it
+    // boxes on both sides: it still picks a lane rather than crossing the middle box
+    const walled = routeEdge(a, b, 'TB', undefined, [a, b, mid, aside, { x: -204, y: 136 }]);
+    expect(walled.d).toContain('L');
+    // left to right
+    const la = { x: 0, y: 0 }, lb = { x: 560, y: 0 }, lmid = { x: 280, y: 0 };
+    const lr = routeEdge(la, lb, 'LR', undefined, [la, lb, lmid]);
+    expect(lr.d).toContain('L');
+    const [, laneY] = /C[^C]+ [-\d.]+ ([-\d.]+)L/.exec(lr.d)!;
+    expect(Math.abs(Number(laneY) - lmid.y)).toBeGreaterThan(NODE_H / 2);
+    // adjacent ranks never detour: nothing can sit in the gap
+    expect(routeEdge(a, mid, 'TB', undefined, [a, mid, b, aside]).d).not.toContain('L');
+  });
   it('routes sideways in a left-right plan and keeps opposite edges apart', () => {
     const r = routeEdge({ x: 0, y: 0 }, { x: 400, y: 0 }, 'LR');
     expect(r.d.startsWith(`M${NODE_W / 2} 9`)).toBe(true);
