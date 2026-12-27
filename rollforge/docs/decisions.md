@@ -1,0 +1,17 @@
+# Decision log
+
+Newest first. One line for what, one for why. Older decisions are in `docs/progress.md`.
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-27 | Partner heights are kept within 9 % of each other in the 3D player | Grips and chokes are places on a body. At bigger differences they no longer land where the text says. The note is shown next to the height slider |
+| 2026-12-27 | Movements are planned for the whole clip and saved on the device | Per-frame correction jumps and cannot choose a way round the partner; planning takes a moment, so it is done once per body pair |
+| 2026-12-27 | The player shows only authored poses until the plan is ready | A half-second of limbs passing through each other is worse than a short wait |
+| 2026-12-27 | Contacts are declared next to the demos and checked | "No overlap" also passes when a choke has left the neck |
+| 2026-12-27 | A hand closed around a limb may turn around it | The centre lines of a palm and the wrist it holds cross in normal grips; forearms are still not exempt |
+| 2026-12-27 | Arrows follow the planned path by default | Hand-drawn arrows pointed where the limb did not go |
+| 2026-12-27 | Every youth belt is treated as the youngest age it covers | The app does not ask for an age, and the cost of a wrong suggestion to a child is higher than of a missing one |
+| 2026-12-27 | Not logging something is never read as a weakness | The coach may only talk about what was logged |
+| 2026-12-27 | Old sessions with possibly inflated "submitted" counts are not rewritten | A number typed by hand can look the same; only the user can tell |
+| 2026-12-27 | Content status has five steps and only an instructor sets the last | "Checked by us" must never look like "verified" |
+| 2026-12-27 | No downloaded models, textures, motion capture or paid services | Original work, small download, private, no licence risk |
