@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CURRICULUM, OFFICIAL_NOTES, PROMOTION_DISCLAIMER, YOUTH_DISCLAIMER, nextStage, stageFor, stageId } from './curriculum';
+import {
+  CURRICULUM, MOVED_ITEMS, OFFICIAL_NOTES, PROMOTION_DISCLAIMER, RETIRED_ITEMS, YOUTH_DISCLAIMER, nextStage, stageFor, stageId, withMovedMarks,
+} from './curriculum';
 import { GRADUATION } from './rulesets';
-import type { CurriculumStage, Rank } from './types';
+import type { CurriculumMark, CurriculumStage, Rank } from './types';
 
 // The source of truth for technique ids. Deliberately not imported from src/data/techniques, so
 // this test does not depend on the encyclopedia being complete.
@@ -21,12 +23,19 @@ const TECHNIQUE_IDS = new Set([
   'rear-naked-choke', 'cross-collar-choke-closed-guard', 'cross-collar-choke-from-mount', 'armbar-from-closed-guard',
   'armbar-from-mount', 'triangle-choke', 'kimura-from-closed-guard', 'kimura-from-side-control', 'americana-from-mount',
   'guillotine-choke', 'arm-triangle-choke', 'ezekiel-choke', 'bow-and-arrow-choke', 'omoplata', 'straight-ankle-lock', 'kneebar',
+  // batch 3
+  'headlock-escape', 'standing-base-and-grips', 'closed-guard-opening-kneeling', 'open-guard-basics', 'shoulder-lock-defense',
+  'turtle-escape', 'americana-from-side-control', 'armbar-escape-bottom', 'north-south-escape', 'double-ankle-sweep', 'half-guard-pass',
+  // batch 4
+  'de-la-riva-guard', 'spider-guard', 'lasso-guard', 'single-leg-x-guard', 'x-guard-sweep', 'half-guard-back-take',
+  'body-lock-pass', 'north-south-choke', 'straight-ankle-lock-escape', 'leg-entanglement-escape', 'toe-hold', 'bicep-slicer',
+  'calf-slicer', 'heel-hook-awareness',
 ]);
 
 /** Submissions (and their defences) that the research lists as restricted in children's divisions. */
 const RESTRICTED_FOR_YOUTH = [
   'ezekiel-choke', 'guillotine-choke', 'guillotine-defense', 'omoplata', 'triangle-choke', 'triangle-defense-posture',
-  'arm-triangle-choke', 'straight-ankle-lock', 'kneebar',
+  'arm-triangle-choke', 'straight-ankle-lock', 'kneebar', 'toe-hold', 'bicep-slicer', 'calf-slicer', 'heel-hook-awareness',
 ];
 
 const adult = (belt: Rank['belt'], stripes = 0): Rank => ({ system: 'adult', belt, stripes });
@@ -260,5 +269,55 @@ describe('stageId, stageFor and nextStage', () => {
     expect(nextStage(youth('white'))?.id).toBe('youth:grey:0');
     expect(nextStage(youth('orange-black'))?.id).toBe('youth:green:0');
     expect(nextStage(youth('green-black'))).toBeNull();
+  });
+});
+
+describe('youth safety', () => {
+  it('has no standing throw, and gates throws to the coach in words', () => {
+    const youthIds = stagesOf('youth').flatMap(techniqueIdsOf);
+    for (const id of ['osoto-gari', 'o-goshi']) expect(youthIds).not.toContain(id);
+    const orange = stagesOf('youth', 'orange')[0];
+    expect(orange.items.some((item) => /throws only when your coach/i.test(item.text ?? ''))).toBe(true);
+  });
+
+  it('teaches the rear naked choke defence before the choke', () => {
+    const ids = stagesOf('youth').flatMap(techniqueIdsOf);
+    expect(ids.indexOf('rnc-defense')).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf('rnc-defense')).toBeLessThan(ids.indexOf('rear-naked-choke'));
+  });
+});
+
+describe('repeated belt facts', () => {
+  it("marks exactly the facts that repeat on every stripe, so a screen can show them once per belt", () => {
+    for (const belt of ['white', 'blue', 'purple', 'brown']) {
+      const stages = stagesOf('adult', belt);
+      const key = (stage: CurriculumStage) => stage.items.filter((item) => item.scope === 'belt').map((item) => `${item.id}|${item.text}`);
+      expect(key(stages[0]).length, belt).toBeGreaterThan(0);
+      for (const stage of stages) expect(key(stage), stage.id).toEqual(key(stages[0]));
+    }
+  });
+});
+
+describe('moved items', () => {
+  const mark = (stage: string, itemId: string, done = true): CurriculumMark => ({
+    id: `${stage}:${itemId}`, stageId: stage, itemId, done, updatedAt: '2026-01-01',
+  });
+
+  it('retires every moved id', () => {
+    for (const from of Object.keys(MOVED_ITEMS)) expect(RETIRED_ITEMS[from], from).toBeTruthy();
+  });
+
+  it('carries a tick to the new stage and keeps the old mark', () => {
+    const old = mark('adult:white:3', 's2');
+    const out = withMovedMarks([old]);
+    expect(out).toHaveLength(2);
+    expect(out[0]).toBe(old);
+    expect(out[1]).toMatchObject({ id: 'adult:blue:0:s10', stageId: 'adult:blue:0', itemId: 's10', done: true });
+  });
+
+  it('never overrides a mark the user already has in the new place, and leaves other marks alone', () => {
+    const marks = [mark('adult:white:3', 's2'), mark('adult:blue:0', 's10', false), mark('adult:white:0', 's1')];
+    expect(withMovedMarks(marks)).toEqual(marks);
+    expect(withMovedMarks([])).toEqual([]);
   });
 });

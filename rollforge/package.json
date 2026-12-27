@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "shots": "node scripts/shots.mjs",
+    "check:curriculum": "tsx scripts/check-curriculum.ts",
     "check:demos": "tsx scripts/check-demos.ts",
     "check:contrast": "node scripts/contrast.mjs",
     "check": "tsc --noEmit && vitest run && tsx scripts/check-demos.ts && node scripts/contrast.mjs"

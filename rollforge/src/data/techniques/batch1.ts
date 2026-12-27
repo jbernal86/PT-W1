@@ -3,15 +3,27 @@
 // Legality notes are `verified: true` only where docs/research/rules-and-curriculum.md records the fact as read from
 // the official rule book (IBJJF Rules Book v7.0, ADCC Rules and Regulations).
 import type { LegalityNote, Technique } from '../types';
+import { ADCC_EDITION, HEAD_KNOCK, IBJJF_V7, LIMP_PARTNER } from './shared';
 
 const IBJJF_SLAM: LegalityNote = {
   ruleset: 'ibjjf',
-  text: 'A slam is an illegal move in every IBJJF age and belt division; using one is a severe foul (disqualification).',
+  text: `${IBJJF_V7}: a slam is an illegal move in every IBJJF age and belt division; using one is a severe foul (disqualification).`,
   verified: true,
 };
 const ADCC_SLAM: LegalityNote = {
   ruleset: 'adcc',
-  text: 'ADCC allows slams only to escape a locked submission, and only at Adult Trials and the World Championship. Slams are banned at all ADCC Opens.',
+  text: `${ADCC_EDITION}: slams are allowed only to escape a locked submission, and only at Adult Trials and the World Championship. Slams are banned at all ADCC Opens.`,
+  verified: true,
+};
+
+const ibjjfBackControl: LegalityNote = {
+  ruleset: 'ibjjf',
+  text: `${IBJJF_V7}: back control scores 4 points only with both heels between their thighs, your legs not crossed, held for 3 seconds (art. 4.5). A body triangle, crossed feet, or a hook trapped on an arm earns an advantage at most (art. 5.6.5).`,
+  verified: true,
+};
+const adccBackControl: LegalityNote = {
+  ruleset: 'adcc',
+  text: `${ADCC_EDITION}: back control scores 3 points with both hooks in or with a body triangle.`,
   verified: true,
 };
 
@@ -41,7 +53,7 @@ export const TECHNIQUES_1: Technique[] = [
     ],
     keyDetails: [
       'Finish on your side, resting on one shoulder and one hip. A flat back cannot move.',
-      'The foot pushes and the hips travel. Your shoulders stay roughly where they started.',
+      'The foot pushes and the hips travel furthest. Your shoulders pivot and slide a little, but much less than the hips.',
       'Keep the pushing foot close to your hips so the leg has room to extend.',
       'Imagine your hands holding a partner in place while you move away from them.',
     ],
@@ -307,7 +319,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Dropping onto the knees.',
       'Staying sprawled with no follow-up.',
     ],
-    followUps: ['snap-down', 'back-take-from-turtle', 'guillotine-choke'],
+    followUps: ['snap-down', 'back-take-from-turtle', 'guillotine-choke', 'standing-base-and-grips'],
     drills: [
       'Sprawl and return to stance on a call, in sets of ten.',
       'Partner shoots a slow double leg: sprawl, then circle behind.',
@@ -368,7 +380,7 @@ export const TECHNIQUES_1: Technique[] = [
     legality: [
       {
         ruleset: 'ibjjf',
-        text: 'Locking the legs inside the closed guard to compress the kidneys or ribs is an illegal move for all athletes under 18 and for white belts in adult and master divisions.',
+        text: `${IBJJF_V7}: locking the legs inside the closed guard to compress the kidneys or ribs is an illegal move for all athletes under 18 and for white belts in adult and master divisions.`,
         verified: true,
       },
     ],
@@ -476,7 +488,7 @@ export const TECHNIQUES_1: Technique[] = [
     position: 'north-south',
     role: 'top',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'A pin from above the opponent\'s head, chest on chest, with your bodies pointing in opposite directions. You usually reach it by walking around the head from side control when they start to recover guard.',
@@ -518,7 +530,7 @@ export const TECHNIQUES_1: Technique[] = [
     position: 'knee-on-belly',
     role: 'top',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'A mobile top position: one shin rests across the opponent\'s belly while your other leg is posted out to the side. It gives up some control in exchange for pressure and freedom to move.',
@@ -579,12 +591,12 @@ export const TECHNIQUES_1: Technique[] = [
       'Keep your hands free to post wide on the mat above their head.',
       'When they bridge, post a hand, ride it out and settle back down.',
       'When they turn to a side, follow with your knees instead of clinging to their upper body.',
-      'For more control, drop your chest, cross-face, and hook your feet under their legs.',
+      'To hold someone who is bridging, sit your hips low, drop your chest, cross-face and hook your feet under their hips or legs.',
     ],
     keyDetails: [
-      'Top goals: hips heavy, knees high, hands free for base, then isolate an arm or the neck.',
+      'Top goals: hips heavy, hands free for base, then isolate an arm or the neck.',
       'Bottom goals: elbows tight to the ribs, never press straight up, combine the bridge with the elbow-knee escape.',
-      'A high mount takes away the power of their hips. A low mount with hooks and a cross-face is for holding.',
+      'Choose the mount by purpose. To hold: knees low, feet hooked under their hips and hands posted wide against the bridge. To attack: climb the knees high toward the armpits, where their hips have less power.',
       'If one of your arms and the foot on the same side are both trapped, you will be rolled.',
     ],
     commonMistakes: [
@@ -638,7 +650,6 @@ export const TECHNIQUES_1: Technique[] = [
       'Releasing the seatbelt early to chase the choke.',
       'Leaving space between your chest and their back.',
     ],
-    prerequisites: ['seatbelt-control'],
     followUps: ['rear-naked-choke', 'bow-and-arrow-choke', 'seatbelt-control'],
     commonReactions: [
       'Grabs the choking arm with both hands.',
@@ -650,6 +661,7 @@ export const TECHNIQUES_1: Technique[] = [
     drills: [
       'Back retention: with seatbelt and hooks and no chokes, stay on for one minute while your partner tries to escape.',
     ],
+    legality: [ibjjfBackControl, adccBackControl],
     tags: ['fundamental', 'back', 'control', 'competition'],
     reviewStatus: 'draft',
   },
@@ -684,7 +696,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Lifting the head and exposing the neck.',
       'Reaching back for the opponent and giving up an arm.',
     ],
-    followUps: ['guard-recovery-frames', 'single-leg-takedown', 'technical-stand-up'],
+    followUps: ['turtle-escape', 'guard-recovery-frames', 'single-leg-takedown', 'technical-stand-up'],
     commonReactions: [
       'Sprawls their weight onto your back.',
       'Reaches for a seatbelt.',
@@ -695,6 +707,7 @@ export const TECHNIQUES_1: Technique[] = [
     drills: [
       'Start in turtle with your partner\'s chest on your back: you have ten seconds to face them or stand.',
     ],
+    prerequisites: ['hip-escape', 'technical-stand-up'],
     tags: ['fundamental', 'defence', 'turtle'],
     reviewStatus: 'draft',
   },
@@ -748,6 +761,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Partner mounts and hugs your head or posts a hand: trap and roll, alternating sides.',
       'Chain: attempt the roll, then switch to the elbow-knee escape when they post.',
     ],
+    counters: ['mount-position', 'mount-to-back-take'],
     tags: ['fundamental', 'escapes', 'self-defence', 'mount'],
     reviewStatus: 'draft',
   },
@@ -832,7 +846,7 @@ export const TECHNIQUES_1: Technique[] = [
     commonMistakes: [
       'Pushing with the arms without moving the hips.',
       'Bridging straight up instead of into the opponent.',
-      'Reaching the far arm over their back, which leaves you flattened.',
+      'Hugging over their back with nothing against their head, which leaves you flattened. (Some coaches teach an over-the-back frame, but with the biceps pressed against the side of the head.)',
       'Turning away and giving up the back.',
     ],
     prerequisites: ['hip-escape', 'bridge-upa-movement'],
@@ -860,7 +874,7 @@ export const TECHNIQUES_1: Technique[] = [
     endPosition: 'turtle',
     role: 'bottom',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'From under side control, win an underhook with your far arm, turn in and come up to your knees to attack the opponent\'s legs. It pairs with the guard recovery: when they block your knee, the underhook is often there.',
@@ -937,6 +951,7 @@ export const TECHNIQUES_1: Technique[] = [
     safety: [
       'If a choke is locked and you cannot loosen it within a second or two, tap. Do not fight it with your neck.',
       'Drill at a controlled pace and avoid sharp twists of the head.',
+      LIMP_PARTNER,
     ],
     prerequisites: ['rnc-defense', 'hip-escape'],
     followUps: ['guard-recovery-frames', 'posture-in-closed-guard', 'knee-slice-pass'],
@@ -963,7 +978,7 @@ export const TECHNIQUES_1: Technique[] = [
     endPosition: 'open-guard',
     role: 'bottom',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'From under knee on belly, turn toward the opponent, frame against the knee and shrimp so the knee slides off to the mat, then bring your own knee inside to recover guard.',
@@ -998,6 +1013,7 @@ export const TECHNIQUES_1: Technique[] = [
     drills: [
       'Partner pops up to knee on belly at half weight: frame, shrimp and recover guard, five times on each side.',
     ],
+    counters: ['side-control-position', 'mount-position'],
     tags: ['fundamental', 'escapes', 'frames'],
     reviewStatus: 'draft',
   },
@@ -1140,6 +1156,7 @@ export const TECHNIQUES_1: Technique[] = [
     safety: [
       'This is a blood choke: unconsciousness can come within seconds and with little warning. Tap early.',
       'Never lift and slam a partner who has a triangle on you.',
+      LIMP_PARTNER,
     ],
     prerequisites: ['posture-in-closed-guard'],
     followUps: ['posture-in-closed-guard', 'knee-slice-pass', 'double-under-pass'],
@@ -1195,6 +1212,7 @@ export const TECHNIQUES_1: Technique[] = [
       'This is a blood choke: unconsciousness can come within seconds. Tap early with a hand, a foot or your voice.',
       'Tap as well if the arm is across your jaw and cranking your neck.',
       'The attacker releases at once on the tap. Drill slowly and never test how long you can last.',
+      LIMP_PARTNER,
     ],
     prerequisites: ['back-control-position'],
     followUps: ['back-escape'],
@@ -1250,6 +1268,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Do not twist or jerk your head to get free.',
       'Never lift and slam the person holding the guillotine.',
       'The attacker releases at once on the tap. Drill at a controlled pace.',
+      LIMP_PARTNER,
     ],
     prerequisites: ['posture-in-closed-guard'],
     followUps: ['side-control-position', 'posture-in-closed-guard'],
@@ -1267,7 +1286,7 @@ export const TECHNIQUES_1: Technique[] = [
       IBJJF_SLAM,
       {
         ruleset: 'ibjjf',
-        text: 'The frontal guillotine choke is an illegal move for ages 4–15 under IBJJF rules.',
+        text: `${IBJJF_V7}: the frontal guillotine choke is an illegal move for ages 4–15.`,
         verified: true,
       },
     ],
@@ -1331,13 +1350,13 @@ export const TECHNIQUES_1: Technique[] = [
   {
     id: 'knee-shield-half-guard',
     name: 'Knee shield half guard',
-    aka: ['knee shield', 'z-guard'],
+    aka: ['knee shield'],
     category: 'guard-retention',
     position: 'half-guard',
     endPosition: 'half-guard',
     role: 'bottom',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'A half guard in which your top shin sits across the opponent\'s torso as a barrier. It keeps their chest off you and gives you time to win an underhook or recover full guard.',
@@ -1355,6 +1374,7 @@ export const TECHNIQUES_1: Technique[] = [
       'The shield and the frame work together: the shin manages distance, the hand stops the cross-face.',
       'Stay on your side with the bottom elbow hidden.',
       'When they press in, swap the shield for an underhook. When they back away, recover full guard.',
+      'Z-guard is a close relative with the shin placed higher across the chest; many people use the two names for the same thing.',
     ],
     commonMistakes: [
       'Lying flat with the knee pointing sideways.',
@@ -1403,7 +1423,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Create an opening: make them step, lift their hands or push into you.',
       'Lower your level by bending your knees, back straight and head up.',
       'Step your lead foot deep between their feet.',
-      'Put your head on the outside of their hip and your shoulder in their midsection, and cup behind both knees.',
+      'Put your head on the outside of their hip and your shoulder in their midsection, and cup behind both knees. (Some coaches drive the head into the centre of the chest instead; use the version your coach teaches.)',
       'Bring your back leg up and step it outside.',
       'Drive across at an angle, pushing with your head and pulling their knees in.',
       'Follow them down and move past their legs.',
@@ -1425,6 +1445,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Both partners should be confident with breakfalls first.',
       'Keep your head up and to the side, never driving the top of your head into your partner.',
       'Lower your knee to the mat with control, and keep clear space around each pair.',
+      HEAD_KNOCK,
     ],
     prerequisites: ['back-breakfall', 'side-breakfall', 'sprawl'],
     followUps: ['side-control-position', 'single-leg-takedown', 'knee-slice-pass'],
@@ -1452,7 +1473,7 @@ export const TECHNIQUES_1: Technique[] = [
     endPosition: 'side-control',
     role: 'neutral',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'A wrestling takedown in which you capture one leg, stand up with it and take away the opponent\'s balance on the other. This version keeps your head on the inside.',
@@ -1480,6 +1501,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Finish with control so your partner can breakfall.',
       'Do not twist the captured knee sideways or drop your weight against their standing knee.',
       'Let go if your partner posts or lands awkwardly.',
+      HEAD_KNOCK,
     ],
     prerequisites: ['back-breakfall', 'sprawl'],
     followUps: ['double-leg-takedown', 'side-control-position', 'back-take-from-turtle'],
@@ -1497,7 +1519,7 @@ export const TECHNIQUES_1: Technique[] = [
     legality: [
       {
         ruleset: 'ibjjf',
-        text: "A single leg with the attacker's head outside the opponent's body is prohibited, though not penalised, for all athletes aged 4–17 and for white belts in adult and master divisions. The referee stops the match and restarts it standing.",
+        text: `${IBJJF_V7}: a single leg with the attacker's head outside the opponent's body is prohibited, though not penalised, for all athletes aged 4–17 and for white belts in adult and master divisions. The referee stops the match and restarts it standing.`,
         verified: true,
       },
     ],
@@ -1513,7 +1535,7 @@ export const TECHNIQUES_1: Technique[] = [
     endPosition: 'side-control',
     role: 'neutral',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'A judo throw: you step beside the opponent, put their weight on one heel and reap that leg from behind while driving their upper body backward.',
@@ -1539,10 +1561,12 @@ export const TECHNIQUES_1: Technique[] = [
       'Letting go of the sleeve.',
     ],
     safety: [
-      'Your partner falls backward with force and must be confident with back and side breakfalls.',
+      'Beginners and juniors: only with a coach supervising, a willing partner and a crash mat, never as a live throw in sparring.',
+      'Breakfalls first. Your partner falls backward with force and must already have reliable back and side breakfalls. A 2020 study of severe judo head injuries found this to be the most common throw involved, mostly among novices and people under 20.',
       'Hold the sleeve to guide the landing and keep their head off the mat.',
       'Reap the back of the thigh. Never kick the side or front of the knee.',
       'Do not land on your partner with your full weight. Learn it slowly and use crash mats where available.',
+      HEAD_KNOCK,
     ],
     grips: ['Gi: lapel and sleeve.', 'No-gi: collar tie and overhook.'],
     prerequisites: ['back-breakfall', 'side-breakfall'],
@@ -1556,6 +1580,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Entry repetitions without the throw: step in, chest contact and leg swing.',
       'Throw onto a crash mat at half speed.',
     ],
+    counters: ['o-goshi'],
     tags: ['fundamental', 'judo', 'throw', 'takedown'],
     reviewStatus: 'draft',
   },
@@ -1568,7 +1593,7 @@ export const TECHNIQUES_1: Technique[] = [
     endPosition: 'side-control',
     role: 'neutral',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 3,
     summary:
       'The basic judo hip throw: wrap an arm around the opponent\'s waist, turn in so your hips are below and across theirs, lift with your legs and turn them over your hip.',
@@ -1599,6 +1624,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Keep hold of the sleeve and guide the landing. Do not drop them onto a shoulder or the head.',
       'Do not fall on top of your partner.',
       'Lift with your legs, keeping your back straight. Practise the entry before completing throws, and use crash mats where available.',
+      HEAD_KNOCK,
     ],
     grips: ['Gi: sleeve, and an arm around the waist or on the belt.', 'No-gi: underhook and wrist or tricep control.'],
     prerequisites: ['side-breakfall', 'forward-roll'],
@@ -1669,17 +1695,17 @@ export const TECHNIQUES_1: Technique[] = [
     legality: [
       {
         ruleset: 'ibjjf',
-        text: 'Pulling guard or sitting down without a grip on the opponent is a serious foul (penalty).',
+        text: `${IBJJF_V7}: pulling guard or sitting down without a grip on the opponent is a serious foul (penalty).`,
         verified: true,
       },
       {
         ruleset: 'ibjjf',
-        text: 'Jumping to closed guard on a standing opponent is a severe foul (disqualification) for white belts in every age division and for all belts up to and including Teen 3 (Rules Book v7.0, effective 1 January 2027; previously a serious foul with a standing restart).',
+        text: `${IBJJF_V7}: jumping to closed guard on a standing opponent is a severe foul (disqualification) for white belts in every age division and for all belts up to and including Teen 3 (until 31 December 2026, under v6.1, it was a serious foul with a standing restart).`,
         verified: true,
       },
       {
         ruleset: 'adcc',
-        text: 'Pulling or jumping guard costs one negative point whenever negative points are being counted: the second half of regulation and overtime, and from the start in finals.',
+        text: `${ADCC_EDITION}: pulling or jumping guard and staying down for 3 seconds or more costs one negative point while negative points are being counted. Check the current rules for when that is; it differs between qualifying matches, finals and overtime.`,
         verified: true,
       },
     ],
@@ -1695,7 +1721,7 @@ export const TECHNIQUES_1: Technique[] = [
     endPosition: 'front-headlock',
     role: 'neutral',
     attire: 'both',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'A wrestling takedown that uses the opponent\'s forward pressure: you pull their head and arm sharply to the mat in front of you, then cover them or circle behind.',
@@ -1724,6 +1750,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Pull from the back of the head and upper back with control. Do not wrench the neck.',
       'Let your partner post their hands, and do not drive their head into the mat.',
       'Do not drop your weight onto the back of their neck.',
+      HEAD_KNOCK,
     ],
     prerequisites: ['sprawl'],
     followUps: ['back-take-from-turtle', 'guillotine-choke', 'seatbelt-control', 'double-leg-takedown'],
@@ -1750,7 +1777,7 @@ export const TECHNIQUES_1: Technique[] = [
     endPosition: 'turtle',
     role: 'neutral',
     attire: 'gi',
-    level: 'white',
+    level: 'blue',
     difficulty: 2,
     summary:
       'A gi takedown in which you pull the opponent forward and down by the collar into the space you have just left, then come up beside or behind them. The same motion works from seated guard.',
@@ -1780,6 +1807,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Pull with control so your partner can post their hands and is not thrown face-first.',
       'Watch their lead knee as you drop: do not sit on or against the side of their leg.',
       'Check for clear space on the side you are dragging toward.',
+      HEAD_KNOCK,
     ],
     grips: ['Deep cross-collar grip with four fingers inside the lapel.'],
     prerequisites: ['technical-stand-up'],

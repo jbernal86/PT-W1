@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { TECHNIQUES, searchTechniques, techniqueById, validateTechniques } from './index';
-import { CURRICULUM } from '../curriculum';
+import { TECHNIQUES, contentStatus, isChoke, isResearchChecked, prerequisiteCycles, searchTechniques, techniqueById, validateTechniques } from './index';
+import { CURRICULUM, MOVED_ITEMS, RETIRED_ITEMS } from '../curriculum';
+import idLedger from '../idLedger.json';
+import type { CurriculumStage, Technique } from '../types';
+import { checkCurriculum, emptyStages, ledgerProblems, levelMismatches, prerequisiteOrder, unknownTechniqueIds } from './checks';
+import { CHOKE_SAFETY_SOURCES } from './research';
+import { isCompleteSource } from './status';
+import { LIMP_PARTNER } from './shared';
+
+/** A copy of a real record with some fields changed, for proving that a check really fails. */
+const broken = (id: string, change: Partial<Technique>): Technique[] =>
+  TECHNIQUES.map((t) => (t.id === id ? { ...t, ...change } : t));
 
 describe('technique encyclopedia', () => {
   it('has at least 50 records and passes every structural check', () => {
@@ -31,5 +41,151 @@ describe('technique encyclopedia', () => {
 
   it('is referenced correctly by the curriculum', () => {
     for (const stage of CURRICULUM) for (const item of stage.items) if (item.techniqueId) expect(techniqueById(item.techniqueId), `${stage.id} → ${item.techniqueId}`).toBeDefined();
+  });
+});
+
+describe('technique checks catch real mistakes', () => {
+  it('finds a prerequisite cycle', () => {
+    expect(prerequisiteCycles(TECHNIQUES)).toEqual([]);
+    const list = broken('back-control-position', { prerequisites: ['seatbelt-control'] });
+    expect(validateTechniques(list).some((e) => /prerequisite cycle: .*seatbelt-control/.test(e))).toBe(true);
+  });
+
+  it('finds missing counters and missing takedown or submission safety', () => {
+    expect(validateTechniques(broken('kneebar', { counters: [] }))).toContain('kneebar: no counters listed');
+    expect(validateTechniques(broken('osoto-gari', { safety: [] }))).toContain('osoto-gari: takedown without safety notes');
+    expect(validateTechniques(broken('kneebar', { safety: ['Be careful.'] }))).toContain('kneebar: submission safety notes never mention the tap');
+  });
+
+  it('finds a choke without release or limp-partner advice', () => {
+    const errs = validateTechniques(broken('triangle-choke', { safety: ['Tap early.'] }));
+    expect(errs).toContain('triangle-choke: choke without release advice');
+    expect(errs).toContain('triangle-choke: choke without advice for a partner who goes limp');
+  });
+
+  it('finds an unknown reference', () => {
+    expect(validateTechniques(broken('kneebar', { followUps: ['no-such-move'] }))).toContain('kneebar: unknown reference no-such-move');
+  });
+
+  it('refuses "research checked" without complete, sufficient sources', () => {
+    const good = techniqueById('scissor-sweep')!;
+    expect(validateTechniques(broken('sprawl', { researchChecked: '2026-12-27', sources: [] }))).toContain('sprawl: marked research checked without sources');
+    expect(validateTechniques(broken('sprawl', { researchChecked: '2026-12-27', sources: [{ title: 'A page' }] }))).toContain('sprawl: marked research checked with an incomplete source');
+    expect(validateTechniques(broken('sprawl', { researchChecked: '2026-12-27', sources: [good.sources![0]] }))).toContain('sprawl: marked research checked on one general page only');
+    expect(validateTechniques(broken('sprawl', { researchChecked: 'yes', sources: good.sources }))).toContain('sprawl: research check without a valid date');
+  });
+});
+
+describe('content status', () => {
+  const base = { reviewStatus: 'draft' as const };
+  const sources = [
+    { title: 'A', url: 'https://a.example/x', kind: 'secondary' as const, accessed: '2026-12-27', supports: 'steps' },
+    { title: 'B', url: 'https://b.example/y', kind: 'instructor' as const, accessed: '2026-12-27', supports: 'steps' },
+  ];
+
+  it('uses the five user-facing labels', () => {
+    expect(contentStatus(base).label).toBe('Draft');
+    expect(contentStatus({ ...base, sources, researchChecked: '2026-12-27' }).label).toBe('Research checked');
+    expect(contentStatus(base, 'checked').label).toBe('Animation checked');
+    expect(contentStatus({ ...base, needsInstructor: 'Sources disagree.' }).label).toBe('Instructor review required');
+    expect(contentStatus({ reviewStatus: 'instructor-reviewed', reviewedBy: 'A. Coach' }).label).toBe('Instructor verified');
+  });
+
+  it('keeps a flagged doubt above a good animation, and says whether the text was checked', () => {
+    expect(contentStatus({ ...base, needsInstructor: 'Sources disagree.' }, 'checked').label).toBe('Instructor review required');
+    expect(contentStatus(base, 'checked').explanation).toMatch(/text has not been compared/);
+    expect(contentStatus({ ...base, sources, researchChecked: '2026-12-27' }, 'checked').explanation).toMatch(/compared with the sources/);
+  });
+
+  it('stays a draft with a date but no complete sources, with a draft demo, or with no named reviewer', () => {
+    expect(contentStatus({ ...base, researchChecked: '2026-12-27' }).label).toBe('Draft');
+    expect(contentStatus({ ...base, researchChecked: '2026-12-27', sources: [{ title: 'A' }] }).label).toBe('Draft');
+    expect(contentStatus(base, 'draft').label).toBe('Draft');
+    expect(contentStatus({ reviewStatus: 'instructor-reviewed' }).label).toBe('Draft');
+  });
+
+  it('never shows "Instructor verified" today, and says no instructor has reviewed a checked record', () => {
+    for (const t of TECHNIQUES) {
+      const status = contentStatus(t);
+      expect(status.label, t.id).not.toBe('Instructor verified');
+      if (status.label === 'Research checked') expect(status.explanation).toMatch(/No instructor has reviewed/);
+    }
+  });
+
+  it('flags the bow and arrow choke for an instructor', () => {
+    expect(contentStatus(techniqueById('bow-and-arrow-choke')!).label).toBe('Instructor review required');
+  });
+
+  it('gives every listed source a kind, date, address and what it supports', () => {
+    for (const t of TECHNIQUES) {
+      for (const s of t.sources ?? []) expect(isCompleteSource(s), `${t.id}: ${s.title}`).toBe(true);
+      if (t.researchChecked) expect(isResearchChecked(t), t.id).toBe(true);
+    }
+    for (const s of CHOKE_SAFETY_SOURCES) expect(isCompleteSource(s)).toBe(true);
+  });
+});
+
+describe('safety content', () => {
+  it('gives every choke the same advice for a partner who goes limp', () => {
+    const chokes = TECHNIQUES.filter(isChoke);
+    expect(chokes.length).toBeGreaterThanOrEqual(9);
+    for (const t of chokes) expect(t.safety, t.id).toContain(LIMP_PARTNER);
+  });
+
+  it('puts breakfalls first and head-injury advice on osoto gari', () => {
+    const text = techniqueById('osoto-gari')!.safety!.join(' ');
+    expect(text).toMatch(/breakfalls first/i);
+    expect(text).toMatch(/knock to the head/i);
+    expect(techniqueById('osoto-gari')!.sources?.some((s) => /Murayama/.test(s.title))).toBe(true);
+  });
+
+  it('gives no finishing steps for the heel hook', () => {
+    const t = techniqueById('heel-hook-awareness')!;
+    expect(t.category).toBe('defense');
+    expect(t.steps.join(' ')).toMatch(/tap at once/i);
+  });
+
+  it('warns about fingers in the cuff wherever the text grips a sleeve or trouser leg in open guard or passing', () => {
+    for (const id of ['collar-sleeve-grips', 'scissor-sweep', 'toreando-pass', 'leg-drag-pass', 'spider-guard', 'lasso-guard', 'de-la-riva-guard']) {
+      expect(techniqueById(id)!.legality?.some((n) => /fingers inside the opening/.test(n.text)), id).toBe(true);
+    }
+  });
+});
+
+describe('curriculum checks', () => {
+  it('pass on the shipped curriculum', () => {
+    for (const section of checkCurriculum(CURRICULUM, TECHNIQUES, idLedger, RETIRED_ITEMS, MOVED_ITEMS)) expect(section.problems, section.name).toEqual([]);
+  });
+
+  const edit = (id: string, change: (stage: CurriculumStage) => CurriculumStage): CurriculumStage[] =>
+    CURRICULUM.map((stage) => (stage.id === id ? change(stage) : stage));
+
+  it('find a prerequisite taught later in the same stage or in a later stage', () => {
+    const reversed = edit('adult:white:3', (stage) => ({ ...stage, items: [...stage.items].reverse() }));
+    expect(prerequisiteOrder(reversed, TECHNIQUES).some((e) => /adult:white:3: rear-naked-choke needs seatbelt-control, which comes later/.test(e))).toBe(true);
+    const late = broken('hip-escape', { prerequisites: ['omoplata'] });
+    expect(prerequisiteOrder(CURRICULUM, late)).toContain('adult:white:0: hip-escape needs omoplata, which comes later (adult:purple:1)');
+    expect(prerequisiteOrder(CURRICULUM, late)).toContain('youth:white:0: hip-escape needs omoplata, which the youth path never teaches');
+  });
+
+  it('find a wrong belt label, an empty stage and an unknown id', () => {
+    expect(levelMismatches(CURRICULUM, broken('omoplata', { level: 'white' }))).toEqual(['omoplata: level is white but its adult stage is purple']);
+    const empty = edit('adult:purple:0', (stage) => ({ ...stage, items: stage.items.filter((item) => !item.techniqueId) }));
+    expect(emptyStages(empty)).toEqual(['adult:purple:0: no technique in this stage']);
+    const unknown = edit('adult:purple:0', (stage) => ({ ...stage, items: [{ id: 'x1', techniqueId: 'nope', origin: 'suggested' }] }));
+    expect(unknownTechniqueIds(unknown, TECHNIQUES)).toEqual(['adult:purple:0: unknown technique id nope']);
+  });
+
+  it('find a removed, renamed, reused or unrecorded id', () => {
+    const problems = (stages: CurriculumStage[], list = TECHNIQUES, retired = RETIRED_ITEMS) => ledgerProblems(stages, list, idLedger, retired, MOVED_ITEMS);
+    const removed = edit('adult:white:0', (stage) => ({ ...stage, items: stage.items.filter((item) => item.id !== 's1') }));
+    expect(problems(removed)).toContain('curriculum item removed without being retired: adult:white:0:s1');
+    const reused = edit('adult:white:0', (stage) => ({ ...stage, items: stage.items.map((item) => (item.id === 's1' ? { ...item, techniqueId: 'sprawl' } : item)) }));
+    expect(problems(reused)).toContain('curriculum item id reused: adult:white:0:s1 was back-breakfall, now sprawl');
+    const revived = edit('adult:white:3', (stage) => ({ ...stage, items: [...stage.items, { id: 's2', techniqueId: 'sprawl', origin: 'suggested' }] }));
+    expect(problems(revived)).toContain('retired curriculum item id used again: adult:white:3:s2');
+    const added = edit('adult:white:0', (stage) => ({ ...stage, items: [...stage.items, { id: 'z9', techniqueId: 'sprawl', origin: 'suggested' }] }));
+    expect(problems(added)).toContain('curriculum item not in src/data/idLedger.json: adult:white:0:z9');
+    expect(problems(CURRICULUM, TECHNIQUES.filter((t) => t.id !== 'sprawl'))).toContain('technique id removed: sprawl');
   });
 });

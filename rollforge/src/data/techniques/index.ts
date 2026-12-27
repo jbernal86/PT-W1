@@ -4,8 +4,19 @@ import type { AdultBelt, Attire, PositionId, Technique, TechniqueCategory } from
 import { ADULT_BELTS } from '../types';
 import { TECHNIQUES_1 } from './batch1';
 import { TECHNIQUES_2 } from './batch2';
+import { TECHNIQUES_3 } from './batch3';
+import { TECHNIQUES_4 } from './batch4';
+import { RESEARCH } from './research';
+import { isCompleteSource } from './status';
 
-export const TECHNIQUES: Technique[] = [...TECHNIQUES_1, ...TECHNIQUES_2];
+export { contentStatus, isResearchChecked } from './status';
+export type { ContentStatus, DemoCheckStatus } from './status';
+
+/** Every record, with what was read for it (research.ts) merged in. */
+export const TECHNIQUES: Technique[] = [...TECHNIQUES_1, ...TECHNIQUES_2, ...TECHNIQUES_3, ...TECHNIQUES_4].map((t) => ({
+  ...t,
+  ...RESEARCH[t.id],
+}));
 
 const byId = new Map(TECHNIQUES.map((t) => [t.id, t]));
 export const techniqueById = (id: string): Technique | undefined => byId.get(id);
@@ -49,7 +60,32 @@ export function searchTechniques(f: TechniqueFilter, list: Technique[] = TECHNIQ
   return out;
 }
 
-/** Structural checks used by the unit tests and the in-app data health panel. */
+/** Categories that need an answer from the opponent. Solo movement has no opponent. */
+const NEEDS_COUNTERS = (t: Technique): boolean => t.category !== 'movement';
+
+export const isChoke = (t: Technique): boolean =>
+  t.category === 'submission' && (t.submissionType === 'blood-choke' || t.submissionType === 'air-choke');
+
+/** One cycle per strongly tangled group is enough to act on, so each record is reported at most once. */
+export function prerequisiteCycles(list: Technique[]): string[][] {
+  const prereqs = new Map(list.map((t) => [t.id, t.prerequisites ?? []]));
+  const done = new Set<string>();
+  const cycles: string[][] = [];
+  const visit = (id: string, path: string[]): void => {
+    const at = path.indexOf(id);
+    if (at !== -1) {
+      cycles.push([...path.slice(at), id]);
+      return;
+    }
+    if (done.has(id)) return;
+    for (const next of prereqs.get(id) ?? []) visit(next, [...path, id]);
+    done.add(id);
+  };
+  for (const t of list) visit(t.id, []);
+  return cycles;
+}
+
+/** Structural checks used by the unit tests, scripts/check-curriculum.ts and the in-app data health panel. */
 export function validateTechniques(list: Technique[] = TECHNIQUES): string[] {
   const errs: string[] = [];
   const ids = new Set<string>();
@@ -62,14 +98,41 @@ export function validateTechniques(list: Technique[] = TECHNIQUES): string[] {
     if (!t.summary || !t.objective) errs.push(`${t.id}: missing summary/objective`);
     if (t.category === 'submission' && (!t.safety?.length || !t.submissionType)) errs.push(`${t.id}: submission without safety notes or type`);
     if (t.category === 'takedown' && !t.safety?.length) errs.push(`${t.id}: takedown without safety notes`);
+    if (NEEDS_COUNTERS(t) && !t.counters?.length) errs.push(`${t.id}: no counters listed`);
+    const safety = (t.safety ?? []).join(' ');
+    if (t.category === 'submission' && !/\btap/i.test(safety)) errs.push(`${t.id}: submission safety notes never mention the tap`);
+    if (isChoke(t)) {
+      if (!/\b(release|let go|lets go)\b/i.test(safety)) errs.push(`${t.id}: choke without release advice`);
+      if (!/goes limp[^.]*:.*breathing/i.test(safety)) errs.push(`${t.id}: choke without advice for a partner who goes limp`);
+    }
     if (t.reviewStatus === 'instructor-reviewed' && !t.reviewedBy) errs.push(`${t.id}: marked reviewed without a reviewer`);
+    if (t.reviewedBy && t.reviewStatus !== 'instructor-reviewed') errs.push(`${t.id}: names a reviewer but is not marked reviewed`);
     for (const s of t.sources ?? []) if (!s.title) errs.push(`${t.id}: source without a title`);
+    if (t.researchChecked !== undefined) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t.researchChecked)) errs.push(`${t.id}: research check without a valid date`);
+      if (!t.sources?.length) errs.push(`${t.id}: marked research checked without sources`);
+      const incomplete = (t.sources ?? []).filter((s) => !isCompleteSource(s));
+      if (incomplete.length) errs.push(`${t.id}: marked research checked with an incomplete source`);
+      const hosts = new Set((t.sources ?? []).filter((s) => s.kind !== 'official' || !/rule/i.test(s.title)).map((s) => hostOf(s.url)));
+      if (hosts.size < 2 && !(t.sources ?? []).some((s) => s.kind === 'instructor')) {
+        errs.push(`${t.id}: marked research checked on one general page only`);
+      }
+      if (t.needsInstructor) errs.push(`${t.id}: marked research checked and in need of an instructor`);
+    }
   }
   for (const t of list) {
     for (const ref of [...(t.prerequisites ?? []), ...(t.followUps ?? []), ...(t.counters ?? [])]) {
       if (!ids.has(ref)) errs.push(`${t.id}: unknown reference ${ref}`);
       if (ref === t.id) errs.push(`${t.id}: references itself`);
     }
+    for (const field of ['prerequisites', 'followUps', 'counters'] as const) {
+      const refs = t[field] ?? [];
+      if (new Set(refs).size !== refs.length) errs.push(`${t.id}: ${field} lists an id twice`);
+    }
   }
+  for (const cycle of prerequisiteCycles(list)) errs.push(`prerequisite cycle: ${cycle.join(' -> ')}`);
+  if (list === TECHNIQUES) for (const id of Object.keys(RESEARCH)) if (!ids.has(id)) errs.push(`research.ts: unknown technique id ${id}`);
   return errs;
 }
+
+const hostOf = (url: string | undefined): string => url?.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] ?? '';

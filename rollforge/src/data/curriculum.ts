@@ -8,8 +8,13 @@
 //               No federation or academy requires it.
 //
 // Item ids are stored in the user's CurriculumMark records, so they are written out by hand:
-// add new ids, never renumber or reuse old ones.
-import type { AdultBelt, CurriculumItem, CurriculumStage, Rank, YouthBelt } from './types';
+// add new ids, never renumber or reuse old ones. An item that leaves a stage is listed in RETIRED_ITEMS; if its technique
+// moved to another stage, MOVED_ITEMS and withMovedMarks() carry the user's tick across. src/data/idLedger.json lists every
+// id ever published, and scripts/check-curriculum.ts fails when one disappears without being retired.
+//
+// Order matters: a technique never comes before its prerequisites, and a record's `level` is the belt of its adult stage.
+// scripts/check-curriculum.ts checks both.
+import type { AdultBelt, CurriculumItem, CurriculumMark, CurriculumStage, Rank, YouthBelt } from './types';
 
 export const PROMOTION_DISCLAIMER =
   'Belt and stripe promotions are decided only by your instructor. This curriculum is a study guide: ' +
@@ -102,7 +107,9 @@ const BLACK_BELT_CERTIFICATE: Fact = {
 const BLACK_BELT_DEGREES: Fact = {
   text:
     'IBJJF black belt degrees: 1st, 2nd and 3rd degree after 3 years each; 4th, 5th and 6th after 5 years each; 7th ' +
-    'degree (red and black belt) 7 years after the 6th, which is 31 years as a black belt.',
+    'degree (red and black belt) 7 years after the 6th, which is 31 years as a black belt; 8th (red and white belt) 7 ' +
+    'years later, 38 in total; 9th (red belt) 10 years later, 48 in total. The 10th degree was given only to the ' +
+    'pioneers: Carlos, Oswaldo, George, Gastão and Helio.',
   source: `${GRADUATION_DOC}, art. 4.1.5`,
 };
 const BLACK_BELT_DEGREES_REGULATED: Fact = {
@@ -174,6 +181,12 @@ const WHITE_SINGLE_LEG_HEAD_OUTSIDE: Fact = {
 const GUARD_PULL_NEEDS_A_GRIP: Fact = {
   text: 'IBJJF: pulling guard or sitting down without a grip is a serious foul (penalty).',
   source: `${RULES_BOOK}, art. 6.2.2 A`,
+};
+const FINGERS_IN_CUFF: Fact = {
+  text:
+    "IBJJF: putting your fingers inside the opening of the opponent's sleeve or trouser leg is a serious foul " +
+    '(penalty), even during a sweep. Hold the cloth from the outside.',
+  source: `${RULES_BOOK}, art. 6.2.2 H`,
 };
 const BLUE_PURPLE_FOOT_LOCK: Fact = {
   text:
@@ -258,29 +271,30 @@ const youthStage = (group: YouthGroup, content: StageContent): CurriculumStage =
 });
 
 // The same belt-level facts sit on every stripe of a belt, with the same ids, so the reader sees
-// them whichever stage is open.
-const whiteBeltFacts = (): CurriculumItem[] => [
+// them whichever stage is open. `scope: 'belt'` marks them, so a screen can show them once per belt.
+const perBelt = (items: CurriculumItem[]): CurriculumItem[] => items.map((item) => ({ ...item, scope: 'belt' }));
+const whiteBeltFacts = (): CurriculumItem[] => perBelt([
   official('o1', NO_MINIMUM_AT_WHITE),
   official('o2', MIN_AGE_BLUE),
   official('o3', STRIPES_AT_PROFESSORS_DISCRETION),
-];
-const blueBeltFacts = (): CurriculumItem[] => [
+]);
+const blueBeltFacts = (): CurriculumItem[] => perBelt([
   legality('l1', BLUE_PURPLE_FOOT_LOCK),
   legality('l2', BLUE_PURPLE_ILLEGAL_LEG_ATTACKS),
   official('o1', TIME_AT_BLUE),
   official('o2', MIN_AGE_PURPLE),
   official('o3', TIME_COUNTS_FROM_REGISTRATION),
   official('o4', STRIPES_AT_PROFESSORS_DISCRETION),
-];
-const purpleBeltFacts = (): CurriculumItem[] => [
+]);
+const purpleBeltFacts = (): CurriculumItem[] => perBelt([
   legality('l1', BLUE_PURPLE_FOOT_LOCK),
   legality('l2', BLUE_PURPLE_ILLEGAL_LEG_ATTACKS),
   official('o1', TIME_AT_PURPLE),
   official('o2', MIN_AGE_BROWN),
   official('o3', TIME_COUNTS_FROM_REGISTRATION),
   official('o4', STRIPES_AT_PROFESSORS_DISCRETION),
-];
-const brownBeltFacts = (): CurriculumItem[] => [
+]);
+const brownBeltFacts = (): CurriculumItem[] => perBelt([
   legality('l1', BROWN_BLACK_LEG_LOCKS),
   legality('l2', BROWN_BLACK_HEEL_HOOKS),
   official('o1', TIME_AT_BROWN),
@@ -288,7 +302,7 @@ const brownBeltFacts = (): CurriculumItem[] => [
   official('o3', BLACK_BELT_SIGNATURE),
   official('o4', BLACK_BELT_CERTIFICATE),
   official('o5', STRIPES_AT_PROFESSORS_DISCRETION),
-];
+]);
 
 // ------------------------------------------------------------------------------------------------
 // Adult stages
@@ -325,20 +339,21 @@ const ADULT_STAGES: CurriculumStage[] = [
     theme: 'Stay safe underneath and get out of the worst positions.',
     focus: [
       'Survival posture: elbows in, chin tucked, frames before strength',
-      'One reliable escape each from mount, side control and back control',
+      'One reliable escape each from mount, side control, back control and a headlock',
       'Recover guard rather than hold on',
       'Defend the rear naked choke',
     ],
     items: [
       technique('s1', 'trap-and-roll-mount-escape'),
       technique('s2', 'elbow-knee-mount-escape'),
-      technique('s3', 'side-control-guard-recovery'),
-      technique('s4', 'back-control-position'),
-      technique('s5', 'back-escape'),
-      technique('s6', 'rnc-defense'),
       technique('s7', 'guard-recovery-frames'),
+      technique('s3', 'side-control-guard-recovery'),
+      technique('s10', 'headlock-escape'),
+      technique('s4', 'back-control-position'),
+      technique('s6', 'rnc-defense'),
+      technique('s5', 'back-escape'),
       technique('s8', 'turtle-position'),
-      milestone('s9', 'Ask your coach for one escape from a headlock on the ground and drill it on both sides.'),
+      milestone('s9', 'Drill the headlock escape on both sides, and ask your coach which version suits you.'),
       ...whiteBeltFacts(),
     ],
   }),
@@ -348,21 +363,22 @@ const ADULT_STAGES: CurriculumStage[] = [
     focus: [
       'Posture and safe hands inside the closed guard',
       'Grips and control from your own guard',
-      'Two sweeps and one guard pass',
-      'Half guard with a knee shield',
-      'A second escape from side control',
+      'Two sweeps, two ways to open the closed guard, and one pass',
+      'Open guard: feet, knees and grips between you and the passer',
+      'Half guard: stay on your side',
     ],
     items: [
       technique('s1', 'posture-in-closed-guard'),
+      technique('s11', 'open-guard-basics'),
       technique('s2', 'collar-sleeve-grips'),
       technique('s3', 'scissor-sweep'),
       technique('s4', 'hip-bump-sweep'),
+      technique('s10', 'closed-guard-opening-kneeling'),
       technique('s5', 'closed-guard-opening-standing'),
       technique('s6', 'knee-slice-pass'),
       technique('s7', 'half-guard-position'),
-      technique('s8', 'knee-shield-half-guard'),
-      technique('s9', 'side-control-underhook-escape'),
       legality('l1', WHITE_CLOSED_GUARD_COMPRESSION),
+      legality('l2', FINGERS_IN_CUFF),
       ...whiteBeltFacts(),
     ],
   }),
@@ -373,17 +389,17 @@ const ADULT_STAGES: CurriculumStage[] = [
       'Position before submission',
       'Pass, side control, mount, back: move up one step at a time',
       'Pin with a cross-face and underhook before you attack',
-      'First submissions from mount, the back and closed guard',
+      'First submissions from mount, the back and closed guard, and how to defend a shoulder lock',
       'Start regular, controlled sparring',
     ],
     items: [
       technique('s1', 'cross-face-and-underhook'),
-      technique('s2', 'knee-on-belly-position'),
       technique('s3', 'side-control-to-mount'),
-      technique('s4', 'mount-to-back-take'),
       technique('s5', 'seatbelt-control'),
+      technique('s4', 'mount-to-back-take'),
       technique('s6', 'rear-naked-choke'),
       technique('s7', 'americana-from-mount'),
+      technique('s11', 'shoulder-lock-defense'),
       technique('s8', 'armbar-from-closed-guard'),
       technique('s9', 'cross-collar-choke-closed-guard'),
       milestone('s10', 'Apply every submission slowly enough that your partner has time to tap.'),
@@ -396,21 +412,21 @@ const ADULT_STAGES: CurriculumStage[] = [
     title: 'Combinations, takedowns and a plan',
     theme: 'Link techniques together and start every round knowing what you want.',
     focus: [
-      'One takedown, its defence, and a safe guard pull',
+      'Stance and grips first, then one takedown, its defence and a safe guard pull',
       'Two-technique chains from closed guard',
-      'Defend the submissions you now attack with, and escape knee on belly',
+      'Defend the armbar, triangle and guillotine when a partner tries them on you',
       'A simple plan for every major position',
     ],
     items: [
-      technique('s1', 'double-leg-takedown'),
+      technique('s12', 'standing-base-and-grips'),
       technique('s2', 'sprawl'),
+      technique('s1', 'double-leg-takedown'),
       technique('s3', 'guard-pull'),
       technique('s4', 'triangle-choke'),
       technique('s5', 'kimura-from-closed-guard'),
       technique('s6', 'armbar-defense-stack'),
       technique('s7', 'triangle-defense-posture'),
       technique('s8', 'guillotine-defense'),
-      technique('s9', 'knee-on-belly-escape'),
       milestone('s10', 'Chain two attacks from closed guard, for example hip bump sweep into kimura, or armbar into triangle.'),
       milestone('s11', 'Write one sentence for each major position: what you do first when you land there.'),
       legality('l1', WHITE_JUMPING_GUARD),
@@ -427,16 +443,18 @@ const ADULT_STAGES: CurriculumStage[] = [
     focus: [
       'Find the pins and submissions you still cannot answer',
       'A second attack from mount and from side control',
-      'A second takedown',
+      'More takedowns, thrown with care for your partner',
       'Passing on the feet',
     ],
     items: [
       technique('s1', 'single-leg-takedown'),
       technique('s2', 'osoto-gari'),
       technique('s3', 'flower-sweep'),
+      technique('s10', 'knee-on-belly-position'),
       technique('s4', 'toreando-pass'),
       technique('s5', 'armbar-from-mount'),
       technique('s6', 'cross-collar-choke-from-mount'),
+      technique('s11', 'americana-from-side-control'),
       technique('s7', 'kimura-from-side-control'),
       technique('s8', 'guillotine-choke'),
       milestone('s9', 'List the positions where you get stuck most often and ask your coach which to work on first.'),
@@ -448,11 +466,16 @@ const ADULT_STAGES: CurriculumStage[] = [
     theme: 'Get out against people who know how to hold you.',
     focus: [
       'Escape from a settled pin, not only during the scramble',
-      'A second line of defence when the first escape is blocked',
+      'A second line of defence when the first escape is blocked: turtle, knee on belly, north-south and the armbar',
       'Late-stage submission defence, practised safely',
     ],
     items: [
+      technique('s6', 'side-control-underhook-escape'),
+      technique('s7', 'turtle-escape'),
+      technique('s8', 'knee-on-belly-escape'),
       technique('s1', 'north-south-position'),
+      technique('s9', 'north-south-escape'),
+      technique('s10', 'armbar-escape-bottom'),
       milestone('s2', 'In positional sparring from a settled pin, escape mount, side control, back control and knee on belly against partners your own size.'),
       milestone('s3', 'For each pin, add a second escape that starts from the reaction to your first one.'),
       milestone('s4', 'Drill late defence to the armbar, triangle, rear naked choke and guillotine with a partner who adds resistance gradually. In live rounds, still tap early.'),
@@ -466,12 +489,16 @@ const ADULT_STAGES: CurriculumStage[] = [
     focus: [
       'Frames, hip movement and re-guarding against a committed passer',
       'Half guard as a place to attack from',
-      'An open-guard sweep that works when the closed guard is opened',
+      'Sweeps for when the closed guard is opened or they stand up',
+      'Passing the half guard from the top',
     ],
     items: [
+      technique('s6', 'knee-shield-half-guard'),
       technique('s1', 'half-guard-underhook-sweep'),
       technique('s2', 'butterfly-sweep'),
       technique('s3', 'tripod-sweep'),
+      technique('s7', 'double-ankle-sweep'),
+      technique('s8', 'half-guard-pass'),
       milestone('s4', 'Hold your guard for a full round against a partner who is only trying to pass.'),
       milestone('s5', 'From a flattened half guard, recover the knee shield or the underhook before you attack.'),
       ...blueBeltFacts(),
@@ -483,12 +510,14 @@ const ADULT_STAGES: CurriculumStage[] = [
     focus: [
       'One guard, one pass, one takedown or pull, two finishes',
       'Routes to the back',
+      'Your first leg lock: the escape before the attack',
       'Write the game down and test it',
     ],
     items: [
-      technique('s1', 'arm-drag-to-back'),
-      technique('s2', 'back-take-from-turtle'),
       technique('s3', 'snap-down'),
+      technique('s2', 'back-take-from-turtle'),
+      technique('s1', 'arm-drag-to-back'),
+      technique('s7', 'straight-ankle-lock-escape'),
       technique('s4', 'straight-ankle-lock'),
       milestone('s5', 'Choose one guard, one pass, one takedown or guard pull and two submissions, and map how they connect as a game plan.'),
       milestone('s6', 'For each step of that plan, note the most common defence you meet and your answer to it.'),
@@ -524,6 +553,7 @@ const ADULT_STAGES: CurriculumStage[] = [
       'Entries to your guard from standing and from scrambles',
     ],
     items: [
+      technique('s4', 'de-la-riva-guard'),
       milestone('s1', 'Pick two guards to specialise in and list three attacks from each.'),
       milestone('s2', 'Win your preferred grips against a partner who is only trying to strip them.'),
       milestone('s3', 'Enter your chosen guard from standing and from a failed takedown.'),
@@ -535,11 +565,13 @@ const ADULT_STAGES: CurriculumStage[] = [
     theme: 'Make each defence open the next attack.',
     focus: [
       'Armbar, triangle and omoplata as one system',
+      'Spider guard: break balance first, then attack',
       'Attack the reaction, not the position',
       'Stay on offence when the first attack fails',
     ],
     items: [
       technique('s1', 'omoplata'),
+      technique('s4', 'spider-guard'),
       milestone('s2', 'Flow between armbar, triangle and omoplata from guard without losing control of the posture.'),
       milestone('s3', 'For your three best guard attacks, name the usual defence and the attack it opens.'),
       ...purpleBeltFacts(),
@@ -550,10 +582,12 @@ const ADULT_STAGES: CurriculumStage[] = [
     theme: 'Force a choice between being swept and being submitted.',
     focus: [
       'Pair every sweep with a submission threat',
+      'Get under a standing opponent and come up with a leg',
       'Come up on top in a position you can hold',
       'Finish from the back once the sweep puts you there',
     ],
     items: [
+      technique('s5', 'single-leg-x-guard'),
       technique('s1', 'bow-and-arrow-choke'),
       technique('s2', 'ezekiel-choke'),
       milestone('s3', 'Build two sweep-and-submission pairs from each of your guards.'),
@@ -570,6 +604,8 @@ const ADULT_STAGES: CurriculumStage[] = [
       'Open guards against a standing passer',
     ],
     items: [
+      technique('s4', 'lasso-guard'),
+      technique('s5', 'x-guard-sweep'),
       milestone('s1', 'From a nearly passed guard, recover directly into a sweep or submission entry.'),
       milestone('s2', 'Name the three passes that beat you most and build one counter to each.'),
       milestone('s3', 'Keep an attacking open guard for a full round against a standing passer.'),
@@ -585,6 +621,7 @@ const ADULT_STAGES: CurriculumStage[] = [
       'Keep the fundamentals sharp',
     ],
     items: [
+      technique('s4', 'half-guard-back-take'),
       milestone('s1', 'Develop a second guard to switch to when your main guard is being passed.'),
       milestone('s2', 'Explain one of your chains to a newer training partner, step by step.'),
       milestone('s3', 'Revisit the white belt escapes and check they still work against your current partners.'),
@@ -619,6 +656,7 @@ const ADULT_STAGES: CurriculumStage[] = [
     ],
     items: [
       technique('s1', 'leg-drag-pass'),
+      technique('s4', 'body-lock-pass'),
       milestone('s2', 'Chain three passes, for example toreando to knee slice to leg drag, against live guard retention.'),
       milestone('s3', 'Pass directly to knee on belly, mount or the back rather than stopping in side control.'),
       ...brownBeltFacts(),
@@ -633,7 +671,9 @@ const ADULT_STAGES: CurriculumStage[] = [
       'Defend and escape before you specialise in attacking',
     ],
     items: [
+      technique('s5', 'leg-entanglement-escape'),
       technique('s1', 'kneebar'),
+      technique('s6', 'toe-hold'),
       milestone('s2', 'Learn the toe hold and the calf and bicep slicers from your coach, applied slowly and with clear control.'),
       milestone('s3', 'Escape the knee bar and the straight ankle lock before the lock is tight.'),
       milestone('s4', 'Before each competition, check the leg-lock rules of that organiser, division and attire.'),
@@ -646,9 +686,12 @@ const ADULT_STAGES: CurriculumStage[] = [
     focus: [
       'Move between pins without giving space',
       'Submission chains from the top',
+      'Recognise a slicer in time, on either side of it',
       'Use the threat of a pass to open submissions',
     ],
     items: [
+      technique('s4', 'north-south-choke'),
+      technique('s5', 'bicep-slicer'),
       milestone('s1', 'Move through side control, north-south, knee on belly and mount while keeping your partner flat.'),
       milestone('s2', 'Chain three submissions from mount or side control, each set up by the defence to the one before.'),
       milestone('s3', 'Finish from the back against a partner who is only defending.'),
@@ -661,9 +704,12 @@ const ADULT_STAGES: CurriculumStage[] = [
     focus: [
       'An answer in every position, top and bottom',
       'Standing game in gi and no-gi',
+      'Know the dangerous leg locks well enough to tap in time',
       'Teach clearly',
     ],
     items: [
+      technique('s4', 'calf-slicer'),
+      technique('s5', 'heel-hook-awareness'),
       milestone('s1', 'Go through every major position with your coach and agree which still needs work.'),
       milestone('s2', 'Hold your own in the standing exchange in both gi and no-gi.'),
       milestone('s3', 'Teach a fundamental technique to a beginner and answer their questions.'),
@@ -671,7 +717,7 @@ const ADULT_STAGES: CurriculumStage[] = [
     ],
   }),
 
-  // ---- Black belt ----
+  // ---- Black belt. No technique records on purpose: the work here is refining and teaching the ones above. ----
   adultStage('black', 0, {
     title: 'Refinement and teaching',
     theme: 'Sharpen the finishing mechanics and pass the art on.',
@@ -741,7 +787,9 @@ const YOUTH_STAGES: CurriculumStage[] = [
       technique('s4', 'back-control-position'),
       technique('s5', 'trap-and-roll-mount-escape'),
       technique('s6', 'elbow-knee-mount-escape'),
+      technique('s9', 'guard-recovery-frames'),
       technique('s7', 'side-control-guard-recovery'),
+      technique('s10', 'headlock-escape'),
       milestone('s8', 'Play escape games: start underneath and get back to guard or to your feet.'),
       legality('l1', YOUTH_4_TO_12_ILLEGAL),
       legality('l2', YOUTH_JUMPING_GUARD),
@@ -755,18 +803,22 @@ const YOUTH_STAGES: CurriculumStage[] = [
     focus: [
       'Keeping the guard with frames and hip movement',
       'Two sweeps from closed guard',
-      'A safe takedown and its defence',
+      'Stance, grips, a safe takedown and its defence',
+      'Protecting the neck when someone is on your back',
       COACH_LED,
     ],
     items: [
       technique('s1', 'guard-recovery-frames'),
       technique('s2', 'posture-in-closed-guard'),
+      technique('s9', 'collar-sleeve-grips'),
       technique('s3', 'scissor-sweep'),
       technique('s4', 'hip-bump-sweep'),
       technique('s5', 'half-guard-position'),
+      technique('s10', 'rnc-defense'),
       technique('s6', 'back-escape'),
-      technique('s7', 'double-leg-takedown'),
+      technique('s11', 'standing-base-and-grips'),
       technique('s8', 'sprawl'),
+      technique('s7', 'double-leg-takedown'),
       legality('l1', YOUTH_4_TO_12_ILLEGAL),
       legality('l2', YOUTH_JUMPING_GUARD),
       official('o1', youthAgeRange('yellow', 'yellow and white, yellow, yellow and black', '7–15')),
@@ -789,12 +841,14 @@ const YOUTH_STAGES: CurriculumStage[] = [
       technique('s3', 'cross-face-and-underhook'),
       technique('s4', 'side-control-to-mount'),
       technique('s5', 'knee-on-belly-position'),
-      technique('s6', 'osoto-gari'),
       technique('s7', 'americana-from-mount'),
+      technique('s10', 'shoulder-lock-defense'),
       technique('s8', 'armbar-from-closed-guard'),
+      milestone('s9', 'Keep your breakfalls sharp. Standing throws only when your coach teaches and supervises them, on a crash mat, and never as a live throw in sparring.'),
       legality('l1', YOUTH_4_TO_12_ILLEGAL),
       legality('l2', YOUTH_13_TO_15_ILLEGAL),
       legality('l3', YOUTH_JUMPING_GUARD),
+      legality('l4', FINGERS_IN_CUFF),
       official('o1', youthAgeRange('orange', 'orange and white, orange, orange and black', '10–15')),
       official('o2', NO_MINIMUM_AT_YOUTH_BELTS),
     ],
@@ -812,8 +866,8 @@ const YOUTH_STAGES: CurriculumStage[] = [
       technique('s1', 'guard-pull'),
       technique('s2', 'toreando-pass'),
       technique('s3', 'side-control-underhook-escape'),
-      technique('s4', 'mount-to-back-take'),
       technique('s5', 'seatbelt-control'),
+      technique('s4', 'mount-to-back-take'),
       technique('s6', 'rear-naked-choke'),
       technique('s7', 'cross-collar-choke-closed-guard'),
       technique('s8', 'kimura-from-closed-guard'),
@@ -830,6 +884,41 @@ const YOUTH_STAGES: CurriculumStage[] = [
 
 /** Adult stages in belt and stripe order, then youth stages in belt-group order. */
 export const CURRICULUM: CurriculumStage[] = [...ADULT_STAGES, ...YOUTH_STAGES];
+
+// ------------------------------------------------------------------------------------------------
+// Items that moved or left. Marks are stored as "<stage id>:<item id>", so old keys are kept here for good.
+
+/** Old key -> key of the same technique in its new stage. A tick on the old key still counts. */
+export const MOVED_ITEMS: Readonly<Record<string, string>> = {
+  'adult:white:2:s8': 'adult:blue:2:s6', // knee-shield-half-guard
+  'adult:white:2:s9': 'adult:blue:1:s6', // side-control-underhook-escape
+  'adult:white:3:s2': 'adult:blue:0:s10', // knee-on-belly-position
+  'adult:white:4:s9': 'adult:blue:1:s8', // knee-on-belly-escape
+};
+
+/** Every key that no longer appears in a stage, with the reason. These ids are never used again. */
+export const RETIRED_ITEMS: Readonly<Record<string, string>> = {
+  'adult:white:2:s8': 'Knee shield half guard moved to blue belt.',
+  'adult:white:2:s9': 'Side control underhook escape moved to blue belt.',
+  'adult:white:3:s2': 'Knee on belly moved to blue belt.',
+  'adult:white:4:s9': 'Knee on belly escape moved to blue belt.',
+  'youth:orange:0:s6': 'Osoto gari left the youth path because of its head-injury record. Coaches teach throws in person.',
+};
+
+/**
+ * Adds a copy under the new key for each mark on a moved item. A mark the user already has under the new
+ * key wins. Pure: it changes nothing in storage, and the old marks stay in the list.
+ */
+export function withMovedMarks(marks: readonly CurriculumMark[]): CurriculumMark[] {
+  const have = new Set(marks.map((mark) => `${mark.stageId}:${mark.itemId}`));
+  const carried = marks.flatMap((mark) => {
+    const target = MOVED_ITEMS[`${mark.stageId}:${mark.itemId}`];
+    if (!target || have.has(target)) return [];
+    const cut = target.lastIndexOf(':');
+    return [{ ...mark, id: target, stageId: target.slice(0, cut), itemId: target.slice(cut + 1) }];
+  });
+  return [...marks, ...carried];
+}
 
 // ------------------------------------------------------------------------------------------------
 // General official notes, for a "what is official?" panel

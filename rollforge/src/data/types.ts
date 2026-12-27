@@ -18,7 +18,7 @@ export type RankSystem = 'adult' | 'youth';
 export interface Rank {
   system: RankSystem;
   belt: AdultBelt | YouthBelt;
-  /** 0–4 stripes (black belt: degrees 0–6 are tracked in `degree`) */
+  /** 0–4 stripes (black belt: degrees 0–10 are tracked in `degree`; the 7th to 10th are the coral and red belts) */
   stripes: number;
   degree?: number;
 }
@@ -60,7 +60,23 @@ export interface TechniqueSource {
   /** only include a URL that was actually opened and checked */
   url?: string;
   note?: string;
+  /** 'official' = federation, public body or published study; 'instructor' = a named instructor; 'secondary' = a general reference site */
+  kind?: SourceKind;
+  /** ISO date (YYYY-MM-DD) the page was opened and compared with the record */
+  accessed?: string;
+  /** which part of the record this source backs, and where it differs */
+  supports?: string;
 }
+
+export type SourceKind = 'official' | 'instructor' | 'secondary';
+
+/** The five content states the user sees. `contentStatus()` in src/data/techniques/status.ts picks one. */
+export type ContentStatusLabel =
+  | 'Draft'
+  | 'Research checked'
+  | 'Animation checked'
+  | 'Instructor review required'
+  | 'Instructor verified';
 
 /** Competition legality note. Only `verified: true` when checked against the official rule book cited in docs/research. */
 export interface LegalityNote {
@@ -115,6 +131,10 @@ export interface Technique {
   sources?: TechniqueSource[];
   reviewStatus: ReviewStatus;
   reviewedBy?: string;
+  /** ISO date the text was compared with every source listed. Never set without complete `sources`. Not an instructor review. */
+  researchChecked?: string;
+  /** why a qualified instructor must look at this record before anyone relies on it (for example, sources disagree) */
+  needsInstructor?: string;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -135,6 +155,11 @@ export interface CurriculumItem {
   text?: string;
   origin: RequirementOrigin;
   source?: string;
+  /**
+   * 'belt' = the same fact, under the same id, is repeated on every stripe of this belt. Screens may show it once per
+   * belt. It stays on each stage because users' ticks are stored per stage and item id.
+   */
+  scope?: 'belt';
 }
 export interface CurriculumStage {
   /** e.g. "adult:white:0" (belt + stripes held while working on this stage) */
@@ -180,6 +205,13 @@ export interface SessionTechnique {
   outcome: TechniqueOutcome;
   count?: number;
 }
+/** What happened with a position, as opposed to a technique: pinned or held there, or got out of it. */
+export type PositionOutcome = 'stuck' | 'escaped';
+export interface SessionPositionOutcome {
+  position: PositionId;
+  outcome: PositionOutcome;
+  count?: number;
+}
 export interface Session {
   id: string;
   /** ISO date-time (local) */
@@ -195,6 +227,8 @@ export interface Session {
   feel: number;
   techniques: SessionTechnique[];
   positions: PositionId[];
+  /** added later, so older entries do not have it: absent means "not recorded", never "no trouble" */
+  positionOutcomes?: SessionPositionOutcome[];
   subsFor: number;
   subsAgainst: number;
   notes: string;

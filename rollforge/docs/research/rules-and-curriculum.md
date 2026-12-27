@@ -174,6 +174,8 @@ Manual) `[S1]`, linked from `[S2]`. Effective 2027-01-01 `[S3][S4]`.
 | Back control | 4 |
 
 - Points require the position to be stabilised for 3 seconds `[S1 art. 3.1]`.
+- Back control needs both heels between the opponent's thighs with the legs not crossed `[S1 art. 4.5]`. A body
+  triangle (figure-four), crossed feet or trapped arms earn an advantage at most `[S1 art. 5.6.5]`. ADCC differs: see C.2.
 - Points are cumulative across a sequence, for example guard pass then mount = 7 `[S1 art. 3.4]`.
 - No points for giving up a position and retaking it `[S1 art. 3.2]`.
 - 2 points to the attacker when a submission defence takes the match out of bounds `[S1 art. 3.1.1]`, and
@@ -327,6 +329,8 @@ Related fouls outside the table:
   across the far limit of the body, or reaping with a submission in place, is a severe foul
   `[S1 pp. 32–33]`.
 - Pulling guard or sitting without a grip is a serious foul `[S1 art. 6.2.2 A]`.
+- Putting the fingers inside the opening of the opponent's sleeve or trouser leg is a serious foul, even while
+  sweeping `[S1 art. 6.2.2 H]`. Gripping the inside of the gi top or trousers is one too `[S1 art. 6.2.2 I]`.
 
 ### B.7 The no-gi heel hook / knee reaping rule for adult brown and black belts — [OFFICIAL]
 
@@ -698,6 +702,10 @@ No peer-reviewed study of time-to-belt was found. The survey figures are estimat
 
 ### E.5 Suggested stripe-by-stripe synthesis for ROLLFORGE — [FRAMEWORK, authored here]
 
+The table is the original synthesis. The shipped stages in `src/data/curriculum.ts` have since moved the knee shield, knee on
+belly and the second side control escape to blue belt, and added a headlock escape, stance and grips, open guard and a kneeling
+guard opening at white belt. `scripts/check-curriculum.ts` checks that prerequisites come first.
+
 This is a synthesis of E.1–E.4 for the app's default curriculum. It is a suggestion, not any federation's
 or academy's requirement. The user's own coach decides promotions.
 
@@ -707,7 +715,7 @@ or academy's requirement. The user's own coach decides promotions.
 | White, 1 stripe | Survival posture and one reliable escape from mount, side control, back and headlock | Saulo (survival); Danaher (pin escapes first); Gracie Combatives; Roy Dean |
 | White, 2 stripes | Guard basics: closed guard control and posture, guard retention, two sweeps, one guard pass; second escape per pin | Kesting (two per position); Gracie Combatives (sweeps, one pass); Alliance beginner module ends here |
 | White, 3 stripes | Top control and moving up the hierarchy (pass → side → mount → back); first high-percentage submissions from mount, back and guard; begin regular sparring | Kesting (transitions up the hierarchy); GB2 opens at 3 stripes |
-| White, 4 stripes | Combinations, basic takedown and guard pull, a simple plan for every position; ready for a blue belt assessment | Roy Dean (combinations, takedowns); Gracie University (test with fight simulation) |
+| White, 4 stripes | Combinations, basic takedown and guard pull, a simple plan for every position | Roy Dean (combinations, takedowns); Gracie University (test with fight simulation) |
 | Blue | Deep escapes and guard retention under pressure; begin a personal game; submission defence | Saulo (escapes); Danaher (retention, half guard, turtle); IBJJF minimum 2 years |
 | Purple | Guard as an attacking system: sweeps and submissions in chains; open guards | Saulo (guard); IBJJF minimum 1.5 years |
 | Brown | Guard passing and top pressure; leg locks that become IBJJF-legal at brown (knee bar, toe hold, slicers) | Saulo (passing); IBJJF table `[S1]`; IBJJF minimum 1 year |
