@@ -17,7 +17,7 @@ function getWorker(): Worker | null {
       pending.get(e.data.id)?.done(e.data.clip);
       pending.delete(e.data.id);
     };
-    w.onerror = () => {
+    w.onerror = w.onmessageerror = () => {
       // a browser that refuses the worker still gets its clips, just on the main thread
       worker = null;
       for (const p of pending.values()) p.done(bakeDemo(p.demo, p.o));

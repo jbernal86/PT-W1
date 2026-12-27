@@ -13,22 +13,32 @@ export type { AthleteLook, Beard, BeltRank } from './looks';
 
 // ---- body mesh generation (worker + cache) -------------------------------------------------
 const cache = new Map<string, Promise<BodyMesh>>();
-let worker: Worker | null = null;
+let worker: Worker | null | undefined;
 let seq = 0;
-const pending = new Map<number, (m: BodyMesh) => void>();
+interface Job { params: BodyParams; outfit: OutfitParams; voxel: number; done: (m: BodyMesh) => void }
+const pending = new Map<number, Job>();
+const build = (j: Pick<Job, 'params' | 'outfit' | 'voxel'>) => generateBodyMesh(buildBody(j.params, j.outfit), j.voxel);
 
 function getWorker(): Worker | null {
-  if (worker) return worker;
-  if (typeof Worker === 'undefined') return null;
+  if (worker !== undefined) return worker;
+  if (typeof Worker === 'undefined') return (worker = null);
+  // a browser that refuses or loses the worker still gets its athletes, just built on the main thread
+  const giveUp = () => {
+    worker = null;
+    const jobs = [...pending.values()];
+    pending.clear();
+    for (const j of jobs) setTimeout(() => j.done(build(j)), 0);
+  };
   try {
-    worker = new Worker(new URL('./bodyWorker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent<{ id: number; mesh: BodyMesh }>) => {
-      pending.get(e.data.id)?.(e.data.mesh);
+    const w = new Worker(new URL('./bodyWorker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ id: number; mesh: BodyMesh }>) => {
+      pending.get(e.data.id)?.done(e.data.mesh);
       pending.delete(e.data.id);
     };
-    return worker;
+    w.onerror = w.onmessageerror = giveUp;
+    return (worker = w);
   } catch {
-    return null;
+    return (worker = null);
   }
 }
 
@@ -40,10 +50,10 @@ export function requestBodyMesh(params: BodyParams, outfit: OutfitParams, voxel:
     p = w
       ? new Promise<BodyMesh>((res) => {
           const id = ++seq;
-          pending.set(id, res);
+          pending.set(id, { params, outfit, voxel, done: res });
           w.postMessage({ id, params, outfit, voxel });
         })
-      : Promise.resolve().then(() => generateBodyMesh(buildBody(params, outfit), voxel));
+      : Promise.resolve().then(() => build({ params, outfit, voxel }));
     cache.set(key, p);
     if (cache.size > 10) cache.delete(cache.keys().next().value!);
   }

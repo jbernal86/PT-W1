@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Athlete, LOOK_A, LOOK_B, type AthleteLook } from './athlete';
 import { applyEnvAtmosphere, buildEnvironment, ENVIRONMENTS, type EnvironmentId } from './environments';
-import { solvePair, targetWorld, type AthleteId, type PairPose, type SolveIssue } from './pose';
+import { newSolved, solvePair, targetWorld, type AthleteId, type PairPose, type SolveIssue, type SolvedAthlete } from './pose';
 import { demoDuration, mirrorParts, mirrorTargetSpec, samplePose, stepAt, type CameraPreset, type DemoStep, type TechniqueDemo } from './demo';
 import { BONE_INDEX } from './skeleton';
 import { ContactShadows } from './contactShadow';
@@ -76,6 +76,8 @@ export class Stage {
   private last = 0;
   private disposed = false;
   private ro: ResizeObserver | null = null;
+  private io: IntersectionObserver | null = null;
+  private onScreen = true;
   quality: Quality;
   envId: EnvironmentId;
   private soloStage = false;
@@ -148,12 +150,19 @@ export class Stage {
     this.controls.target.set(0, 0.8, 0);
     this.controls.enabled = opts.interactive !== false;
     this.controls.addEventListener('change', () => this.invalidate());
-    this.controls.addEventListener('start', () => (this.camAnim = null));
+    this.controls.addEventListener('start', () => { this.camAnim = null; this.framed = null; });
     this.camera.position.set(3.2, 1.9, 3.6);
 
     this.setEnvironment(this.envId);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
+    if (typeof IntersectionObserver !== 'undefined') {
+      this.io = new IntersectionObserver((e) => {
+        this.onScreen = e[e.length - 1].isIntersecting;
+        if (this.onScreen) this.invalidate();
+      });
+      this.io.observe(container);
+    }
     this.resize();
     Promise.all([this.A.ready, this.B.ready]).then(() => this.invalidate());
     this.last = performance.now();
@@ -176,6 +185,7 @@ export class Stage {
     // keep the pair framed on tall phone viewports
     this.camera.fov = w / h < 0.8 ? 46 : 36;
     this.camera.updateProjectionMatrix();
+    if (this.framed) this.setCamera(this.framed, false);
     this.invalidate();
   }
 
@@ -268,6 +278,8 @@ export class Stage {
           this.clip = { demo, key, clip };
           this.planning = false;
           this.seek(this.time);
+          // the planned movement may take more room than the first pose did
+          if (this.framed && demo.keys.length > 1) this.setCamera(this.framed, false);
           if (this.wantPlay) { this.wantPlay = false; this.play(); }
           this.emit(true);
         });
@@ -299,46 +311,70 @@ export class Stage {
   }
 
   // ---- camera ---------------------------------------------------------------------------------
-  /** Distance at which the visible athletes fill the frame, whatever the viewport's shape. */
-  fitDistance(c: Vector3): number {
-    let r2 = 0;
-    for (const p of this.A.solved.pos) r2 = Math.max(r2, p.distanceToSquared(c));
-    if (this.B.group.visible) for (const p of this.B.solved.pos) r2 = Math.max(r2, p.distanceToSquared(c));
-    const r = Math.sqrt(r2) + 0.16;
-    const halfV = (this.camera.fov * Math.PI) / 360;
-    const halfH = Math.atan(Math.tan(halfV) * this.camera.aspect);
-    return Math.min(7, Math.max(2.1, (r / Math.sin(Math.min(halfV, halfH))) * 0.92));
+  /** Every joint of the visible athletes over the current step, so the camera does not have to move during it. */
+  private stepPoints(): Vector3[] {
+    const out: Vector3[] = [];
+    const take = (a: SolvedAthlete, b: SolvedAthlete) => { for (const s of this.B.group.visible ? [a, b] : [a]) for (const p of s.pos) out.push(p.clone()); };
+    const step = this.demo?.steps[stepAt(this.demo, this.time)];
+    if (this.demo && step && this.hasClip()) {
+      const a = newSolved(this.A.solved.rig), b = newSolved(this.B.solved.rig), n = Math.max(2, Math.ceil((step.to - step.from) / 0.3));
+      for (let i = 0; i <= n; i++) { sampleClip(this.clip!.clip, step.from + ((step.to - step.from) * i) / n, a, b); take(a, b); }
+    } else take(this.A.solved, this.B.solved);
+    return out;
+  }
+
+  /** The closest view along `dir` (from the target to the camera) that keeps all the points in the frame. */
+  private frameAlong(dir: Vector3, points: Vector3[]): { pos: Vector3; target: Vector3 } {
+    const back = dir.clone().normalize(), right = new Vector3().crossVectors(new Vector3(0, 1, 0), back);
+    if (right.lengthSq() < 1e-4) right.set(1, 0, 0);
+    right.normalize();
+    const up = new Vector3().crossVectors(back, right);
+    const tanV = Math.tan((this.camera.fov * Math.PI) / 360), tanH = tanV * this.camera.aspect;
+    // flesh around the joints, plus room for the tags along the top edge
+    const pad = 0.15, fillV = 0.86, fillH = 0.92;
+    const q = points.map((p) => [p.dot(right), p.dot(up), p.dot(back)] as const);
+    let cx = 0, cy = 0, d = 0;
+    const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+    for (const p of q) for (const k of [0, 1] as const) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+    cx = (lo[0] + hi[0]) / 2; cy = (lo[1] + hi[1]) / 2;
+    let depth = 0;
+    for (const p of q) depth += p[2] / q.length;
+    // nearer parts look bigger, so the middle of the picture is not the middle of the box: settle in a few rounds
+    for (let it = 0; it < 4; it++) {
+      d = 0;
+      for (const p of q) d = Math.max(d, p[2] + (Math.abs(p[0] - cx) + pad) / (tanH * fillH), p[2] + (Math.abs(p[1] - cy) + pad) / (tanV * fillV));
+      let l = Infinity, r = -Infinity, b = Infinity, t = -Infinity;
+      for (const p of q) { const z = d - p[2]; const x = (p[0] - cx) / z, y = (p[1] - cy) / z; l = Math.min(l, x); r = Math.max(r, x); b = Math.min(b, y); t = Math.max(t, y); }
+      cx += ((l + r) / 2) * (d - depth);
+      cy += ((b + t) / 2) * (d - depth);
+    }
+    d = Math.min(depth + 7.5, Math.max(depth + 1.5, d));
+    const at = (z: number) => new Vector3().addScaledVector(right, cx).addScaledVector(up, cy).addScaledVector(back, z);
+    const pos = at(d);
+    pos.y = Math.max(0.12, pos.y);
+    return { pos, target: at(depth) };
   }
 
   cameraFor(preset: CameraPreset): { pos: Vector3; target: Vector3 } {
-    const c = this.center();
-    const d = this.fitDistance(c);
-    const target = c.clone();
-    target.y = Math.max(0.35, c.y * 0.9);
-    const p = new Vector3();
-    switch (preset) {
-      case 'front': p.set(0, 0.6, d); break;
-      case 'back': p.set(0, 0.6, -d); break;
-      case 'left': p.set(d, 0.6, 0); break;
-      case 'right': p.set(-d, 0.6, 0); break;
-      case 'top': p.set(0.001, d * 1.05, 0.02); break;
-      case 'low': p.set(d * 0.75, 0.05, d * 0.7); break;
-      case 'povA':
-      case 'povB': {
-        const who = preset === 'povA' ? this.A : this.B;
-        const other = preset === 'povA' ? this.B : this.A;
-        const head = who.bonePos('head');
-        const look = other.bonePos('spine2');
-        const dir = look.clone().sub(head).normalize();
-        const pos = head.clone().addScaledVector(dir, -0.55).add(new Vector3(0, 0.28, 0));
-        return { pos, target: look };
-      }
-      default: p.set(d * 0.62, d * 0.42, d * 0.68);
+    if (preset === 'povA' || preset === 'povB') {
+      const who = preset === 'povA' ? this.A : this.B;
+      const other = preset === 'povA' ? this.B : this.A;
+      const head = who.bonePos('head');
+      const look = other.bonePos('spine2');
+      const dir = look.clone().sub(head).normalize();
+      const pos = head.clone().addScaledVector(dir, -0.55).add(new Vector3(0, 0.28, 0));
+      return { pos, target: look };
     }
-    return { pos: target.clone().add(p), target };
+    const DIR: Record<Exclude<CameraPreset, 'povA' | 'povB'>, [number, number, number]> = {
+      front: [0, 0.2, 1], back: [0, 0.2, -1], left: [1, 0.2, 0], right: [-1, 0.2, 0], top: [0.001, 1, 0.02], low: [0.73, 0.03, 0.68], iso: [0.62, 0.45, 0.68],
+    };
+    return this.frameAlong(new Vector3(...DIR[preset]), this.stepPoints());
   }
 
+  /** the preset on show, until the user takes the camera */
+  private framed: CameraPreset | null = null;
   setCamera(preset: CameraPreset, animate = true) {
+    this.framed = preset;
     const { pos, target } = this.cameraFor(preset);
     if (!animate) {
       this.camera.position.copy(pos);
@@ -350,6 +386,7 @@ export class Stage {
   }
 
   setCameraPose(pos: [number, number, number], target: [number, number, number]) {
+    this.framed = null;
     this.camera.position.set(...pos);
     this.controls.target.set(...target);
     this.controls.update();
@@ -560,6 +597,8 @@ export class Stage {
     this.raf = requestAnimationFrame(this.loop);
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    // scrolled out of view or in a hidden tab: nothing moves and nothing is drawn, and it carries on from here later
+    if (!this.onScreen) return;
     if (this.playing && this.demo) {
       const dur = demoDuration(this.demo);
       let t = this.time + dt * this.speed;
@@ -581,8 +620,9 @@ export class Stage {
       if (a.t >= 1) this.camAnim = null;
       this.dirty = true;
     }
-    const moving = this.A.tick(dt) || this.B.tick(dt);
-    if (moving) this.dirty = true;
+    // both, always: `||` would freeze B's fade for as long as A is still fading
+    const a = this.A.tick(dt), b = this.B.tick(dt);
+    if (a || b) this.dirty = true;
     if (this.controls.enabled) this.controls.update();
     if (!this.dirty) return;
     this.dirty = false;
@@ -642,6 +682,7 @@ export class Stage {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.ro?.disconnect();
+    this.io?.disconnect();
     this.controls.dispose();
     this.clearOverlay();
     this.A.dispose();

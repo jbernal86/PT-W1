@@ -15,6 +15,9 @@ export function webglAvailable(): boolean {
   } catch { return false; }
 }
 
+/** People who asked their device for less motion start playback themselves. */
+export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export interface StageViewProps {
   demo?: TechniqueDemo | null;
   pose?: PairPose | null;
@@ -82,7 +85,12 @@ export function StageView(p: StageViewProps) {
     // asked twice: the first wait covers the bodies, the second the movement plan of a demo loaded meanwhile
     stage.ready.then(() => stage.ready).then(() => { if (alive) { setReady(true); stage.invalidate(); } });
     cb.current.onStage?.(stage);
-    const onVis = () => { if (document.hidden) stage.pause(); };
+    let resume = false;
+    const onVis = () => {
+      if (document.hidden) { resume = stage.playing && !!cb.current.autoplay; stage.pause(); }
+      else if (resume) { resume = false; stage.play(); }
+      stage.invalidate();
+    };
     document.addEventListener('visibilitychange', onVis);
     return () => {
       alive = false;
@@ -97,7 +105,7 @@ export function StageView(p: StageViewProps) {
   useEffect(() => {
     const s = stageRef.current;
     if (!s) return;
-    if (p.demo) s.loadDemo(p.demo, { autoplay: p.autoplay });
+    if (p.demo) s.loadDemo(p.demo, { autoplay: p.autoplay && !reducedMotion() });
     else if (p.pose) s.applyPose(p.pose);
     if (p.camera) s.setCamera(p.camera, false);
   }, [p.demo, p.pose, p.autoplay, p.camera]);
