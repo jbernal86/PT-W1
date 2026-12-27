@@ -1,0 +1,549 @@
+// The 3D stage: renderer, lights, environment, two athletes, overlays, camera and playback.
+// Rendering is on-demand (only while something changes) to stay battery-friendly on phones.
+import {
+  ACESFilmicToneMapping, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
+  MeshBasicMaterial, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, QuadraticBezierCurve3, RingGeometry, Scene, SRGBColorSpace,
+  TubeGeometry, Vector3, WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { Athlete, LOOK_A, LOOK_B, type AthleteLook } from './athlete';
+import { applyEnvAtmosphere, buildEnvironment, ENVIRONMENTS, type EnvironmentId } from './environments';
+import { solvePair, targetWorld, type AthleteId, type PairPose, type SolveIssue } from './pose';
+import { demoDuration, mirrorParts, mirrorTargetSpec, samplePose, stepAt, type CameraPreset, type DemoStep, type TechniqueDemo } from './demo';
+import { BONE_INDEX } from './skeleton';
+
+export type Quality = 'low' | 'medium' | 'high';
+const QUALITY: Record<Quality, { voxel: number; dpr: number; shadow: number }> = {
+  low: { voxel: 0.0115, dpr: 1.25, shadow: 1024 },
+  medium: { voxel: 0.0085, dpr: 1.75, shadow: 2048 },
+  high: { voxel: 0.0065, dpr: 2, shadow: 2048 },
+};
+
+export function detectQuality(): Quality {
+  if (typeof navigator === 'undefined') return 'medium';
+  const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 4;
+  const cores = navigator.hardwareConcurrency ?? 4;
+  const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  if (mem <= 2 || cores <= 4) return mobile ? 'low' : 'medium';
+  if (mobile) return 'medium';
+  return 'high';
+}
+
+export interface StageOptions {
+  quality?: Quality;
+  environment?: EnvironmentId;
+  lookA?: AthleteLook;
+  lookB?: AthleteLook;
+  interactive?: boolean;
+  /** only athlete A (dashboard avatar) */
+  solo?: boolean;
+}
+
+export interface PlaybackState {
+  time: number;
+  duration: number;
+  playing: boolean;
+  speed: number;
+  step: number;
+  loopStep: boolean;
+  mirror: boolean;
+}
+
+const ACCENT = '#ff2a3c';
+
+export class Stage {
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
+  readonly camera = new PerspectiveCamera(36, 1, 0.1, 80);
+  readonly controls: OrbitControls;
+  readonly A: Athlete;
+  readonly B: Athlete;
+  private env = new Group();
+  private key = new DirectionalLight('#fff', 2.5);
+  private rim = new DirectionalLight('#fff', 2);
+  private hemi = new HemisphereLight('#fff', '#000', 0.6);
+  private overlay = new Group();
+  private raf = 0;
+  private dirty = true;
+  private last = 0;
+  private disposed = false;
+  private ro: ResizeObserver | null = null;
+  quality: Quality;
+  envId: EnvironmentId;
+  private soloStage = false;
+
+  // playback
+  demo: TechniqueDemo | null = null;
+  time = 0;
+  playing = false;
+  speed = 1;
+  loopStep = false;
+  mirror = false;
+  showArrows = true;
+  showGrips = true;
+  showHighlights = true;
+  private pose: PairPose | null = null;
+  private camAnim: { from: Vector3; to: Vector3; tFrom: Vector3; tTo: Vector3; t: number } | null = null;
+  private lastStep = -1;
+  issues: SolveIssue[] = [];
+  onChange: ((s: PlaybackState) => void) | null = null;
+  onFrame: (() => void) | null = null;
+  private lastEmit = 0;
+
+  constructor(private container: HTMLElement, opts: StageOptions = {}) {
+    this.quality = opts.quality ?? detectQuality();
+    this.envId = opts.environment ?? 'forge';
+    const q = QUALITY[this.quality];
+    this.renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.renderer.outputColorSpace = SRGBColorSpace;
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr));
+    const el = this.renderer.domElement;
+    el.style.width = '100%';
+    el.style.height = '100%';
+    el.style.display = 'block';
+    el.style.touchAction = 'none';
+    container.appendChild(el);
+
+    const pmrem = new PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.28;
+    pmrem.dispose();
+
+    this.key.castShadow = true;
+    this.key.shadow.mapSize.set(q.shadow, q.shadow);
+    const sc = this.key.shadow.camera;
+    sc.left = -2.6; sc.right = 2.6; sc.top = 2.6; sc.bottom = -2.6; sc.near = 0.5; sc.far = 16;
+    this.key.shadow.bias = -0.0004;
+    this.key.shadow.normalBias = 0.02;
+    this.key.shadow.radius = 5;
+    this.key.position.set(2.6, 6, 3.4);
+    this.rim.position.set(-3.5, 3.2, -4.5);
+    this.scene.add(this.key, this.key.target, this.rim, this.rim.target, this.hemi, this.env, this.overlay);
+
+    this.A = new Athlete(opts.lookA ?? LOOK_A, q.voxel);
+    this.B = new Athlete(opts.lookB ?? LOOK_B, q.voxel);
+    this.scene.add(this.A.group);
+    this.soloStage = !!opts.solo;
+    this.scene.add(this.B.group);
+    this.B.group.visible = !opts.solo;
+
+    this.controls = new OrbitControls(this.camera, el);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 0.8;
+    this.controls.maxDistance = 9;
+    this.controls.maxPolarAngle = Math.PI * 0.497;
+    this.controls.target.set(0, 0.8, 0);
+    this.controls.enabled = opts.interactive !== false;
+    this.controls.addEventListener('change', () => this.invalidate());
+    this.controls.addEventListener('start', () => (this.camAnim = null));
+    this.camera.position.set(3.2, 1.9, 3.6);
+
+    this.setEnvironment(this.envId);
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(container);
+    this.resize();
+    Promise.all([this.A.ready, this.B.ready]).then(() => this.invalidate());
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  get ready(): Promise<void> {
+    return Promise.all([this.A.ready, this.B.ready]).then(() => undefined);
+  }
+
+  invalidate() {
+    this.dirty = true;
+  }
+
+  resize() {
+    const w = this.container.clientWidth || 1, h = this.container.clientHeight || 1;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    // keep the pair framed on tall phone viewports
+    this.camera.fov = w / h < 0.8 ? 46 : 36;
+    this.camera.updateProjectionMatrix();
+    this.invalidate();
+  }
+
+  setQuality(q: Quality) {
+    this.quality = q;
+    const s = QUALITY[q];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, s.dpr));
+    this.key.shadow.mapSize.set(s.shadow, s.shadow);
+    this.key.shadow.map?.dispose();
+    this.key.shadow.map = null;
+    this.A.setVoxel(s.voxel);
+    this.B.setVoxel(s.voxel);
+    Promise.all([this.A.ready, this.B.ready]).then(() => this.invalidate());
+    this.resize();
+  }
+
+  setEnvironment(id: EnvironmentId) {
+    this.envId = id;
+    const spec = ENVIRONMENTS.find((e) => e.id === id) ?? ENVIRONMENTS[0];
+    this.scene.remove(this.env);
+    this.env.traverse((o) => {
+      const m = o as Mesh;
+      if (m.geometry) m.geometry.dispose();
+    });
+    this.env = buildEnvironment(spec.id);
+    this.scene.add(this.env);
+    applyEnvAtmosphere(this.scene, spec);
+    this.key.color.set(spec.key[0]);
+    this.key.intensity = spec.key[1];
+    this.hemi.color.set(spec.hemi[0]);
+    this.hemi.groundColor.set(spec.hemi[1]);
+    this.hemi.intensity = spec.hemi[2];
+    this.rim.color.set(spec.rim[0]);
+    this.rim.intensity = spec.rim[1];
+    this.renderer.toneMappingExposure = spec.exposure;
+    for (const a of [this.A, this.B]) {
+      const u = a.uniforms;
+      u.uRimPower.value = spec.fresnel;
+      u.uRim.value.set(spec.rim[0]).lerp(new Color('#ffffff'), 0.5);
+    }
+    this.invalidate();
+  }
+
+  async setLooks(a?: AthleteLook, b?: AthleteLook) {
+    await Promise.all([a ? this.A.setLook(a) : null, b ? this.B.setLook(b) : null]);
+    if (this.pose) this.applyPose(this.pose);
+    this.invalidate();
+  }
+
+  // ---- posing ---------------------------------------------------------------------------------
+  applyPose(pose: PairPose) {
+    this.pose = pose;
+    this.issues = [];
+    solvePair(pose, this.A.solved, this.B.solved, this.issues);
+    this.A.sync();
+    this.B.sync();
+    this.invalidate();
+  }
+
+  center(out = new Vector3()): Vector3 {
+    const a = this.A.solved.pos, i = BONE_INDEX;
+    out.copy(a[i.pelvis]).add(a[i.spine2]);
+    if (this.B.group.visible) {
+      const b = this.B.solved.pos;
+      out.add(b[i.pelvis]).add(b[i.spine2]).multiplyScalar(0.25);
+    } else out.multiplyScalar(0.5);
+    return out;
+  }
+
+  // ---- camera ---------------------------------------------------------------------------------
+  /** Distance at which the visible athletes fill the frame, whatever the viewport's shape. */
+  fitDistance(c: Vector3): number {
+    let r2 = 0;
+    for (const p of this.A.solved.pos) r2 = Math.max(r2, p.distanceToSquared(c));
+    if (this.B.group.visible) for (const p of this.B.solved.pos) r2 = Math.max(r2, p.distanceToSquared(c));
+    const r = Math.sqrt(r2) + 0.16;
+    const halfV = (this.camera.fov * Math.PI) / 360;
+    const halfH = Math.atan(Math.tan(halfV) * this.camera.aspect);
+    return Math.min(7, Math.max(2.1, (r / Math.sin(Math.min(halfV, halfH))) * 0.92));
+  }
+
+  cameraFor(preset: CameraPreset): { pos: Vector3; target: Vector3 } {
+    const c = this.center();
+    const d = this.fitDistance(c);
+    const target = c.clone();
+    target.y = Math.max(0.35, c.y * 0.9);
+    const p = new Vector3();
+    switch (preset) {
+      case 'front': p.set(0, 0.6, d); break;
+      case 'back': p.set(0, 0.6, -d); break;
+      case 'left': p.set(d, 0.6, 0); break;
+      case 'right': p.set(-d, 0.6, 0); break;
+      case 'top': p.set(0.001, d * 1.05, 0.02); break;
+      case 'low': p.set(d * 0.75, 0.05, d * 0.7); break;
+      case 'povA':
+      case 'povB': {
+        const who = preset === 'povA' ? this.A : this.B;
+        const other = preset === 'povA' ? this.B : this.A;
+        const head = who.bonePos('head');
+        const look = other.bonePos('spine2');
+        const dir = look.clone().sub(head).normalize();
+        const pos = head.clone().addScaledVector(dir, -0.55).add(new Vector3(0, 0.28, 0));
+        return { pos, target: look };
+      }
+      default: p.set(d * 0.62, d * 0.42, d * 0.68);
+    }
+    return { pos: target.clone().add(p), target };
+  }
+
+  setCamera(preset: CameraPreset, animate = true) {
+    const { pos, target } = this.cameraFor(preset);
+    if (!animate) {
+      this.camera.position.copy(pos);
+      this.controls.target.copy(target);
+      this.controls.update();
+      this.camAnim = null;
+    } else this.camAnim = { from: this.camera.position.clone(), to: pos, tFrom: this.controls.target.clone(), tTo: target, t: 0 };
+    this.invalidate();
+  }
+
+  setCameraPose(pos: [number, number, number], target: [number, number, number]) {
+    this.camera.position.set(...pos);
+    this.controls.target.set(...target);
+    this.controls.update();
+    this.camAnim = null;
+    this.invalidate();
+  }
+
+  // ---- playback --------------------------------------------------------------------------------
+  loadDemo(demo: TechniqueDemo, opts: { autoplay?: boolean; camera?: boolean } = {}) {
+    this.demo = demo;
+    this.B.group.visible = !demo.solo && !this.soloStage;
+    this.time = 0;
+    this.lastStep = -1;
+    this.playing = !!opts.autoplay;
+    this.seek(0);
+    if (opts.camera !== false) this.setCamera(demo.steps[0]?.camera ?? demo.camera ?? 'iso', false);
+    this.emit(true);
+  }
+
+  get state(): PlaybackState {
+    return { time: this.time, duration: this.demo ? demoDuration(this.demo) : 0, playing: this.playing, speed: this.speed, step: this.demo ? stepAt(this.demo, this.time) : 0, loopStep: this.loopStep, mirror: this.mirror };
+  }
+
+  private emit(force = false) {
+    const now = performance.now();
+    if (!force && now - this.lastEmit < 66) return;
+    this.lastEmit = now;
+    this.onChange?.(this.state);
+  }
+
+  play() {
+    if (!this.demo) return;
+    if (this.time >= demoDuration(this.demo) - 1e-3) this.time = 0;
+    this.playing = true;
+    this.emit(true);
+    this.invalidate();
+  }
+  pause() {
+    this.playing = false;
+    this.emit(true);
+  }
+  toggle() {
+    this.playing ? this.pause() : this.play();
+  }
+  setSpeed(s: number) {
+    this.speed = s;
+    this.emit(true);
+  }
+  setMirror(m: boolean) {
+    this.mirror = m;
+    this.seek(this.time);
+    this.lastStep = -1;
+    this.refreshStep();
+    this.emit(true);
+  }
+  setLoopStep(l: boolean) {
+    this.loopStep = l;
+    this.emit(true);
+  }
+  /** advance by one authored frame (1/30 s) */
+  frame(dir: 1 | -1) {
+    this.pause();
+    this.seek(this.time + dir / 30);
+  }
+  gotoStep(i: number, play = false) {
+    if (!this.demo) return;
+    const s = this.demo.steps[Math.max(0, Math.min(this.demo.steps.length - 1, i))];
+    this.seek(s.from);
+    if (play) this.play();
+  }
+
+  seek(t: number) {
+    if (!this.demo) return;
+    this.time = Math.max(0, Math.min(demoDuration(this.demo), t));
+    this.applyPose(samplePose(this.demo, this.time, this.mirror));
+    this.refreshStep();
+    this.emit();
+  }
+
+  private refreshStep(force = false) {
+    if (!this.demo) return;
+    const i = stepAt(this.demo, this.time);
+    if (i !== this.lastStep || force) {
+      this.lastStep = i;
+      const s = this.demo.steps[i];
+      this.applyStepVisuals(s);
+      this.emit(true);
+    }
+    this.updateOverlay();
+  }
+
+  refreshVisuals() {
+    this.lastStep = -1;
+    this.refreshStep(true);
+    this.invalidate();
+  }
+
+  private applyStepVisuals(s: DemoStep | undefined) {
+    const hiA = this.showHighlights ? s?.highlight?.A : undefined;
+    const hiB = this.showHighlights ? s?.highlight?.B : undefined;
+    this.A.setHighlight(this.mirror ? mirrorParts(hiA) : hiA);
+    this.B.setHighlight(this.mirror ? mirrorParts(hiB) : hiB);
+    this.buildOverlay(s);
+  }
+
+  // ---- overlays: arrows, grip rings, contact markers ----------------------------------------------
+  private arrowMeshes: { spec: NonNullable<DemoStep['arrows']>[number]; tube: Mesh; head: Mesh }[] = [];
+  private markers: { get: () => Vector3; mesh: Mesh }[] = [];
+  /** projected overlay labels for the UI layer */
+  labels: { text: string; kind: 'grip' | 'contact'; pos: Vector3 }[] = [];
+
+  private clearOverlay() {
+    for (const c of [...this.overlay.children]) {
+      this.overlay.remove(c);
+      (c as Mesh).geometry?.dispose();
+    }
+    this.arrowMeshes = [];
+    this.markers = [];
+    this.labels = [];
+  }
+
+  private buildOverlay(s: DemoStep | undefined) {
+    this.clearOverlay();
+    if (!s) return;
+    const arrowMat = new MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.92, depthTest: false });
+    if (this.showArrows) for (const spec of s.arrows ?? []) {
+      const tube = new Mesh(new BufferGeometry(), arrowMat);
+      const head = new Mesh(new ConeGeometry(0.035, 0.09, 14), arrowMat);
+      tube.renderOrder = head.renderOrder = 20;
+      this.overlay.add(tube, head);
+      this.arrowMeshes.push({ spec, tube, head });
+    }
+    const ring = (color: string) => {
+      const m = new Mesh(new RingGeometry(0.042, 0.056, 28), new MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthTest: false }));
+      m.renderOrder = 21;
+      this.overlay.add(m);
+      return m;
+    };
+    if (this.showGrips) {
+      for (const g of s.grips ?? []) {
+        const who = g.who === 'A' ? this.A : this.B;
+        const hand = this.mirror ? (g.hand === 'L' ? 'R' : 'L') : g.hand;
+        const get = () => who.bonePos('fingerA' + hand).lerp(who.bonePos('hand' + hand), 0.45);
+        const mesh = ring('#ffffff');
+        this.markers.push({ get, mesh });
+        this.labels.push({ text: g.label, kind: 'grip', pos: get() });
+      }
+      for (const c of s.contacts ?? []) {
+        const self = c.who === 'A' ? this.A : this.B, opp = c.who === 'A' ? this.B : this.A;
+        const at = this.mirror ? mirrorTargetSpec(c.at) : c.at;
+        const get = () => targetWorld(at, self.solved, opp.solved, new Vector3());
+        const mesh = ring('#ffb020');
+        this.markers.push({ get, mesh });
+        this.labels.push({ text: c.label, kind: 'contact', pos: get() });
+      }
+    }
+  }
+
+  private updateOverlay() {
+    for (const a of this.arrowMeshes) {
+      const self = a.spec.who === 'A' ? this.A : this.B, opp = a.spec.who === 'A' ? this.B : this.A;
+      const from = targetWorld(this.mirror ? mirrorTargetSpec(a.spec.from) : a.spec.from, self.solved, opp.solved, new Vector3());
+      const to = targetWorld(this.mirror ? mirrorTargetSpec(a.spec.to) : a.spec.to, self.solved, opp.solved, new Vector3());
+      const midp = from.clone().lerp(to, 0.5);
+      midp.y += a.spec.lift ?? 0.18;
+      const curve = new QuadraticBezierCurve3(from, midp, to);
+      const pts = curve.getPoints(18);
+      const endDir = pts[18].clone().sub(pts[17]).normalize();
+      const body = new CatmullRomCurve3(pts.slice(0, 18));
+      a.tube.geometry.dispose();
+      a.tube.geometry = new TubeGeometry(body, 18, 0.011, 8, false);
+      a.head.position.copy(to).addScaledVector(endDir, -0.045);
+      a.head.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), endDir);
+    }
+    for (let i = 0; i < this.markers.length; i++) {
+      const m = this.markers[i];
+      const p = m.get();
+      m.mesh.position.copy(p);
+      m.mesh.quaternion.copy(this.camera.quaternion);
+      this.labels[i].pos.copy(p);
+    }
+  }
+
+  /** project a world point to container pixels (for HTML labels) */
+  project(p: Vector3): { x: number; y: number; visible: boolean } {
+    const v = p.clone().project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * this.container.clientWidth, y: (-v.y * 0.5 + 0.5) * this.container.clientHeight, visible: v.z < 1 };
+  }
+
+  // ---- loop -------------------------------------------------------------------------------------
+  private loop = (now: number) => {
+    if (this.disposed) return;
+    this.raf = requestAnimationFrame(this.loop);
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    if (this.playing && this.demo) {
+      const dur = demoDuration(this.demo);
+      let t = this.time + dt * this.speed;
+      const step = this.demo.steps[stepAt(this.demo, this.time)];
+      if (this.loopStep && step && t >= step.to) t = step.from;
+      else if (t >= dur) {
+        t = dur;
+        this.playing = false;
+      }
+      this.seek(t);
+      if (!this.playing) this.emit(true);
+    }
+    if (this.camAnim) {
+      const a = this.camAnim;
+      a.t = Math.min(1, a.t + dt * 1.6);
+      const e = a.t * a.t * (3 - 2 * a.t);
+      this.camera.position.lerpVectors(a.from, a.to, e);
+      this.controls.target.lerpVectors(a.tFrom, a.tTo, e);
+      if (a.t >= 1) this.camAnim = null;
+      this.dirty = true;
+    }
+    const moving = this.A.tick(dt) || this.B.tick(dt);
+    if (moving) this.dirty = true;
+    if (this.controls.enabled) this.controls.update();
+    if (!this.dirty) return;
+    this.dirty = false;
+    // keep the shadow frustum centred on the action
+    const c = this.center();
+    this.key.target.position.set(c.x, 0, c.z);
+    this.key.position.set(c.x + 2.6, 6, c.z + 3.4);
+    this.rim.target.position.set(c.x, 0.8, c.z);
+    this.rim.position.set(c.x - 3.5, 3.2, c.z - 4.5);
+    for (const m of this.markers) m.mesh.quaternion.copy(this.camera.quaternion);
+    this.renderer.render(this.scene, this.camera);
+    this.onFrame?.();
+  };
+
+  /** Synchronous render (used by tests / thumbnails). */
+  renderNow() {
+    this.controls.update();
+    this.A.tick(1);
+    this.B.tick(1);
+    const c = this.center();
+    this.key.target.position.set(c.x, 0, c.z);
+    this.key.position.set(c.x + 2.6, 6, c.z + 3.4);
+    this.key.target.updateMatrixWorld();
+    this.updateOverlay();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    this.ro?.disconnect();
+    this.controls.dispose();
+    this.clearOverlay();
+    this.A.dispose();
+    this.B.dispose();
+    this.renderer.dispose();
+    // release the GPU context right away: screens mount and unmount stages as the user navigates
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+  }
+}

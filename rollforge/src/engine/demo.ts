@@ -1,0 +1,109 @@
+// Technique demo format: authored keyframes of paired poses + instructional steps.
+// This is the whole authoring pipeline's data contract — the pose editor exports exactly this.
+import { blendPair, mirrorPair, type AthleteId, type PairPose, type Target } from './pose';
+import { mirrorName } from './skeleton';
+
+export type Ease = 'io' | 'in' | 'out' | 'lin' | 'hold';
+export type CameraPreset = 'iso' | 'front' | 'back' | 'left' | 'right' | 'top' | 'povA' | 'povB' | 'low';
+
+export interface DemoKey {
+  /** seconds */
+  t: number;
+  pose: PairPose;
+  /** easing INTO this key from the previous one */
+  ease?: Ease;
+  label?: string;
+}
+export interface ArrowSpec {
+  who: AthleteId;
+  from: Target;
+  to: Target;
+  /** arc height in metres */
+  lift?: number;
+}
+export interface GripSpec {
+  who: AthleteId;
+  hand: 'L' | 'R';
+  label: string;
+}
+export interface ContactSpec {
+  who: AthleteId;
+  at: Target;
+  label: string;
+}
+export interface DemoStep {
+  title: string;
+  from: number;
+  to: number;
+  cue: string;
+  details?: string[];
+  camera?: CameraPreset;
+  highlight?: { A?: string[]; B?: string[] };
+  arrows?: ArrowSpec[];
+  grips?: GripSpec[];
+  contacts?: ContactSpec[];
+}
+export interface TechniqueDemo {
+  id: string;
+  name: string;
+  /** encyclopedia record this demonstrates (if any) */
+  techniqueId?: string;
+  kind: 'position' | 'technique';
+  attire: 'gi' | 'nogi' | 'both';
+  /** who is who, in plain words */
+  roles: { A: string; B: string };
+  keys: DemoKey[];
+  steps: DemoStep[];
+  camera?: CameraPreset;
+  /** solo drill: only athlete A is shown */
+  solo?: boolean;
+  /** honest content status: authored by the dev team, not yet checked by a qualified instructor */
+  review: 'draft' | 'instructor-reviewed';
+  notes?: string;
+}
+
+export const demoDuration = (d: TechniqueDemo) => d.keys[d.keys.length - 1].t;
+
+function ease(kind: Ease | undefined, x: number): number {
+  switch (kind) {
+    case 'lin': return x;
+    case 'in': return x * x;
+    case 'out': return 1 - (1 - x) * (1 - x);
+    case 'hold': return x < 1 ? 0 : 1;
+    default: return x * x * (3 - 2 * x);
+  }
+}
+
+/** Evaluate the paired pose of a demo at time t. */
+export function samplePose(d: TechniqueDemo, t: number, mirror = false): PairPose {
+  const k = d.keys;
+  let pose: PairPose;
+  if (t <= k[0].t) pose = k[0].pose;
+  else if (t >= k[k.length - 1].t) pose = k[k.length - 1].pose;
+  else {
+    let i = 1;
+    while (k[i].t < t) i++;
+    const a = k[i - 1], b = k[i];
+    const x = (t - a.t) / Math.max(b.t - a.t, 1e-6);
+    pose = blendPair(a.pose, b.pose, ease(b.ease, x));
+  }
+  return mirror ? mirrorPair(pose) : pose;
+}
+
+export function stepAt(d: TechniqueDemo, t: number): number {
+  for (let i = d.steps.length - 1; i >= 0; i--) if (t >= d.steps[i].from - 1e-6) return i;
+  return 0;
+}
+
+export function mirrorTargetSpec(t: Target): Target {
+  let a = t.a;
+  if (a && a !== 'world') {
+    const [who, name] = a.split(':');
+    a = who + ':' + mirrorName(name);
+  }
+  return { a, p: [-t.p[0], t.p[1], t.p[2]] };
+}
+
+export function mirrorParts(parts: string[] | undefined): string[] | undefined {
+  return parts?.map((p) => (/L$/.test(p) ? p.slice(0, -1) + 'R' : /R$/.test(p) ? p.slice(0, -1) + 'L' : p));
+}

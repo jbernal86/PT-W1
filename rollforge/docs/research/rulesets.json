@@ -1,0 +1,2016 @@
+{
+  "accessedOn": "2026-12-27",
+  "rulesets": [
+    {
+      "id": "ibjjf",
+      "name": "International Brazilian Jiu-Jitsu Federation (IBJJF)",
+      "sourceUrl": "https://ibjjf.com/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBBck9KIiwiZXhwIjpudWxsLCJwdXIiOiJibG9iX2lkIn19--2b954bd877c6e0203a2c850ec7e15a5e3923d38c/2026NOV_IBJJF_Rules_EN%20(2).pdf",
+      "edition": "Rules Book Version 7.0, November 2026 (changes effective 2027-01-01; replaces v6.1)",
+      "verified": true,
+      "scoring": [
+        {
+          "action": "Takedown",
+          "id": "takedown",
+          "points": 2,
+          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+        },
+        {
+          "action": "Sweep",
+          "id": "sweep",
+          "points": 2,
+          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+        },
+        {
+          "action": "Knee on belly",
+          "id": "knee-on-belly",
+          "points": 2,
+          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+        },
+        {
+          "action": "Guard pass",
+          "id": "guard-pass",
+          "points": 3,
+          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+        },
+        {
+          "action": "Mount",
+          "id": "mount",
+          "points": 4,
+          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+        },
+        {
+          "action": "Back mount",
+          "id": "back-mount",
+          "points": 4,
+          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+        },
+        {
+          "action": "Back control",
+          "id": "back-control",
+          "points": 4,
+          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+        },
+        {
+          "action": "Submission defence exits the match area",
+          "id": "submission-out-of-bounds",
+          "points": 2,
+          "note": "2 points to the attacker when the defensive counter to a submission results in exiting the match area (art. 3.1.1)."
+        },
+        {
+          "action": "Match interrupted with a submission locked",
+          "id": "submission-interrupted",
+          "points": 2,
+          "note": "New in v7.0: 2 points to the attacker when the match is interrupted for reasons not attributable to either athlete (rule-changes-2027)."
+        }
+      ],
+      "advantages": true,
+      "penalties": {
+        "description": "Serious fouls and lack-of-combativeness (stalling) penalties share one cumulative ladder: 1st = penalty marked; 2nd = advantage to opponent; 3rd = 2 points to opponent; 4th = disqualification (art. 7.2, 7.3). Under-15 divisions: 4th and 5th fouls each give 2 points to the opponent, disqualification on the 6th (art. 7.2.4). Stalling is called after 20 consecutive seconds (art. 7.3.1). Severe fouls = immediate disqualification from the match; disciplinary fouls = disqualification from the match and the competition (art. 7.1). Result order: submission, points, advantages, fewer penalties, referee decision (art. 2.5, 2.6); no overtime."
+      },
+      "matchDurations": [
+        {
+          "division": "Mighty Mite I-III (ages 4-6)",
+          "belt": "all",
+          "minutes": 2
+        },
+        {
+          "division": "Pee Wee I-III (ages 7-9)",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Junior I-III (ages 10-12)",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Teen I-III (ages 13-15)",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Juvenile I-II (ages 16-17)",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Adult (18+)",
+          "belt": "white",
+          "minutes": 5
+        },
+        {
+          "division": "Adult (18+)",
+          "belt": "blue",
+          "minutes": 6
+        },
+        {
+          "division": "Adult (18+)",
+          "belt": "purple",
+          "minutes": 7
+        },
+        {
+          "division": "Adult (18+)",
+          "belt": "brown",
+          "minutes": 8
+        },
+        {
+          "division": "Adult (18+)",
+          "belt": "black",
+          "minutes": 10
+        },
+        {
+          "division": "Master 1 (30+)",
+          "belt": "white",
+          "minutes": 5
+        },
+        {
+          "division": "Master 1 (30+)",
+          "belt": "blue",
+          "minutes": 5
+        },
+        {
+          "division": "Master 1 (30+)",
+          "belt": "purple",
+          "minutes": 6
+        },
+        {
+          "division": "Master 1 (30+)",
+          "belt": "brown",
+          "minutes": 6
+        },
+        {
+          "division": "Master 1 (30+)",
+          "belt": "black",
+          "minutes": 6
+        },
+        {
+          "division": "Master 2 (36+)",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Master 3 (41+)",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Master 4 (46+)",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Master 5 (51+)",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Master 6 (56+)",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Master 7 (61-65)",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Master 8 (66+)",
+          "belt": "all",
+          "minutes": 4
+        }
+      ],
+      "weightClasses": [
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Rooster",
+          "maxKg": 57.5,
+          "maxLb": 127.0
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Light Feather",
+          "maxKg": 64.0,
+          "maxLb": 141.6
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Feather",
+          "maxKg": 70.0,
+          "maxLb": 154.6
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Light",
+          "maxKg": 76.0,
+          "maxLb": 168.0
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Middle",
+          "maxKg": 82.3,
+          "maxLb": 181.6
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Medium Heavy",
+          "maxKg": 88.3,
+          "maxLb": 195.0
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Heavy",
+          "maxKg": 94.3,
+          "maxLb": 208.0
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Super Heavy",
+          "maxKg": 100.5,
+          "maxLb": 222.0
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Ultra Heavy",
+          "maxKg": null,
+          "maxLb": null
+        },
+        {
+          "attire": "gi",
+          "sex": "male",
+          "name": "Open Class",
+          "maxKg": null,
+          "maxLb": null
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Rooster",
+          "maxKg": 48.5,
+          "maxLb": 107.0
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Light Feather",
+          "maxKg": 53.5,
+          "maxLb": 118.0
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Feather",
+          "maxKg": 58.5,
+          "maxLb": 129.0
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Light",
+          "maxKg": 64.0,
+          "maxLb": 141.6
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Middle",
+          "maxKg": 69.0,
+          "maxLb": 152.6
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Medium Heavy",
+          "maxKg": 74.0,
+          "maxLb": 163.6
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Heavy",
+          "maxKg": 79.3,
+          "maxLb": 175.0
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Super Heavy",
+          "maxKg": null,
+          "maxLb": null
+        },
+        {
+          "attire": "gi",
+          "sex": "female",
+          "name": "Open Class",
+          "maxKg": null,
+          "maxLb": null
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Rooster",
+          "maxKg": 55.5,
+          "maxLb": 122.6
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Light Feather",
+          "maxKg": 61.5,
+          "maxLb": 136.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Feather",
+          "maxKg": 67.5,
+          "maxLb": 149.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Light",
+          "maxKg": 73.5,
+          "maxLb": 162.6
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Middle",
+          "maxKg": 79.5,
+          "maxLb": 175.6
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Medium Heavy",
+          "maxKg": 85.5,
+          "maxLb": 188.6
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Heavy",
+          "maxKg": 91.5,
+          "maxLb": 202.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Super Heavy",
+          "maxKg": 97.5,
+          "maxLb": 215.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Ultra Heavy",
+          "maxKg": null,
+          "maxLb": null
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "Open Class",
+          "maxKg": null,
+          "maxLb": null
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Rooster",
+          "maxKg": 46.5,
+          "maxLb": 103.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Light Feather",
+          "maxKg": 51.5,
+          "maxLb": 114.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Feather",
+          "maxKg": 56.5,
+          "maxLb": 125.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Light",
+          "maxKg": 61.5,
+          "maxLb": 136.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Middle",
+          "maxKg": 66.5,
+          "maxLb": 147.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Medium Heavy",
+          "maxKg": 71.5,
+          "maxLb": 158.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Heavy",
+          "maxKg": 76.5,
+          "maxLb": 169.0
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Super Heavy",
+          "maxKg": null,
+          "maxLb": null
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "Open Class",
+          "maxKg": null,
+          "maxLb": null
+        }
+      ],
+      "illegal": [
+        {
+          "technique": "Submission techniques stretching legs apart",
+          "appliesTo": "Ages 4-12",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Choke with spinal lock",
+          "appliesTo": "Ages 4-15",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Forearm choke using the sleeve (Ezequiel choke)",
+          "appliesTo": "Ages 4-15",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Frontal guillotine choke",
+          "appliesTo": "Ages 4-15",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Omoplata",
+          "appliesTo": "Ages 4-15",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Triangle (pulling head)",
+          "appliesTo": "Ages 4-15",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Arm triangle",
+          "appliesTo": "Ages 4-15",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Straight foot lock",
+          "appliesTo": "Ages 4-17 (all belts) and white belts in Adult through Master 8",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification). New in v7.0 for ages 16-17 and white belts; under v6.1 only ages 4-15."
+        },
+        {
+          "technique": "Lock inside the closed guard with legs compressing kidneys or ribs",
+          "appliesTo": "Ages 4-17 (all belts) and white belts in Adult through Master 8",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Wrist lock",
+          "appliesTo": "Ages 4-17 (all belts) and white belts in Adult through Master 8",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Single leg takedown with the attacker's head outside the opponent's body",
+          "appliesTo": "Ages 4-17 (all belts) and white belts in Adult through Master 8",
+          "note": "Table p. 29: prohibited but not penalised; referee stops and restarts standing (art. 1.3.10)."
+        },
+        {
+          "technique": "In straight foot lock, turning in the direction of the foot not under attack",
+          "appliesTo": "Ages 4-17 (all belts) and white belts in Adult through Master 8",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification). Legal for blue and purple belts from v7.0."
+        },
+        {
+          "technique": "Bicep slicer",
+          "appliesTo": "Ages 4-17, white, blue and purple belts in Adult through Master 8",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Calf slicer",
+          "appliesTo": "Ages 4-17, white, blue and purple belts in Adult through Master 8",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Knee bar",
+          "appliesTo": "Ages 4-17, white, blue and purple belts in Adult through Master 8",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Toe hold",
+          "appliesTo": "Ages 4-17, white, blue and purple belts in Adult through Master 8",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Heel hook",
+          "appliesTo": "Everyone except Adult brown and black belts in No-Gi (still illegal for Master brown/black, and for all gi divisions)",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification). Legal for Adult brown/black No-Gi since 2021-01-01."
+        },
+        {
+          "technique": "Locks twisting the knees",
+          "appliesTo": "Everyone except Adult brown and black belts in No-Gi (still illegal for Master brown/black, and for all gi divisions)",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Knee reaping",
+          "appliesTo": "Everyone except Adult brown and black belts in No-Gi (still illegal for Master brown/black, and for all gi divisions)",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification). Graded handling on pp. 32-33: crossing the midline is a serious foul; with a submission or past the far body limit is a severe foul."
+        },
+        {
+          "technique": "In toe hold, applying outward pressure on the foot",
+          "appliesTo": "Everyone except Adult brown and black belts in No-Gi (still illegal for Master brown/black, and for all gi divisions)",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Slam",
+          "appliesTo": "All divisions",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Spinal lock without choke (includes neck cranks)",
+          "appliesTo": "All divisions",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Scissor takedown",
+          "appliesTo": "All divisions",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Bending fingers backwards",
+          "appliesTo": "All divisions",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Grabbing the belt and throwing the opponent on their head when defending a single leg",
+          "appliesTo": "All divisions",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Suplex landing the opponent's head or neck on the ground",
+          "appliesTo": "All divisions",
+          "note": "Rules Book v7.0 art. 6.2.3 N table, p. 29. Severe foul (disqualification)."
+        },
+        {
+          "technique": "Jumping closed guard on a standing opponent (includes flying triangles and flying armbars)",
+          "appliesTo": "All belts up to and including Teen 3 (age 15), and white belts in every age division",
+          "note": "Art. 6.2.3 M. Severe foul (disqualification) from 2027-01-01; was a serious foul under v6.1."
+        },
+        {
+          "technique": "Strangling with one or both hands around the neck without the gi, or thumb pressure on the windpipe",
+          "appliesTo": "All divisions",
+          "note": "Art. 6.2.3 I. Severe foul."
+        },
+        {
+          "technique": "Blocking the opponent's nose or mouth with the hands",
+          "appliesTo": "All divisions",
+          "note": "Art. 6.2.3 J. Severe foul."
+        }
+      ],
+      "notes": "Read from the official PDF (cover: VERSION 7.0, NOV 2026). IBJJF states the changes take effect on 2027-01-01 (https://ibjjf.com/rule-changes-2027), so v6.1 applied on the access date. Adult weight limits are not in the Rules Book; they are the division labels on official IBJJF event pages: gi lb https://ibjjf.com/events/3452/athletes-list-by-divisions, gi kg https://ibjjf.com/events/2926/results, no-gi lb https://ibjjf.com/events/3033/results, no-gi kg https://ibjjf.com/events/3313/results. Athletes weigh in once wearing the match uniform (art. 8.3.1, 8.3.3), so gi limits include the gi. null weight = no upper limit. The illegal-technique table was read visually from the page-29 graphic."
+    },
+    {
+      "id": "adcc",
+      "name": "ADCC Submission Fighting (Abu Dhabi Combat Club)",
+      "sourceUrl": "https://cdn.shopify.com/s/files/1/0679/7950/9959/files/ADCC_Rules_2026_10-19.pdf?v=1792419760",
+      "edition": "ADCC Rules and Regulations, file dated 2026-10-19; Legal/Illegal Techniques chart (2026-12); Weight Classes document revised 2026-11-14",
+      "verified": true,
+      "scoring": [
+        {
+          "action": "Guard pass",
+          "id": "guard-pass",
+          "points": 3,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Knee on belly",
+          "id": "knee-on-belly",
+          "points": 2,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Mount",
+          "id": "mount",
+          "points": 2,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Back mount",
+          "id": "back-mount",
+          "points": 3,
+          "note": "Both hooks or body triangle; 3 seconds of control."
+        },
+        {
+          "action": "Takedown ending in guard or half guard",
+          "id": "takedown",
+          "points": 2,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Clean takedown ending outside the guard",
+          "id": "takedown-clean",
+          "points": 4,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Sweep ending in guard or half guard",
+          "id": "sweep",
+          "points": 2,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Clean sweep ending outside the guard",
+          "id": "sweep-clean",
+          "points": 4,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Reversal ending in guard or half guard",
+          "id": "reversal",
+          "points": 2,
+          "note": "Scored like a sweep."
+        },
+        {
+          "action": "Clean reversal ending outside the guard",
+          "id": "reversal-clean",
+          "points": 4,
+          "note": "Scored like a clean sweep."
+        },
+        {
+          "action": "Negative point: pulling or jumping guard, or going from standing to non-standing and staying down 3 seconds",
+          "id": "negative-guard-pull",
+          "points": -1,
+          "note": "Applies in points time and overtime; in finals also during the no-points period."
+        },
+        {
+          "action": "Negative point: disengaging and backing away",
+          "id": "negative-disengage",
+          "points": -1,
+          "note": ""
+        },
+        {
+          "action": "Negative point: passivity",
+          "id": "negative-passivity",
+          "points": -1,
+          "note": "After two 'WARNING PASSIVITY' calls; afterwards negative points without further warning."
+        }
+      ],
+      "advantages": false,
+      "penalties": {
+        "description": "Negative points (-1 each) for guard pulling, disengaging and passivity. The first half of regulation is a no-points period: positive points count only in the second half and in overtime. Negative points follow the same window except in finals, where they apply from the start. No chaining: passing straight to mount scores only the pass unless 3 seconds separate the positions. If tied after overtime, judges decide (first criterion: who is the aggressor initiating the action). Illegal techniques at Opens are handled at the officials' discretion in three levels: restart, negative point, disqualification."
+      },
+      "matchDurations": [
+        {
+          "division": "World Championship qualifying rounds - regulation (points after 5 min)",
+          "belt": "all",
+          "minutes": 10
+        },
+        {
+          "division": "World Championship qualifying rounds - overtime",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "World Championship finals, absolute finals, superfight - regulation (points after 10 min)",
+          "belt": "all",
+          "minutes": 20
+        },
+        {
+          "division": "World Championship finals - overtime (up to two periods, each)",
+          "belt": "all",
+          "minutes": 10
+        },
+        {
+          "division": "Trials qualifying rounds - regulation (points after 3 min)",
+          "belt": "all",
+          "minutes": 6
+        },
+        {
+          "division": "Trials qualifying rounds - overtime",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Trials finals - regulation (points after 4 min)",
+          "belt": "all",
+          "minutes": 8
+        },
+        {
+          "division": "Trials finals - overtime",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "ADCC Open adults - regulation (points after 3 min)",
+          "belt": "all skill levels",
+          "minutes": 6
+        },
+        {
+          "division": "ADCC Open adults - overtime",
+          "belt": "all skill levels",
+          "minutes": 3
+        },
+        {
+          "division": "ADCC Open masters - regulation (points after 2:30)",
+          "belt": "all skill levels",
+          "minutes": 5
+        },
+        {
+          "division": "ADCC Open masters - overtime",
+          "belt": "all skill levels",
+          "minutes": 2.5
+        },
+        {
+          "division": "ADCC Open youth 13 and over - regulation (points after 2:30)",
+          "belt": "all skill levels",
+          "minutes": 5
+        },
+        {
+          "division": "ADCC Open youth 13 and over - overtime",
+          "belt": "all skill levels",
+          "minutes": 2.5
+        },
+        {
+          "division": "ADCC Open youth 12 and under - regulation (points after 2 min)",
+          "belt": "all skill levels",
+          "minutes": 4
+        },
+        {
+          "division": "ADCC Open youth 12 and under - overtime",
+          "belt": "all skill levels",
+          "minutes": 2
+        }
+      ],
+      "weightClasses": [
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "-55 kg",
+          "maxKg": 55,
+          "maxLb": 121
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "-60 kg",
+          "maxKg": 60,
+          "maxLb": 132
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "-65 kg",
+          "maxKg": 65,
+          "maxLb": 143
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "-70 kg",
+          "maxKg": 70,
+          "maxLb": 154
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "-76 kg",
+          "maxKg": 76,
+          "maxLb": 168
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "-83 kg",
+          "maxKg": 83,
+          "maxLb": 183
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "-91 kg",
+          "maxKg": 91,
+          "maxLb": 201
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "-100 kg",
+          "maxKg": 100,
+          "maxLb": 220
+        },
+        {
+          "attire": "nogi",
+          "sex": "male",
+          "name": "+100 kg",
+          "maxKg": null,
+          "maxLb": null
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "-50 kg",
+          "maxKg": 50,
+          "maxLb": 110
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "-55 kg",
+          "maxKg": 55,
+          "maxLb": 121
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "-60 kg",
+          "maxKg": 60,
+          "maxLb": 132
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "-65 kg",
+          "maxKg": 65,
+          "maxLb": 143
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "-70 kg",
+          "maxKg": 70,
+          "maxLb": 154
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "-75 kg",
+          "maxKg": 75,
+          "maxLb": 165
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "-80 kg",
+          "maxKg": 80,
+          "maxLb": 176
+        },
+        {
+          "attire": "nogi",
+          "sex": "female",
+          "name": "+80 kg",
+          "maxKg": null,
+          "maxLb": null
+        }
+      ],
+      "illegal": [
+        {
+          "technique": "Slams",
+          "appliesTo": "All ADCC Opens; at Adult Trials and World Championships legal only to escape a locked submission",
+          "note": "Rules PDF, Legal Techniques."
+        },
+        {
+          "technique": "Neck cranks that trap both shoulders and push the neck down (e.g. full nelson)",
+          "appliesTo": "All divisions",
+          "note": ""
+        },
+        {
+          "technique": "Closing the windpipe with the hand",
+          "appliesTo": "All divisions",
+          "note": "All other chokes are legal."
+        },
+        {
+          "technique": "Crossface guillotine twisting the chin",
+          "appliesTo": "All divisions",
+          "note": ""
+        },
+        {
+          "technique": "Strikes, eye gouging, fish hooking, grabbing ears or hair, holding fewer than 4 fingers or 5 toes, hands/knees/elbows on the face, holding clothing",
+          "appliesTo": "All divisions",
+          "note": ""
+        },
+        {
+          "technique": "Rolling forward when the opponent has a body triangle or both hooks from the back",
+          "appliesTo": "All divisions",
+          "note": ""
+        },
+        {
+          "technique": "Scissor takedown",
+          "appliesTo": "ADCC Open: adults beginner and intermediate; all masters; all youth",
+          "note": ""
+        },
+        {
+          "technique": "Heel hooks",
+          "appliesTo": "ADCC Open: masters 30+ beginner and intermediate; all youth",
+          "note": "Legal for all adult skill levels and for masters advanced."
+        },
+        {
+          "technique": "Jumping closed guard",
+          "appliesTo": "ADCC Open: all masters; all youth",
+          "note": ""
+        },
+        {
+          "technique": "Straight ankle lock",
+          "appliesTo": "ADCC Open youth, except ages 15-17 advanced",
+          "note": ""
+        },
+        {
+          "technique": "Knee bar, toe hold, wrist lock, bicep/calf slicers, groin stretch, spinal locks, suplex",
+          "appliesTo": "ADCC Open: all youth (17 and under)",
+          "note": ""
+        },
+        {
+          "technique": "Standing guillotine, Ezekiel choke, muffler, reaping",
+          "appliesTo": "ADCC Open: age 12 and under",
+          "note": "Legal from age 13."
+        },
+        {
+          "technique": "Lifting from guard; closed guard off a takedown",
+          "appliesTo": "ADCC Open youth, except ages 13-14 advanced and 15-17 advanced",
+          "note": ""
+        }
+      ],
+      "notes": "Official page: https://adcc-official.com/rules.html. Techniques chart: https://cdn.shopify.com/s/files/1/0679/7950/9959/files/ADCC_LEGAL_ILLEGAL_TECHNIQUES.pdf?v=1796840594. Weight classes document: https://cdn.shopify.com/s/files/1/0679/7950/9959/files/ADCC_WEIGHT_CLASSES_DIVISIONS_CATEGORIES_and_ADAVANCEMENT_RULES_11.14.26.pdf?v=1794706540. Base rules allow any leg lock including heel hooks. weightClasses lists the ADCC Open adult and masters classes (official). World Championship classes are NOT in the official PDFs: a secondary source (FloGrappling, 2024-08-16) gives men -66/-77/-88/-99/+99 kg and women -55/-65/+65 kg; treat as UNVERIFIED. ADCC Open skill levels: beginner = white belt or 0-2 years; intermediate = blue and purple or 2-4 years; advanced = brown and black or 4+ years."
+    },
+    {
+      "id": "grappling-industries",
+      "name": "Grappling Industries",
+      "sourceUrl": "https://grapplingindustries.com/wp-content/uploads/2026/02/G.I-Rulebook-20260209.pdf",
+      "edition": "Rulebook dated 2026-02-09",
+      "verified": true,
+      "scoring": [
+        {
+          "action": "Takedown",
+          "id": "takedown",
+          "points": 2,
+          "note": "3-second hold (6.14)."
+        },
+        {
+          "action": "Sweep",
+          "id": "sweep",
+          "points": 2,
+          "note": "3-second hold."
+        },
+        {
+          "action": "Knee on belly",
+          "id": "knee-on-belly",
+          "points": 2,
+          "note": "3-second hold."
+        },
+        {
+          "action": "Strong submission attempt stopped by going out of bounds",
+          "id": "submission-out-of-bounds",
+          "points": 2,
+          "note": "Rule 6.12."
+        },
+        {
+          "action": "Guard pass",
+          "id": "guard-pass",
+          "points": 3,
+          "note": "3-second hold."
+        },
+        {
+          "action": "Mount",
+          "id": "mount",
+          "points": 4,
+          "note": "3-second hold."
+        },
+        {
+          "action": "Back control",
+          "id": "back-control",
+          "points": 4,
+          "note": "Body triangle from the back does not score (6.4)."
+        }
+      ],
+      "advantages": false,
+      "penalties": {
+        "description": "Minor fouls and stalling: 1st = warning; 2nd = 2 points to the opponent; 3rd = disqualification. Major fouls = immediate disqualification (6.22). Stalling called after 20 seconds of inactivity (6.23). Tie on points: fewer penalties wins, then referee decision; no overtime (6.25)."
+      },
+      "matchDurations": [
+        {
+          "division": "Adult, Master, Senior",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Kids and Teens 14-17",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Kids 13 and under",
+          "belt": "all",
+          "minutes": 3
+        }
+      ],
+      "weightClasses": [],
+      "illegal": [
+        {
+          "technique": "Ezequiel and punch chokes, paper cutter choke, gogoplata, no-arm triangle/head scissor, kidney compression, groin stretch, straight/rotational ankle lock, wrist lock, standing guillotine, hand smothering",
+          "appliesTo": "Under 18",
+          "note": "Legal Techniques chart, p. 23."
+        },
+        {
+          "technique": "Jumping attacks (jumping closed guard, flying submissions, jumping back takes), knee bar, toe hold, knee reap, bicep/calf slicer, cloverleaf",
+          "appliesTo": "Under 18 and white belts",
+          "note": "Chart p. 23; white column identified by a white belt icon."
+        },
+        {
+          "technique": "Neck/spinal crank",
+          "appliesTo": "Under 18, white, blue, and purple in the gi",
+          "note": "Chart p. 23; columns identified by belt-colour icons (interpretation)."
+        },
+        {
+          "technique": "Z-lock/hip-lock, scissor takedown, heel hook",
+          "appliesTo": "Everyone except the top column (purple no-gi, brown, black) and there NO-GI ONLY",
+          "note": "Chart p. 23; columns identified by belt-colour icons (interpretation)."
+        },
+        {
+          "technique": "One- and two-hand attacks to the trachea",
+          "appliesTo": "All divisions",
+          "note": ""
+        },
+        {
+          "technique": "Slam",
+          "appliesTo": "All divisions",
+          "note": "Controlled suplex-style takedowns are not slams; head/neck spiking is not allowed."
+        }
+      ],
+      "notes": "Round-robin format (rules page https://grapplingindustries.com/rules/). Weight classes not researched (empty array = not collected, not 'none'). The technique chart's columns 2-4 are labelled with belt-colour icons rather than text; the belt mapping given here is a reading of those icons. Under-18 referees may stop a match at any time, including during legal submissions."
+    },
+    {
+      "id": "agf",
+      "name": "American Grappling Federation (AGF)",
+      "sourceUrl": "https://americangrapplingfederation.com/pdfs/AGF-Rules-and-Competitor-Guidelines.pdf",
+      "edition": "Rules and Competitor Guidelines, last update November 2026",
+      "verified": true,
+      "scoring": [
+        {
+          "action": "Takedown",
+          "id": "takedown",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Conceding the takedown",
+          "id": "takedown-conceded",
+          "points": 1,
+          "note": "Pulling guard or moving to any bottom position awards the top athlete 1 point."
+        },
+        {
+          "action": "Reversal (sweep)",
+          "id": "reversal",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Double guard pull - first to control top position",
+          "id": "double-guard-pull-top",
+          "points": 2,
+          "note": "Athletes have 20 seconds to gain top position."
+        },
+        {
+          "action": "Knee on belly",
+          "id": "knee-on-belly",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Guard pass",
+          "id": "guard-pass",
+          "points": 3,
+          "note": ""
+        },
+        {
+          "action": "Back (back mount / back control with hooks or body triangle)",
+          "id": "back-control",
+          "points": 4,
+          "note": ""
+        },
+        {
+          "action": "Mount",
+          "id": "mount",
+          "points": 4,
+          "note": "Reverse mount does not score."
+        },
+        {
+          "action": "Submission stopped by going out of bounds",
+          "id": "submission-out-of-bounds",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Strong submission attack that had to be defended",
+          "id": "submission-attempt",
+          "points": 1,
+          "note": "Awarded after the attack ends."
+        },
+        {
+          "action": "High elevation bonus",
+          "id": "high-elevation",
+          "points": 1,
+          "note": "Added to any completed takedown or reversal that includes high elevation."
+        },
+        {
+          "action": "Step out",
+          "id": "step-out",
+          "points": 1,
+          "note": "Opponent forced to step out of bounds defensively on the feet."
+        },
+        {
+          "action": "Takedown or reversal landing in side control",
+          "id": "side-control-bonus",
+          "points": 1,
+          "note": "Added to the takedown or reversal."
+        }
+      ],
+      "advantages": false,
+      "penalties": {
+        "description": "1st = verbal warning; 2nd = 2 points to the opponent; 3rd = disqualification. Tie-breakers in order: fewest penalties, highest single point value scored, last to score. No advantages or overtime found in the rulebook."
+      },
+      "matchDurations": [
+        {
+          "division": "Tiny Kids",
+          "belt": "all",
+          "minutes": 2
+        },
+        {
+          "division": "Little Kids",
+          "belt": "all",
+          "minutes": 2
+        },
+        {
+          "division": "Kids",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Pre-Teen",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Juniors",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Teens",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Juvenile",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Adult",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Master",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Veteran",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Executive",
+          "belt": "all",
+          "minutes": 5
+        }
+      ],
+      "weightClasses": [],
+      "illegal": [
+        {
+          "technique": "Heel hook, knee reaping, jumping guard, scissor takedown, slam, small-joint manipulation, spinal locks/neck cranks",
+          "appliesTo": "Gi: all ages and belts",
+          "note": ""
+        },
+        {
+          "technique": "Ankle/straight foot locks, wrist locks, standing submissions",
+          "appliesTo": "Gi: ages 4-15",
+          "note": "Legal for white belts 16+."
+        },
+        {
+          "technique": "Flying submissions",
+          "appliesTo": "Gi and no-gi: white belts and ages 4-15",
+          "note": "Legal from blue belt."
+        },
+        {
+          "technique": "Bicep/calf slicer, knee bar, toe hold",
+          "appliesTo": "Gi: white and blue belts and ages 4-15",
+          "note": "Legal purple through black."
+        },
+        {
+          "technique": "Heel hook, knee bar, toe hold, reaping, scissor takedown, slicers, spinal locks/neck cranks",
+          "appliesTo": "No-gi: white and blue belts (Juvenile through Executive)",
+          "note": "Legal for purple, brown and black in no-gi (scissor takedown with one hand on the mat)."
+        },
+        {
+          "technique": "Jumping guard, slam, small-joint manipulation",
+          "appliesTo": "No-gi: all",
+          "note": ""
+        }
+      ],
+      "notes": "Rules page https://www.americangrapplingfederation.com/rules. Weight classes not researched (empty array = not collected). Age ranges for the named youth divisions were not captured."
+    },
+    {
+      "id": "jjwl",
+      "name": "Jiu Jitsu World League (JJWL)",
+      "sourceUrl": "https://jjworldleague.com/rulebook.pdf",
+      "edition": "2023 Rules - Revised 02/01/24",
+      "verified": true,
+      "scoring": [
+        {
+          "action": "Takedown",
+          "id": "takedown",
+          "points": 2,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Sweep",
+          "id": "sweep",
+          "points": 2,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Knee on belly",
+          "id": "knee-on-belly",
+          "points": 2,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Guard pass",
+          "id": "guard-pass",
+          "points": 3,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Mount",
+          "id": "mount",
+          "points": 4,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Full back mount",
+          "id": "back-mount",
+          "points": 4,
+          "note": "3 seconds of control."
+        },
+        {
+          "action": "Back control",
+          "id": "back-control",
+          "points": 4,
+          "note": "Both hooks required; body triangle does not score."
+        }
+      ],
+      "advantages": false,
+      "penalties": {
+        "description": "1st and 2nd penalties = referee signal only; 3rd = 2 points to the opponent; 4th = disqualification. No advantages: a draw on points goes to the last athlete to score; if there are no points, or the tie comes from penalties, the referee decides."
+      },
+      "matchDurations": [
+        {
+          "division": "Toddler",
+          "belt": "all",
+          "minutes": 2
+        },
+        {
+          "division": "Kindergarten",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Youth",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Pre Teen",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Jr. Teen",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Teen",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Juvenile",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Adult gi",
+          "belt": "white",
+          "minutes": 5
+        },
+        {
+          "division": "Adult gi",
+          "belt": "blue",
+          "minutes": 5
+        },
+        {
+          "division": "Adult gi",
+          "belt": "purple",
+          "minutes": 5
+        },
+        {
+          "division": "Adult gi",
+          "belt": "brown",
+          "minutes": 5
+        },
+        {
+          "division": "Adult gi",
+          "belt": "black",
+          "minutes": 6
+        },
+        {
+          "division": "Master gi (all master ages)",
+          "belt": "all",
+          "minutes": 5
+        },
+        {
+          "division": "Adult and Master no-gi",
+          "belt": "all",
+          "minutes": 5
+        }
+      ],
+      "weightClasses": [],
+      "illegal": [
+        {
+          "technique": "Ezekiel, triangle pulling the head, omoplata, arm-in guillotine, arm triangle, straight ankle lock, wrist locks and everything below",
+          "appliesTo": "Group 1: Toddler through Teen",
+          "note": "Referees stop kids' matches before the tap; crying under a submission counts as a tap."
+        },
+        {
+          "technique": "Wrist locks, kidney locks, jumping guard, single leg with head outside",
+          "appliesTo": "Groups 1-3: youth, juvenile, adult/master white belt gi and beginner no-gi",
+          "note": ""
+        },
+        {
+          "technique": "Knee bars, bicep/calf slicers, toe holds",
+          "appliesTo": "Groups 1-4: up to blue and purple belts (intermediate no-gi)",
+          "note": ""
+        },
+        {
+          "technique": "Heel hooks, knee reaping ('knee ripping')",
+          "appliesTo": "Everyone except Advanced no-gi (adult and master brown and black)",
+          "note": ""
+        },
+        {
+          "technique": "Slams, scissor takedown, neck cranks, suplex onto head",
+          "appliesTo": "All divisions",
+          "note": ""
+        }
+      ],
+      "notes": "This is the document served at the canonical rulebook URL on the access date; its title is '2023 Rules - Revised 02/01/24'. No newer edition was found. Weight classes not researched (empty array = not collected)."
+    },
+    {
+      "id": "naga-nogi",
+      "name": "NAGA (North American Grappling Association) - No-Gi",
+      "sourceUrl": "https://www.nagafighter.com/wp-content/uploads/naga-rules.pdf",
+      "edition": "NAGA rules PDF, copyright 2023 (file modified 2024-07); currency unconfirmed",
+      "verified": false,
+      "scoring": [
+        {
+          "action": "Takedown with top control",
+          "id": "takedown",
+          "points": 2,
+          "note": "2 seconds of control."
+        },
+        {
+          "action": "Takedown without full control",
+          "id": "takedown-partial",
+          "points": 1,
+          "note": "1 or 2 points depending on end control."
+        },
+        {
+          "action": "Full and strong submission attempt",
+          "id": "submission-attempt-strong",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Significant submission attempt",
+          "id": "submission-attempt",
+          "points": 1,
+          "note": ""
+        },
+        {
+          "action": "Sweep",
+          "id": "sweep",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Side control variations",
+          "id": "side-control",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Mount / back mount",
+          "id": "mount",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Back grab / back control",
+          "id": "back-control",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Knee on belly",
+          "id": "knee-on-belly",
+          "points": 2,
+          "note": ""
+        }
+      ],
+      "advantages": false,
+      "penalties": {
+        "description": "1st offence = verbal warning; 2nd = verbal warning (optional); 3rd = 1 point to the opponent; 4th = 1 point to the opponent; 5th = disqualification. Kids 13 and under are likely to receive multiple verbal warnings first. Tie: referee decision on stated criteria, then fewer penalties, then ONE overtime (2 minutes adults, 1 minute kids and teens; highest score wins, not sudden death)."
+      },
+      "matchDurations": [
+        {
+          "division": "Kids (13 and under) and Teens (14-17): novice, beginner, intermediate, advanced",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Kids and Teens: expert",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Adult (18-29): novice and beginner",
+          "belt": "white",
+          "minutes": 4
+        },
+        {
+          "division": "Adult (18-29): intermediate",
+          "belt": "blue",
+          "minutes": 5
+        },
+        {
+          "division": "Adult (18-29): expert",
+          "belt": "purple, brown, black",
+          "minutes": 6
+        },
+        {
+          "division": "Masters (30-39): all skill levels",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Directors (40-49): all skill levels",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Executives (50+): all skill levels",
+          "belt": "all",
+          "minutes": 4
+        }
+      ],
+      "weightClasses": [],
+      "illegal": [
+        {
+          "technique": "Heel hooks (any variation)",
+          "appliesTo": "Novice and beginner adults, masters, directors, executives; all kids and teens",
+          "note": "Legal for intermediate and expert adults."
+        },
+        {
+          "technique": "Slams; squeezing the windpipe",
+          "appliesTo": "All divisions",
+          "note": ""
+        },
+        {
+          "technique": "All submissions",
+          "appliesTo": "Kids novice divisions",
+          "note": "Table header: 'Kids Novice Divisions DO NOT ALLOW Submissions'."
+        },
+        {
+          "technique": "Straight foot locks, straight knee bars",
+          "appliesTo": "Kids (13 and under)",
+          "note": "Legal for teens."
+        },
+        {
+          "technique": "Toe holds, slicers, rib/neck compression, neck cranks, twisters, groin stretches, wrist locks, scissor takedown, no-gi Ezekiel, smothering",
+          "appliesTo": "Kids and teens",
+          "note": "Legal for adults."
+        },
+        {
+          "technique": "Standing guillotine",
+          "appliesTo": "Kids (13 and under)",
+          "note": ""
+        },
+        {
+          "technique": "Jumping guard",
+          "appliesTo": "Kids; teens below expert",
+          "note": ""
+        }
+      ],
+      "notes": "Numbers were read from the rules PDF on NAGA's own site (copyright 2023, file modified 2024-07). verified is false only because the NAGA rules web pages and the 'NAGA updates for 2025' page returned HTTP 403, so it could not be confirmed that this PDF is the current edition. Weight classes not researched (empty array = not collected)."
+    },
+    {
+      "id": "naga-gi",
+      "name": "NAGA (North American Grappling Association) - Gi",
+      "sourceUrl": "https://www.nagafighter.com/wp-content/uploads/naga-rules.pdf",
+      "edition": "NAGA rules PDF, copyright 2023 (file modified 2024-07); currency unconfirmed",
+      "verified": false,
+      "scoring": [
+        {
+          "action": "Takedown",
+          "id": "takedown",
+          "points": 2,
+          "note": "3-second count."
+        },
+        {
+          "action": "Sweep",
+          "id": "sweep",
+          "points": 2,
+          "note": "3-second count."
+        },
+        {
+          "action": "Knee on belly",
+          "id": "knee-on-belly",
+          "points": 2,
+          "note": "3-second count."
+        },
+        {
+          "action": "Guard pass",
+          "id": "guard-pass",
+          "points": 3,
+          "note": "3-second count."
+        },
+        {
+          "action": "Mount / back mount",
+          "id": "mount",
+          "points": 4,
+          "note": "3-second count."
+        },
+        {
+          "action": "Back grab / back control",
+          "id": "back-control",
+          "points": 4,
+          "note": "3-second count."
+        }
+      ],
+      "advantages": true,
+      "penalties": {
+        "description": "1st offence = verbal warning; 2nd = verbal warning (optional); 3rd = 1 point to the opponent; 4th = 1 point to the opponent; 5th = disqualification. Kids 13 and under are likely to receive multiple verbal warnings first. Tie: referee decision on stated criteria, then fewer penalties, then ONE overtime (2 minutes adults, 1 minute kids and teens; highest score wins, not sudden death)."
+      },
+      "matchDurations": [
+        {
+          "division": "Kids (13 and under) and Teens (14-17): novice, beginner, intermediate, advanced",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Kids and Teens: expert",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Adult (18-29): novice and beginner",
+          "belt": "white",
+          "minutes": 4
+        },
+        {
+          "division": "Adult (18-29): intermediate",
+          "belt": "blue",
+          "minutes": 5
+        },
+        {
+          "division": "Adult (18-29): expert",
+          "belt": "purple, brown, black",
+          "minutes": 6
+        },
+        {
+          "division": "Masters (30-39): all skill levels",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Directors (40-49): all skill levels",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Executives (50+): all skill levels",
+          "belt": "all",
+          "minutes": 4
+        }
+      ],
+      "weightClasses": [],
+      "illegal": [],
+      "notes": "Numbers were read from the rules PDF on NAGA's own site (copyright 2023, file modified 2024-07). verified is false only because the NAGA rules web pages and the 'NAGA updates for 2025' page returned HTTP 403, so it could not be confirmed that this PDF is the current edition. Weight classes not researched (empty array = not collected). Gi illegal-technique list not extracted (empty array = not collected)."
+    },
+    {
+      "id": "sjjif",
+      "name": "Sport Jiu-Jitsu International Federation (SJJIF)",
+      "sourceUrl": "https://files.sjjif.com/public/assets/2018%20SJJIF%20Rulebook.pdf",
+      "edition": "Rules and Regulations 'last updated on November 1st, 2017' (file name: 2018 SJJIF Rulebook); currency unconfirmed",
+      "verified": false,
+      "scoring": [
+        {
+          "action": "Takedown",
+          "id": "takedown",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Sweep",
+          "id": "sweep",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Knee on belly",
+          "id": "knee-on-belly",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Guard pass",
+          "id": "guard-pass",
+          "points": 3,
+          "note": ""
+        },
+        {
+          "action": "Mount",
+          "id": "mount",
+          "points": 4,
+          "note": ""
+        },
+        {
+          "action": "Back mount / back control",
+          "id": "back-control",
+          "points": 4,
+          "note": ""
+        },
+        {
+          "action": "Unintentional out of bounds during a submission",
+          "id": "submission-out-of-bounds",
+          "points": 2,
+          "note": ""
+        },
+        {
+          "action": "Penalty point",
+          "id": "penalty",
+          "points": -1,
+          "note": "Fouls and stalling combine; third penalty point = disqualification."
+        }
+      ],
+      "advantages": false,
+      "penalties": {
+        "description": "Negative points (-1) for fouls and stalling, combined; disqualification on the third penalty point. Brown and black belts receive a negative point on the first offence; other belts receive a verbal warning first. No advantages and no referee decisions: a tie goes to 'sudden death' overtime of unregulated length, where the first score or submission wins and a negative point loses (art. 42.4, 46.2)."
+      },
+      "matchDurations": [
+        {
+          "division": "Kids 1",
+          "belt": "all",
+          "minutes": 2
+        },
+        {
+          "division": "Kids 2",
+          "belt": "all",
+          "minutes": 2
+        },
+        {
+          "division": "Kids 3",
+          "belt": "all",
+          "minutes": 3
+        },
+        {
+          "division": "Kids 4",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Kids 5",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Kids 6",
+          "belt": "all",
+          "minutes": 4
+        },
+        {
+          "division": "Juvenile",
+          "belt": "white, blue, purple",
+          "minutes": 5
+        },
+        {
+          "division": "Adult",
+          "belt": "white",
+          "minutes": 5
+        },
+        {
+          "division": "Adult",
+          "belt": "blue",
+          "minutes": 6
+        },
+        {
+          "division": "Adult",
+          "belt": "purple",
+          "minutes": 7
+        },
+        {
+          "division": "Adult",
+          "belt": "brown",
+          "minutes": 8
+        },
+        {
+          "division": "Adult",
+          "belt": "black",
+          "minutes": 8
+        },
+        {
+          "division": "Master 30",
+          "belt": "white",
+          "minutes": 5
+        },
+        {
+          "division": "Master 30",
+          "belt": "blue",
+          "minutes": 5
+        },
+        {
+          "division": "Master 30",
+          "belt": "purple",
+          "minutes": 6
+        },
+        {
+          "division": "Master 30",
+          "belt": "brown",
+          "minutes": 6
+        },
+        {
+          "division": "Master 30",
+          "belt": "black",
+          "minutes": 6
+        },
+        {
+          "division": "Master 36 and older",
+          "belt": "all",
+          "minutes": 5
+        }
+      ],
+      "weightClasses": [],
+      "illegal": [],
+      "notes": "Numbers were read from the rulebook on SJJIF's file server, which states it was last updated 2017-11-01. The current rule-book page (sjjif.com/rule-book) returned HTTP 403, so the current edition could not be confirmed: verified is false. Illegal techniques and weight classes not extracted (empty arrays = not collected)."
+    },
+    {
+      "id": "sub-only-ebi",
+      "name": "Submission-only with EBI overtime (Eddie Bravo Invitational format)",
+      "sourceUrl": "https://digitsu.com/rulesets/ebi",
+      "edition": "No official rulebook found; secondary descriptions only",
+      "verified": false,
+      "scoring": [],
+      "advantages": false,
+      "penalties": {
+        "description": "UNVERIFIED. No official written penalty rules were found."
+      },
+      "matchDurations": [
+        {
+          "division": "Regulation (commonly reported as 10 minutes; not confirmed from an official source)",
+          "belt": "all",
+          "minutes": null
+        },
+        {
+          "division": "Overtime round (sources conflict: 'no time limit' per Sherdog 2015 vs. 2 minutes on other sites)",
+          "belt": "all",
+          "minutes": null
+        }
+      ],
+      "weightClasses": [],
+      "illegal": [],
+      "notes": "UNVERIFIED: all details are from secondary sources (https://digitsu.com/rulesets/ebi; https://www.sherdog.com/news/news/Eddie-Bravo-Invitational-3-Takes-Place-March-22-in-LA-Features-170Pound-Tournament-81999). Reported format: regulation is submission-only with no points. Overtime: the attacker chooses back control (seat belt with hooks) or the armbar/'spider web' position; athletes alternate attacking; up to 3 rounds; if only one athlete submits the other in a round, that athlete wins; if still level after the rounds, the faster combined escape time wins. Local sub-only events set their own values, so the app should treat this as a user-configurable template."
+    }
+  ],
+  "graduation": {
+    "sourceUrl": "https://ibjjf.com/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBBcnFKIiwiZXhwIjpudWxsLCJwdXIiOiJibG9iX2lkIn19--183eb7247911e69ae66b820e4a286d2428473c62/2026NOV_IBJJF_Graduation_EN%20(1).pdf",
+    "adult": [
+      {
+        "belt": "White",
+        "minAge": null,
+        "minTimeMonths": 0,
+        "note": "Any age (null = no minimum age). No minimum time at white belt (art. 3.1)."
+      },
+      {
+        "belt": "Blue",
+        "minAge": 16,
+        "minTimeMonths": 24,
+        "note": "2 years for adults 18+. 1 year if previously registered as grey, yellow or orange belt; none if previously green belt, juvenile blue belt or Adult Blue Belt World Champion. No minimum for juveniles (16-17)."
+      },
+      {
+        "belt": "Purple",
+        "minAge": 16,
+        "minTimeMonths": 18,
+        "note": "1.5 years for adults 18+. 1 year if previously juvenile blue belt; none if previously orange/green and juvenile blue, juvenile purple, or Adult Purple Belt World Champion. Juvenile purple belts can only receive brown in the Adult division."
+      },
+      {
+        "belt": "Brown",
+        "minAge": 18,
+        "minTimeMonths": 12,
+        "note": "1 year. None if Adult Brown Belt World Champion."
+      },
+      {
+        "belt": "Black",
+        "minAge": 19,
+        "minTimeMonths": 372,
+        "note": "Age: the document prints '18 years old or older*' with the footnote '18 years only for athletes who have won the Adult World Champion title at Brown Belt', so 19 is the effective minimum for everyone else. Time: 31 years as a black belt before Red and Black; fixed, not a minimum (art. 3.1.4, 3.1.5)."
+      },
+      {
+        "belt": "Red and Black (7th degree)",
+        "minAge": 49,
+        "minTimeMonths": 84,
+        "note": "7 years, fixed."
+      },
+      {
+        "belt": "Red and White (8th degree)",
+        "minAge": 56,
+        "minTimeMonths": 120,
+        "note": "10 years, fixed."
+      },
+      {
+        "belt": "Red (9th and 10th degree)",
+        "minAge": 66,
+        "minTimeMonths": null,
+        "note": "Time 'undefined' in the IBJJF document."
+      }
+    ],
+    "youth": [
+      {
+        "belt": "White",
+        "minAge": 4,
+        "maxAge": 15,
+        "note": "IBJJF lists white as 'any age'; 4-15 is the span of the youth system. No minimum time in any youth belt."
+      },
+      {
+        "belt": "Grey and White",
+        "minAge": 4,
+        "maxAge": 15,
+        "note": "Grey group, ages 4-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Grey",
+        "minAge": 4,
+        "maxAge": 15,
+        "note": "Grey group, ages 4-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Grey and Black",
+        "minAge": 4,
+        "maxAge": 15,
+        "note": "Grey group, ages 4-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Yellow and White",
+        "minAge": 7,
+        "maxAge": 15,
+        "note": "Yellow group, ages 7-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Yellow",
+        "minAge": 7,
+        "maxAge": 15,
+        "note": "Yellow group, ages 7-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Yellow and Black",
+        "minAge": 7,
+        "maxAge": 15,
+        "note": "Yellow group, ages 7-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Orange and White",
+        "minAge": 10,
+        "maxAge": 15,
+        "note": "Orange group, ages 10-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Orange",
+        "minAge": 10,
+        "maxAge": 15,
+        "note": "Orange group, ages 10-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Orange and Black",
+        "minAge": 10,
+        "maxAge": 15,
+        "note": "Orange group, ages 10-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Green and White",
+        "minAge": 13,
+        "maxAge": 15,
+        "note": "Green group, ages 13-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Green",
+        "minAge": 13,
+        "maxAge": 15,
+        "note": "Green group, ages 13-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      },
+      {
+        "belt": "Green and Black",
+        "minAge": 13,
+        "maxAge": 15,
+        "note": "Green group, ages 13-15 (art. 2.1.1). No minimum time (art. 3.1.1)."
+      }
+    ],
+    "blackBeltDegrees": [
+      {
+        "degree": 1,
+        "minYearsAtPrevious": 3,
+        "note": "After 3 years of proven activity as a black belt registered with IBJJF."
+      },
+      {
+        "degree": 2,
+        "minYearsAtPrevious": 3,
+        "note": "6 years total as a black belt."
+      },
+      {
+        "degree": 3,
+        "minYearsAtPrevious": 3,
+        "note": "9 years total."
+      },
+      {
+        "degree": 4,
+        "minYearsAtPrevious": 5,
+        "note": "14 years total."
+      },
+      {
+        "degree": 5,
+        "minYearsAtPrevious": 5,
+        "note": "19 years total."
+      },
+      {
+        "degree": 6,
+        "minYearsAtPrevious": 5,
+        "note": "24 years total."
+      },
+      {
+        "degree": 7,
+        "minYearsAtPrevious": 7,
+        "note": "Red and Black belt. 31 years total."
+      },
+      {
+        "degree": 8,
+        "minYearsAtPrevious": 7,
+        "note": "Red and White belt. 38 years total."
+      },
+      {
+        "degree": 9,
+        "minYearsAtPrevious": 10,
+        "note": "Red belt. 48 years total."
+      },
+      {
+        "degree": 10,
+        "minYearsAtPrevious": null,
+        "note": "Red belt. Given only to the pioneers of Brazilian Jiu-Jitsu (Carlos, Oswaldo, George, Gastao and Helio Gracie); not attainable."
+      }
+    ]
+  }
+}
