@@ -134,7 +134,7 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
                 <div className="ed-demo-acts">
                   <button className="icon-btn" aria-label={`Rename ${c.demo.name}`} title="Rename" data-act="rename" onClick={() => setRenaming({ id: c.id, name: c.demo.name })}><IEdit size={20} /></button>
                   <button className="icon-btn" aria-label={`Duplicate ${c.demo.name}`} title="Duplicate" data-act="duplicate" onClick={() => duplicate(c)}><ICopy size={20} /></button>
-                  <button className="icon-btn" aria-label={`Export ${c.demo.name} as JSON`} title="Export JSON" data-act="export" onClick={() => { downloadJson(exportFileName(c.demo), exportDemo(c.demo)); toast('Demo exported'); }}><IDownload size={20} /></button>
+                  <button className="icon-btn" aria-label={`Export ${c.demo.name} as JSON`} title="Export JSON" data-act="export" onClick={() => { downloadJson(exportFileName(c.demo), exportDemo(c.demo)).then((ok) => toast(ok ? 'Demo exported' : 'Export was not saved')); }}><IDownload size={20} /></button>
                   <button className="icon-btn" aria-label={`Delete ${c.demo.name}`} title="Delete" data-act="delete" onClick={() => setDeleting(c)}><ITrash size={20} /></button>
                 </div>
               </div>

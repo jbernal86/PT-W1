@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { IS_ARTIFACT } from '../app/env';
 import { db, downloadJson, exportBackup, importBackup, kvGet, kvSet, localDate, saveProfile, useProfile, validateBackup, wipeAll, TABLES } from '../data/db';
 import type { Attire, BackupFile, Profile } from '../data/types';
 import { TECHNIQUES, validateTechniques } from '../data/techniques';
@@ -134,9 +135,9 @@ function DataPage() {
 
   const doExport = async () => {
     const file = await exportBackup();
-    downloadJson(`rollforge-backup-${localDate()}.json`, file);
+    if (!(await downloadJson(`rollforge-backup-${localDate()}.json`, file))) { toast('Backup was not saved'); return; }
     await kvSet('backup.last', new Date().toISOString());
-    toast('Backup file saved to your downloads'); refresh();
+    toast(IS_ARTIFACT ? 'Backup file saved' : 'Backup file saved to your downloads'); refresh();
   };
   const onFile = async (f: File | undefined) => {
     setErr(null);
@@ -191,7 +192,7 @@ function DataPage() {
 function CoachSettings() {
   const [voice, setVoice] = useState(false);
   useEffect(() => { kvGet('voice.enabled', false).then(setVoice); }, []);
-  const hasSpeech = typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
+  const hasSpeech = !IS_ARTIFACT && typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
   return (
     <div className="page">
       <Head title="Coach and voice" />
@@ -220,6 +221,13 @@ function InstallPanel() {
   const pwa = usePwa();
   const online = useOnline();
   const toast = useToast();
+  if (IS_ARTIFACT) return (
+    <section className="panel stack tight">
+      <span className="label">Where this is running</span>
+      <p className="small muted">You are using ROLLFORGE inside the Claude app, as a page only you can open. It needs a connection to load, and there is no home-screen install from here.</p>
+      <p className="small muted">Your training data is kept in this app’s storage on this device. It is not sent anywhere and it does not follow you to another device. The app can clear that storage, so export a backup file from Your data now and then.</p>
+    </section>
+  );
   return (
     <section className="panel stack tight">
       <div className="row between"><span className="label">Install and offline</span><span className={`tag ${online ? '' : 'draft'}`}>{online ? 'Online' : 'Offline'}</span></div>

@@ -141,6 +141,12 @@ Not exercised: some keyboard shortcuts, editor-side export/duplicate/delete, the
 single-root plan is unreadable when fitted to a phone screen; focus, find, overview and the minimap are the tools for that.
 The two starter chains are developer-written suggestions, like the rest of the content.
 
+## 5b. In-app build (`npm run build:artifact`)
+
+Checked in a local copy of the Claude viewer at 1200x800: the page starts with no errors, the 3D athlete renders (WebGL and
+the mesh worker run), onboarding completes (browser storage works in the frame) and the hash routes navigate (Library lists
+71 techniques). Not checked: a real phone, the backup save prompt, the round timer's sound in the frame.
+
 ## 6. Privacy checks
 
 - No `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource` anywhere in `src/` (searched).

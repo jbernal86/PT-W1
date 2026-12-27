@@ -352,7 +352,7 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
       <span className={`ed-save s-${saveShown}`} data-save-state={saveShown} role="status">{SAVE_LABEL[saveShown]}</span>
       <button className="icon-btn" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)" data-act="undo" disabled={!ed.canUndo || preview} onClick={doUndo}><IUndo /></button>
       <button className="icon-btn" aria-label="Redo" title="Redo (Shift+Ctrl/Cmd+Z)" data-act="redo" disabled={!ed.canRedo || preview} onClick={doRedo}><IRedo /></button>
-      <button className="icon-btn ed-hide-m" aria-label="Export JSON" title="Export JSON" data-act="export-bar" onClick={() => { exportCurrent(demo); toast('Demo exported'); }}><IDownload /></button>
+      <button className="icon-btn ed-hide-m" aria-label="Export JSON" title="Export JSON" data-act="export-bar" onClick={() => { exportCurrent(demo).then((ok) => toast(ok ? 'Demo exported' : 'Export was not saved')); }}><IDownload /></button>
       <button className={`btn sm ed-preview-btn${preview ? ' on' : ''}`} aria-pressed={preview} data-act="preview" onClick={() => { stage?.pause(); setPreview(!preview); }} title="Show the demo exactly as a learner sees it">
         <IEye size={18} /><span>{preview ? 'Back to editing' : 'Preview in player'}</span>
       </button>

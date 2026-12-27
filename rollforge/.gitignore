@@ -4,3 +4,4 @@ dev-dist
 *.local
 .shots
 qa-out/
+dist-artifact/

@@ -59,3 +59,10 @@ node scripts/qa-offline.mjs   # with `npm run preview` running: offline, persist
 - `docs/known-limitations.md` — what is not done or not verified
 - `docs/research/` — competitive analysis and rules research with sources
 - `CLAUDE.md` — working notes and conventions for future development sessions
+
+## Inside the Claude app (private page)
+
+`npm run build:artifact` makes a second build in `dist-artifact/` that runs as a private page inside the Claude app, which is
+the quickest way to use ROLLFORGE on a phone. Differences from the normal build: no service worker (so it needs a connection
+to load and cannot be installed to the home screen), dictation is hidden, and backup/export files go through the Claude app's
+own save prompt. Data is kept in that app's storage on the device and can be cleared by the app, so export backups.

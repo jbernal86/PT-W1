@@ -10,8 +10,8 @@ import type { Ed } from './types';
 
 const TECH_OPTIONS = TECHNIQUES.map((t) => ({ id: t.id, name: t.name })).sort((x, y) => x.name.localeCompare(y.name));
 
-export function exportCurrent(demo: TechniqueDemo) {
-  downloadJson(exportFileName(demo), exportDemo(demo));
+export function exportCurrent(demo: TechniqueDemo): Promise<boolean> {
+  return downloadJson(exportFileName(demo), exportDemo(demo));
 }
 
 export function DemoPanel({ ed }: { ed: Ed }) {
@@ -65,7 +65,7 @@ export function DemoPanel({ ed }: { ed: Ed }) {
       </Group>
       <Text name="notes" label="Notes" multiline value={demo.notes ?? ''} placeholder="Authoring notes, open questions for an instructor." onChange={(v) => set({ notes: v || undefined }, 'notes')} onCommit={ed.seal} />
       <Group title="Export">
-        <button className="btn sm" data-act="export" onClick={() => { exportCurrent(demo); toast('Demo exported'); }}><IDownload size={16} />Export JSON</button>
+        <button className="btn sm" data-act="export" onClick={() => { exportCurrent(demo).then((ok) => toast(ok ? 'Demo exported' : 'Export was not saved')); }}><IDownload size={16} />Export JSON</button>
         <p className="tiny dim">Writes <code>{exportFileName(demo)}</code> in the exact <code>TechniqueDemo</code> shape used in <code>src/demos</code>. Review stays “draft”.</p>
       </Group>
     </div>

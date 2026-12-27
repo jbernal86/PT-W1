@@ -644,7 +644,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
           <Legend />
           <span className="label hr-label">Plan file</span>
           <div className="gp-menu">
-            <button type="button" onClick={() => { exportPlan(planOf(plan, doc)); toast('Plan exported'); }}><IDownload size={20} />Export as JSON</button>
+            <button type="button" onClick={() => { exportPlan(planOf(plan, doc)).then((ok) => toast(ok ? 'Plan exported' : 'Export was not saved')); }}><IDownload size={20} />Export as JSON</button>
             <button type="button" onClick={() => { void duplicate(); }}><ICopy size={20} />Duplicate plan</button>
             <button type="button" className="danger" onClick={() => setSheet('delete')}><ITrash size={20} />Delete plan</button>
           </div>

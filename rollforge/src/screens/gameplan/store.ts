@@ -66,8 +66,8 @@ export async function copyPlan(planId: string): Promise<GamePlan | null> {
 export const renamePlan = (planId: string, name: string) => db.gamePlans.update(planId, { name: name.trim() || 'Untitled plan', updatedAt: localIso() });
 
 const fileSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'plan';
-export function exportPlan(plan: GamePlan): void {
-  downloadJson(`rollforge-game-plan-${fileSlug(plan.name)}.json`, planToFile(plan, new Date().toISOString()));
+export function exportPlan(plan: GamePlan): Promise<boolean> {
+  return downloadJson(`rollforge-game-plan-${fileSlug(plan.name)}.json`, planToFile(plan, new Date().toISOString()));
 }
 
 export async function importPlan(file: File): Promise<{ ok: true; plan: GamePlan; fixes: number } | { ok: false; error: string }> {

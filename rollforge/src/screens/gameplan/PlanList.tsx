@@ -118,7 +118,7 @@ export function PlanList() {
             <a href={href(`/game/${menuFor.id}/play`)}><IPlay size={20} />What happens next?</a>
             <button type="button" onClick={() => { setRenaming(menuFor); setMenuFor(null); }}><IEdit size={20} />Rename</button>
             <button type="button" onClick={() => { const p = menuFor; setMenuFor(null); void run('Duplicate', async () => { if (await copyPlan(p.id)) toast('Plan duplicated'); }); }}><ICopy size={20} />Duplicate</button>
-            <button type="button" onClick={() => { exportPlan(menuFor); setMenuFor(null); toast('Plan exported'); }}><IDownload size={20} />Export as JSON</button>
+            <button type="button" onClick={() => { exportPlan(menuFor).then((ok) => toast(ok ? 'Plan exported' : 'Export was not saved')); setMenuFor(null); }}><IDownload size={20} />Export as JSON</button>
             <button type="button" className="danger" onClick={() => { setDeleting(menuFor); setMenuFor(null); }}><ITrash size={20} />Delete</button>
           </div>
         </Sheet>

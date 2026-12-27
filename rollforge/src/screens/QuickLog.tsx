@@ -1,5 +1,6 @@
 // Global "LOG" sheet. Built for speed: defaults come from the last session, so a normal class is LOG → SAVE.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { IS_ARTIFACT } from '../app/env';
 import { db, kvGet, localIso, useLive } from '../data/db';
 import { blankSession, saveSession } from '../data/actions';
 import { OUTCOME_LABEL, POSITION_LABEL, SESSION_LABEL, type PositionId, type Session, type SessionTechnique, type SessionType, type TechniqueOutcome } from '../data/types';
@@ -15,6 +16,7 @@ const POSITIONS: PositionId[] = ['standing', 'closed-guard', 'open-guard', 'half
 
 type Rec = { start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null; continuous: boolean; interimResults: boolean; lang: string };
 const speechCtor = (): (new () => Rec) | null => {
+  if (IS_ARTIFACT) return null; // the Claude app's frame refuses the microphone
   const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };

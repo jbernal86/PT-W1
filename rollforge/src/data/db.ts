@@ -2,6 +2,7 @@
 import Dexie, { liveQuery, type Table } from 'dexie';
 import { useEffect, useRef, useState } from 'react';
 import { LOOK_A, LOOK_B } from '../engine/athlete';
+import { IS_ARTIFACT } from '../app/env';
 import type {
   BackupFile, CurriculumMark, CustomDemo, GamePlan, KV, MatchRecord, Profile, ReviewLog, Session, TechniqueProgress, Tournament,
 } from './types';
@@ -136,9 +137,23 @@ export async function wipeAll(): Promise<void> {
   });
 }
 
-export function downloadJson(name: string, obj: unknown) {
-  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+type SaveFn = (r: { filename: string; data: string }) => Promise<{ status: string }>;
+/**
+ * Offer a JSON file to the user. In a normal browser this is a download link. Inside the Claude app the frame refuses
+ * downloads, so the file goes through the app's own save prompt; resolves false if it was declined or is unavailable.
+ */
+export async function downloadJson(name: string, obj: unknown): Promise<boolean> {
+  const text = JSON.stringify(obj, null, 2);
+  if (IS_ARTIFACT) {
+    try {
+      const claude = (window as unknown as { claude?: { use: (n: string) => Promise<{ save: SaveFn } | null> } }).claude;
+      const dl = claude ? await Promise.race([claude.use('downloads'), new Promise<null>((r) => setTimeout(() => r(null), 8000))]) : null;
+      if (!dl) return false;
+      await dl.save({ filename: name, data: text });
+      return true;
+    } catch { return false; }
+  }
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -146,6 +161,7 @@ export function downloadJson(name: string, obj: unknown) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
 }
 
 /** Ask the browser not to evict our data under storage pressure. Returns whether it is persistent. */

@@ -92,3 +92,12 @@ Written to be read before trusting the app with anything that matters. Nothing h
 
 - The build environment could not fetch several competitor and federation websites directly; where a claim could not be
   checked it is marked "inferred" in `docs/research/competitive-analysis.md` or "unverified" in the rules data.
+
+## In-app build (private page inside the Claude app)
+
+- Needs a connection to load; no offline use and no home-screen install from there.
+- Training data sits in the Claude app's page storage on that device. The app can clear it, and it does not sync to other
+  devices. Export a backup file regularly.
+- Dictation is hidden (the frame refuses the microphone). Round-timer vibration and screen wake lock may be refused.
+- Tested only in a local copy of the viewer on a desktop-size window: start-up, 3D, onboarding (so storage works there) and
+  navigation. Not tested on a phone, and the save prompt for backups was not exercised.

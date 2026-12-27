@@ -1,5 +1,6 @@
 // Service worker registration + install prompt. Production builds only; the dev server never registers a worker.
 import { useEffect, useState } from 'react';
+import { IS_ARTIFACT } from './env';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -13,7 +14,7 @@ export function initPwa() {
   if (typeof window === 'undefined') return;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e as InstallEvent; state.canInstall = true; emit(); });
   window.addEventListener('appinstalled', () => { installEvent = null; state.canInstall = false; emit(); });
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  if (import.meta.env.PROD && !IS_ARTIFACT && 'serviceWorker' in navigator) {
     import('virtual:pwa-register').then(({ registerSW }) => {
       updater = registerSW({
         onNeedRefresh() { state.updateReady = true; emit(); },

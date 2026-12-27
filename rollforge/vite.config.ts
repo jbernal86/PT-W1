@@ -1,14 +1,17 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
-export default defineConfig({
+// The artifact build runs as a private page inside the Claude app: no service worker (the frame refuses one), one entry.
+const pwaStub: Plugin = { name: 'pwa-register-stub', resolveId: (id: string) => (id === 'virtual:pwa-register' ? '\0pwa-stub' : null), load: (id: string) => (id === '\0pwa-stub' ? 'export const registerSW = () => async () => {};' : null) };
+
+export default defineConfig(({ mode }): import('vite').UserConfig => ({
   // Relative base so the built app works from any folder or sub-path (local preview, a NAS, a static host).
   base: './',
-  plugins: [
+  plugins: mode === 'artifact' ? [react(), pwaStub] : [
     react(),
     VitePWA({
       registerType: 'prompt',
@@ -50,7 +53,8 @@ export default defineConfig({
   worker: { format: 'es' },
   build: {
     target: 'es2022',
-    rollupOptions: { input: { main: resolve(__dirname, 'index.html'), lab: resolve(__dirname, 'lab.html') } },
+    outDir: mode === 'artifact' ? 'dist-artifact' : 'dist',
+    rollupOptions: { input: mode === 'artifact' ? { main: resolve(__dirname, 'index.html') } : { main: resolve(__dirname, 'index.html'), lab: resolve(__dirname, 'lab.html') } },
   },
   server: { port: 5173, strictPort: true },
-});
+}));
