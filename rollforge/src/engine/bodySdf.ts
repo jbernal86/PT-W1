@@ -331,11 +331,11 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
     el('thigh' + side, add(mid(H, K), [sg * 0.008, 0.02, 0.028]), [0.06 * g, 0.17, 0.055 * g], 0.03);
     el('thigh' + side, add(mid(H, K), [0, 0.03, -0.03]), [0.056 * g, 0.16, 0.05 * g], 0.03);
     el('thigh' + side, add(K, [sg * -0.022, 0.085, 0.03]), [0.03 * g, 0.05, 0.026 * g], 0.03); // inner quad above the knee
-    el('shin' + side, add(K, [0, 0, 0.012]), [0.049 * g, 0.055, 0.05 * g], 0.025);
-    el('shin' + side, add(K, [0, -0.004, 0.047]), [0.024, 0.027, 0.014], 0.016); // kneecap
+    el('shin' + side, add(K, [0, 0, 0.008]), [0.0475 * g, 0.062, 0.047 * g], 0.035);
+    el('shin' + side, add(K, [0, -0.002, 0.042]), [0.023, 0.027, 0.0125], 0.022); // kneecap
     rc('shin' + side, K, A, 0.05 * g, 0.034, 0.025, true);
-    el('shin' + side, [A[0] + sg * 0.012, 0.375, -0.034], [0.036 * g, 0.1, 0.042 * g], 0.022); // calf, outer head
-    el('shin' + side, [A[0] - sg * 0.016, 0.385, -0.036], [0.036 * g, 0.092, 0.044 * g], 0.022); // calf, inner head
+    el('shin' + side, [A[0] + sg * 0.017, 0.375, -0.028], [0.041 * g, 0.115, 0.045 * g], 0.03); // calf, outer head
+    el('shin' + side, [A[0] - sg * 0.02, 0.38, -0.03], [0.041 * g, 0.105, 0.046 * g], 0.03); // calf, inner head
     rc('shin' + side, [A[0], 0.23, -0.04], [A[0], 0.085, -0.05], 0.016, 0.0125, 0.02, false); // achilles
     // foot
     el('foot' + side, add(A, [0, -0.047, -0.03]), [0.03, 0.038, 0.045], 0.015, true);
@@ -363,6 +363,8 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
     el('spine2', [0, 1.34, -0.014], [(0.176 - 0.014 * f) * gt, 0.17, 0.128 * gt], 0.03, true);
     el('spine2', [0, 1.435, -0.022], [sh - 0.015, 0.076, 0.104], 0.035, true);
     el('spine1', [0, 1.14, -0.002], [(0.168 - 0.012 * f) * gt, 0.105, 0.124 * gt], 0.035, true);
+    // the yoke hangs from the neck to the point of the shoulder in one slope, so the shoulders are not two separate balls
+    for (const sg of [1, -1]) rc('spine2', [sg * 0.075, 1.492, -0.03], [sg * (sh - 0.012), 1.449, -0.022], 0.046, 0.057, 0.04);
     el('spine2', [0, 1.36, 0.036], [0.168 - 0.012 * f, 0.1, 0.09 + 0.004 * f], 0.04); // the cloth spans the chest instead of clinging to it
     // lapels: a thick rolled band, sunk into the jacket so about a centimetre stands proud
     const shell = prims.slice();
@@ -666,5 +668,5 @@ const hairSet = new WeakSet<Prim>();
 const capSet = new WeakSet<Prim>();
 
 export function bodyKey(params: BodyParams, outfit: OutfitParams, voxel: number): string {
-  return ['v3', params.sex, params.height.toFixed(3), params.build.toFixed(2), outfit.attire, outfit.sleeves, outfit.bottoms, outfit.hair, voxel.toFixed(4)].join('|');
+  return ['v5', params.sex, params.height.toFixed(3), params.build.toFixed(2), outfit.attire, outfit.sleeves, outfit.bottoms, outfit.hair, voxel.toFixed(4)].join('|');
 }

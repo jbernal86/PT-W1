@@ -1,6 +1,6 @@
 // Athlete = generated skinned body mesh + material + solved skeleton.
 import {
-  Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, MeshStandardMaterial, Skeleton, SkinnedMesh, Vector3, Vector4,
+  Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, MeshStandardMaterial, Skeleton, SkinnedMesh, Vector2, Vector3, Vector4,
 } from 'three';
 import { BONES, BONE_INDEX, buildRig, type BodyParams, type Rig } from './skeleton';
 import { bodyKey, buildBody, FACE, HAIR_STYLES, type OutfitParams } from './bodySdf';
@@ -77,6 +77,8 @@ export interface AthleteUniforms {
   uFootX: { value: number };
   /** view-space direction toward the key light, and the strength of the warm wrap it gives skin */
   uKeyDir: { value: Vector3 }; uWrap: { value: number };
+  /** how far each joint is bent, 0 straight to 1 closed: [elbow L, elbow R, knee L, knee R] and [hip L, hip R]; drives the cloth folds */
+  uBend: { value: Vector4 }; uBendHip: { value: Vector2 };
 }
 
 const f4 = (n: number) => n.toFixed(4);
@@ -99,6 +101,7 @@ function makeMaterial(): { material: MeshStandardMaterial; uniforms: AthleteUnif
     uScale: { value: 1 }, uHairStyle: { value: 0 }, uBeard: { value: 0 }, uFemale: { value: 0 }, uInk: { value: 1 },
     uRigA: { value: new Vector4(0.198, 1.452, 0.169, 0.838) }, uFootX: { value: 0.1 },
     uKeyDir: { value: new Vector3(0.35, 0.8, 0.48).normalize() }, uWrap: { value: 0.5 },
+    uBend: { value: new Vector4() }, uBendHip: { value: new Vector2() },
   };
   const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.0 });
   material.onBeforeCompile = (shader) => {
@@ -119,16 +122,69 @@ vHi = 0.0;
       .replace('#include <common>', `#include <common>
 uniform vec3 uSkin, uTop, uBottom, uTrim, uRank, uHair, uBar, uStripe, uRim, uHiColor, uBrow, uIris, uLip, uKeyDir;
 uniform float uStripes, uRimPower, uGi, uScale, uHairStyle, uBeard, uFemale, uInk, uWrap;
-uniform vec4 uRigA;
+uniform vec4 uRigA, uBend;
+uniform vec2 uBendHip;
 uniform float uFootX;
 varying vec4 vG; varying vec4 vX; varying vec3 vRest; varying float vHi;
-float rfCloth, rfSkin, rfGloss, rfHair, rfBump, rfFace;
+float rfFoldH, rfCloth, rfSkin, rfGloss, rfHair, rfBump, rfFace;
 ${FACE_GLSL}
 float rfHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float rfNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(rfHash(i), rfHash(i + vec2(1.0, 0.0)), f.x), mix(rfHash(i + vec2(0.0, 1.0)), rfHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float rfHash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float rfNoise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 o = vec2(0.0, 1.0);
+  return mix(mix(mix(rfHash3(i), rfHash3(i + o.yxx), f.x), mix(rfHash3(i + o.xyx), rfHash3(i + o.yyx), f.x), f.y),
+             mix(mix(rfHash3(i + o.xxy), rfHash3(i + o.yxy), f.x), mix(rfHash3(i + o.xyy), rfHash3(i + o.yyy), f.x), f.y), f.z);
+}
+// cloth folds: rounded ridges with narrow valleys, long across the first axis of q. 0 in a valley, 1 on a ridge
+float rfRidge(vec3 q) {
+  float n = abs(2.0 * rfNoise3(q) - 1.0);
+  return 1.0 - (1.0 - n) * (1.0 - n);
+}
+float rfBell(float d, float w) { d /= w; return exp(-d * d); }
+// Height of the folds in metres. They gather where cloth really gathers: in the crook of a bent elbow, knee or hip,
+// above the cuffs, over the belt; a tight rash guard keeps only a hint of them.
+// arm and top are soft weights: a hard switch between two regions would show as a line of broken pixels.
+float rfFolds(vec3 p, float ax, float along, float arm, float top) {
+  float L = smoothstep(-0.02, 0.02, p.x);
+  float h = 0.0;
+  float ampT = mix(0.22, 1.0, uGi), ampB = mix(0.55, 1.0, uGi);
+  if (arm * top > 0.002) {
+    float bend = mix(uBend.y, uBend.x, L);
+    float crook = rfBell(along - 0.3, 0.075) * smoothstep(-0.05, 0.02, p.z);
+    float back = rfBell(along - 0.3, 0.05) * (1.0 - smoothstep(-0.04, 0.0, p.z));
+    float u = along + 0.4 * p.z * clamp((0.3 - along) / 0.06, -1.0, 1.0) + 0.1 * p.y;   // folds fan out from the crook
+    float a = rfRidge(vec3(u * 32.0, p.y * 11.0, p.z * 13.0)) * (0.0046 * bend * crook + 0.0008);
+    a += rfRidge(vec3(u * 17.0 + 7.0, p.y * 9.0, p.z * 9.0)) * 0.0028 * (1.0 - 0.8 * back * bend);
+    a += rfRidge(vec3(along * 30.0, p.y * 14.0, p.z * 14.0 + 3.0)) * 0.0024 * rfBell(along - 0.43, 0.05) * uGi;
+    h += a * arm * top * ampT;
+  }
+  if ((1.0 - arm) * top > 0.002) {
+    float waist = rfBell(p.y - 1.1, 0.075), pit = rfBell(length(vec2(ax - uRigA.x + 0.03, p.y - uRigA.y + 0.09)), 0.1);
+    float yq = p.y + 0.55 * ax;                                                 // pulled from the armpit toward the knot
+    float a = rfRidge(vec3(p.x * 22.0, p.y * 9.0, p.z * 22.0)) * 0.0046 * waist;
+    a += rfRidge(vec3(yq * 17.0, p.x * 8.0, p.z * 8.0 + 5.0)) * (0.0018 + 0.0034 * pit);
+    a += rfRidge(vec3(p.x * 18.0 + 3.0, p.y * 6.0, p.z * 18.0)) * 0.0034 * (1.0 - smoothstep(0.96, 1.02, p.y));
+    h += a * (1.0 - arm) * top * ampT;
+  }
+  if (top < 0.998) {
+    float knee = mix(uBend.w, uBend.z, L), hip = mix(uBendHip.y, uBendHip.x, L);
+    float crook = rfBell(p.y - 0.5, 0.085) * (1.0 - smoothstep(-0.03, 0.03, p.z));
+    float groin = rfBell(p.y - 0.9 + 0.35 * (ax - 0.09), 0.075) * smoothstep(-0.02, 0.05, p.z);
+    float u = p.y + 0.45 * p.z * clamp((p.y - 0.5) / 0.08, -1.0, 1.0) + 0.3 * (ax - 0.12);
+    float taut = 1.0 - 0.8 * knee * rfBell(p.y - 0.5, 0.09) * smoothstep(0.0, 0.05, p.z);   // the cloth is stretched over a bent kneecap
+    float a = rfRidge(vec3(u * 28.0, ax * 12.0, p.z * 12.0)) * (0.0056 * knee * crook + 0.0048 * hip * groin + 0.0006 * taut);
+    a += rfRidge(vec3(u * 11.0 + 11.0, ax * 8.0, p.z * 8.0)) * 0.0038 * taut;
+    a += rfRidge(vec3((p.y + 0.5 * ax) * 21.0, ax * 14.0, p.z * 14.0 + 9.0)) * 0.0028 * rfBell(p.y - uRigA.z - 0.06, 0.045) * uGi;
+    h += a * (1.0 - top) * ampB;
+  }
+  return h;
 }
 // an anti-aliased line of half-width w around d = 0 that fades out instead of shimmering once it is thinner than a pixel
 float rfHlMin(float a, float b) {
@@ -154,7 +210,7 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
   float aa = clamp(px * uScale, 0.0005, 0.004);
   float cav = vX.z;
   vec3 col = uSkin;
-  rfSkin = 1.0; rfGloss = 0.0; rfHair = 0.0; rfBump = 0.0; rfFace = 0.0;
+  rfSkin = 1.0; rfGloss = 0.0; rfHair = 0.0; rfBump = 0.0; rfFace = 0.0; rfFoldH = 0.0;
 
   // ---- face: eyes, brows, lips and facial hair painted on the sculpt ------------------------------------
   if (p.y > 1.555 && p.y < 1.74 && p.z > -0.04) {
@@ -308,6 +364,8 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
   if (rfCloth > 0.0) {
     vec3 cloth = mix(uBottom, uTop, inTop);
     cloth = mix(cloth, uTrim, inTrim);
+    // even black cotton returns some light; without this floor a black kit is a hole in the picture with no folds or form
+    cloth = cloth * 0.965 + vec3(0.017, 0.0175, 0.019);
     float seam = 0.0;
     float along = (ax - uRigA.x) * 0.70710678 - (p.y - uRigA.y) * 0.70710678;
     if (uGi > 0.5) {
@@ -340,6 +398,13 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
       seam = max(seam, rfLine(vG.x - 0.008 * uScale, 0.0005 * uScale, aa) * inTop * 0.6);
       seam = max(seam, rfLine(vG.y - 0.01 * uScale, 0.0005 * uScale, aa) * inBottom * (1.0 - inTop) * 0.6);
     }
+    // folds: relief for the light, plus a little shade in the valleys so they also read in flat light. Not on the lapel band.
+    vec3 aq = vec3(ax - uRigA.x - along * 0.70710678, p.y - uRigA.y + along * 0.70710678, p.z + 0.014);
+    float armW = smoothstep(-0.03, 0.06, along) * (1.0 - smoothstep(0.085, 0.13, length(aq)));
+    float topW = smoothstep(-0.006, 0.006, vG.x);
+    rfFoldH = rfFolds(p, ax, along, armW, topW) * (1.0 - inTrim) * (uGi > 0.5 ? smoothstep(0.017, 0.03, vX.w) : 1.0) * rfFade(0.03, px);
+    float amp = mix(mix(0.55, 0.22, topW), 1.0, uGi);
+    cloth *= mix(1.0, 0.8 + 0.2 * clamp(rfFoldH / (0.0036 * amp), 0.0, 1.3), 0.85 * amp);
     float lum = dot(cloth, vec3(0.3, 0.6, 0.1));
     cloth = mix(cloth, lum > 0.16 ? cloth * 0.66 : cloth + 0.08, clamp(seam, 0.0, 1.0) * 0.5);
     rfBump -= clamp(seam, 0.0, 1.0) * 0.0007 * rfCloth;
@@ -377,6 +442,7 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
   rfBump += rfCloth * weave * mix(0.00006, 0.00026, uGi) * wfade;
   // soft fold shading in the creases of the cloth
   col *= 1.0 - rfCloth * cav * mix(0.3, 0.5, uGi);
+  rfBump += rfFoldH * uScale * (1.0 - smoothstep(-aa, aa, vG.z));
   diffuseColor.rgb = col;
 }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -424,6 +490,8 @@ const LIMB_GROUPS: Record<string, string[]> = {
   hips: ['pelvis'], torso: ['spine1', 'spine2'], head: ['head', 'neck'],
 };
 export const HIGHLIGHT_PARTS = [...Object.keys(LIMB_GROUPS), ...BONES];
+
+const tmpA = new Vector3(), tmpB = new Vector3();
 
 export class Athlete {
   readonly group = new Group();
@@ -548,6 +616,12 @@ export class Athlete {
       this.bones[i].quaternion.copy(s.quat[i]);
     }
     this.group.updateMatrixWorld(true);
+    // 0 for a straight joint, 1 when the two bones are folded together (rest bones: arms along ±45°, legs down)
+    const at = (b: string) => s.pos[BONE_INDEX[b]];
+    const bend = (a: string, j: string, e: string) => Math.min(1, Math.max(0, tmpA.subVectors(at(j), at(a)).angleTo(tmpB.subVectors(at(e), at(j))) / 2.3));
+    const hip = (x: string) => Math.min(1, Math.max(0, tmpA.subVectors(at('pelvis'), at('spine2')).angleTo(tmpB.subVectors(at('shin' + x), at('thigh' + x))) / 1.9));
+    this.uniforms.uBend.value.set(bend('upperArmL', 'forearmL', 'handL'), bend('upperArmR', 'forearmR', 'handR'), bend('thighL', 'shinL', 'footL'), bend('thighR', 'shinR', 'footR'));
+    this.uniforms.uBendHip.value.set(hip('L'), hip('R'));
   }
 
   setHighlight(parts: string[] | undefined) {
