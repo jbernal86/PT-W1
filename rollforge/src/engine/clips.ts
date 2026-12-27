@@ -49,6 +49,21 @@ export function requestClip(demo: TechniqueDemo, o: BakeOptions, mirror = false)
   return p;
 }
 
+/** Work out clips nobody has asked for yet, one at a time while the app is idle, so they open at once later. Returns a stop function. */
+export function prepareClips(demos: TechniqueDemo[], o: BakeOptions): () => void {
+  let stop = false;
+  const idle = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
+  void (async () => {
+    for (const d of demos) {
+      await new Promise<void>((f) => idle(f));
+      if (stop || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!getWorker()) return; // never on the main thread
+      await requestClip(d, o);
+    }
+  })();
+  return () => { stop = true; };
+}
+
 function plan(demo: TechniqueDemo, o: BakeOptions): Promise<MotionClip> {
   const w = getWorker();
   if (!w) return Promise.resolve().then(() => bakeDemo(demo, o));

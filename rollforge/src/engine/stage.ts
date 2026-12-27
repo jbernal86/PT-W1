@@ -51,6 +51,8 @@ export interface PlaybackState {
   step: number;
   loopStep: boolean;
   mirror: boolean;
+  /** the movement is still being worked out; play starts by itself when it is ready */
+  planning: boolean;
 }
 
 const ACCENT = '#ff2a3c';
@@ -278,6 +280,7 @@ export class Stage {
           this.clip = { demo, key, clip };
           this.planning = false;
           this.seek(this.time);
+          this.emit(true);
           // the planned movement may take more room than the first pose did
           if (this.framed && demo.keys.length > 1) this.setCamera(this.framed, false);
           if (this.wantPlay) { this.wantPlay = false; this.play(); }
@@ -410,7 +413,7 @@ export class Stage {
   }
 
   get state(): PlaybackState {
-    return { time: this.time, duration: this.demo ? demoDuration(this.demo) : 0, playing: this.playing, speed: this.speed, step: this.demo ? stepAt(this.demo, this.time) : 0, loopStep: this.loopStep, mirror: this.mirror };
+    return { time: this.time, duration: this.demo ? demoDuration(this.demo) : 0, playing: this.playing, speed: this.speed, step: this.demo ? stepAt(this.demo, this.time) : 0, loopStep: this.loopStep, mirror: this.mirror, planning: this.planning && !this.hasClip() };
   }
 
   private emit(force = false) {
@@ -476,9 +479,20 @@ export class Stage {
       this.A.sync();
       this.B.sync();
       this.invalidate();
-    } else this.applyPose(samplePose(this.demo, this.time, this.mirror));
+    } else this.applyPose(samplePose(this.demo, this.checkedOnly ? this.keyBefore(this.time) : this.time, this.mirror));
     this.refreshStep();
     this.emit();
+  }
+
+  /**
+   * Players set this: until the movement is planned, hold the last authored pose instead of blending between keys.
+   * A blend is what once sent a leg through the partner. The editor leaves it off to show the pose being edited.
+   */
+  checkedOnly = false;
+  private keyBefore(t: number) {
+    let k = this.demo!.keys[0].t;
+    for (const x of this.demo!.keys) if (x.t <= t + 1e-6) k = x.t;
+    return k;
   }
 
   private refreshStep(force = false) {
@@ -492,6 +506,9 @@ export class Stage {
     }
     this.updateOverlay();
   }
+
+  /** show the current moment again (after a setting changed what may be shown) */
+  refreshPose() { this.seek(this.time); }
 
   refreshVisuals() {
     this.lastStep = -1;

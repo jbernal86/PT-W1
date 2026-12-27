@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Stage, detectQuality, type PlaybackState, type Quality } from '../engine/stage';
 import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
+import { prepareClips } from '../engine/clips';
+import { ALL_DEMOS } from '../demos';
 import type { CameraPreset, TechniqueDemo } from '../engine/demo';
 import type { PairPose } from '../engine/pose';
 import { IArrow, ICamera, IClose, IDown, IEye, IFrameB, IFrameF, IFull, IGrip, ILoop, IMirror, IPause, IPlay, IReplay, IStepB, IStepF, ITarget } from './icons';
@@ -170,7 +172,7 @@ export interface DemoPlayerProps {
  */
 export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, autoplay, onStage, compact, mirror = false, fit }: DemoPlayerProps) {
   const [stage, setStage] = useState<Stage | null>(null);
-  const [st, setSt] = useState<PlaybackState>({ time: 0, duration: 1, playing: false, speed: 1, step: 0, loopStep: false, mirror: false });
+  const [st, setSt] = useState<PlaybackState>({ time: 0, duration: 1, playing: false, speed: 1, step: 0, loopStep: false, mirror: false, planning: false });
   const [cam, setCam] = useState<CameraPreset>(demo.camera ?? 'iso');
   const [pop, setPop] = useState<Pop>('none');
   const [autoCam, setAutoCam] = useState(true);
@@ -179,7 +181,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
   const scrub = useRef<HTMLDivElement>(null);
   const lastStep = useRef(-1);
 
-  const handleStage = useCallback((s: Stage | null) => { setStage(s); onStage?.(s); }, [onStage]);
+  const handleStage = useCallback((s: Stage | null) => { if (s) { s.checkedOnly = true; s.refreshPose(); } setStage(s); onStage?.(s); }, [onStage]);
 
   // follow the authored camera per step
   useEffect(() => {
@@ -199,6 +201,14 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
     stage.A.setFaded(show.fadeA); stage.B.setFaded(show.fadeB);
     stage.refreshVisuals();
   }, [show, stage]);
+
+  // once this movement is ready, get the other techniques ready in the background
+  useEffect(() => {
+    if (!stage || st.planning) return;
+    let stop = () => {};
+    const t = window.setTimeout(() => { stop = prepareClips(ALL_DEMOS.filter((d) => d !== demo && d.keys.length > 1), { bodyA: stage.A.look.body, bodyB: stage.B.look.body }); }, 2500);
+    return () => { window.clearTimeout(t); stop(); };
+  }, [stage, st.planning, demo, lookA, lookB]);
 
   // keyboard: space, arrows, [ ], m, l, escape closes a menu
   useEffect(() => {
@@ -253,6 +263,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <span className="tag solid">{demo.roles.A || 'Athlete one'}</span>
           {!demo.solo && <span className="tag">{demo.roles.B || 'Athlete two'}</span>}
         </div>
+        {st.planning && <div className="hud player-plan" role="status" style={{ left: 8, bottom: 8 }}><span className="tag solid">Working out the movement</span></div>}
         {demo.review === 'draft' && (
           <div className="hud player-draft"><span className="tag draft" title="Animation authored by the development team. Not yet checked by a qualified instructor.">Draft animation</span></div>
         )}
