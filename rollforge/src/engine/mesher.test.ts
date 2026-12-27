@@ -85,6 +85,18 @@ describe('grid lenses', () => {
   });
 });
 
+describe('gi collar', () => {
+  const model = buildBody(BODY, GI);
+  const at = (x: number, y: number, z: number) => { const o = new Float32Array(7); const k = model.rig.s; model.fields(x * k, y * k, z * k, o); return o; };
+  it('is cloth all the way round the neck', () => {
+    for (const [x, y, z] of [[0, 1.546, -0.1], [0.055, 1.542, -0.074], [0.08, 1.533, -0.03], [-0.08, 1.533, -0.03]]) expect(at(x, y, z)[0]).toBeGreaterThan(0);
+    expect(at(0, 1.5, 0.05)[0]).toBeLessThan(0); // the throat stays bare
+  });
+  it('gives the shader no cliff in the lapel distance (it showed as a dotted line across the shoulder)', () => {
+    for (let x = 0.03; x < 0.2; x += 0.004) for (let z = -0.06; z < 0.03; z += 0.004) expect(Math.abs(at(x, 1.48, z)[6] - at(x, 1.48, z + 0.004)[6])).toBeLessThan(0.061);
+  });
+});
+
 describe('hair', () => {
   it('every style builds, and each changes the mesh cache key', () => {
     const keys = new Set<string>();

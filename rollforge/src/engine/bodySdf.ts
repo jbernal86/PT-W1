@@ -164,7 +164,7 @@ export function hairline(x: number, y: number, z: number, lift = 0): number {
   // front: a plane tilted from the forehead back to the sideburn, bowed so the corners at the temples recede
   const front = (y - 1.759 - lift) * 0.508 - (z - 0.0775) * 0.861 - 0.01 * sstep(0.03, 0.058, ax) * sstep(1.7, 1.74, y);
   // nape: one soft curve, lowest in the middle of the neck and rising toward the ears
-  const nape = y - 1.616 - 2.6 * ax * ax + Math.max(0, z + 0.02) * 0.9;
+  const nape = y - 1.616 - 6.5 * ax * ax + Math.max(0, z + 0.02) * 0.9;
   // keep clear of the ear
   const ear = ax > 0.05 ? Math.hypot((y - 1.672) * 0.82, z + 0.007) - 0.0285 : 1;
   // rounded where the three meet, so the line has no steps or points
@@ -296,7 +296,7 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
   // neck: column, the two strap muscles running from behind the ear to the sternum, and a throat
   rc('neck', [0, 1.455, -0.016], [0, 1.605, 0.002], 0.055 - 0.008 * f + 0.004 * b, 0.0465 - 0.006 * f + 0.003 * b, 0.03, true);
   for (const sg of [1, -1]) rc('neck', [sg * 0.054, 1.628, -0.02], [sg * 0.017, 1.47, 0.048], 0.0095 - 0.002 * f, 0.0085, 0.032, false);
-  if (!f) el('neck', [0, 1.536, 0.047], [0.011, 0.014, 0.01], 0.014);
+  if (!f) el('neck', [0, 1.538, 0.0425], [0.01, 0.014, 0.0095], 0.018);
 
   buildHead();
   buildHair();
@@ -364,7 +364,7 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
     el('spine2', [0, 1.435, -0.022], [sh - 0.015, 0.076, 0.104], 0.035, true);
     el('spine1', [0, 1.14, -0.002], [(0.168 - 0.012 * f) * gt, 0.105, 0.124 * gt], 0.035, true);
     // the yoke hangs from the neck to the point of the shoulder in one slope, so the shoulders are not two separate balls
-    for (const sg of [1, -1]) rc('spine2', [sg * 0.075, 1.492, -0.03], [sg * (sh - 0.012), 1.449, -0.022], 0.046, 0.057, 0.04);
+    for (const sg of [1, -1]) rc('spine2', [sg * 0.095, 1.468, -0.034], [sg * (sh - 0.012), 1.449, -0.022], 0.044, 0.057, 0.035, false);
     el('spine2', [0, 1.36, 0.036], [0.168 - 0.012 * f, 0.1, 0.09 + 0.004 * f], 0.04); // the cloth spans the chest instead of clinging to it
     // lapels: a thick rolled band, sunk into the jacket so about a centimetre stands proud
     const shell = prims.slice();
@@ -381,13 +381,13 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
       return lo;
     };
     const onChest = (x: number, y: number): V3 => [x, y, surfZ(x, y) - lapelR0 + 0.013];
-    lapelL.push([0, 1.53, -0.074], [0.062, 1.524, -0.03], onChest(0.072, 1.478), onChest(0.037, 1.42), onChest(0.001, 1.36), onChest(-0.075, 1.2), onChest(-0.118, 1.068));
-    lapelR.push([0, 1.53, -0.074], [-0.062, 1.524, -0.03], onChest(-0.072, 1.478), onChest(-0.037, 1.42), add(onChest(-0.002, 1.362), [0, 0, -0.016]));
+    lapelL.push([0, 1.546, -0.094], [0.052, 1.542, -0.074], [0.078, 1.533, -0.03], [0.075, 1.5, 0.018], onChest(0.066, 1.462), onChest(0.037, 1.42), onChest(0.001, 1.36), onChest(-0.075, 1.2), onChest(-0.118, 1.068));
+    lapelR.push([0, 1.546, -0.094], [-0.052, 1.542, -0.074], [-0.078, 1.533, -0.03], [-0.075, 1.5, 0.018], onChest(-0.066, 1.462), onChest(-0.037, 1.42), add(onChest(-0.002, 1.362), [0, 0, -0.016]));
     const lap = (pts: V3[], bones: string[]) => {
       for (let i = 0; i < pts.length - 1; i++) rc(bones[i], pts[i], pts[i + 1], lapelR0, lapelR0, 0.005, false);
     };
-    lap(lapelL, ['spine2', 'spine2', 'spine2', 'spine2', 'spine2', 'spine1']);
-    lap(lapelR, ['spine2', 'spine2', 'spine2', 'spine2']);
+    lap(lapelL, ['spine2', 'spine2', 'spine2', 'spine2', 'spine2', 'spine2', 'spine2', 'spine1']);
+    lap(lapelR, ['spine2', 'spine2', 'spine2', 'spine2', 'spine2', 'spine2']);
     edgeTail = [[-0.122, 1.01, 0.1], [-0.134, hemY, 0.118]];
     // belt: a band cinched around the waist, a flat knot and two hanging tails
     const brx = BELT.rx * gt * s, brz = BELT.rz * gt * s, by = BELT.y * s, bzc = BELT.zc * s, bh = BELT.h * s;
@@ -458,10 +458,16 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
       const xL = yl > 1.36 ? 0.001 + (yl - 1.36) * 0.6017 : 0.001 - (1.36 - yl) * 0.475;
       const xR = yl > 1.42 ? -0.072 + (1.478 - yl) * 0.6034 : -0.037 + (1.42 - yl) * 0.6;
       const v = Math.min(z, xL - 0.0165 - x, x - xR - 0.0165);
-      const neck = Math.max(1.5 - y + Math.max(0, -z) * 0.3, Math.hypot(x, z + 0.012) - 0.098);
+      const neck = Math.max(1.5 - y + Math.max(0, -z) * 0.3, Math.hypot(x, z + 0.012) - (z < 0.02 ? 0.07 : 0.07 + Math.min(0.028, (z - 0.02) * 1.2)));
       // sleeve: to the cuff, including the inside of the cuff opening but not the wrist passing through it
       const sleeve = Math.min(0.506 - along, along < 0.45 ? 1 : armR - 0.041 * g);
       top = Math.min(y - hemY + 0.004, sleeve, neck, -v, 1.565 - y);
+      // the collar is cloth all the way round the neck, wherever the opening above says skin
+      if (y > 1.4 && ax < 0.12) {
+        let dc = 1;
+        for (const pts of [lapelL, lapelR]) for (let i = 0; i < 5; i++) dc = Math.min(dc, segParam(x, y, z, pts[i], pts[i + 1])[0]);
+        top = Math.max(top, lapelR0 + 0.0035 - dc);
+      }
       const legR = Math.hypot(ax - (kneeL[0] + (ankleL[0] - kneeL[0]) * 0.8), z - (kneeL[2] + (ankleL[2] - kneeL[2]) * 0.8));
       const cuffY = kneeL[1] + (ankleL[1] - kneeL[1]) * 0.8;
       bottom = Math.min(1.0 - y, y - cuffY + 0.006, 0.3 - ax, y > cuffY + 0.05 ? 1 : legR - 0.047);
@@ -507,7 +513,9 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
       // clamped well inside the gate above, so the field has no step where a lump drops out of range
       hair = Math.max(-0.05, 0.006 - d / s);
     }
-    out[0] = top * s; out[1] = bottom * s; out[2] = rank * s; out[3] = trim * s; out[4] = hair * s; out[5] = bar; out[6] = edge;
+    out[0] = top * s; out[1] = bottom * s; out[2] = rank * s; out[3] = trim * s; out[4] = hair * s; out[5] = bar;
+    // capped: a jump from centimetres to a metre inside one triangle is extrapolated by the GPU into dotted lines
+    out[6] = Math.min(edge, 0.06);
   };
 
   const min: V3 = [Infinity, Infinity, Infinity], max: V3 = [-Infinity, -Infinity, -Infinity];
@@ -668,5 +676,5 @@ const hairSet = new WeakSet<Prim>();
 const capSet = new WeakSet<Prim>();
 
 export function bodyKey(params: BodyParams, outfit: OutfitParams, voxel: number): string {
-  return ['v5', params.sex, params.height.toFixed(3), params.build.toFixed(2), outfit.attire, outfit.sleeves, outfit.bottoms, outfit.hair, voxel.toFixed(4)].join('|');
+  return ['v10', params.sex, params.height.toFixed(3), params.build.toFixed(2), outfit.attire, outfit.sleeves, outfit.bottoms, outfit.hair, voxel.toFixed(4)].join('|');
 }

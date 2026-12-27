@@ -144,7 +144,9 @@ float rfNoise3(vec3 p) {
 }
 // cloth folds: rounded ridges with narrow valleys, long across the first axis of q. 0 in a valley, 1 on a ridge
 float rfRidge(vec3 q) {
-  float n = abs(2.0 * rfNoise3(q) - 1.0);
+  float v = 2.0 * rfNoise3(q) - 1.0;
+  float n = (sqrt(v * v + 0.02) - 0.1414) * 1.15;                              // the valley is narrow but round: a sharp one breaks up into dots
+  n = min(n, 1.0);
   return 1.0 - (1.0 - n) * (1.0 - n);
 }
 float rfBell(float d, float w) { d /= w; return exp(-d * d); }
@@ -195,7 +197,7 @@ float rfHlMin(float a, float b) {
 float rfHairline(vec3 p, float lift) {
   float ax = abs(p.x);
   float front = (p.y - 1.759 - lift) * 0.508 - (p.z - 0.0775) * 0.861 - 0.01 * smoothstep(0.03, 0.058, ax) * smoothstep(1.7, 1.74, p.y);
-  float nape = p.y - 1.616 - 2.6 * ax * ax + max(0.0, p.z + 0.02) * 0.9;
+  float nape = p.y - 1.616 - 6.5 * ax * ax + max(0.0, p.z + 0.02) * 0.9;
   float ear = ax > 0.05 ? length(vec2((p.y - 1.672) * 0.82, p.z + 0.007)) - 0.0285 : 1.0;
   return rfHlMin(front, rfHlMin(nape, ear));
 }
@@ -242,7 +244,7 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
     col = mix(col, col * mix(vec3(0.4), vec3(0.42, 0.27, 0.24), uInk), min(sh, 0.7) * faceM);
     col = mix(col, col * mix(vec3(0.3), vec3(0.24, 0.13, 0.11), uInk), 0.75 * nost * faceM);
     // the sides of the head fall away from the light
-    col *= 1.0 - 0.1 * (1.0 - smoothstep(0.01, 0.065, p.z)) * smoothstep(1.56, 1.6, p.y);
+    col *= 1.0 - 0.1 * (1.0 - smoothstep(0.01, 0.065, p.z)) * smoothstep(1.56, 1.6, p.y) * (1.0 - smoothstep(1.67, 1.738, p.y)) * smoothstep(-0.04, 0.0, p.z);
     rfFace = faceM * (1.0 - smoothstep(0.022, 0.045, ax));
     // lips: the upper lip sits in its own shade, the lower one catches the light
     float mx = p.x / MOUTH_W;
