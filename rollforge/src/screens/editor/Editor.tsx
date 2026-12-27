@@ -8,7 +8,7 @@
 // Optional on every route: ?q=low|medium|high forces the 3D quality (used by the dev harness / screenshots).
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { href, nav } from '../../app/router';
-import { db } from '../../data/db';
+import { db, localIso } from '../../data/db';
 import { demoById } from '../../demos';
 import type { TechniqueDemo } from '../../engine/demo';
 import type { Quality } from '../../engine/stage';
@@ -16,7 +16,7 @@ import { copyOfDemo, importDemo, newBlankDemo, normalizeDemo } from '../../logic
 import { IBack } from '../../ui/icons';
 import { Empty, ErrorNote, Loader } from '../../ui/kit';
 import { EditorList, newDemoId, storeDemo } from './EditorList';
-import { Workspace } from './Workspace';
+import { takePending, Workspace } from './Workspace';
 import './editor.css';
 
 const QUALITIES = ['low', 'medium', 'high'];
@@ -40,9 +40,18 @@ function LoadAndEdit({ id, quality, listPath }: { id: string; quality?: Quality;
   const [rec, setRec] = useState<Loaded>({ state: 'loading' });
   useEffect(() => {
     let alive = true;
-    db.customDemos.get(id).then((r) => {
+    db.customDemos.get(id).then(async (r) => {
       if (!alive) return;
       if (!r) { setRec({ state: 'missing' }); return; }
+      // edits made in the last moment before the page was closed are stashed in localStorage: finish that save
+      const pending = takePending(id);
+      const stashed = pending ? importDemo(pending) : null;
+      if (stashed?.ok) {
+        const demo = normalizeDemo({ ...stashed.demo, id: r.id });
+        await db.customDemos.put({ id: r.id, demo, updatedAt: localIso() });
+        if (alive) setRec({ state: 'ready', demo });
+        return;
+      }
       const checked = importDemo(r.demo);
       if (!checked.ok) { setRec({ state: 'error', errors: checked.errors }); return; }
       setRec({ state: 'ready', demo: normalizeDemo({ ...checked.demo, id: r.id }) });

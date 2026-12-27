@@ -24,6 +24,19 @@ import { Timeline } from './Timeline';
 import type { Ed, InspectorTab } from './types';
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
+
+/** localStorage key of the last-moment stash written when the page is hidden or closed with unsaved edits. */
+export const pendingKey = (id: string) => `rollforge.editor.pending:${id}`;
+function clearPending(id: string) { try { localStorage.removeItem(pendingKey(id)); } catch { /* storage unavailable */ } }
+/** Read and remove a stashed, not yet stored state of a demo (unvalidated JSON, or null). */
+export function takePending(id: string): unknown {
+  try {
+    const raw = localStorage.getItem(pendingKey(id));
+    if (raw === null) return null;
+    localStorage.removeItem(pendingKey(id));
+    return JSON.parse(raw);
+  } catch { return null; }
+}
 const SAVE_LABEL: Record<SaveState, string> = { saved: 'Saved', dirty: 'Unsaved', saving: 'Saving', error: 'Save failed' };
 const AUTOSAVE_MS = 600;
 const VALIDATE_MS = 350;
@@ -237,7 +250,7 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
     }
     writes.current--;
     if (failed) { setSave('error'); return; }
-    if (histRef.current.present === d) setSave('saved');
+    if (histRef.current.present === d) { setSave('saved'); clearPending(id); }
     else if (!writes.current) {
       // the demo changed while this write was in flight (an edit, or an undo back to an older state): save again
       setSave('dirty');
@@ -252,7 +265,13 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
     return () => window.clearTimeout(h);
   }, [demo, flush]);
   useEffect(() => {
-    const onHide = () => { void flush(); };
+    // IndexedDB writes started while the page is being torn down may never commit, so the newest state is
+    // also stashed synchronously; the next open of this demo picks it up (see takePending).
+    const onHide = () => {
+      const d = histRef.current.present;
+      if (d !== savedDemo.current) { try { localStorage.setItem(pendingKey(id), JSON.stringify(d)); } catch { /* storage unavailable */ } }
+      void flush();
+    };
     window.addEventListener('pagehide', onHide);
     document.addEventListener('visibilitychange', onHide);
     return () => {
@@ -261,7 +280,9 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
       window.clearTimeout(retry.current);
       void flush(); // leaving the editor: write whatever is pending
     };
-  }, [flush]);
+  }, [flush, id]);
+  // the indicator must never say "Saved" while the demo on screen differs from the stored one
+  const saveShown: SaveState = save === 'saved' && demo !== savedDemo.current ? 'dirty' : save;
 
   // ---- keyboard ----------------------------------------------------------------------------------
   useEffect(() => {
@@ -318,7 +339,8 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
 
   const handleStage = useCallback((s: Stage | null) => setStage(s), []);
   const stageQuality: Quality | 'auto' = quality ?? profile?.quality ?? 'auto';
-  const reachHere = issues.filter((i) => !(demo.solo && i.athlete === 'B'));
+  // same threshold as validateDemo's reach warning (6 cm); the solver itself reports from 3 cm
+  const reachHere = issues.filter((i) => !(demo.solo && i.athlete === 'B') && !(i.kind === 'reach' && i.amount < 0.06));
 
   const bar = (
     <header className="ed-bar">
@@ -327,7 +349,7 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
         <span className="ed-name" title={demo.name}>{demo.name || 'Untitled'}</span>
         <span className="tag draft" title="Authored locally — not instructor reviewed">Draft</span>
       </div>
-      <span className={`ed-save s-${save}`} data-save-state={save} role="status">{SAVE_LABEL[save]}</span>
+      <span className={`ed-save s-${saveShown}`} data-save-state={saveShown} role="status">{SAVE_LABEL[saveShown]}</span>
       <button className="icon-btn" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)" data-act="undo" disabled={!ed.canUndo || preview} onClick={doUndo}><IUndo /></button>
       <button className="icon-btn" aria-label="Redo" title="Redo (Shift+Ctrl/Cmd+Z)" data-act="redo" disabled={!ed.canRedo || preview} onClick={doRedo}><IRedo /></button>
       <button className="icon-btn ed-hide-m" aria-label="Export JSON" title="Export JSON" data-act="export-bar" onClick={() => { exportCurrent(demo); toast('Demo exported'); }}><IDownload /></button>

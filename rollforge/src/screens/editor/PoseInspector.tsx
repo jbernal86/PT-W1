@@ -174,7 +174,7 @@ function LimbControls({ ed, a, k, dis, tag, part }: PartProps & { part: LimbPart
           onChange={(v, i) => patch({ t: world ? { p: v } : { a: t.a, p: v } }, 't.p.' + i)} onCommit={ed.seal} />
         <p className="tiny dim">
           {world ? 'Mat space. A planted foot or posted hand stays put while the body moves.' : isArm(part)
-            ? `Attached to ${t.a}: this is the grip. The offset is in that body part’s frame. Changing the anchor keeps the hand where it is.`
+            ? `Attached to ${t.a}${t.a?.startsWith('opp:') ? ': this is the grip' : ''}. The offset is in that body part’s frame. Changing the anchor keeps the hand where it is.`
             : `Attached to ${t.a}. The offset is in that body part’s frame. Changing the anchor keeps the foot where it is.`}
         </p>
       </Group>

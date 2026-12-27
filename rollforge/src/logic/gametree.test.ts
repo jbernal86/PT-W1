@@ -170,6 +170,40 @@ describe('autoLayout', () => {
     expect(pos.lonely2.y).toBe(pos.lonely1.y);
     expectClean(n, e, { direction: 'LR' });
   });
+  it('stacks separate wide trees in rows instead of one long strip', () => {
+    // six roots with six children each: side by side that is ~7400 px wide and 196 px tall
+    const n: GameNode[] = [], e: GameEdge[] = [];
+    for (let r = 0; r < 6; r++) {
+      n.push(node(`r${r}`));
+      for (let c = 0; c < 6; c++) { n.push(node(`r${r}c${c}`)); e.push(edge(`r${r}`, `r${r}c${c}`)); }
+    }
+    const roots6 = [0, 1, 2, 3, 4, 5].map((r) => `r${r}`);
+    const strip = autoLayout(n, e, { view: null });
+    expect(new Set(roots6.map((id) => strip[id].y)).size).toBe(1);
+    const stripBox = boundsOf(Object.values(strip))!;
+
+    const { pos } = expectClean(n, e); // default view, 980 x 700
+    const box = boundsOf(Object.values(pos))!;
+    expect(new Set(roots6.map((id) => pos[id].y)).size).toBeGreaterThan(1);
+    expect(box.x1 - box.x0).toBeLessThan((stripBox.x1 - stripBox.x0) / 2);
+    const fit = (b: typeof box) => Math.min(980 / (b.x1 - b.x0 + NODE_W), 700 / (b.y1 - b.y0 + NODE_H), 1);
+    expect(fit(box)).toBeGreaterThan(fit(stripBox) * 1.5);
+    // every child still sits exactly one rank under its own root
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) expect(pos[`r${r}c${c}`].y - pos[`r${r}`].y).toBe(NODE_H + 76);
+
+    // a tall phone screen wraps harder than a wide desktop one
+    const phone = boundsOf(Object.values(autoLayout(n, e, { view: { w: 390, h: 740 } })))!;
+    const desk = boundsOf(Object.values(autoLayout(n, e, { view: { w: 1600, h: 700 } })))!;
+    expect(phone.x1 - phone.x0).toBeLessThan(desk.x1 - desk.x0);
+
+    // left to right: the rows become columns
+    const lr = expectClean(n, e, { direction: 'LR' }).pos;
+    expect(new Set(roots6.map((id) => lr[id].x)).size).toBeGreaterThan(1);
+    for (let r = 0; r < 6; r++) expect(lr[`r${r}c0`].x - lr[`r${r}`].x).toBe(NODE_W + 104);
+    // small plans are left alone: three little trees stay on one line
+    const small = autoLayout([node('a'), node('a1'), node('b'), node('b1'), node('c'), node('c1')], [edge('a', 'a1'), edge('b', 'b1'), edge('c', 'c1')]);
+    expect(new Set([small.a.y, small.b.y, small.c.y]).size).toBe(1);
+  });
   it('handles only-disconnected nodes, an empty plan and dangling connections', () => {
     expect(autoLayout([], [])).toEqual({});
     expectClean(Array.from({ length: 10 }, (_, i) => node(`s${i}`)), []);

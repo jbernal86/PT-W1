@@ -95,9 +95,10 @@
 .gp-edge.is-selected .gp-elabel text { fill: var(--text); }
 
 /* level of detail: drop the small print when zoomed out, switch to one big line when far out */
-.gp-svg[data-lod='mid'] .gp-sub, .gp-svg[data-lod='far'] .gp-sub { display: none; }
-.gp-svg[data-lod='far'] .gp-label, .gp-svg[data-lod='far'] .gp-elabel { display: none; }
-.gp-svg[data-lod='far'] .gp-far { display: block; }
+/* near: label + small print · mid: label only · wide: big two-line label · far: big label, no edge labels, thin lines */
+.gp-svg[data-lod='mid'] .gp-sub, .gp-svg[data-lod='wide'] .gp-sub, .gp-svg[data-lod='far'] .gp-sub { display: none; }
+.gp-svg[data-lod='wide'] .gp-label, .gp-svg[data-lod='far'] .gp-label, .gp-svg[data-lod='far'] .gp-elabel { display: none; }
+.gp-svg[data-lod='wide'] .gp-far, .gp-svg[data-lod='far'] .gp-far { display: block; }
 .gp-svg[data-lod='far'] .gp-edge .gp-line { stroke-width: 1; }
 .gp-svg[data-lod='far'] .gp-edge.k-if-success .gp-line, .gp-svg[data-lod='far'] .gp-edge.is-selected .gp-line { stroke-width: 1.75; }
 
@@ -118,6 +119,8 @@
 .gp-banner b { font-weight: 600; }
 .gp-banner.quiet { border-left-color: var(--ti-1); padding-right: 0; gap: var(--s-2); font-size: 14px; color: var(--text-2); }
 .gp-banner.quiet b { color: var(--text); }
+.gp-banner-acts { display: flex; flex-direction: column; gap: var(--s-2); flex: none; }
+.gp-banner-acts .gp-act { min-height: 44px; }
 @media (min-width: 960px) { .gp-banner { left: 50%; right: auto; transform: translateX(-50%); min-width: 420px; max-width: 80%; } }
 .gp-focus-tag { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; background: var(--ob-1); border: 1px solid var(--line-2); border-radius: var(--r-1); font-family: var(--f-label); font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); pointer-events: none; }
 .gp-focus-tag i { width: 6px; height: 6px; background: var(--red); }
@@ -208,4 +211,12 @@
 .gp-veil .num { font-size: 44px; }
 .gp-tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
 .gp-foot { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.gp-play { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
 @media (min-width: 960px) { .gp-play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--s-6); align-items: start; } }
+
+/* direct children of a sheet body that must keep their height */
+.gp-fixed { flex: none; }
+
+/* back link above the walkthrough title: a full 44 px target that only spans its own text */
+.gp-backlink { min-height: 44px; align-self: flex-start; justify-self: start; max-width: 100%; margin-bottom: calc(var(--s-2) * -1); }
+.gp-backlink span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

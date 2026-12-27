@@ -8,6 +8,7 @@ import type { TechniqueDemo } from '../../engine/demo';
 import { copyOfDemo, duration, exportDemo, exportFileName, importDemoText, newBlankDemo, newFromPosition, normalizeDemo } from '../../logic/editorState';
 import { IBack, IChevron, ICopy, IDownload, IEdit, IPlus, ITrash, IUpload } from '../../ui/icons';
 import { Confirm, Empty, ErrorNote, Loader, Sheet, relDay, useToast } from '../../ui/kit';
+import { pendingKey } from './Workspace';
 
 export const newDemoId = () => `custom-${uid().replace(/-/g, '').slice(0, 10)}`;
 export async function storeDemo(demo: TechniqueDemo): Promise<void> {
@@ -168,7 +169,7 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
       )}
       {deleting && (
         <Confirm danger title="Delete this demo" confirm="Delete" onClose={() => setDeleting(null)}
-          onConfirm={() => { void db.customDemos.delete(deleting.id).then(() => toast('Demo deleted')); }}
+          onConfirm={() => { try { localStorage.removeItem(pendingKey(deleting.id)); } catch { /* storage unavailable */ } void db.customDemos.delete(deleting.id).then(() => toast('Demo deleted')); }}
           body={<>“{deleting.demo.name}” will be removed from this device. This cannot be undone. Export it first if you may want it back.</>} />
       )}
     </div>

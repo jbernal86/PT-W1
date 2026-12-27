@@ -247,6 +247,12 @@ export interface LayoutOpts {
   rankGap?: number;
   /** top-left corner of the laid-out drawing */
   origin?: Point;
+  /**
+   * The view the drawing should suit (CSS px at 1:1). When a plan has several separate trees they are stacked in rows
+   * instead of one long line if that lets the whole plan fit this view at a larger zoom. Default 980 x 700.
+   * `null` keeps every tree in a single row.
+   */
+  view?: Size | null;
 }
 
 export const layoutDefaults = (direction: LayoutDirection = 'TB') =>
@@ -259,7 +265,8 @@ export const layoutDefaults = (direction: LayoutDirection = 'TB') =>
  * 2. Each node's rank is its longest path from a root, so every remaining edge points to a later rank.
  * 3. Each node hangs under one parent in the previous rank (its first such predecessor); that spanning forest is laid
  *    out as a tidy tree with per-rank contours, which guarantees no two boxes overlap.
- * 4. Nodes with no edges at all are parked in a grid under the drawing.
+ * 4. Separate trees are packed into rows (see `view`) so a plan with several roots is not one long strip.
+ * 5. Nodes with no edges at all are parked in a grid under the drawing.
  *
  * Returns a position for every node id. Same input, same output.
  */
@@ -382,31 +389,60 @@ export function autoLayout(nodes: GameNode[], edges: GameEdge[], opts: LayoutOpt
     kids.forEach((kid, k) => rel.set(kid, p.offsets[k] - mid));
     shape.set(id, { left: [-B / 2, ...p.left.map((v) => v - mid)], right: [B / 2, ...p.right.map((v) => v - mid)] });
   }
-  const top = place(forestRoots);
-  forestRoots.forEach((id, k) => rel.set(id, top.offsets[k]));
+  // --- separate trees are packed into shelves along the flow, so a plan with several roots is not one long strip
+  const view = opts.view === undefined ? { w: 980, h: 700 } : opts.view;
+  const shelfGap = Math.round(rankGap * 1.5);
+  const depthLen = (levels: number) => levels * (D + rankGap) - rankGap;
+  const span = (arr: number[], pick: (a: number, b: number) => number) => { let v = arr[0]; for (let i = 1; i < arr.length; i++) v = pick(v, arr[i]); return v; };
+  const trees = forestRoots.map((id) => { const sh = shape.get(id)!; return { id, width: span(sh.right, Math.max) - span(sh.left, Math.min), levels: sh.left.length }; });
+  let shelves: string[][] = [forestRoots];
+  if (trees.length > 1 && view && view.w > 0 && view.h > 0) {
+    const total = trees.reduce((sum, t) => sum + t.width, 0) + siblingGap * (trees.length - 1);
+    const widest = trees.reduce((m, t) => Math.max(m, t.width), 0);
+    let bestScore = -1;
+    for (let k = 1; k <= Math.min(trees.length, 16); k++) {
+      const limit = Math.max(widest, total / k);
+      const rows: (typeof trees)[] = [];
+      let row: typeof trees = [], rowW = 0;
+      for (const t of trees) {
+        const w = row.length ? rowW + siblingGap + t.width : t.width;
+        if (row.length && w > limit + 0.5) { rows.push(row); row = [t]; rowW = t.width; } else { row.push(t); rowW = w; }
+      }
+      rows.push(row);
+      const breadthLen = rows.reduce((m, r) => Math.max(m, r.reduce((sum, t) => sum + t.width, 0) + siblingGap * (r.length - 1)), 0);
+      const flowLen = rows.reduce((sum, r) => sum + depthLen(r.reduce((m, t) => Math.max(m, t.levels), 0)), 0) + shelfGap * (rows.length - 1);
+      const w = direction === 'TB' ? breadthLen : flowLen, h = direction === 'TB' ? flowLen : breadthLen;
+      // the zoom at which the drawing fits the view (never past 1:1); more rows must be clearly better to win
+      const score = Math.min(view.w / w, view.h / h, 1);
+      if (score > bestScore * 1.02) { bestScore = score; shelves = rows.map((r) => r.map((t) => t.id)); }
+      if (rows.length >= trees.length) break;
+    }
+  }
+  const flowBase = new Map<string, number>();
+  let flow = 0;
+  for (const shelfRoots of shelves) {
+    const packed = place(shelfRoots);
+    const min = span(packed.left, Math.min);
+    shelfRoots.forEach((id, k) => { rel.set(id, packed.offsets[k] - min); flowBase.set(id, flow); });
+    flow += depthLen(packed.left.length) + shelfGap;
+  }
 
-  // absolute breadth positions (pre-order: parents come before their children in `order`)
+  // absolute positions (pre-order: parents come before their children in `order`)
   const breadth = new Map<string, number>();
   const parentOf = new Map<string, string>();
   for (const [p, kids] of children) for (const k of kids) parentOf.set(k, p);
-  let minB = Infinity, maxB = -Infinity, maxRank = 0;
   for (const id of order) {
     const p = parentOf.get(id);
     const b = (p === undefined ? 0 : breadth.get(p)!) + (rel.get(id) ?? 0);
     breadth.set(id, b);
-    minB = Math.min(minB, b - B / 2);
-    maxB = Math.max(maxB, b + B / 2);
-    maxRank = Math.max(maxRank, rank.get(id) ?? 0);
-  }
-  for (const id of order) {
-    const b = breadth.get(id)! - minB + B / 2;
-    const dp = (rank.get(id) ?? 0) * (D + rankGap) + D / 2;
+    if (p !== undefined) flowBase.set(id, flowBase.get(p)!);
+    const dp = flowBase.get(id)! + (rank.get(id) ?? 0) * (D + rankGap) + D / 2;
     result[id] = direction === 'TB'
       ? { x: Math.round(origin.x + b), y: Math.round(origin.y + dp) }
       : { x: Math.round(origin.x + dp), y: Math.round(origin.y + b) };
   }
 
-  // --- 4. park unconnected nodes in a grid under the drawing
+  // --- 5. park unconnected nodes in a grid under the drawing
   if (isolated.length) {
     const drawn = boundsOf(Object.values(result), { w: W, h: H });
     const gridGapX = 24, gridGapY = 20;
@@ -505,7 +541,14 @@ const ARROW_HALF = 4.5;
 const LANE = 9;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
-export function routeEdge(a: Point, b: Point, direction: LayoutDirection = 'TB', size: Size = { w: NODE_W, h: NODE_H }): EdgeRoute {
+/**
+ * Path for a connection between two boxes: a cubic from the side of `a` that faces `b`, with an arrowhead on `b`.
+ *
+ * `obstacles` are the centres of the other boxes on the canvas. When the direct curve would run through one of them
+ * (a connection that skips a rank, with a node sitting in between), the path steps sideways into the gap beside
+ * those boxes, runs straight past them and steps back, so it never looks as if it stops at the node in the middle.
+ */
+export function routeEdge(a: Point, b: Point, direction: LayoutDirection = 'TB', size: Size = { w: NODE_W, h: NODE_H }, obstacles?: readonly Point[]): EdgeRoute {
   const dx = b.x - a.x, dy = b.y - a.y;
   const vSep = Math.abs(dy) - size.h, hSep = Math.abs(dx) - size.w;
   const MIN = 14;
@@ -536,14 +579,64 @@ export function routeEdge(a: Point, b: Point, direction: LayoutDirection = 'TB',
     wing1 = { x: p3.x, y: p3.y - ARROW_HALF };
     wing2 = { x: p3.x, y: p3.y + ARROW_HALF };
   }
+  const arrow = `${r1(tip.x)},${r1(tip.y)} ${r1(wing1.x)},${r1(wing1.y)} ${r1(wing2.x)},${r1(wing2.y)}`;
+  const cubic = (q0: Point, q1: Point, q2: Point, q3: Point, t: number): Point => {
+    const u = 1 - t;
+    return {
+      x: u * u * u * q0.x + 3 * u * u * t * q1.x + 3 * u * t * t * q2.x + t * t * t * q3.x,
+      y: u * u * u * q0.y + 3 * u * u * t * q1.y + 3 * u * t * t * q2.y + t * t * t * q3.y,
+    };
+  };
+
+  // --- step around boxes that sit on the direct path
+  // m = the axis the connection travels along, c = the axis across it
+  const m: 'x' | 'y' = vertical ? 'y' : 'x', c: 'x' | 'y' = vertical ? 'x' : 'y';
+  const M = vertical ? size.h : size.w, C = vertical ? size.w : size.h;
+  if (obstacles && obstacles.length && Math.abs(p3[m] - p0[m]) > M) {
+    const lo = Math.min(p0[m], p3[m]), hi = Math.max(p0[m], p3[m]);
+    const near = obstacles.filter((o) => !(o.x === a.x && o.y === a.y) && !(o.x === b.x && o.y === b.y) && o[m] + M / 2 > lo && o[m] - M / 2 < hi);
+    const inside = (pt: Point, pad: number) => near.filter((o) => Math.abs(pt.x - o.x) < size.w / 2 + pad && Math.abs(pt.y - o.y) < size.h / 2 + pad);
+    const hit = new Set<Point>();
+    if (near.length) for (let i = 1; i < 20; i++) for (const o of inside(cubic(p0, p1, p2, p3, i / 20), 2)) hit.add(o);
+    if (hit.size) {
+      const s = p3[m] >= p0[m] ? 1 : -1;
+      const gap = vertical ? 14 : 9; // half the space auto layout leaves between neighbouring boxes
+      let first = Infinity, last = -Infinity, cMin = Infinity, cMax = -Infinity;
+      for (const o of hit) {
+        first = Math.min(first, s * o[m] - M / 2); last = Math.max(last, s * o[m] + M / 2);
+        cMin = Math.min(cMin, o[c] - C / 2); cMax = Math.max(cMax, o[c] + C / 2);
+      }
+      // where the path enters and leaves the side lane (kept between the two end points)
+      const enter = s * Math.max(s * p0[m] + 12, first - 12), leave = s * Math.min(s * p3[m] - 12, last + 12);
+      const build = (laneC: number) => {
+        const at = (mv: number, cv: number): Point => (vertical ? { x: cv, y: mv } : { x: mv, y: cv });
+        const e = at(enter, laneC), l = at(leave, laneC);
+        const k1 = (enter - p0[m]) * 0.6, k2 = (p3[m] - leave) * 0.6;
+        const c1 = at(p0[m] + k1, p0[c]), c2 = at(enter - k1, laneC), c3 = at(leave + k2, laneC), c4 = at(p3[m] - k2, p3[c]);
+        let hits = 0;
+        for (let i = 1; i < 10; i++) {
+          hits += inside(cubic(p0, c1, c2, e, i / 10), 1).length + inside(cubic(l, c3, c4, p3, i / 10), 1).length;
+          hits += inside(at(enter + ((leave - enter) * i) / 10, laneC), 1).length;
+        }
+        const pt = (q: Point) => `${r1(q.x)} ${r1(q.y)}`;
+        const label = at(enter + (leave - enter) * 0.7, laneC);
+        return { hits, detour: Math.abs(laneC - p0[c]) + Math.abs(laneC - p3[c]), d: `M${pt(p0)}C${pt(c1)} ${pt(c2)} ${pt(e)}L${pt(l)}C${pt(c3)} ${pt(c4)} ${pt(p3)}`, label };
+      };
+      if (s * (leave - enter) > 0) {
+        const options = [build(cMax + gap), build(cMin - gap)].sort((x, y) => x.hits - y.hits || x.detour - y.detour);
+        const best = options[0];
+        if (best.hits < hit.size * 3) return { d: best.d, arrow, lx: r1(best.label.x), ly: r1(best.label.y) };
+      }
+    }
+  }
+
   // label sits 70% of the way along, where sibling edges have fanned out
-  const t = 0.7, u = 1 - t;
-  const bez = (k: 'x' | 'y') => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k];
+  const lab = cubic(p0, p1, p2, p3, 0.7);
   return {
     d: `M${r1(p0.x)} ${r1(p0.y)}C${r1(p1.x)} ${r1(p1.y)} ${r1(p2.x)} ${r1(p2.y)} ${r1(p3.x)} ${r1(p3.y)}`,
-    arrow: `${r1(tip.x)},${r1(tip.y)} ${r1(wing1.x)},${r1(wing1.y)} ${r1(wing2.x)},${r1(wing2.y)}`,
-    lx: r1(bez('x')),
-    ly: r1(bez('y')),
+    arrow,
+    lx: r1(lab.x),
+    ly: r1(lab.y),
   };
 }
 

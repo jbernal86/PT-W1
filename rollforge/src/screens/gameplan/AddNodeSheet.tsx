@@ -149,7 +149,8 @@ export function AddNodeSheet({ parent, existingChildTechniqueIds, onAdd, onClose
           )}
         </div>
       )}
-      <Seg value={tab} onChange={setTab} label="Node source" options={[{ value: 'library', label: 'Encyclopedia' }, { value: 'text', label: 'Free text' }]} />
+      {/* wrapped: a bare .seg (overflow hidden) is squashed flat by the sheet's flex column when the list below is long */}
+      <div className="gp-fixed"><Seg value={tab} onChange={setTab} label="Node source" options={[{ value: 'library', label: 'Encyclopedia' }, { value: 'text', label: 'Free text' }]} /></div>
       {tab === 'library' ? (
         <TechniquePicker onPick={pick} suggestions={suggestions} />
       ) : (

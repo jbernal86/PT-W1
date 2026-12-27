@@ -72,7 +72,7 @@ function Walk({ plan, startId, startMode }: { plan: GamePlan; startId: string | 
 
   const head = (
     <>
-      <a className="linkish row" href={href(`/game/${plan.id}`)}><IBack size={16} />{plan.name}</a>
+      <a className="linkish row gp-backlink" href={href(`/game/${plan.id}`)} aria-label={`Back to the editor: ${plan.name}`}><IBack size={16} /><span>{plan.name}</span></a>
       <header className="stack tight">
         <span className="label red">Walkthrough</span>
         <h1 className="display d-lg">What happens next?</h1>

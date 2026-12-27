@@ -5,8 +5,8 @@ import { db, localIso, uid } from '../../data/db';
 import type { Attire, GameEdge, GameEdgeKind, GameNode, GameNodeKind, GamePlan, Technique } from '../../data/types';
 import { techniqueById } from '../../data/techniques';
 import {
-  EDGE_KINDS, EDGE_KIND_LABEL, NODE_KINDS, NODE_KIND_HELP, NODE_KIND_LABEL, applyPositions, buildIndex, collapseBelow, collapsedAbove, descendants, findOverlaps,
-  freeSpot, hiddenCounts, layoutVisible, lineage, placeChild, repairPlan, visibleNodeIds, type LayoutDirection, type Point,
+  EDGE_KINDS, EDGE_KIND_LABEL, NODE_KINDS, NODE_KIND_HELP, NODE_KIND_LABEL, applyPositions, autoLayout, boundsOf, buildIndex, collapseBelow, collapsedAbove, descendants, findOverlaps,
+  fitViewport, freeSpot, hiddenCounts, layoutVisible, lineage, placeChild, repairPlan, visibleNodeIds, type LayoutDirection, type LayoutOpts, type Point,
 } from '../../logic/gametree';
 import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, useToast } from '../../ui/kit';
 import { IBack, ICheck, IClose, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, IRedo, ISearch, ITarget, ITrash, ITree, IUndo } from '../../ui/icons';
@@ -51,20 +51,20 @@ export function Editor({ planId }: { planId: string }) {
 }
 
 /** Open collapsed branches; if what comes out would sit on top of something, tidy the visible layout in the same step. */
-function expandBranches(d: Doc, open: string[], direction: LayoutDirection): { doc: Doc; tidied: boolean } {
+function expandBranches(d: Doc, open: string[], opts: LayoutOpts): { doc: Doc; tidied: boolean } {
   const collapsed = d.collapsed.filter((c) => !open.includes(c));
   if (collapsed.length === d.collapsed.length) return { doc: d, tidied: false };
   const before = visibleNodeIds(d.nodes, d.edges, d.collapsed);
   const after = visibleNodeIds(d.nodes, d.edges, collapsed);
   const clash = findOverlaps(d.nodes.filter((n) => after.has(n.id)), undefined, 6).some(([a, b]) => !before.has(a) || !before.has(b));
-  const nodes = clash ? applyPositions(d.nodes, layoutVisible(d.nodes, d.edges, collapsed, { direction })) : d.nodes;
+  const nodes = clash ? applyPositions(d.nodes, layoutVisible(d.nodes, d.edges, collapsed, opts)) : d.nodes;
   return { doc: { ...d, nodes, collapsed }, tidied: clash };
 }
 
 /** In auto layout mode, arrange what is visible; otherwise leave positions alone. */
-function tidy(d: Doc, direction: LayoutDirection): Doc {
+function tidy(d: Doc, opts: LayoutOpts): Doc {
   if (!d.auto || !d.nodes.length) return d;
-  const nodes = applyPositions(d.nodes, layoutVisible(d.nodes, d.edges, d.collapsed, { direction }));
+  const nodes = applyPositions(d.nodes, layoutVisible(d.nodes, d.edges, d.collapsed, opts));
   return nodes.some((n, i) => n !== d.nodes[i]) ? { ...d, nodes } : d;
 }
 
@@ -104,29 +104,43 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const lastSaved = useRef({ doc, direction, minimap });
   const timer = useRef(0);
   const gone = useRef(false);
+  const writing = useRef(0);
+  const same = (a: { doc: Doc; direction: LayoutDirection; minimap: boolean }, b: { doc: Doc; direction: LayoutDirection; minimap: boolean }) =>
+    a.doc === b.doc && a.direction === b.direction && a.minimap === b.minimap;
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current);
     timer.current = 0;
     const c = cur.current;
-    if (gone.current || (lastSaved.current.doc === c.doc && lastSaved.current.direction === c.direction && lastSaved.current.minimap === c.minimap)) return;
+    if (gone.current) return;
+    if (same(lastSaved.current, c)) { if (!writing.current) setSaveState((s) => (s === 'saving' ? 'saved' : s)); return; }
     const snapshot = { doc: c.doc, direction: c.direction, minimap: c.minimap };
     const prev = lastSaved.current;
     lastSaved.current = snapshot;
+    writing.current++;
     try {
       await db.transaction('rw', db.gamePlans, db.kv, async () => {
         if (prev.doc !== snapshot.doc) await db.gamePlans.put(planOf(plan, snapshot.doc));
         await saveView(plan.id, { collapsed: snapshot.doc.collapsed, direction: snapshot.direction, minimap: snapshot.minimap, auto: snapshot.doc.auto });
       });
-      if (lastSaved.current.doc === cur.current.doc) setSaveState('saved');
+      writing.current--;
+      if (!writing.current && !timer.current && same(lastSaved.current, cur.current)) setSaveState('saved');
     } catch (e) {
+      writing.current--;
       console.error('[gameplan] save failed', e);
-      lastSaved.current = prev;
+      if (lastSaved.current === snapshot) lastSaved.current = prev;
       setSaveState('error');
+      // try again shortly; the edit is still in memory
+      if (!gone.current && !timer.current) timer.current = window.setTimeout(() => { void flush(); }, 3000);
     }
   }, [plan]);
   useEffect(() => {
-    const s = lastSaved.current;
-    if (s.doc === doc && s.direction === direction && s.minimap === minimap) return;
+    if (same(lastSaved.current, { doc, direction, minimap })) {
+      // back at what is on disk (an undo followed by a redo): nothing left to write
+      window.clearTimeout(timer.current);
+      timer.current = 0;
+      if (!writing.current) setSaveState((s) => (s === 'saving' ? 'saved' : s));
+      return;
+    }
     setSaveState('saving');
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => { void flush(); }, 450);
@@ -152,6 +166,8 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
 
   // ---------------------------------------------------------------- actions
   const { set } = hist;
+  /** layout options: the flow direction and the size of the canvas, so separate trees wrap to suit this screen */
+  const lopts = useCallback((dir?: LayoutDirection): LayoutOpts => ({ direction: dir ?? cur.current.direction, view: canvas.current?.viewSize() }), []);
   const shownOf = (d: Doc) => { const vis = visibleNodeIds(d.nodes, d.edges, d.collapsed); return d.nodes.filter((n) => vis.has(n.id)); };
 
   /**
@@ -160,14 +176,14 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
    */
   const commit = useCallback((next: Doc, anchorId?: string | null): Doc => {
     const before = anchorId ? cur.current.ix.byId.get(anchorId) : undefined;
-    const d = tidy(next, cur.current.direction);
+    const d = tidy(next, lopts());
     set(d);
     if (before && d.auto) {
       const after = d.nodes.find((n) => n.id === anchorId);
       if (after) canvas.current?.panWorld(after.x - before.x, after.y - before.y);
     }
     return d;
-  }, [set]);
+  }, [set, lopts]);
 
   const connect = useCallback((from: string, to: string) => {
     const d = cur.current.doc;
@@ -213,11 +229,11 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const openBranches = useCallback((ids: string[], anchorId?: string | null): Doc => {
     const c = cur.current;
     if (c.doc.auto) return commit({ ...c.doc, collapsed: c.doc.collapsed.filter((x) => !ids.includes(x)) }, anchorId);
-    const r = expandBranches(c.doc, ids, c.direction);
+    const r = expandBranches(c.doc, ids, lopts());
     set(r.doc);
     if (r.tidied) { canvas.current?.fitPoints(shownOf(r.doc)); toast('Layout tidied to make room'); }
     return r.doc;
-  }, [commit, set, toast]);
+  }, [commit, set, toast, lopts]);
 
   const toggleFold = useCallback((id: string) => {
     const c = cur.current;
@@ -231,7 +247,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const addNode = (spec: NewNodeSpec, attach: Attach | null) => {
     const c = cur.current;
     let d = c.doc;
-    if (attach && c.collapsed.has(attach.parentId)) d = d.auto ? { ...d, collapsed: d.collapsed.filter((x) => x !== attach.parentId) } : expandBranches(d, [attach.parentId], c.direction).doc;
+    if (attach && c.collapsed.has(attach.parentId)) d = d.auto ? { ...d, collapsed: d.collapsed.filter((x) => x !== attach.parentId) } : expandBranches(d, [attach.parentId], lopts()).doc;
     const shown = shownOf(d);
     const centre = canvas.current?.viewCenter() ?? { x: 0, y: 0 };
     const p: Point = attach ? placeChild(attach.parentId, shown, d.edges, c.direction) : freeSpot({ x: Math.round(centre.x), y: Math.round(centre.y) }, shown, c.direction);
@@ -309,7 +325,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     const d = cur.current.doc;
     if (!d.nodes.length) { toast('Add a node first'); return; }
     if (d.auto) { set({ ...d, auto: false }); toast('Auto layout off. Nodes stay where you put them'); return; }
-    const next = tidy({ ...d, auto: true }, cur.current.direction);
+    const next = tidy({ ...d, auto: true }, lopts());
     set(next);
     fitShown(next);
     toast('Auto layout on. The tree stays tidy as you edit');
@@ -318,7 +334,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     setDirection(dir);
     const d = cur.current.doc;
     if (!d.nodes.length) return;
-    const next = tidy({ ...d, auto: true }, dir);
+    const next = tidy({ ...d, auto: true }, lopts(dir));
     set(next);
     fitShown(next);
   };
@@ -370,6 +386,19 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     toast('Plan deleted');
     nav('/game', true);
   };
+
+  // On a big plan, work out whether the other flow direction would fit this screen noticeably better.
+  const bigHint = visNodes.length > BIG_PLAN && !hintDismissed && !connectFrom && !focus;
+  const roomier = useMemo(() => {
+    if (!bigHint) return null;
+    const view = canvas.current?.viewSize() ?? { w: window.innerWidth, h: Math.max(200, window.innerHeight - 110) };
+    const other: LayoutDirection = direction === 'TB' ? 'LR' : 'TB';
+    const shown = new Set(visNodes.map((n) => n.id));
+    const zoomOf = (pts: Point[]) => fitViewport(boundsOf(pts), view.w, view.h, 24, 1).k;
+    const now = zoomOf(visNodes);
+    const alt = zoomOf(Object.values(autoLayout(visNodes, doc.edges.filter((e) => shown.has(e.from) && shown.has(e.to)), { direction: other, view })));
+    return alt > now * 1.3 ? { dir: other, gain: alt / now } : null;
+  }, [bigHint, visNodes, doc.edges, direction]);
 
   // ---------------------------------------------------------------- keyboard
   useEffect(() => {
@@ -456,8 +485,14 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
               <div className="gp-focus-tag"><i />{selNode ? 'Focus: this branch only' : 'Focus: select a node'}</div>
             ) : visNodes.length > BIG_PLAN && !hintDismissed ? (
               <div className="gp-banner quiet" role="status">
-                <div className="grow"><b>{visNodes.length} nodes on screen.</b> Overview folds every branch and tidies the layout, so you can open one line at a time.</div>
-                <button type="button" className="gp-act" onClick={() => { collapseAll(true); setHintDismissed(true); }}>Overview</button>
+                <div className="grow">
+                  <b>{visNodes.length} nodes on screen.</b> Overview folds every branch so you can open one line at a time.
+                  {roomier && <> {roomier.dir === 'LR' ? 'Left to right' : 'Top down'} fits this plan {roomier.gain.toFixed(1)}× larger on this screen.</>}
+                </div>
+                <div className="gp-banner-acts">
+                  <button type="button" className="gp-act" onClick={() => { collapseAll(true); setHintDismissed(true); }}>Overview</button>
+                  {roomier && <button type="button" className="gp-act" onClick={() => changeDirection(roomier.dir)}>{roomier.dir === 'LR' ? 'Left to right' : 'Top down'}</button>}
+                </div>
                 <button type="button" className="icon-btn" aria-label="Dismiss" onClick={() => setHintDismissed(true)}><IClose size={20} /></button>
               </div>
             ) : null}
@@ -654,7 +689,7 @@ function NodeForm({ node, technique, outgoing, incoming, labelOf, onLabel, onKin
             <div className="panel stack tight">
               <div><div className="item-t">{technique.name}</div><div className="item-s">{techniqueMeta(technique)}</div></div>
               <div className="row wrap" style={{ gap: 6 }}>
-                <a className="gp-act red" href={href(`/learn/t/${technique.id}`)}>Open technique</a>
+                <a className="gp-act" href={href(`/learn/t/${technique.id}`)}>Open technique</a>
                 <button type="button" className="gp-act" onClick={onLink}>Change</button>
                 <button type="button" className="gp-act" onClick={onUnlink}>Unlink</button>
               </div>

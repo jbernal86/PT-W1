@@ -9,7 +9,7 @@ import { CATEGORY_LABEL } from '../../data/types';
 import { techniqueById } from '../../data/techniques';
 import {
   EDGE_KIND_LABEL, EDGE_KIND_SHORT, NODE_H, NODE_KIND_LABEL, NODE_W, boundsOf, clampZoom, fitViewport, routeEdge,
-  type Box, type EdgeRoute, type LayoutDirection, type Point, type Viewport,
+  type Box, type EdgeRoute, type LayoutDirection, type Point, type Size, type Viewport,
 } from '../../logic/gametree';
 import { EDGE_FONT, farLines, labelLines, textWidth, useFontEpoch } from './measure';
 
@@ -89,10 +89,11 @@ const NodeView = memo(function NodeView({ node, selected, source, dim, hidden, c
   const far = farLines(node.label);
   const sub = nodeSub(node);
   const tx = -HW + (node.kind === 'reaction' ? 19 : 14);
-  const hx = direction === 'TB' ? 0 : HW, hy = direction === 'TB' ? HH : 0;
-  const cls = `gp-node k-${node.kind}${selected ? ' is-selected' : ''}${source ? ' is-source' : ''}${dim ? ' is-dim' : ''}`;
   const badge = hidden > 0 ? `+${hidden}` : '';
   const bw = Math.max(26, 12 + badge.length * 8);
+  // the handle hangs just outside the box, on the side the branch grows from, so it never covers the label
+  const hx = direction === 'TB' ? 0 : HW + (hidden > 0 ? bw : 22) / 2 + 3, hy = direction === 'TB' ? HH + 14 : 0;
+  const cls = `gp-node k-${node.kind}${selected ? ' is-selected' : ''}${source ? ' is-source' : ''}${dim ? ' is-dim' : ''}`;
   return (
     <g
       className={cls} data-node-id={node.id} transform={`translate(${node.x} ${node.y})`} tabIndex={0} role="button" aria-pressed={selected}
@@ -229,6 +230,8 @@ export interface CanvasHandle {
   ensureVisible(p: Point): void;
   /** shift the view by a world-space offset (keeps a node under the finger when the layout moves it) */
   panWorld(dx: number, dy: number): void;
+  /** size of the canvas in CSS px (undefined before it has been measured) */
+  viewSize(): Size | undefined;
   /** world coordinates of the middle of the view */
   viewCenter(): Point;
   viewport(): Viewport;
@@ -291,7 +294,7 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
     worldRef.current?.setAttribute('transform', `translate(${x} ${y}) scale(${k})`);
     gridRef.current?.setAttribute('patternTransform', `translate(${x} ${y}) scale(${k})`);
     if (gridRectRef.current) gridRectRef.current.style.opacity = k < 0.4 ? '0' : '1';
-    if (svgRef.current) svgRef.current.dataset.lod = k < 0.5 ? 'far' : k < 0.7 ? 'mid' : 'near';
+    if (svgRef.current) svgRef.current.dataset.lod = k < 0.5 ? 'far' : k < 0.75 ? 'wide' : k < 0.95 ? 'mid' : 'near';
     miniApi.current?.(vp.current, size.current);
   }, []);
   const paintDrag = useCallback(() => {
@@ -361,6 +364,11 @@ export const Canvas = memo(forwardRef<CanvasHandle, CanvasProps>(function Canvas
       if (dx || dy) setVp({ k: v.k, x: v.x + dx, y: v.y + dy });
     },
     panWorld(dx, dy) { const v = vp.current; if (dx || dy) setVp({ k: v.k, x: v.x - dx * v.k, y: v.y - dy * v.k }); },
+    viewSize() {
+      const el = wrapRef.current;
+      if (el) { const r = el.getBoundingClientRect(); if (r.width && r.height) size.current = { w: r.width, h: r.height }; }
+      return size.current.w && size.current.h ? { ...size.current } : undefined;
+    },
     viewCenter() { const v = vp.current; return { x: (size.current.w / 2 - v.x) / v.k, y: (size.current.h / 2 - v.y) / v.k }; },
     viewport() { return vp.current; },
   }), [fitPoints, setVp, zoomAt]);

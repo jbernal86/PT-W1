@@ -64,6 +64,9 @@
 .ed-handle.arm i { border-radius: 50%; }
 .ed-handle.leg i { border-radius: 0; }
 .ed-handle.root i { width: 24px; height: 24px; font-size: 13px; }
+/* the selected part's handle sits above its neighbours: crossed feet and gripping hands overlap on screen */
+.ed-handle.on { z-index: 2; }
+.ed-handle.other { z-index: 0; }
 .ed-handle.on i { background: var(--red); color: #fff; outline-color: var(--red); }
 .ed-handle.bad i { outline: 2px solid var(--warn); }
 .ed-handle.locked { cursor: pointer; }
@@ -101,7 +104,11 @@
 .ed-inline .ed-select { width: auto; min-width: 118px; }
 @media (max-width: 959px) {
   .ed-keytools .btn.sm, .ed-keytools .ed-select { min-height: 44px; }
+  .ed-time-bar { flex-wrap: nowrap; gap: 6px; padding-right: 6px; }
+  .ed-clock { flex: 1; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+  .ed-clock .num { font-size: 20px; min-width: 40px; }
   .ed-clock .tag { margin-left: 2px; }
+  .ed-speed.one { flex: none; margin-left: 0; }
 }
 
 .ed-track-wrap { padding: 2px 22px 12px; overflow: hidden; }
