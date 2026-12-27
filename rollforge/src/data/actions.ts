@@ -9,21 +9,25 @@ export async function getProgress(techniqueId: string): Promise<TechniqueProgres
 }
 
 export async function patchProgress(techniqueId: string, patch: Partial<TechniqueProgress>): Promise<void> {
-  const cur = await getProgress(techniqueId);
-  await db.progress.put({ ...cur, ...patch, techniqueId, updatedAt: localIso() });
+  // read and write in one transaction: two quick taps must not overwrite each other
+  await db.transaction('rw', db.progress, async () => {
+    await db.progress.put({ ...(await getProgress(techniqueId)), ...patch, techniqueId, updatedAt: localIso() });
+  });
 }
 
 /** Manual self-assessment. Moving off 'unseen' schedules a first review for tomorrow. */
 export async function setProficiency(techniqueId: string, state: Proficiency): Promise<void> {
-  const cur = await getProgress(techniqueId);
-  const next: TechniqueProgress = { ...cur, state, updatedAt: localIso() };
-  if (state !== 'unseen' && !cur.due) {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    next.due = localIso(d);
-  }
-  if (state === 'unseen') next.due = undefined;
-  await db.progress.put(next);
+  await db.transaction('rw', db.progress, async () => {
+    const cur = await getProgress(techniqueId);
+    const next: TechniqueProgress = { ...cur, state, updatedAt: localIso() };
+    if (state !== 'unseen' && !cur.due) {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      next.due = localIso(d);
+    }
+    if (state === 'unseen') next.due = undefined;
+    await db.progress.put(next);
+  });
 }
 
 export async function gradeReview(techniqueId: string, grade: ReviewGrade, source: 'recall' | 'quiz'): Promise<void> {

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, StaleWriteError } from './db';
-import { blankSession, deleteSession, restoreSession, saveSession } from './actions';
+import { blankSession, deleteSession, patchProgress, restoreSession, saveSession, setProficiency } from './actions';
 import { localIso } from './db';
 
 beforeEach(async () => { await Promise.all([db.sessions.clear(), db.progress.clear(), db.reviews.clear()]); });
@@ -99,5 +99,12 @@ describe('saveSession on an edit', () => {
     await expect(saveSession(late, false, opened)).rejects.toBeInstanceOf(StaleWriteError);
     expect(await db.sessions.count()).toBe(0);
     expect(await db.progress.count()).toBe(0);
+  });
+});
+
+describe('two quick changes to one technique', () => {
+  it('keeps both', async () => {
+    await Promise.all([setProficiency('scissor-sweep', 'drilling'), patchProgress('scissor-sweep', { note: 'sleeve first' }), patchProgress('scissor-sweep', { favourite: true })]);
+    expect(await db.progress.get('scissor-sweep')).toMatchObject({ state: 'drilling', note: 'sleeve first', favourite: true });
   });
 });
