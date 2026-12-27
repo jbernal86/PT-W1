@@ -48,7 +48,7 @@ has been reviewed by a qualified instructor.
 
 | Item | State | Evidence |
 |---|---|---|
-| Technique records | Done (draft): 71 records, target was 50 | `src/data/techniques/batch1.ts` (35), `batch2.ts` (36) |
+| Technique records | Done (draft): 96 records, target was 50 | `src/data/techniques/` |
 | Interactive demos | Done (draft): 5 technique demos and 5 position demos, target was 5 | `src/demos/` |
 | Encyclopedia screens | Done | `src/screens/Learn.tsx`, `TechniqueDetail.tsx`; `scripts/qa-flow.mjs` checks 4 and 7 |
 | Study plan: 21 adult and 5 youth stages | Done (draft) | `src/data/curriculum.ts`, `src/screens/Curriculum.tsx`; `scripts/qa-flow.mjs` check 3 |
@@ -109,7 +109,7 @@ Not exercised in the browser runs, by area (testing report section 5):
 
 ## Next, in priority order
 
-### 1. Instructor review pass on all 71 records and all animations
+### 1. Instructor review pass on all 96 records and all animations
 
 - Work through "Open questions for instructor review" in `docs/technique-database.md` first.
 - Review every record, the ten demos and the avatar idle. Set `instructor-reviewed` and `reviewedBy` only on items actually reviewed.
@@ -178,7 +178,7 @@ exactly what would be sent, an off switch, and the owner's approval. The rules-b
 
 Resolved since the first version of this document: the demo check script now covers the avatar idle; the coach page no
 longer says an external AI coach can be set up; the OFL licence texts ship in `public/licenses/`; the PNG icons have a
-script (`scripts/make-icons.mjs`); `docs/known-limitations.md` gives the demo count the code gives (62 records without a demo);
+script (`scripts/make-icons.mjs`); `docs/known-limitations.md` gives the demo count the code gives (87 records without a demo);
 the font licences are linked from About and precached; the per-area browser scripts are kept in `scripts/qa/`.
 
 Still open:
@@ -186,7 +186,7 @@ Still open:
 | Item | Where |
 |---|---|
 | Improve quiz distractor filtering so a "wrong" option cannot also be true | `src/logic/quiz.ts` |
-| No record cites a source; add real ones as they are consulted | `src/data/techniques/` |
+| 25 records have no source and 34 are only partly backed; compare them with real sources | `src/data/techniques/` |
 | Exercise the controls the browser runs skipped (table under Phase 6) | `src/screens/gameplan/`, `src/screens/editor/` |
 | Add component tests for the screens | – |
 | Link the font licence texts from the About page, and decide whether to precache them | `src/screens/Settings.tsx`, `vite.config.ts` |

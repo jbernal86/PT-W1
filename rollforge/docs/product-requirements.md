@@ -35,7 +35,7 @@ One adult hobbyist grappler who trains Brazilian Jiu-Jitsu a few times a week an
 |---|---|
 | 3D instruction | Procedural athletes and hand-authored demos played in a three.js viewport |
 | Belt / stripe study plan | 26 stages (21 adult, 5 youth) with items labelled by origin |
-| Encyclopedia | 71 technique records, searchable and filterable, all draft |
+| Encyclopedia | 96 technique records, searchable and filterable, each with a content status; none instructor verified |
 | Journal | Session log with technique outcomes, notes, optional text parsing and dictation |
 | Rules-based coach | Ten deterministic rules over the user's own data; each recommendation shows its evidence and sample size |
 | Game planning / decision trees | Node-and-edge plans with templates and a "what happens next" walk-through |
@@ -71,7 +71,7 @@ How each rule shows up in the code:
 |---|---|
 | 1 | `Onboarding.tsx` welcome text ("it never awards or predicts a belt or stripe"); `PROMOTION_DISCLAIMER` in `src/data/curriculum.ts`; study plan card on `Home.tsx` ("A study guide only") |
 | 2 | `reviewStatus` on `Technique`, `review` on `TechniqueDemo`; `ReviewTag` in `src/ui/kit.tsx`; tests in `techniques.test.ts` and `demos.test.ts` assert every item is `draft` |
-| 3 | `TechniqueDetail.tsx` shows a "No 3D animation yet" panel when `demoForTechnique` returns nothing; 0 of 71 records carry a `sources` entry (none invented) |
+| 3 | `TechniqueDetail.tsx` shows a "No 3D animation yet" panel when `demoForTechnique` returns nothing; 71 of 96 records list sources that were opened and compared; the rest say Draft |
 | 4 | `src/logic/analytics.ts` header rule ("every result carries its sample size `n`"); `Progress.tsx` prints n beside each figure; `Recommendation.n` in `coach.ts` |
 | 5 | No `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource` call anywhere under `src/` (searched on 27 December 2026; also `docs/testing-report.md` section 6); data layer is Dexie only (`src/data/db.ts`) |
 | 6 | `docs/licenses.md`: all 19 direct packages are MIT, Apache-2.0 or OFL-1.1 |
@@ -101,7 +101,7 @@ The browser scripts were not re-run for this document; their results are quoted 
 | Animation engine | Built (draft content) | `src/engine/pose.ts`, `demo.ts`, `stage.ts`, `validate.ts`; 10 demos plus the avatar idle in `src/demos/`. `scripts/qa-flow.mjs` checks 5 and 6 (two athletes load, playback, orbit, speed, mirror, step). All demos are `draft`; two carry a validator warning |
 | Animation editor | Built | `src/screens/editor/` and `src/logic/editorState.ts`, routed at `/lab/editor`. `editorState.test.ts` (34). Testing report section 5: agent Playwright runs desktop 97/97, mobile 26/26, handle drags 14/14; main-session check in the app shell at both viewport sizes. A developer tool: solo mode, spine, head, pole and hand-shape controls and numeric editing of arrows and contacts were not exercised in a browser |
 | Belt and stripe curriculum | Built (draft content) | `src/data/curriculum.ts`: 26 stages; `src/screens/Curriculum.tsx`. `curriculum.test.ts` (27); `scripts/qa-flow.mjs` check 3. Suggested milestones are the development team's, not an instructor's |
-| Technique encyclopedia | Built (draft content) | `src/data/techniques/`: 71 records, all `reviewStatus: 'draft'`; `Learn.tsx`, `TechniqueDetail.tsx`. `techniques.test.ts` (5); `scripts/qa-flow.mjs` check 4 |
+| Technique encyclopedia | Built (draft content) | `src/data/techniques/`: 96 records, all `reviewStatus: 'draft'`; `Learn.tsx`, `TechniqueDetail.tsx`. `techniques.test.ts` (5); `scripts/qa-flow.mjs` check 4 |
 | Game tree | Built | `src/logic/gametree.ts` and `src/screens/gameplan/`, routed at `/game`. `gametree.test.ts` (42). Testing report section 5: agent Playwright runs, 170 checks passing; main-session check of definition-of-done item 11 in the app shell. Some keyboard shortcuts, editor-side export, duplicate and delete, and the multi-root start chooser were not exercised |
 | Coach | Built | `src/logic/coach.ts` (10 rules), `src/app/useCoach.ts`, `Home.tsx`, `Progress.tsx` (`/progress/coach`). `coach.test.ts` (45); `scripts/qa-flow.mjs` check 10. External AI coach: Not built, deliberately |
 | Training journal | Built | `src/screens/QuickLog.tsx`, `Train.tsx`, `src/data/actions.ts`, `src/logic/voiceParse.ts`. `db.test.ts`, `voiceParse.test.ts`; `scripts/qa-flow.mjs` check 8 |
@@ -118,7 +118,7 @@ The browser scripts were not re-run for this document; their results are quoted 
 |---|---|---|
 | Animation engine content | Built (draft content) | Demos are hand-authored by the development team and unreviewed; two have a small below-mat warning |
 | Curriculum | Built (draft content) | Official items are transcribed from the cited IBJJF documents; suggested milestones are unreviewed |
-| Encyclopedia | Built (draft content) | All 71 records are `draft`; none cites a source; open questions are listed in `docs/technique-database.md` |
+| Encyclopedia | Built (draft content) | None of the 96 records is instructor verified; 35 are research checked; open questions are listed in `docs/technique-database.md` |
 | Mobile / PWA / offline | Built (not tested on a physical device) | Offline, persistence and backup pass in headless Chromium against the production build; no phone, no real install, no update-prompt test |
 | QA | Partial | Automated and scripted checks pass; device, browser-compatibility, accessibility and content-accuracy testing have not been done |
 | Dictation | Partial | Optional and off by default; depends on the browser's speech service, which may send audio to its vendor. The testing report records no dictation test: not verified |

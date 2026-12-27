@@ -22,7 +22,7 @@ There is no backend. Nothing under `src/` calls `fetch`, `XMLHttpRequest`, `send
 
 | Path | Contents |
 |---|---|
-| `src/engine/` | 3D engine: `skeleton.ts` (31 bones, anchors), `bodySdf.ts` (body as a signed distance field), `mesher.ts` (surface nets), `bodyWorker.ts` (mesher in a Web Worker), `athlete.ts` (skinned mesh, looks, highlight), `pose.ts` (pose model, IK, pair solve, blend, mirror), `demo.ts` (demo format, sampling), `validate.ts` (mechanical checks), `stage.ts` (renderer, camera, playback, overlays), `environments.ts` (six rooms drawn in code) |
+| `src/engine/` | 3D engine: `skeleton.ts` (31 bones, anchors), `bodySdf.ts` (body as a signed distance field), `mesher.ts` (surface nets), `bodyWorker.ts` (mesher in a Web Worker), `athlete.ts` (skinned mesh, looks, highlight), `pose.ts` (pose model, IK, pair solve, blend, mirror), `demo.ts` (demo format, sampling), `motion.ts` (plans a whole clip around both bodies), `collide.ts` (body capsules), `motionCheck.ts` and `validate.ts` (checks on the finished movement), `clips.ts` / `clipStore.ts` (planned clips, kept on the device), `stage.ts` (renderer, camera, playback, overlays), `environments.ts` (six rooms drawn in code) |
 | `src/demos/` | Authored content: `positions.ts` (five positions and the avatar idle), `techniques.ts` (five technique demos), `index.ts` (registry and links to encyclopedia ids), `demos.test.ts` |
 | `src/data/` | `types.ts` (the data contract), `db.ts` (tables, hooks, backup and restore), `actions.ts` (writes that touch more than one table), `techniques/` (`batch1.ts`, `batch2.ts`, `index.ts`), `curriculum.ts`, `rulesets.ts` and `rulesets.json` |
 | `src/logic/` | Pure functions with tests: `srs`, `analytics`, `coach`, `quiz`, `scoring`, `timer`, `gametree`, `editorState`, `voiceParse`, `dates` |
@@ -190,12 +190,15 @@ adjacent keys the pole is not interpolated; it switches at the midpoint. Keep th
 
 ### Validation
 
-`validateDemo` (`src/engine/validate.ts`) checks structure and timing, then solves the whole timeline every 0.1 s.
+**From keys to movement.** Playback does not blend the authored poses directly. `motion.ts` plans the whole clip first: it samples
+the keys, routes every limb around the other body, keeps joints inside their limits and grips on their anchors, and smooths the
+result over time. The plan is worked out in the browser for the two bodies on screen, reused through `clips.ts` and stored on
+the device by `clipStore.ts` (`PLANNER_VERSION` makes old plans invalid). Until a plan is ready the player shows authored poses
+only, never the raw blend between them.
 
-| Check | Warning | Error |
-|---|---|---|
-| Limb cannot reach its target | 6 cm or more short | 15 cm or more short |
-| Body part below the mat | more than 3.5 cm | more than 8 cm |
+`validateDemo` (`src/engine/validate.ts`) checks structure and timing, then `motionCheck.ts` samples the planned movement 30 times
+a second for passing through, overlap, mat, jerk, sliding feet, lost grips, lost contact (`src/demos/holds.ts`) and joint stops.
+The table of limits is in `docs/animation-registry.md`.
 
 It checks mechanics only. It says nothing about whether the technique is taught correctly.
 Run it with `npm run check:demos`. The script covers `ALL_DEMOS` and the avatar idle: 11 demos.
@@ -294,7 +297,7 @@ There is no runtime caching of network requests because the app makes none.
 
 `scripts/qa-offline.mjs` exercises this against the production build served by `vite preview`: 20 of 20 checks passed
 (`docs/testing-report.md` section 3). The worker registers and activates, 48 files are precached, and with the network off
-the shell reloads, the library lists 71 records, a 3D demo loads from cache, the lazily loaded competition screen opens and
+the shell reloads, the library lists every record, a 3D demo loads from cache, the lazily loaded competition screen opens and
 a session can be logged. The `dist/` on disk contains the `GamePlans`, `Editor` and `Compete` chunks and `licenses/`, and its
 `sw.js` lists 48 precache entries (counted for this document). The build and the browser script were not re-run for this document.
 
@@ -365,7 +368,7 @@ script skipping the avatar idle, the coach page copy about an external AI coach,
 
 | Where | What |
 |---|---|
-| `docs/progress.md`, Phase 2 | Resolved: it now says "reach and forearm-twist limits". `src/engine/pose.ts` clamps reach and forearm twist (±150°) and keeps hands and feet above the mat; there is no general per-joint limit system (see `docs/known-limitations.md`) |
+| `docs/progress.md`, Phase 2 | Resolved: it now says "reach and forearm-twist limits". `src/engine/pose.ts` clamps reach and forearm twist (±150°) and keeps hands and feet above the mat; elbow, knee and hip limits are applied when a clip is planned (`src/engine/motion.ts`) |
 
 ## 12. Feature areas
 

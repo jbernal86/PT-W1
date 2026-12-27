@@ -147,12 +147,12 @@ export const POSITION_DEMOS: TechniqueDemo[] = [
 const PARKED = supine({ root: { p: [3, 0.165, 3], r: [0, -90, 0] }, legL: { t: on('self:pelvis', 0.2, -0.5, 0.3) }, legR: { t: on('self:pelvis', -0.2, -0.5, 0.3) } });
 const idle = (sink: number, sway: number) => pose({
   A: {
-    // standing easy with both hands on the belt; the weight drifts from one leg to the other and the chest breathes
+    // standing easy, holding the belt either side of the knot with the elbows down; the weight drifts from one leg to the other and the chest breathes
     root: { p: [sway, 0.962 - sink, 0], r: [1 + sink * 60, 7 + sway * 120, sway * -60] },
     spine: [2 - sink * 90, -2, sway * 50],
     head: [2 + sink * 60, -4 - sway * 90, 0],
-    armL: { t: on('self:pelvis', 0.125, 0.045, 0.142), hand: 'fist', pole: [0.9, -0.5, -0.45] },
-    armR: { t: on('self:pelvis', -0.125, 0.045, 0.142), hand: 'fist', pole: [-0.9, -0.5, -0.45] },
+    armL: { t: on('self:pelvis', 0.075, 0.06, 0.17), hand: 'fist', pole: [0.5, -0.8, -0.6] },
+    armR: { t: on('self:pelvis', -0.075, 0.06, 0.17), hand: 'fist', pole: [-0.5, -0.8, -0.6] },
     legL: { t: w(0.15, 0.085, 0.045), footRot: [0, 16] },
     legR: { t: w(-0.15, 0.085, -0.045), footRot: [0, 18] },
   },

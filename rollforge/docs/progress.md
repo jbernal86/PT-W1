@@ -58,7 +58,7 @@ Asked for by the owner after using build 1 on a phone: better-looking athletes, 
 - Settings for profile, athletes, graphics, data, coach and about.
 
 ### Phase 4 · Content — done, all draft
-- 71 technique records across 11 categories with steps, details, common mistakes, safety notes, grips, reactions, drills
+- 96 technique records across 11 categories with steps, details, common mistakes, safety notes, grips, reactions, drills
   and links. None is instructor reviewed and each says so.
 - 26-stage study plan (adult white to black, youth belts) with every item labelled by origin.
 

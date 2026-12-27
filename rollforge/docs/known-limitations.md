@@ -4,20 +4,21 @@ Written to be read before trusting the app with anything that matters. Nothing h
 
 ## Content accuracy
 
-- **No instructor has reviewed anything.** All 71 technique records, the 26-stage curriculum, every coaching cue and every 3D
-  animation were written by the developer from general, widely taught knowledge. Every record and demo is marked Draft, and the
-  app says so on each one. Treat details as a study aid to check against your own coach, not as instruction.
+- **No instructor has reviewed anything.** All 96 technique records, the 26-stage curriculum, every coaching cue and every 3D
+  animation were written by the developer. 35 records were compared with outside sources and say "Research checked"; 59 say
+  "Draft" (34 of them have sources for a part of the text only); 2 say "Instructor review required" because sources disagree or
+  are missing. Treat all of it as a study aid to check against your own coach.
 - **Open technical questions** are listed per record in `docs/technique-database.md` ("Open questions for instructor review").
-  The least certain record is `bow-and-arrow-choke`.
 - **Alternative names** in Portuguese and Japanese were written from memory and need a native-speaker check.
 - **3D demos show the shape of a technique, not its fine detail.** Grips are approximate attachments, not finger-accurate.
   There is no cloth simulation: the gi is part of the body surface, so collar and sleeve grips are shown at anchor points.
-  Bodies can visibly intersect where limbs are tightly entangled (closed guard, back control).
-- **There is no general joint-limit system.** The solver limits reach and forearm twist and keeps limbs above the mat;
-  it does not stop an elbow or knee being authored at an angle a body could not make. The validator catches unreachable
-  targets, not implausible ones. Authored demos were checked by eye.
-- **Two demos have minor validator warnings** (a limb 4–5 cm below the mat for a moment): Americana from mount and scissor sweep.
-- **Only 10 demos exist: 5 positions and 5 techniques.** They cover 9 of the 71 encyclopedia records; the other 62 show
+  Limbs no longer pass through the partner, but skin and cloth can touch or dent into each other by a few centimetres where
+  limbs are tightly entangled (closed guard, back control, the turn of the scissor sweep).
+- **The movement checks use simplified bodies.** They catch passing through, sliding, lost grips, lost contact and joints past
+  their limit. They cannot judge whether weight, timing or leverage would convince a coach.
+- **Partner heights are brought within 9 % of each other in the 3D player.** Bigger differences would need a different version of
+  the technique. The athlete settings say so next to the height slider.
+- **Only 10 demos exist: 5 positions and 5 techniques.** They cover 9 of the 96 encyclopedia records; the other 87 show
   "No 3D animation yet". No placeholder animation is ever shown.
 
 ## Rules and curriculum
@@ -33,13 +34,13 @@ Written to be read before trusting the app with anything that matters. Nothing h
 - **The curriculum is a study suggestion.** Only the items labelled Official come from a federation document, and those are
   minimum time-in-grade and age rules. Everything else is labelled suggested, academy or personal. The app never awards,
   predicts or implies eligibility for a belt or stripe.
-- **Youth content** is the adult encyclopedia mapped to youth belts by a simple heuristic (white/grey/yellow see white-level
-  material, orange/green see blue-level). It has not been reviewed for age-appropriateness. Submissions restricted for
-  children under competition rules are not filtered out of the library.
+- **Youth content** is adult material mapped to youth belts and has not been reviewed for age-appropriateness by an instructor.
+  The coach only suggests throws, sweeps, passes and submissions to youth belts when the plan for that belt lists them, and
+  never suggests moves barred for the youngest age a belt covers. The library itself still shows every record.
 
 ## Coach and analytics
 
-- **The coach is a rules engine, not an AI.** It reads only what you logged and applies 10 fixed rules you can read on the
+- **The coach is a rules engine, not an AI.** It reads only what you logged and applies a fixed set of rules you can read on the
   "How it works" page. It cannot see technique, it does not know your academy's syllabus, and it does not replace a coach.
 - **Small samples.** Strengths and weaknesses stay silent below 5 mat sessions in the window. Everything shows its `n`.
   With a few weeks of data the numbers are descriptive at best.
@@ -69,7 +70,7 @@ Written to be read before trusting the app with anything that matters. Nothing h
   native date picker and one-thumb reach were judged from screenshots, not from a device. On the technique page at
   390×800 the speed and tools row sits partly under the sticky action bar until you scroll.
 
-## Athletes (build 2)
+## Athletes
 
 - **Stylised, not realistic.** Faces are smooth and similar to each other. Seen straight-on the nose is the weakest
   feature; male and female faces differ mainly in jaw, lips and brows; the beard is a flat painted area.

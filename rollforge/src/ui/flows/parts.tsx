@@ -33,10 +33,12 @@ export function Notice({ icon, summary, children, tone, defaultOpen }: { icon?: 
  * The athlete preview used wherever the look is edited. A short, wide strip frames head to knee so the face, top and belt
  * stay readable; a taller box shows the whole athlete. The user can still drag to rotate and pinch to zoom.
  */
-export function AthletePreview({ look, lookB, pair, environment, quality, interactive, orbit, children }: {
+export function AthletePreview({ look, lookB, pair, environment, quality, interactive, orbit, aside = 0, children }: {
   look: AthleteLook; lookB?: AthleteLook; pair?: TechniqueDemo | null; environment?: EnvironmentId; quality?: 'auto' | 'low' | 'medium' | 'high'; interactive?: boolean;
   /** slow automatic rotation. Off by default: while someone is choosing a face, hair or skin tone the athlete should hold still. */
-  orbit?: boolean; children?: ReactNode;
+  orbit?: boolean;
+  /** moves the athlete to the right by this share of the width, to leave the left for something laid over the picture */
+  aside?: number; children?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
@@ -48,6 +50,7 @@ export function AthletePreview({ look, lookB, pair, environment, quality, intera
     if (!s || !el) return;
     const w = el.clientWidth, h = el.clientHeight;
     if (w < 10 || h < 10) return;
+    if (aside) s.camera.setViewOffset(w, h, -aside * w, 0, w, h); else if (s.camera.view) s.camera.clearViewOffset();
     const aspect = w / h;
     if (!solo) {
       // two athletes: a three-quarter view close enough that both fill the frame
@@ -64,7 +67,7 @@ export function AthletePreview({ look, lookB, pair, environment, quality, intera
     const d = Math.max(half / tanV, 0.52 / (tanV * aspect)) * 1.04;
     s.setCameraPose([0, mid + d * 0.05, d], [0, mid, 0]);
     s.invalidate();
-  }, [height, solo]);
+  }, [height, solo, aside]);
 
   // StageView reads onStage once, at mount: go through a ref so the framing always uses the current height
   const frameRef = useRef(frame);

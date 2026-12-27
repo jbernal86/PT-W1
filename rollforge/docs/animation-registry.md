@@ -1,75 +1,65 @@
 # ROLLFORGE animation registry
 
 **All animations in this registry are hand-authored drafts. None has been reviewed by a qualified instructor.**
-They were written by the development team from widely taught fundamentals. The validator checks mechanics only (reach,
-mat penetration, timing). It does not check whether a technique is shown correctly.
+They were written by the development team from widely taught fundamentals. The checks cover mechanics only. They do not say
+whether a technique is taught correctly.
 
-Facts below were read from `src/demos/` and produced by running `npm run check:demos` on the final code of build 1
-(27 December 2026).
+Facts below were read from `src/demos/` and from `npm run check:demos` on 27 December 2026 (build 3).
 
 ## 1. Bundled demos
 
 Duration is the time of the last key. "Paired" means both athletes are shown; "solo" means only athlete A.
 
-| id | Name | Linked technique id | Kind | Attire | Solo / paired | Duration (s) | Keys | Steps | Review | Validator result |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `pos-stance` | Standing — collar tie | – | position | both | paired | 2 | 2 | 1 | draft | 0 notes |
-| `pos-closed-guard` | Closed guard | `closed-guard-position` | position | both | paired | 2 | 2 | 1 | draft | 0 notes |
-| `pos-side-control` | Side control | `side-control-position` | position | both | paired | 2 | 2 | 1 | draft | 0 notes |
-| `pos-mount` | Mount | `mount-position` | position | both | paired | 2 | 2 | 1 | draft | 0 notes |
-| `pos-back-control` | Back control | `back-control-position` | position | both | paired | 2 | 2 | 1 | draft | 0 notes |
-| `tech-hip-escape` | Hip escape (shrimp) | `hip-escape` | technique | both | solo | 4.6 | 6 | 4 | draft | 0 notes |
-| `tech-side-to-mount` | Side control to mount — knee slide | `side-control-to-mount` | technique | both | paired | 6 | 6 | 4 | draft | 0 notes |
-| `tech-americana-mount` | Americana from mount | `americana-from-mount` | technique | both | paired | 6 | 6 | 4 | draft | 1 note: `[warn] B forearmR is 5 cm below the mat at 1.5 s.` |
-| `tech-rnc` | Rear naked choke | `rear-naked-choke` | technique | both | paired | 6.2 | 7 | 4 | draft | 0 notes |
-| `tech-scissor-sweep` | Scissor sweep | `scissor-sweep` | technique | gi | paired | 6.4 | 7 | 5 | draft | 1 note: `[warn] B shinR is 4 cm below the mat at 3.9 s.` |
+| id | Name | Linked technique id | Kind | Solo / paired | Duration (s) | Keys | Steps | Checker notes (no errors) |
+|---|---|---|---|---|---|---|---|---|
+| `pos-stance` | Standing — collar tie | – | position | paired | 2 | 2 | 1 | 0 notes |
+| `pos-closed-guard` | Closed guard | `closed-guard-position` | position | paired | 2 | 2 | 1 | 0 notes |
+| `pos-side-control` | Side control | `side-control-position` | position | paired | 2 | 2 | 1 | 0 notes |
+| `pos-mount` | Mount | `mount-position` | position | paired | 2 | 2 | 1 | 0 notes |
+| `pos-back-control` | Back control | `back-control-position` | position | paired | 2 | 2 | 1 | 0 notes |
+| `tech-hip-escape` | Hip escape (shrimp) | `hip-escape` | technique | solo | 4.6 | 6 | 4 | left foot slides at 1.7 s |
+| `tech-side-to-mount` | Side control to mount — knee slide | `side-control-to-mount` | technique | paired | 7.8 | 12 | 4 | toes 2 cm below the mat at 1.0 s; B's elbow nearly folded shut at 4.0 s |
+| `tech-americana-mount` | Americana from mount | `americana-from-mount` | technique | paired | 7.8 | 17 | 4 | 0 notes |
+| `tech-rnc` | Rear naked choke | `rear-naked-choke` | technique | paired | 7.8 | 20 | 5 | 0 notes |
+| `tech-scissor-sweep` | Scissor sweep | `scissor-sweep` | technique | paired | 7.6 | 14 | 5 | right hand 7 cm off its grip at 4.0 s |
+
+All are drafts and work for gi and no-gi.
 
 ## 2. Avatar idle
 
-| id | Name | Linked technique id | Kind | Attire | Solo / paired | Duration (s) | Keys | Steps | Review | Validator result |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `avatar-idle` | Ready stance | – | position | both | solo | 3.4 | 3 | 1 | draft | 0 notes |
+`avatar-idle` ("Standing easy": hands on the belt either side of the knot) is the athlete on the welcome screen, on Home and in
+the athlete settings. It is not a technique and is not in `ALL_DEMOS`. The checker and `src/demos/demos.test.ts` cover it: 0 notes.
 
-`AVATAR_IDLE` is used on the home screen and in onboarding and settings previews. It is exported from `src/demos/index.ts`
-and is not in `ALL_DEMOS` (it does not appear in the Lab's lists). `scripts/check-demos.ts` checks it together with
-`ALL_DEMOS`, and `src/demos/demos.test.ts` asserts it has no validator errors.
+## 3. What is checked
 
-## 3. Validator output
+`src/engine/motion.ts` plans the whole movement before it is shown: limbs are routed around the other body, elbows and knees
+stay inside joint limits, and speeds are smoothed. The checker then samples the finished movement 30 times a second.
 
-Command: `npm run check:demos`. Exit code 0. 11 demos solved, 0 errors, 2 warnings. Output, exactly:
-
-```
-✓ pos-stance  (0 notes)
-✓ pos-closed-guard  (0 notes)
-✓ pos-side-control  (0 notes)
-✓ pos-mount  (0 notes)
-✓ pos-back-control  (0 notes)
-✓ tech-hip-escape  (0 notes)
-✓ tech-side-to-mount  (0 notes)
-! tech-americana-mount  (1 notes)
-    [warn] B forearmR is 5 cm below the mat at 1.5 s.
-✓ tech-rnc  (0 notes)
-! tech-scissor-sweep  (1 notes)
-    [warn] B shinR is 4 cm below the mat at 3.9 s.
-✓ avatar-idle  (0 notes)
-```
-
-What the thresholds mean (`src/engine/validate.ts`):
-
-| Check | Warning | Error |
+| Check | Warning from | Error from |
 |---|---|---|
-| Limb short of its target | 6 cm or more | 15 cm or more |
-| Body part below the mat | more than 3.5 cm | more than 8 cm |
+| Limb short of its target | 6 cm | 15 cm |
+| Two bodies overlap (soft contact is allowed for) | 5 cm | 8.5 cm |
+| Own limbs overlap | 5 cm | 8.5 cm |
+| A limb passes through another limb or body | – | any time |
+| Body part below the mat | 1.5 cm | 3.5 cm |
+| Sudden jerk | 70 m/s² | 120 m/s² |
+| Planted foot slides | 0.35 m/s | 0.6 m/s |
+| Hand leaves its grip | 7 cm | 13 cm |
+| Needed contact lost (`src/demos/holds.ts`) | 2 cm gap | 4.5 cm gap |
+| Elbow, knee or hip past its limit | near the limit | – |
 
-The script exits non-zero only on errors. The two warnings above are known and left in: each is a limb a few centimetres
-below the mat for a moment (`docs/testing-report.md` section 1, `docs/known-limitations.md`).
+`npm run check:demos` runs the default pair of athletes. `npm run check:demos -- <id> --bodies` runs the 11 pairs in
+`src/demos/bodies.ts` (short, tall, light, heavy, his and her builds, both ways round). On 27 December 2026 all technique demos
+had 0 errors on all pairs. Warnings remain, mostly in the scissor sweep: 2 to 8 per pair, a few centimetres for a moment.
+
+The limits compare simplified bodies (capsules), so small surface contact in the picture is still possible.
 
 ## 4. Coverage
 
 | Measure | Value |
 |---|---|
 | Bundled demos | 10 (5 position, 5 technique) |
-| Encyclopedia records with a demo | 9 of 71 |
+| Encyclopedia records with a demo | 9 of 96 |
 | Demos without a linked record | 1 (`pos-stance`) |
 | Demos marked `instructor-reviewed` | 0 |
 
@@ -85,7 +75,9 @@ They are always tagged Draft and are not part of this registry.
 
 | Check | Result | Source |
 |---|---|---|
-| Every demo solves without reach or mat errors; ids and links valid; all draft | 15 tests pass | `src/demos/demos.test.ts`, run for this document |
+| Every demo moves without mechanical errors on the default pair, mirrored, and on the harder body pairs; ids and links valid; all draft | Pass | `src/demos/demos.test.ts` |
+| Build 2's ghosting leg is still caught by the checker | Pass | `src/engine/motionCheck.test.ts` |
+| Every technique demo watched from 8 views | See the testing report | `scripts/qa/motion-views.mjs` |
 | A technique demo loads with both athletes and playback advances | Pass | `scripts/qa-flow.mjs` check 5 (testing report section 2) |
 | Orbit, 0.5× speed, mirror, step forward | Pass | `scripts/qa-flow.mjs` check 6 |
 | A technique demo loads with the network off | Pass | `scripts/qa-offline.mjs` (testing report section 3) |
@@ -93,7 +85,7 @@ They are always tagged Draft and are not part of this registry.
 
 All of this was headless Chromium with software WebGL. Frame rate and appearance on real hardware: not verified.
 Known visual limits (`docs/known-limitations.md`): grips are approximate attachments, there is no cloth simulation, and
-bodies can visibly intersect where limbs are tightly entangled.
+skin and cloth can still touch or dent into each other by a few centimetres in tight positions.
 
 ## 5. Authoring notes
 
@@ -157,7 +149,8 @@ than 5 cm across the mat is lifted in an arc of up to 13 cm between those keys i
 
 ### Before a demo is added
 
-1. Run `npm run check:demos`. Fix errors; read warnings.
-2. Watch it at 0.25× in the Lab from at least two cameras. Passing numbers is not enough.
-3. Set `review: 'draft'`. Change it only after a qualified instructor has reviewed that demo.
-4. Add a row to this file.
+1. List the contacts it depends on in `src/demos/holds.ts`.
+2. Run `npm run check:demos -- <id> --bodies`. Fix errors; read warnings.
+3. Look at it from all 8 views (`node scripts/qa/motion-views.mjs <id> --every 0.4`) and at 0.25× in the Lab. Passing numbers is not enough.
+4. Set `review: 'draft'`. Change it only after a qualified instructor has reviewed that demo.
+5. Add a row to this file.
