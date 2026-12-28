@@ -247,9 +247,9 @@ export class Stage {
     return [ba === a.body ? a : { ...a, body: ba }, bb === b.body ? b : { ...b, body: bb }];
   }
 
+  /** A missing look means the default one, as it does when the stage is made: it must not leave the last kit on. */
   async setLooks(a?: AthleteLook, b?: AthleteLook) {
-    if (a) this.wanted[0] = a;
-    if (b) this.wanted[1] = b;
+    this.wanted = [a ?? LOOK_A, b ?? LOOK_B];
     const [la, lb] = this.matched();
     await Promise.all([this.A.setLook(la), this.B.setLook(lb)]);
     if (this.demo) { this.seek(this.time); void this.plan(); }

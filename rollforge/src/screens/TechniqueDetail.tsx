@@ -102,6 +102,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const lookA = profile ? { ...profile.look, ...rankToLook(profile.rank) } : undefined;
   const attireForDemo = demo && demo.attire !== 'both' ? demo.attire : undefined;
   const fit = (l: typeof lookA) => (l && attireForDemo && l.outfit.attire !== attireForDemo ? undefined : l);
+  const attireMismatch = !!profile && !!attireForDemo && profile.look.outfit.attire !== attireForDemo;
   const pick = (s: Proficiency) => save(() => setProficiency(id, s), `Marked: ${PROFICIENCY_LABEL[s]}`);
   const status = contentStatus(t, demo ? 'draft' : 'none');
   const checked = isResearchChecked(t);
@@ -109,9 +110,12 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const nLinked = (t.prerequisites?.length ?? 0) + (t.followUps?.length ?? 0) + (t.counters?.length ?? 0);
 
   const player = demo ? (
+    <>
     <DemoPlayer demo={demo} compact={pane}
       fit={!wide && !pane} /* phone: the scene takes what .tech-first leaves it */
       height={wide ? 'clamp(300px, calc(100dvh - 440px), 560px)' : pane ? 'clamp(240px, 44dvh, 460px)' : '176px'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
+    {attireMismatch && <p className="tiny dim">Made for {attireForDemo === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default {attireForDemo === 'gi' ? 'gi' : 'no-gi'} kit.</p>}
+    </>
   ) : (
     <div className="note" role="note">
       <IInfo size={18} style={{ flex: 'none', marginTop: 1 }} />
