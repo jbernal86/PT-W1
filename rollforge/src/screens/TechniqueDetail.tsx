@@ -270,6 +270,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
         {header}
         {player}
         <div className="row wrap">{actions}<a className="btn ghost" href={href('/learn/t/' + id)}>Own page<IChevron size={16} /></a></div>
+        {youthNote}
         {mine}
         {overview}
         {t.needsInstructor && statusLine}
@@ -286,7 +287,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
       <div className="page wide">
         {header}
         <div className="split">
-          <div className="stack loose">{player}{overview}{t.needsInstructor && statusLine}{safety}{content}{!t.needsInstructor && statusLine}</div>
+          <div className="stack loose">{player}{youthNote}{overview}{t.needsInstructor && statusLine}{safety}{content}{!t.needsInstructor && statusLine}</div>
           <aside className="stack loose">
             <div className="row">{actions}</div>
             {mine}
@@ -303,6 +304,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
       {player}
       {/* The action bar sticks within this block only, so however short the screen is it can never cover the player above it */}
       <div className="after-player">
+        {youthNote}
         {mine}
         {overview}
         {t.needsInstructor && statusLine}

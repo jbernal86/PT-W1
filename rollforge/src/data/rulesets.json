@@ -1044,12 +1044,12 @@
         {
           "technique": "Neck/spinal crank",
           "appliesTo": "Under 18, white, blue, and purple in the gi",
-          "note": "Chart p. 23; columns identified by belt-colour icons (interpretation)."
+          "note": "Chart p. 23; columns identified by belt-color icons (interpretation)."
         },
         {
           "technique": "Z-lock/hip-lock, scissor takedown, heel hook",
           "appliesTo": "Everyone except the top column (purple no-gi, brown, black) and there NO-GI ONLY",
-          "note": "Chart p. 23; columns identified by belt-colour icons (interpretation)."
+          "note": "Chart p. 23; columns identified by belt-color icons (interpretation)."
         },
         {
           "technique": "One- and two-hand attacks to the trachea",
@@ -1062,7 +1062,7 @@
           "note": "Controlled suplex-style takedowns are not slams; head/neck spiking is not allowed."
         }
       ],
-      "notes": "Round-robin format (rules page https://grapplingindustries.com/rules/). Weight classes not researched (empty array = not collected, not 'none'). The technique chart's columns 2-4 are labelled with belt-colour icons rather than text; the belt mapping given here is a reading of those icons. Under-18 referees may stop a match at any time, including during legal submissions."
+      "notes": "Round-robin format (rules page https://grapplingindustries.com/rules/). Weight classes not researched (empty array = not collected, not 'none'). The technique chart's columns 2-4 are labeled with belt-color icons rather than text; the belt mapping given here is a reading of those icons. Under-18 referees may stop a match at any time, including during legal submissions."
     },
     {
       "id": "agf",
