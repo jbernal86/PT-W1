@@ -160,7 +160,11 @@ export interface CurriculumItem {
    * belt. It stays on each stage because users' ticks are stored per stage and item id.
    */
   scope?: 'belt';
+  /** which part of a level an item you added yourself belongs to; absent on the built-in items */
+  section?: CurriculumSection;
 }
+/** The parts of a curriculum level that have their own heading, so an academy can add to each. */
+export type CurriculumSection = 'concept' | 'positional' | 'defensive' | 'offensive' | 'movement' | 'priority';
 export interface CurriculumStage {
   /** e.g. "adult:white:0" (belt + stripes held while working on this stage) */
   id: string;
@@ -238,6 +242,17 @@ export interface Session {
   tags: string[];
   createdAt: string;
   updatedAt: string;
+  // Added with version 2 of the stored data. All optional: absent means "not recorded".
+  /** ids from the problem list (data/problems.ts): what went wrong, picked by the user */
+  problems?: string[];
+  /** what to work on next time, in the user's words */
+  next?: string;
+  /** techniques to work on next time */
+  nextTechniqueIds?: string[];
+  /** the game plan this session was about */
+  planId?: string;
+  /** an earlier session this one carries on from */
+  previousSessionId?: string;
 }
 
 /** Proficiency states for a technique, in order. `needs-review` is set by the review engine or by mat evidence. */
@@ -295,6 +310,55 @@ export interface GamePlan {
   attire: Attire;
   nodes: GameNode[];
   edges: GameEdge[];
+  createdAt: string;
+  updatedAt: string;
+  /** added with version 2: what the plan is for. Absent means a general plan. Gi or no-gi is `attire`. */
+  context?: PlanContext;
+  /** added with version 2: the training objective the plan serves, in the user's words */
+  objective?: string;
+}
+export type PlanContext = 'general' | 'competition' | 'open-mat' | 'objective';
+
+// Study notes (added with version 2 of the stored data)
+
+/** A moment inside an authored 3D demo: the step (0-based) and, if the user paused inside it, the time in seconds. */
+export interface DemoMoment {
+  demoId: string;
+  step: number;
+  time?: number;
+}
+export type NoteKind = 'note' | 'question' | 'bookmark';
+/** A note, a question for the instructor or a bookmark, with whatever it is about. */
+export interface StudyNote {
+  id: string;
+  kind: NoteKind;
+  text: string;
+  /** 'done' = read and finished with, or answered */
+  status: 'open' | 'done';
+  /** what the instructor said, for a question */
+  answer?: string;
+  techniqueId?: string;
+  moment?: DemoMoment;
+  position?: PositionId;
+  planId?: string;
+  nodeId?: string;
+  sessionId?: string;
+  /** an id from the problem list */
+  problemId?: string;
+  /** ISO date from which it should be shown again; absent means before the next relevant session */
+  due?: string;
+  resolvedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The user's own set of things to review together. */
+export interface ReviewCollection {
+  id: string;
+  name: string;
+  description?: string;
+  techniqueIds: string[];
+  noteIds?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -371,6 +435,8 @@ export interface BackupFile {
     curriculumMarks: CurriculumMark[];
     customDemos: CustomDemo[];
     kv: KV[];
+    notes: StudyNote[];
+    collections: ReviewCollection[];
   };
 }
 

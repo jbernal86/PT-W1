@@ -57,6 +57,7 @@ const isPose = (x: unknown) => isObj(x) && isObj(x.A) && isObj(x.B);
 const isDemo = (x: unknown) => isObj(x) && isText(x.id) && isStr(x.name) && Array.isArray(x.steps) && x.steps.every(isObj)
   && Array.isArray(x.keys) && x.keys.length > 0 && x.keys.every((k) => isObj(k) && num(0, 36000)(k.t) && isPose(k.pose));
 const isCustomItem = (x: unknown) => isObj(x) && isText(x.id) && oneOf(['official', 'legality', 'suggested', 'academy', 'personal'])(x.origin);
+const isMoment = (x: unknown) => isObj(x) && isText(x.demoId) && int(0, 1000)(x.step) && (x.time === undefined || num(0, 36000)(x.time));
 
 type Check = [test: (x: unknown) => boolean, name: string];
 interface Rule {
@@ -86,7 +87,11 @@ const RULES: Record<TableName, Rule> = {
       subsFor: [num(0, 10000), 'submissions'], subsAgainst: [num(0, 10000), 'submissions'], notes: text('notes'), tags: [listOf(isStr), 'tags'],
       createdAt: date('creation date'), updatedAt: date('last change'),
     },
-    may: { wins: text('went well'), struggles: text('struggled with'), instructor: text('instructor'), positionOutcomes: [listOf(isPositionOutcome), 'position results'] },
+    may: {
+      wins: text('went well'), struggles: text('struggled with'), instructor: text('instructor'), positionOutcomes: [listOf(isPositionOutcome), 'position results'],
+      problems: [listOf(isStr), 'what went wrong'], next: text('next focus'), nextTechniqueIds: [listOf(isStr), 'next techniques'], planId: text('game plan link'),
+      previousSessionId: text('earlier session link'),
+    },
   },
   progress: {
     need: {
@@ -98,7 +103,7 @@ const RULES: Record<TableName, Rule> = {
   reviews: { need: { id, techniqueId: [isText, 'technique'], date: date('date'), grade: [oneOf(['again', 'hard', 'good', 'easy']), 'grade'], source: [oneOf(['recall', 'quiz', 'mat']), 'source'] } },
   gamePlans: {
     need: { id, name: text('name'), attire: [ATTIRE, 'gi or no-gi'], nodes: [listOf(isNode), 'steps'], edges: [listOf(isEdge), 'links'], createdAt: date('creation date'), updatedAt: date('last change') },
-    may: { description: text('description') },
+    may: { description: text('description'), context: [oneOf(['general', 'competition', 'open-mat', 'objective']), 'plan purpose'], objective: text('objective') },
   },
   tournaments: {
     need: { id, name: text('name'), date: date('date'), rulesetId: [isText, 'ruleset'], attire: [GI, 'gi or no-gi'], status: [oneOf(['planned', 'done', 'withdrawn']), 'status'], createdAt: date('creation date') },
@@ -117,11 +122,23 @@ const RULES: Record<TableName, Rule> = {
   },
   customDemos: { need: { id, demo: [isDemo, 'animation'], updatedAt: date('last change') } },
   kv: { need: { key: id } },
+  notes: {
+    need: { id, kind: [oneOf(['note', 'question', 'bookmark']), 'kind of note'], text: text('text'), status: [oneOf(['open', 'done']), 'status'], createdAt: date('creation date'), updatedAt: date('last change') },
+    may: {
+      ...Object.fromEntries(['answer', 'techniqueId', 'position', 'planId', 'nodeId', 'sessionId', 'problemId'].map((k) => [k, text(k === 'answer' ? 'answer' : 'link')])),
+      moment: [isMoment, 'place in the animation'], due: date('reminder date'), resolvedAt: date('closing date'),
+    },
+  },
+  collections: {
+    need: { id, name: text('name'), techniqueIds: [listOf(isStr), 'techniques'], createdAt: date('creation date'), updatedAt: date('last change') },
+    may: { description: text('description'), noteIds: [listOf(isStr), 'notes in the collection'] },
+  },
 };
 
 export const TABLE_LABEL: Record<TableName, [one: string, many: string]> = {
   profile: ['profile', 'profiles'], sessions: ['session', 'sessions'], progress: ['technique record', 'technique records'], reviews: ['review', 'reviews'], gamePlans: ['game plan', 'game plans'],
   tournaments: ['tournament', 'tournaments'], matches: ['match', 'matches'], curriculumMarks: ['study plan mark', 'study plan marks'], customDemos: ['custom demo', 'custom demos'], kv: ['setting', 'settings'],
+  notes: ['note', 'notes'], collections: ['review collection', 'review collections'],
 };
 export const tableCount = (t: TableName, n: number) => `${n} ${TABLE_LABEL[t][n === 1 ? 0 : 1]}`;
 
@@ -177,7 +194,10 @@ function checkTable(t: TableName, rows: unknown[], skipped: Skipped[], trimmed: 
 
 type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 /** From schema n to n + 1. Add one here with every SCHEMA_VERSION bump, so older files stay readable. */
-export const MIGRATIONS: Record<number, Migration> = {};
+export const MIGRATIONS: Record<number, Migration> = {
+  // 1 → 2: notes and review collections were added. Everything else is unchanged.
+  1: (data) => ({ notes: [], collections: [], ...data }),
+};
 
 /** Check a parsed file. Nothing is written. `current` and `migrations` are parameters only so the tests can use them. */
 export function validateBackup(x: unknown, current = SCHEMA_VERSION, migrations = MIGRATIONS): BackupCheck {

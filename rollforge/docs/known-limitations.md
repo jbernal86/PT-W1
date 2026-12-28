@@ -87,6 +87,22 @@ Written to be read before trusting the app with anything that matters. Nothing h
 - **One old-look case is not upgraded.** A profile that kept the old grey mannequin but had switched to no-gi counts as
   customised and stays grey until a skin tone is chosen.
 
+## Study features from brief 3 (data and logic, added 28 December 2026)
+
+- **No screen shows them yet.** `docs/brief-3-features.md` lists what exists and what to call.
+- **All new study text is draft**: the problem list, the position priorities and the guidance per level were written for
+  ROLLFORGE and no instructor has reviewed them.
+- **Typed or dictated notes are read by simple English phrase matching**, both for problems and for "next time". It misses
+  other wordings and can misread one; screens should show what was picked up before saving it.
+- **"Before the next session" means whenever it is opened.** The app does not know your class times and sends no reminder.
+- **The position explorer and related techniques show what the records hold.** A position with few records shows little,
+  and there is no dedicated record for several butterfly-guard movements.
+- **Quizzes**: a wrong option taken from another position can still be partly true of this one (grips and reactions).
+  No mistake is animated.
+- **Counts are of what was logged**, not of what happened on the mat. Fewer than 5 sessions is marked too little to judge.
+- **Links are not cleaned up**: a note or session that pointed at a deleted session or plan keeps the link.
+- **Merging a backup keeps this device's My Game choices**, as with other settings.
+
 ## Editor, game plans and competition
 
 - **The pose editor is a developer tool.** It edits joint targets and keyframes with numeric fields and drag handles; it is not

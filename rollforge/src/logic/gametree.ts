@@ -6,7 +6,7 @@
 //
 // Coordinates: a node's (x, y) is the CENTRE of its box in canvas units. Every node box is NODE_W x NODE_H.
 
-import { POSITION_LABEL, type Attire, type GameEdge, type GameEdgeKind, type GameNode, type GameNodeKind, type GamePlan, type PositionId, type Session, type Technique, type TechniqueProgress } from '../data/types';
+import { POSITION_LABEL, type Attire, type GameEdge, type GameEdgeKind, type GameNode, type GameNodeKind, type GamePlan, type PlanContext, type PositionId, type Session, type Technique, type TechniqueProgress } from '../data/types';
 
 // ------------------------------------------------------------------------------------------------
 // Constants and labels
@@ -739,6 +739,7 @@ export interface PlanFile { app: 'rollforge'; kind: typeof PLAN_FILE_KIND; schem
 export const planToFile = (plan: GamePlan, exportedAt: string): PlanFile => ({ app: 'rollforge', kind: PLAN_FILE_KIND, schema: 1, exportedAt, plan });
 
 const ATTIRES: Attire[] = ['gi', 'nogi', 'both'];
+export const PLAN_CONTEXTS: PlanContext[] = ['general', 'competition', 'open-mat', 'objective'];
 
 /** Read an exported plan file (or a bare plan object). The plan always gets a fresh id so an import never overwrites anything. */
 export function parsePlanFile(x: unknown, ctx: { uid: () => string; now: string }): { ok: true; plan: GamePlan; fixes: number } | { ok: false; error: string } {
@@ -757,6 +758,8 @@ export function parsePlanFile(x: unknown, ctx: { uid: () => string; now: string 
       name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 80) : 'Imported plan',
       ...(typeof raw.description === 'string' && raw.description ? { description: raw.description.slice(0, 600) } : {}),
       attire: ATTIRES.includes(raw.attire as Attire) ? (raw.attire as Attire) : 'both',
+      ...(PLAN_CONTEXTS.includes(raw.context as PlanContext) ? { context: raw.context as PlanContext } : {}),
+      ...(typeof raw.objective === 'string' && raw.objective.trim() ? { objective: raw.objective.trim().slice(0, 200) } : {}),
       nodes: plan.nodes,
       edges: plan.edges,
       createdAt: ctx.now,

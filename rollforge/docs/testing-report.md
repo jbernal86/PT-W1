@@ -326,3 +326,21 @@ belt line, bottom leg flat outside the knee, pull, chop, roll to mount; no leg l
 sleeve hands come up to 13 cm off their grips on some body pairs; an arm target is missed by up to 15 cm as the attacker
 comes up; a hand or forearm turns faster than a real one (up to about 1,200° a second).
 
+
+## 10. Study features for brief 3, data and logic (28 December 2026)
+
+What was added is listed in `docs/brief-3-features.md`. No screen calls it yet, so none of it was tried in a browser as a
+feature; it is covered by unit tests with made-up data.
+
+| Check | Result |
+|---|---|
+| Unit tests in the full `npm run check` | 975 of 978 passed. The 3 failures were time-outs in `src/engine/motion.test.ts` and `motionCheck.test.ts` while other work loaded the machine; those files were not changed |
+| The two engine test files run again alone | 24 of 24 passed |
+| `check-demos`, `check-curriculum`, `contrast`, type check | pass |
+| Old data: a version 1 database and a version 1 backup opened by version 2 | pass (`src/data/schema2.test.ts`) |
+| `qa:data` integrity and import fuzz (dev server) | pass |
+| `qa:data` failure (8 of 8) and network (7 of 7), on the production build under `vite preview` | pass. These two hang against a dev server on any port but 5173 |
+| Start-up and LOG sheet downloads, compared with the starting commit by reading the build | within 2 KB |
+
+**Not tested:** any of the new functions in a running screen or on a phone; `qa:perf`, `qa:visual`, `qa:mobile`; an independent
+review (the author is the only reviewer so far); whether the study text is right jiu-jitsu (no instructor has read it).

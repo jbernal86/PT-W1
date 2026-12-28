@@ -5,7 +5,7 @@ import { SESSION_LABEL, type Session, type SessionType } from '../data/types';
 /** Everything a search looks at, lower-cased once. Build it when the sessions change, not on every key. */
 export function searchText(s: Session, techniqueName: (id: string) => string, positionName: (id: string) => string): string {
   return [
-    SESSION_LABEL[s.type], s.notes, s.wins, s.struggles, s.instructor, ...s.tags, ...s.techniques.map((t) => techniqueName(t.techniqueId)),
+    SESSION_LABEL[s.type], s.notes, s.wins, s.struggles, s.next, s.instructor, ...s.tags, ...s.techniques.map((t) => techniqueName(t.techniqueId)),
     ...s.positions.map(positionName), ...(s.positionOutcomes ?? []).map((o) => `${o.outcome === 'stuck' ? 'stuck in' : 'escaped'} ${positionName(o.position)}`),
   ].filter(Boolean).join(' ').toLowerCase();
 }

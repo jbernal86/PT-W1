@@ -5,10 +5,10 @@ import { LOOK_A, LOOK_B, upgradeProfileLooks } from '../engine/looks';
 import { IS_ARTIFACT } from '../app/env';
 import { openStorage, reportStorageFailure, StaleWriteError, useStorageStatus } from './storage';
 import type {
-  CurriculumMark, CustomDemo, GamePlan, KV, MatchRecord, Profile, ReviewLog, Session, TechniqueProgress, Tournament,
+  CurriculumMark, CustomDemo, GamePlan, KV, MatchRecord, Profile, ReviewCollection, ReviewLog, Session, StudyNote, TechniqueProgress, Tournament,
 } from './types';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export class RollforgeDB extends Dexie {
   profile!: Table<Profile, string>;
@@ -21,6 +21,8 @@ export class RollforgeDB extends Dexie {
   curriculumMarks!: Table<CurriculumMark, string>;
   customDemos!: Table<CustomDemo, string>;
   kv!: Table<KV, string>;
+  notes!: Table<StudyNote, string>;
+  collections!: Table<ReviewCollection, string>;
 
   constructor(name = 'rollforge') {
     super(name);
@@ -36,6 +38,12 @@ export class RollforgeDB extends Dexie {
       customDemos: 'id',
       kv: 'key',
     });
+    // Version 2: study notes and review collections. The new fields on sessions and game plans are optional and not
+    // indexed, so no stored row has to be rewritten; the upgrade step is where one would go.
+    this.version(2).stores({
+      notes: 'id, status, techniqueId, sessionId',
+      collections: 'id',
+    }).upgrade(() => undefined);
   }
 }
 
@@ -46,7 +54,7 @@ export const db = new RollforgeDB();
 // a look the user customised is left alone. Nothing is rewritten until the profile is next saved.
 db.profile.hook('reading', (p) => upgradeProfileLooks(p));
 
-export const TABLES = ['profile', 'sessions', 'progress', 'reviews', 'gamePlans', 'tournaments', 'matches', 'curriculumMarks', 'customDemos', 'kv'] as const;
+export const TABLES = ['profile', 'sessions', 'progress', 'reviews', 'gamePlans', 'tournaments', 'matches', 'curriculumMarks', 'customDemos', 'kv', 'notes', 'collections'] as const;
 export type TableName = (typeof TABLES)[number];
 
 export const uid = (): string =>
