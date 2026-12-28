@@ -129,7 +129,7 @@ export function Home() {
 
   const hero = (
     <section className="hero" aria-label="Your athlete, rank and week">
-      <StageView demo={AVATAR_IDLE} solo interactive={false} lookA={look} environment={profile.environment} quality={profile.quality} labels={false} className="hero-stage" onStage={onStage}>
+      <StageView demo={AVATAR_IDLE} solo interactive={false} lookA={look} environment={profile.environment} quality={profile.quality} labels={false} className="hero-stage" onStage={onStage} fallback={<p className="hero-no3d tiny muted">This device cannot show your athlete in 3D</p>}>
         <div className="hero-over" style={{ background: 'linear-gradient(90deg, rgba(7,8,10,.94) 0%, rgba(7,8,10,.82) 38%, rgba(7,8,10,0) 72%)' }}>
           <div className="hero-id">
             <span className="label">{greeting(now)}</span>
@@ -179,7 +179,7 @@ export function Home() {
   const work = (
     <Section title="Work on next" action={<a href={href('/progress/coach')}>All suggestions</a>}>
       {more.length ? <div className="list">{more.map((r) => <RecItem key={r.id} r={r} />)}</div> : <p className="muted small">Nothing else is urgent. Keep logging and the suggestions sharpen.</p>}
-      <p className="tiny dim">Suggestions come from a transparent rules engine using only what you have logged. It does not replace your instructor.</p>
+      <p className="tiny dim">Suggestions use only what you have logged on this device. Your instructor comes first.</p>
     </Section>
   );
 
@@ -192,7 +192,7 @@ export function Home() {
           { to: '/game', Icon: ITree, t: 'My game', s: 'Plans and decision trees' },
           { to: '/train/quiz', Icon: IQuiz, t: 'Quiz', s: 'Test your recall' },
           { to: '/compete/timer', Icon: ITimer, t: 'Round timer', s: 'Rounds and rest' },
-          { to: '/compete', Icon: IFlag, t: 'Compete', s: 'Rules, scoring, record' },
+          { to: '/compete', Icon: IFlag, t: 'Competition', s: 'Rules, scoring, record' },
         ].map(({ to, Icon, t, s }) => (
           <a key={to} className="tile" href={href(to)}>
             <Icon size={22} />
@@ -208,7 +208,7 @@ export function Home() {
       <a className="panel stack tight" href={href('/learn/curriculum')}>
         <div className="row between"><span className="item-t">{stage.title}</span><span className="num" style={{ fontSize: '1.375rem' }}>{studied.done}<span className="dim"> / {studied.total}</span></span></div>
         <Meter value={studied.total ? studied.done / studied.total : 0} />
-        <span className="tiny dim">Counted the same way as in the study plan. A study guide only: promotions are your instructor’s decision.</span>
+        <span className="tiny dim">A study guide only. Promotions are your instructor’s decision.</span>
       </a>
     </Section>
   );

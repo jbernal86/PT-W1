@@ -6,11 +6,11 @@ import { StaleWriteError, db, downloadJson, exportBackup, getProfile, kvGet, kvS
 import type { Profile } from '../data/types';
 import { TECHNIQUES, isResearchChecked, validateTechniques } from '../data/techniques';
 import { dateProblem } from '../logic/dates';
-import { ALL_DEMOS, POSITION_DEMOS } from '../demos';
+import { DEMO_TECHNIQUE_IDS, POSITION_DEMOS } from '../demos';
 import { ENVIRONMENTS } from '../engine/environments';
 import { LOOK_B } from '../engine/athlete';
 import { detectQuality } from '../engine/stage';
-import { back, href, nav } from '../app/router';
+import { back, cameFrom, href, nav } from '../app/router';
 import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
 import { arrowKeys, ActionBar, Belt, Confirm, DraftNote, ErrorNote, Field, Loader, PageHeader, Seg, Sheet, rankLabel, useSave, useToast } from '../ui/kit';
 import { DATA_ROWS, RestoreBackup, fmtInstant } from '../ui/RestoreBackup';
@@ -112,7 +112,7 @@ function TrainingPage({ p }: { p: Profile }) {
     <div className="page">
       <PageHeader title="Training" back={{ label: 'Settings', onClick: toSettings }} sub="Paces your week. Saves as you go." />
       <TrainingFields p={p} set={(patch) => { void save(() => saveProfile(patch)); }} />
-      <p className="fl-hint">3D demonstrations are authored right-sided. Choosing Left starts them mirrored; the mirror button in the player switches at any time.</p>
+      <p className="fl-hint">3D demonstrations are made right-sided. Choosing Left starts them mirrored; the mirror button in the player switches at any time.</p>
     </div>
   );
 }
@@ -151,7 +151,7 @@ function AthletePage({ p }: { p: Profile }) {
                 <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => save(() => saveProfile({ opponentLook: LOOK_B }))}>Reset partner to default</button>
               </>
             )}
-            <p className="fl-hint">Demonstrations authored for one attire show both athletes in that attire’s default kit when your choice does not match.</p>
+            <p className="fl-hint">A demonstration made for the gi, or for no-gi, shows both athletes in a default kit when your choice does not match it.</p>
           </div>
         </div>
       </div>
@@ -325,13 +325,13 @@ function CoachSettings() {
       <PageHeader title="Coach and voice" back={{ label: 'Settings', onClick: toSettings }} sub="What runs on this device, and what does not." />
       <section className="panel stack tight">
         <div className="row between"><span className="label">Built-in coach</span><span className="tag ok">On</span></div>
-        <p className="small">A transparent rules engine that runs on this device and reads only what you have logged.</p>
+        <p className="small">Suggestions made on this device from what you have logged. It follows fixed rules you can read, and it is not an AI.</p>
         <a className="linkish row" href={href('/progress/coach')} style={{ minHeight: 44 }}>See every rule it uses<IChevron size={16} /></a>
       </section>
       <section className="panel stack tight">
         <div className="row between"><span className="label">External AI coach</span><span className="tag">Not connected</span></div>
-        <p className="small muted">Not wired up in this build. Nothing is sent anywhere, and there is no switch that could turn it on by accident.</p>
-        <Notice summary={<b>What it would involve</b>}>An optional conversational coach would need to send a summary of your training to an AI provider using your own API key. That is deliberately left out of this build. The summary it would send is already defined in code so you can review it before the feature is ever enabled.</Notice>
+        <p className="small muted">This version has none. Nothing is sent anywhere, and there is no switch that could turn one on by accident.</p>
+        <Notice summary={<b>What it would involve</b>}>A coach you could talk to would have to send a summary of your training to an AI company. ROLLFORGE leaves that out on purpose. If it is ever offered, it will be off until you turn it on, and you will see what it would send first.</Notice>
       </section>
       <section className="panel stack">
         <div className="row between"><span className="label">Voice dictation in the log</span><span className={`tag ${voice ? 'draft' : ''}`}>{voice ? 'On' : 'Off'}</span></div>
@@ -366,11 +366,13 @@ function InstallPanel() {
       <div className="row between"><span className="label">Install and offline</span><span className={`tag ${online ? '' : 'draft'}`}>{online ? 'Online' : 'Offline'}</span></div>
       {pwa.standalone ? <p className="small">Installed. ROLLFORGE opens from your home screen and works without a connection.</p>
         : pwa.canInstall ? <><p className="small muted">Install ROLLFORGE to your home screen or desktop. It opens full screen and works with no connection.</p><button className="btn" onClick={async () => { if (await promptInstall()) toast('Installed'); }}>Install ROLLFORGE</button></>
-        : <p className="small muted">To install: on Android Chrome open the browser menu and choose “Install app” or “Add to Home screen”. On Windows use the install icon in the address bar of Chrome or Edge. Installing needs the app to be served over HTTPS or from localhost.</p>}
-      <p className="fl-hint">{import.meta.env.PROD ? (pwa.offlineReady ? 'Offline copy is ready on this device.' : 'After the first full load the app is stored for offline use.') : 'Development server: offline storage is only active in a production build.'}</p>
+        : <p className="small muted">To install: on Android Chrome open the browser menu and choose “Install app” or “Add to Home screen”. On Windows use the install icon in the address bar of Chrome or Edge.</p>}
+      <p className="fl-hint">{import.meta.env.PROD ? (pwa.offlineReady ? 'Offline copy is ready on this device.' : 'After the first full load the app is stored for offline use.') : 'This is a test copy, so it is not stored for offline use.'}</p>
     </section>
   );
 }
+
+const IN_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length;
 
 function AboutPage() {
   const errs = useMemo(() => validateTechniques(), []);
@@ -379,11 +381,11 @@ function AboutPage() {
   return (
     <div className="page">
       <PageHeader title="About" back={{ label: 'Settings', onClick: toSettings }} />
-      <p className="small muted" style={{ marginTop: -8 }}>{`ROLLFORGE ${APP_VERSION} · ${TECHNIQUES.length} technique records · ${ALL_DEMOS.length} 3D demonstrations · ${errs.length === 0 ? 'data checks pass' : `${errs.length} data check problem${errs.length === 1 ? '' : 's'}`}`}</p>
+      <p className="small muted" style={{ marginTop: -8 }}>{`ROLLFORGE ${APP_VERSION} · ${TECHNIQUES.length} technique records · ${IN_3D} of them in 3D`}</p>
       <InstallPanel />
       <section className="note warn"><div className="stack tight">
         <b>Technical accuracy has not been professionally validated.</b>
-        <span>{`Every technique record and 3D animation in this build was made by the development team. ${compared} of ${TECHNIQUES.length} written records have been compared with public sources, which are listed on each page. ${reviewed ? `${reviewed} have been reviewed by a qualified instructor.` : 'None has been reviewed by a qualified instructor yet.'} Treat it as study support; your coach’s instruction comes first.`}</span>
+        <span>{`Every technique record and 3D animation was made by the development team. ${compared} of ${TECHNIQUES.length} written records have been compared with public sources, which are listed on each page. ${reviewed ? `${reviewed} have been reviewed by a qualified instructor.` : 'None has been reviewed by a qualified instructor yet.'} Treat it as study support; your coach’s instruction comes first.`}</span>
       </div></section>
       <section className="panel stack tight">
         <span className="label">Train safely</span>
@@ -396,10 +398,10 @@ function AboutPage() {
       </section>
       <section className="panel stack tight">
         <span className="label">Open source used</span>
-        <p className="small muted">React, three.js, Dexie, Zustand, Vite and the Big Shoulders Display, Barlow and Barlow Condensed typefaces (SIL Open Font License). All are permissively licensed; details are in docs/licenses.md.</p>
+        <p className="small muted">React, three.js, Dexie, Zustand, Vite and the Big Shoulders Display, Barlow and Barlow Condensed typefaces (SIL Open Font License). All are free and open source.</p>
         <p className="small">Font licenses: {[['Big Shoulders Display', 'big-shoulders-display'], ['Barlow', 'barlow'], ['Barlow Condensed', 'barlow-condensed']].map(([n, f], i) => <span key={f}>{i ? ' · ' : ''}<a className="linkish" href={`${import.meta.env.BASE_URL}licenses/OFL-${f}.txt`} target="_blank" rel="noreferrer">{n}</a></span>)}</p>
       </section>
-      {errs.length > 0 && <ErrorNote>{errs.slice(0, 6).join(' · ')}</ErrorNote>}
+      {errs.length > 0 && <ErrorNote>Some technique records did not pass the app’s own checks: {errs.slice(0, 6).join(' · ')}</ErrorNote>}
     </div>
   );
 }
@@ -407,6 +409,7 @@ function AboutPage() {
 interface Row { to: string; t: string; s: string; tag?: { text: string; tone: string }; extra?: React.ReactNode }
 
 function Index({ p }: { p: Profile }) {
+  const [from] = useState(() => cameFrom('/settings', '/home'));
   const st = useDataStatus();
   const [voice, setVoice] = useState(false);
   useEffect(() => { kvGet('voice.enabled', false).then(setVoice, () => { /* shown as off */ }); }, []);
@@ -424,7 +427,7 @@ function Index({ p }: { p: Profile }) {
     ] },
     { label: 'App', rows: [
       { to: '/settings/graphics', t: 'Scene and graphics', s: `${env} · ${cap(p.quality)} quality${p.reduceMotion ? ' · reduced motion' : ''}` },
-      { to: '/lab/editor', t: 'Pose and technique editor', s: 'Author or adjust 3D demonstrations' },
+      { to: '/lab/editor', t: 'Pose and technique editor', s: 'Make or change 3D demonstrations' },
       { to: '/settings/about', t: 'About', s: `Version ${APP_VERSION} · ${IS_ARTIFACT ? 'running in the Claude app' : 'install and offline'} · where the content comes from` },
     ] },
     { label: 'Data', rows: [
@@ -433,7 +436,7 @@ function Index({ p }: { p: Profile }) {
   ];
   return (
     <div className="page wide">
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" back={from} />
       {st?.stale && (
         <a className="note warn" href={href('/settings/data')} style={{ alignItems: 'center' }}>
           <IWarn size={18} style={{ flex: 'none', color: 'var(--warn)' }} />

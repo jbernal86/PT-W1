@@ -110,7 +110,7 @@ export interface CoachInput {
 }
 
 export const COACH_DISCLAIMER =
-  'The coach is a rules engine, not an AI and not an instructor. It works only from what you have logged in this app, so it cannot see ' +
+  'The coach follows fixed rules. It is not an AI and not an instructor. It works only from what you have logged in this app, so it cannot see ' +
   'what actually happened on the mat, and it is only as accurate as your log. Every suggestion shows the rule and the numbers behind it. ' +
   'It never judges belts or stripes — promotion is your instructor’s decision — and it does not give medical advice. ' +
   'It does not replace your instructor: when the two disagree, listen to your instructor.';

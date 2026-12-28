@@ -130,7 +130,7 @@ describe('baseline', () => {
   });
 
   it('states what the coach is and is not', () => {
-    expect(COACH_DISCLAIMER).toMatch(/rules engine/i);
+    expect(COACH_DISCLAIMER).toMatch(/fixed rules\. It is not an AI and not an instructor/i);
     expect(COACH_DISCLAIMER).toMatch(/only from what you have logged/i);
     expect(COACH_DISCLAIMER).toMatch(/does not replace your instructor/i);
   });

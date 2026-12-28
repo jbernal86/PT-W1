@@ -108,7 +108,7 @@ export function Lab({ demoId }: { demoId?: string }) {
       <aside className="lab-side">
         <p className="tiny dim" style={{ marginTop: -4 }}>
           <span className="tag draft" style={{ marginRight: 8 }}>Draft animation</span>
-          Hand-authored by the development team. Not yet reviewed by a qualified instructor.
+          Made by hand by the ROLLFORGE team. Not yet reviewed by a qualified instructor.
           {attireMismatch && ` Authored for ${demo.attire === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default ${demo.attire === 'gi' ? 'gi' : 'no-gi'} kit.`}
         </p>
 
@@ -136,7 +136,7 @@ export function Lab({ demoId }: { demoId?: string }) {
       {picking && (
         <Sheet title="3D demonstrations" onClose={() => setPicking(false)}>
           <DemoLists current={demo.id} customDemos={customDemos} onPick={() => setPicking(false)} />
-          <p className="tiny dim">Every animation here was authored by hand. Techniques without one say so on their page.</p>
+          <p className="tiny dim">Every animation here was made by hand. Techniques without one say so on their page.</p>
         </Sheet>
       )}
     </div>

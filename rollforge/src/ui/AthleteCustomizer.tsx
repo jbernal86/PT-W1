@@ -1,4 +1,4 @@
-// Avatar customisation controls. Used in onboarding (essentials) and Settings (everything, for both athletes).
+// Avatar customization controls. Used in onboarding (essentials) and Settings (everything, for both athletes).
 import { HAIR_COLORS, HAIR_LABELS, LOOK_VERSION, SKIN_TONES, STYLISED_LABELS, STYLISED_TONES, type AthleteLook, type Beard, type BeltRank } from '../engine/looks';
 import { HAIR_STYLES } from '../engine/bodySdf';
 import type { Rank } from '../data/types';
@@ -24,10 +24,10 @@ export function rankToLook(rank: Rank): { belt: BeltRank; stripes: number } {
   return { belt: base, stripes: rank.belt === 'black' ? Math.min(rank.degree ?? 0, 4) : rank.stripes };
 }
 
-/** `fit`: two even rows at full size, instead of one row of small targets or a single swatch wrapped over. */
+/** `fit`: the whole set in one row, or in two even rows on a very narrow phone, never one swatch wrapped over. */
 function Swatches({ colors, value, onChange, label, names, fit }: { colors: string[]; value: string; onChange: (c: string) => void; label: string; names?: string[]; fit?: boolean }) {
   return (
-    <div className="swatches" role="group" aria-label={label} style={fit ? { display: 'grid', gridTemplateColumns: `repeat(${Math.ceil(colors.length / 2)}, 44px)` } : undefined}>
+    <div className={fit ? 'swatches fit' : 'swatches'} role="group" aria-label={label} style={fit ? { '--n': colors.length, '--half': Math.ceil(colors.length / 2) } as React.CSSProperties : undefined}>
       {colors.map((c, i) => (
         <button key={c} type="button" className="swatch" style={{ background: c }}
           aria-pressed={value.toLowerCase() === c.toLowerCase()} aria-label={`${label} ${names?.[i] ?? i + 1}`} onClick={() => onChange(c)} />
@@ -37,7 +37,7 @@ function Swatches({ colors, value, onChange, label, names, fit }: { colors: stri
 }
 
 const SKIN_NAMES = ['very light', 'light', 'light medium', 'medium', 'tan', 'brown', 'deep'];
-const HAIR_NAMES = ['black', 'dark brown', 'brown', 'light brown', 'auburn', 'blond', 'grey'];
+const HAIR_NAMES = ['black', 'dark brown', 'brown', 'light brown', 'auburn', 'blond', 'gray'];
 
 export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { look: AthleteLook; onChange: (l: AthleteLook) => void; essentials?: boolean; editBelt?: boolean }) {
   // every edit stamps the current look version, so a deliberate choice (graphite skin, say) is never mistaken for an old default
@@ -80,7 +80,8 @@ export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { lo
       <div className="stack tight">
         <span className="field-l">Skin</span>
         <Swatches fit label="Skin tone" names={SKIN_NAMES} colors={SKIN_TONES} value={look.skin} onChange={(skin) => set({ skin })} />
-        <div className="chips">
+        <div className="chips" role="group" aria-label="Mannequin finish, in place of a skin tone">
+          <span className="small muted" style={{ alignSelf: 'center', marginRight: 2 }}>Or a mannequin:</span>
           {STYLISED_TONES.map((c, i) => (
             <button key={c} type="button" className="chip" aria-pressed={look.skin.toLowerCase() === c} onClick={() => set({ skin: c })}>
               <i style={{ width: 14, height: 14, background: c, border: '1px solid var(--line-2)' }} />{STYLISED_LABELS[i]}
@@ -95,7 +96,7 @@ export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { lo
       <label className="field">
         <span>Height · {Math.round(look.body.height * 100)} cm</span>
         <input type="range" min={150} max={205} step={1} value={Math.round(look.body.height * 100)} onChange={(e) => set({ body: { ...look.body, height: Number(e.target.value) / 100 } })} />
-        {!essentials && <span className="tiny dim">With a partner on the mat, the two heights are kept within about 16 cm of each other so grips and chokes land where they should.</span>}
+        {!essentials && <small className="tiny dim">With a partner on the mat, the two heights are kept within about 16 cm of each other so grips and chokes land where they should.</small>}
       </label>
       {!essentials && (
         <>

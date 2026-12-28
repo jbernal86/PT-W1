@@ -136,6 +136,13 @@ export function Onboarding() {
   }
 
   const done = step === 4;
+  // on a laptop it stands where the other steps have their title; on a phone it heads the options under the preview
+  const athleteTitle = (
+    <header className="stack tight">
+      <h1 className={`display ${wide ? 'd-lg' : 'd-md'}`}>Build your athlete</h1>
+      <p className={wide ? 'muted' : 'muted small'}>This is you in every 3D demonstration. Your belt follows your rank.</p>
+    </header>
+  );
   const first = p.name.trim().split(/\s+/)[0];
   return (
     <div className="fl-flow">
@@ -169,20 +176,17 @@ export function Onboarding() {
         </div>
       )}
 
+      {step === 3 && wide && <div className="fl-col">{athleteTitle}</div>}
       {step === 3 && (
         <div className="fl-studio-main" key="athlete">
           <div className="fl-studio-preview">
             <AthletePreview look={look} environment="forge">
-              <div className="hud fl-hud-title" aria-hidden="true"><b>Build your athlete</b></div>
               <span className="hud fl-hud-hint">Drag to rotate</span>
             </AthletePreview>
           </div>
           <div className="fl-studio-side">
             <div className="fl-studio-opts fl-onb-scroll">
-              <header className="stack tight">
-                <h1 className="display d-md fl-studio-title">Build your athlete</h1>
-                <p className="muted small">This is you in every 3D demonstration. Your belt follows your rank.</p>
-              </header>
+              {!wide && athleteTitle}
               <AthleteCustomizer look={look} onChange={(l) => d.setValue((cur) => ({ ...cur, lookTouched: true, p: { ...cur.p, look: l } }))} essentials />
               <p className="fl-hint">Your training partner’s look and the training environment are in Settings.</p>
             </div>

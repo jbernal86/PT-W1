@@ -126,7 +126,7 @@ function CoachPage() {
   return (
     <div className="page">
       <PageHeader title="Coach" back={{ label: 'Progress', onClick: () => back('/progress') }} sub="What to work on next, and the numbers behind it." />
-      <Notice icon={<IInfo size={18} />} summary={<><b>A rules engine, not an AI and not an instructor.</b> Read the limits</>}>
+      <Notice icon={<IInfo size={18} />} summary={<><b>Fixed rules, not an AI and not an instructor.</b> Read the limits</>}>
         {COACH_DISCLAIMER}
       </Notice>
       {recs.length ? (
@@ -141,11 +141,11 @@ function CoachPage() {
       )}
       <div className="folds">
         <Collapsible title="How the coach decides" meta={`${RULES.length} rules`}>
-          <p className="small muted">These are all of its rules. There is no model, no network call and no hidden scoring. Confidence comes only from sample size: under {CONFIDENCE_THRESHOLDS.medium} is an early signal, {CONFIDENCE_THRESHOLDS.medium} to {CONFIDENCE_THRESHOLDS.high - 1} moderate, {CONFIDENCE_THRESHOLDS.high} or more strong.</p>
+          <p className="small muted">These are all of its rules. There is no AI, nothing is sent anywhere and no score is hidden. How sure a suggestion is depends only on how much you have logged: under {CONFIDENCE_THRESHOLDS.medium} is an early signal, {CONFIDENCE_THRESHOLDS.medium} to {CONFIDENCE_THRESHOLDS.high - 1} moderate, {CONFIDENCE_THRESHOLDS.high} or more strong.</p>
           <div className="list">{RULES.map((r) => <div key={r.id} className="item" style={{ alignItems: 'flex-start', paddingTop: 10, paddingBottom: 10 }}><div className="grow"><div className="label">{r.id}</div><div className="small">{r.description}</div></div></div>)}</div>
         </Collapsible>
       </div>
-      <p className="fl-hint">There is no external AI coach in this build. Nothing here makes a network call, and nothing leaves this device.</p>
+      <p className="fl-hint">There is no AI coach in ROLLFORGE. Suggestions are made on this device, and nothing leaves it.</p>
     </div>
   );
 }
@@ -245,7 +245,7 @@ export function Progress({ parts }: { parts: string[] }) {
           <section className="stack tight" aria-label="Coach">
             <div className="section-h"><h2>What to work on</h2><a href={href('/progress/coach')}>All and why</a></div>
             {recs.length ? <div className="list">{recs.slice(0, 3).map((r) => <RecItem key={r.id} r={r} />)}</div> : <p className="small muted">No suggestions right now. The coach reads only what you log.</p>}
-            <p className="fl-hint">From a rules engine on this device. Not an AI, not an instructor.</p>
+            <p className="fl-hint">Made on this device by fixed rules. Not an AI, not an instructor.</p>
           </section>
 
           <section aria-label="Detail">
