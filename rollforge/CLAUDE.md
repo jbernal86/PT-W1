@@ -22,7 +22,8 @@ Everything for this project lives in this `rollforge/` directory. Keep it separa
 
 ## Quality
 
-Before and after any change follow `.claude/skills/rollforge-quality-director/SKILL.md`: which suite to run, how to judge movement,
+Start each session with `.claude/skills/rollforge-product-director/SKILL.md` (owner feedback, what was rejected, where
+each standard lives). Before and after any change follow `.claude/skills/rollforge-quality-director/SKILL.md`: which suite to run, how to judge movement,
 budgets, past faults, review passes and release rules. Why things are as they are: `docs/decisions.md`.
 
 ## Commands
