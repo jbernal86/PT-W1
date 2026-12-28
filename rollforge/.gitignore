@@ -7,3 +7,4 @@ qa-out/
 dist-artifact/
 # written by scripts/qa/compete/flow.mjs (made-up data), read by views.mjs
 scripts/qa/compete/seed.json
+*.tsbuildinfo
