@@ -4,6 +4,9 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-28 | A locked arm says which of the partner's arms it goes under (`under` on the arm), and both the planner and the checks use it | A figure-four drawn with the forearm over the arm passed every collision check and taught the wrong lock |
+| 2026-12-28 | "Under" means the forearm comes within 5 cm of the upper arm's line seen from above, and is lower there | 5 cm is about the upper arm's own radius. 2 cm was tried: the planner lost the threading path on most body pairs |
+| 2026-12-28 | Contacts can name a place (`self:wristL`, `opp:throat`), and limbs are checked for passing into the drawn body (`pierce`) | "A hand near a forearm" passed for a lock that closed nowhere in particular, and a leg went through a partner |
 | 2026-12-28 | Hands are settled against the shapes the mesh is made from (`surface.ts`, `hands.ts`), not against bones | Sleeves and trousers are up to 3 cm thicker than the bone capsules, so a "clean" hand was drawn inside a sleeve |
 | 2026-12-28 | A grip is chosen once per hold and then travels with the bone it holds | Solved frame by frame it flickered; starting from the previous frame it drifted |
 | 2026-12-28 | Only feet and `flat` hands count as planted on the mat | A relaxed hand lying near the mat never moved out of the way of a passing shin |

@@ -75,7 +75,10 @@ function MyTechniques({ plans }: { plans: GamePlan[] }) {
     <section className="stack">
       <div className="section-h"><h2>My techniques{list.length > 0 && <span className="count"> {list.length}</span>}</h2></div>
       {list.length === 0 ? (
-        <p className="muted small">Tap “Add to my game” on a technique, or log one as hit. It shows up here, ready to go into a plan. <a className="linkish" href={href('/learn')}>Open the library</a></p>
+        <>
+          <p className="muted small">Tap “Add to my game” on a technique, or log one as hit. It shows up here, ready to go into a plan.</p>
+          <div className="row"><a className="linkish" href={href('/learn')}>Open the library</a></div>
+        </>
       ) : (
         <>
           <div className="list">

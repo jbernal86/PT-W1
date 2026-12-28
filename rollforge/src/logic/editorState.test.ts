@@ -573,3 +573,26 @@ describe('pose library', () => {
     expect(readPoseLibrary([{ id: 'x', name: 'broken', pose: { A: {}, B: {} } }, ...json(lib)]).length).toBe(1);
   });
 });
+
+describe('an arm threaded under the partner’s arm', () => {
+  const threaded = () => {
+    const d = json(ALL_DEMOS.find((x) => x.id === 'tech-americana-mount')!);
+    const i = d.keys.findIndex((k) => k.pose.A.armR.under);
+    return { d, i };
+  };
+
+  it('survives export and import, and only the two arm names are accepted', () => {
+    const { d, i } = threaded();
+    expect(i).toBeGreaterThan(0);
+    const back = importDemo(json(d));
+    expect(back.ok && back.demo.keys[i].pose.A.armR.under).toBe('armR');
+    (d.keys[i].pose.A.armR as { under?: string }).under = 'legL';
+    const bad = importDemo(d);
+    expect(!bad.ok && bad.errors.join(' ')).toMatch(/armR\.under/);
+  });
+
+  it('changes sides when the exchange is mirrored', () => {
+    const { d, i } = threaded(), m = mirrorPair(d.keys[i].pose);
+    expect(m.A.armL.under).toBe('armL');
+  });
+});

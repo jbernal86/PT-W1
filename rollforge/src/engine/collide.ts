@@ -25,12 +25,14 @@ const TORSO: { part: string; bone: string; a: V3; b: V3; r: number }[] = [
   { part: 'waist', bone: 'spine1', a: [-0.055, 0.03, 0.005], b: [0.055, 0.03, 0.005], r: 0.1 },
   { part: 'ribs', bone: 'spine2', a: [-0.075, 0.0, 0.0], b: [0.075, 0.0, 0.0], r: 0.108 },
   { part: 'chest', bone: 'spine2', a: [-0.095, 0.13, 0.0], b: [0.095, 0.13, 0.0], r: 0.108 },
+  { part: 'shoulders', bone: 'spine2', a: [-0.12, 0.2, 0.0], b: [0.12, 0.2, 0.0], r: 0.064 },
   { part: 'neck', bone: 'neck', a: [0, 0, 0], b: [0, 0.09, 0.01], r: 0.052 },
   { part: 'head', bone: 'head', a: [0, 0.05, 0.012], b: [0, 0.13, 0.018], r: 0.092 },
 ];
 export const LIMB_R = { upperArm: 0.047, forearm: 0.039, hand: 0.03, thigh: 0.074, shin: 0.05, foot: 0.036 };
 
-export const CAPSULE_COUNT = TORSO.length + 12;
+export const TORSO_COUNT = TORSO.length;
+export const CAPSULE_COUNT = TORSO_COUNT + 12;
 
 export function newCapsules(): Capsule[] {
   const out: Capsule[] = TORSO.map((t) => ({ part: t.part, group: 'torso' as const, seg: 0, a: new Vector3(), b: new Vector3(), r: t.r }));
@@ -142,4 +144,19 @@ export function pairOverlaps(A: Capsule[], B: Capsule[], slack = 0): Overlap[] {
     }
   }
   return out;
+}
+
+/**
+ * Does the line a-b pass below a capsule? Seen from above the line has to reach within 5 cm of its axis, about the radius of an
+ * upper arm, so under its width: when it does not, the distance between them is returned (metres, positive). When it does, the height of the line above the capsule's own line at the crossing: negative is below.
+ */
+export function overUnder(ax: number, ay: number, az: number, bx: number, by: number, bz: number, c: Capsule): number {
+  const ux = bx - ax, uz = bz - az, vx = c.b.x - c.a.x, vz = c.b.z - c.a.z, wx = ax - c.a.x, wz = az - c.a.z;
+  const uu = ux * ux + uz * uz, vv = vx * vx + vz * vz, uv = ux * vx + uz * vz, uw = ux * wx + uz * wz, vw = vx * wx + vz * wz, den = uu * vv - uv * uv;
+  const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+  let s = den > 1e-9 ? clamp((uv * vw - vv * uw) / den) : 0;
+  const t = vv > 1e-9 ? clamp((uv * s + vw) / vv) : 0;
+  if (uu > 1e-9) s = clamp((uv * t - uw) / uu);
+  const beside = Math.hypot(wx + ux * s - vx * t, wz + uz * s - vz * t);
+  return beside > 0.05 ? beside : ay + (by - ay) * s - (c.a.y + (c.b.y - c.a.y) * t);
 }

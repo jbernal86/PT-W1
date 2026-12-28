@@ -32,6 +32,7 @@ const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
 const browser = await launch();
 const page = await newPage(browser, 1280, 800);
+let N = 0, I = 0; // keys in the built-in demo, and the place a key added at 1.5 s gets
 let url = '', d0, d, CUE = 'Edited cue: collar hand deep, sleeve hand at the wrist.', afterReload, exported, file;
 
 await section('list', async () => {
@@ -50,7 +51,8 @@ await section('open copy', async () => {
   url = page.url();
   d0 = await demoOf(page);
   check('open copy: route is /lab/editor/<customId> and the copy has a new id', /#\/lab\/editor\/custom-[a-z0-9]+\?q=low$/.test(url) && d0.id.startsWith('custom-') && d0.name === 'Scissor sweep (copy)', url);
-  check('open copy: 7 keys, 5 steps, review draft', d0.keys.length === 7 && d0.steps.length === 5 && d0.review === 'draft');
+  N = d0.keys.length; I = d0.keys.findIndex((k) => k.t > 1.5);
+  check('open copy: all keys, 5 steps, review draft', N > 5 && I > 0 && d0.steps.length === 5 && d0.review === 'draft', `${N} keys`);
   await shot(page, 'desktop-02-editor-pose');
 });
 
@@ -170,7 +172,7 @@ await section('keys', async () => {
   check('scrub: clicking the ruler at 1.5 s moves the playhead between keys', close(tNow, 1.5, 0.03) && /between keys/i.test(keyReadout), `t=${tNow} "${keyReadout}"`);
   check('between keys: the pose controls are read-only and say why', (await page.locator('[data-note="between-keys"]').count()) === 1 && await page.locator('[data-num="t.p.0"] input[type="range"]').isDisabled());
   await shot(page, 'desktop-07-between-keys');
-  const sampled = await page.evaluate(() => window.__stage.A.bonePos('handL').toArray());
+  const sampled = await page.evaluate(() => window.__stage.A.bonePos('pelvis').toArray());
   const hAdd0 = await hist(page);
   await blurToCanvas(page);
   await page.keyboard.press('k');
@@ -178,76 +180,77 @@ await section('keys', async () => {
   d = await demoOf(page);
   const ki = d.keys.findIndex((k) => close(k.t, tNow, 1e-6));
   const newKey = d.keys[ki];
-  const keyed = await page.evaluate(() => window.__stage.A.bonePos('handL').toArray());
-  check('add key (K): a key was added at the playhead', d.keys.length === 8 && ki === 2, `keys: ${d.keys.map((k) => k.t).join(', ')}`);
+  const keyed = await page.evaluate(() => window.__stage.A.bonePos('pelvis').toArray());
+  check('add key (K): a key was added at the playhead', d.keys.length === N + 1 && ki === I, `keys: ${d.keys.map((k) => k.t).join(', ')}`);
   check('add key: the captured pose is clean authored data (no blend artefacts)', !!newKey && !/"(q|blend|b|w)":/.test(J(newKey.pose)));
-  check('add key: the new key reproduces the interpolated pose (left hand within 1 cm)', dist(sampled, keyed) < 0.01, `${(dist(sampled, keyed) * 1000).toFixed(1)} mm`);
-  check('add key: the playhead is on the new key and it is editable', /Key 3 \/ 8/i.test(await page.locator('[data-readout="key"]').innerText()) && !(await page.locator('[data-num="t.p.0"] input[type="range"]').isDisabled()));
-  const kb = await page.locator('[data-key="2"]').boundingBox();
+  // the player settles hands on the drawn sleeve, the edited key shows where they are aimed: compare a joint nothing moves
+  check('add key: the new key reproduces the interpolated pose (pelvis within 1 cm)', dist(sampled, keyed) < 0.01, `${(dist(sampled, keyed) * 1000).toFixed(1)} mm`);
+  check('add key: the playhead is on the new key and it is editable', new RegExp(`Key ${I + 1} / ${N + 1}`, 'i').test(await page.locator('[data-readout="key"]').innerText()) && !(await page.locator('[data-num="t.p.0"] input[type="range"]').isDisabled()));
+  const kb = await page.locator(`[data-key="${I}"]`).boundingBox();
   await page.mouse.move(kb.x + kb.width / 2, kb.y + kb.height / 2);
   await page.mouse.down();
-  for (let i = 1; i <= 6; i++) { await page.mouse.move(kb.x + kb.width / 2 + i * 10, kb.y + kb.height / 2); await page.waitForTimeout(20); }
+  for (let i = 1; i <= 6; i++) { await page.mouse.move(kb.x + kb.width / 2 + i * 5, kb.y + kb.height / 2); await page.waitForTimeout(20); }
   await shot(page, 'desktop-08-retime-mid-drag');
   await page.mouse.up();
   await page.waitForTimeout(150);
   d = await demoOf(page);
   const hRet = await hist(page);
-  const expectT = tNow + 60 / (tx.width / tx.viewDur);
-  check('retime: dragging the key 60 px right moved it later by the matching time', close(d.keys[2].t, expectT, 0.051) && d.keys[2].t > tNow, `${tNow} -> ${d.keys[2].t} (expected ≈ ${expectT.toFixed(2)})`);
+  const expectT = Math.min(tNow + 30 / (tx.width / tx.viewDur), d0.keys[I].t - 0.05); // no further than the next key
+  check('retime: dragging the key 30 px right moved it later by the matching time', close(d.keys[I].t, expectT, 0.051) && d.keys[I].t > tNow, `${tNow} -> ${d.keys[I].t} (expected ≈ ${expectT.toFixed(2)})`);
   check('retime: keys stay in order', d.keys.every((k, i) => i === 0 || k.t > d.keys[i - 1].t));
   check('retime: add + retime are two undo steps', hRet.past === hAdd0.past + 2, `past ${hAdd0.past} -> ${hRet.past}`);
-  const kb2 = await page.locator('[data-key="2"]').boundingBox();
+  const kb2 = await page.locator(`[data-key="${I}"]`).boundingBox();
   await page.mouse.move(kb2.x + kb2.width / 2, kb2.y + kb2.height / 2);
   await page.mouse.down();
   for (let i = 1; i <= 8; i++) { await page.mouse.move(kb2.x + kb2.width / 2 + i * 60, kb2.y + kb2.height / 2); await page.waitForTimeout(15); }
   await page.mouse.up();
   await page.waitForTimeout(150);
   d = await demoOf(page);
-  check('retime: cannot pass the next key (clamped just before 2.2 s)', close(d.keys[2].t, 2.15, 1e-6) && d.keys[3].t === 2.2, `t=${d.keys[2].t}`);
+  check('retime: cannot pass the next key (clamped just before it)', close(d.keys[I].t, d0.keys[I].t - 0.05, 1e-6) && d.keys[I + 1].t === d0.keys[I].t, `t=${d.keys[I].t}`);
   await blurToCanvas(page);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   d = await demoOf(page);
-  check('undo x2: both retimes undone, key back at the add time', d.keys.length === 8 && close(d.keys[2].t, tNow, 1e-6), `t=${d.keys[2].t}`);
+  check('undo x2: both retimes undone, key back at the add time', d.keys.length === N + 1 && close(d.keys[I].t, tNow, 1e-6), `t=${d.keys[I].t}`);
   await page.keyboard.press('Control+z');
   d = await demoOf(page);
-  check('undo: the added key is removed (demo equals the opened copy)', d.keys.length === 7 && J(d) === J(d0));
+  check('undo: the added key is removed (demo equals the opened copy)', d.keys.length === N && J(d) === J(d0));
   await page.keyboard.press('Control+Shift+z');
   d = await demoOf(page);
-  check('redo (Shift+Ctrl+Z): the key is back', d.keys.length === 8 && close(d.keys[2].t, tNow, 1e-6));
+  check('redo (Shift+Ctrl+Z): the key is back', d.keys.length === N + 1 && close(d.keys[I].t, tNow, 1e-6));
   await page.click('[data-act="undo"]');
-  check('undo button works too', (await demoOf(page)).keys.length === 7);
+  check('undo button works too', (await demoOf(page)).keys.length === N);
   await page.click('[data-act="redo"]');
-  check('redo button works too', (await demoOf(page)).keys.length === 8);
+  check('redo button works too', (await demoOf(page)).keys.length === N + 1);
 });
 
 await section('key tools', async () => {
-  await page.locator('[data-key="2"]').click();
+  await page.locator(`[data-key="${I}"]`).click();
   await page.selectOption('[data-region="keytools"] [data-act="ease"]', 'hold');
   d = await demoOf(page);
-  check('ease: per-key easing stored', d.keys[2].ease === 'hold');
+  check('ease: per-key easing stored', d.keys[I].ease === 'hold');
   await page.click('[data-region="keytools"] [data-act="dup-key"]');
   d = await demoOf(page);
-  check('duplicate key: a copy lands after the selected key', d.keys.length === 9 && J(d.keys[3].pose) === J(d.keys[2].pose) && d.keys[3].t > d.keys[2].t && d.keys[3].t < d.keys[4].t, d.keys.map((k) => k.t).join(', '));
+  check('duplicate key: a copy lands after the selected key', d.keys.length === N + 2 && J(d.keys[I + 1].pose) === J(d.keys[I].pose) && d.keys[I + 1].t > d.keys[I].t && d.keys[I + 1].t < d.keys[I + 2].t, d.keys.map((k) => k.t).join(', '));
   await blurToCanvas(page);
   await page.keyboard.press('Delete');
   d = await demoOf(page);
-  check('Delete key: removes the selected key', d.keys.length === 8, d.keys.map((k) => k.t).join(', '));
-  await page.locator('[data-key="2"]').click();
-  const poseBeforeMirror = J((await demoOf(page)).keys[2].pose);
+  check('Delete key: removes the selected key', d.keys.length === N + 1, d.keys.map((k) => k.t).join(', '));
+  await page.locator(`[data-key="${I}"]`).click();
+  const poseBeforeMirror = J((await demoOf(page)).keys[I].pose);
   await page.click('[data-region="keytools"] [data-act="mirror-key"]');
-  const mirrored = J((await demoOf(page)).keys[2].pose);
+  const mirrored = J((await demoOf(page)).keys[I].pose);
   await page.waitForTimeout(300);
   await shot(page, 'desktop-08b-mirrored-key');
   await page.click('[data-region="keytools"] [data-act="mirror-key"]');
-  const mirroredTwice = J((await demoOf(page)).keys[2].pose);
+  const mirroredTwice = J((await demoOf(page)).keys[I].pose);
   check('mirror: changes the pose; mirroring twice restores it', mirrored !== poseBeforeMirror && mirroredTwice === poseBeforeMirror);
   await page.selectOption('[data-region="keytools"] [data-act="copy-pose"]', '0');
   d = await demoOf(page);
-  check('copy pose from another key', J(d.keys[2].pose) === J(d.keys[0].pose));
+  check('copy pose from another key', J(d.keys[I].pose) === J(d.keys[0].pose));
   await blurToCanvas(page);
   await page.keyboard.press('Control+z');
-  check('undo of copy pose', J((await demoOf(page)).keys[2].pose) === poseBeforeMirror);
+  check('undo of copy pose', J((await demoOf(page)).keys[I].pose) === poseBeforeMirror);
 });
 
 await section('anchor', async () => {
@@ -289,6 +292,8 @@ await section('selection', async () => {
 await section('playback', async () => {
   await blurToCanvas(page);
   await page.keyboard.press(' ');
+  // an edited movement is planned again first
+  await page.waitForFunction(() => window.__stage.playing, null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(700);
   const playing1 = await stageInfo(page);
   const handlesGone = (await page.locator('[data-handle="A:armL"]').count()) === 0 || await page.locator('[data-handle="A:armL"]').isHidden();
@@ -404,7 +409,7 @@ await section('persist', async () => {
   await stageReady(page);
   afterReload = await demoOf(page);
   check('reload: every edit persisted (deep-equal to the state before reload)', J(afterReload) === J(beforeReload));
-  check('reload: the edited cue, name, added key and overlays are there', afterReload.steps[0].cue === CUE && afterReload.name === 'Scissor sweep — test edit' && afterReload.keys.length === 8 && afterReload.steps[0].arrows?.length === 1);
+  check('reload: the edited cue, name, added key and overlays are there', afterReload.steps[0].cue === CUE && afterReload.name === 'Scissor sweep — test edit' && afterReload.keys.length === N + 1 && afterReload.steps[0].arrows?.length === 1);
   // an edit followed immediately by a hard reload (inside the autosave delay)
   await page.click('[data-tab="demo"]');
   await page.fill('[data-text="notes"] textarea', 'Ask about the collar grip depth. Typed right before reload.');

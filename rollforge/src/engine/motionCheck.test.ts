@@ -131,3 +131,72 @@ describe('hands on what is drawn, not on bones', () => {
     for (const d of ALL_DEMOS) for (const kind of ['sink', 'empty', 'hover']) expect([d.id, kind, errors(d, kind)]).toEqual([d.id, kind, []]);
   });
 });
+
+// a leg went through the partner "like a ghost": the middle of a limb inside the drawn body is what that looks like
+describe('a limb through the drawn body', () => {
+  it('sees an arm that goes in on one side of a chest and comes out on the other', () => {
+    const d = now('pos-mount');
+    const speared: Sampler = (t, A, B) => {
+      solvePair(samplePose(d, t), A, B);
+      const chest = B.pos[BONE_INDEX.spine2];
+      A.pos[BONE_INDEX.forearmR].copy(chest).x -= 0.16;
+      A.pos[BONE_INDEX.handR].copy(chest).x += 0.16;
+    };
+    const found = checkMotion(d, 0.2, speared).filter((i) => i.kind === 'pierce' && i.who === 'A' && i.part.startsWith('forearmR/'));
+    expect(Math.max(0, ...found.map((i) => i.amount))).toBeGreaterThan(0.025);
+    expect(errors(d, 'pierce')).toEqual([]);
+  });
+});
+
+// a lock has to close where the words say it does
+describe('holds on a named place', () => {
+  const d = { ...now('pos-mount'), keys: [{ t: 0, pose: pose(change(MOUNT, { armL: arm(on('opp:wristR', 0, 0, 0.05), undefined, 'grip') })) }] } as TechniqueDemo;
+  const lost = (on_: string, gap: number) => {
+    const played: Sampler = (t, A, B) => solvePair(samplePose(d, t), A, B);
+    return checkMotion(d, 0.2, played, { holds: [{ who: 'A', part: 'handL', on: on_, from: 0, to: 0.2, gap }] }).filter((i) => i.kind === 'hold');
+  };
+
+  it('passes where the hand is, and measures how far off it is elsewhere', () => {
+    expect(Math.max(...lost('opp:wristR', 0.12).map((i) => i.amount))).toBeLessThan(0.02);
+    expect(Math.max(...lost('opp:ankleL', 0.12).map((i) => i.amount))).toBeGreaterThan(0.4);
+  });
+
+  it('says whose body it means', () => {
+    // a second of the same pose: a demo of one key has no length to check
+    const still = { ...d, keys: [d.keys[0], { ...d.keys[0], t: 1 }] } as TechniqueDemo;
+    const w = validateDemo(still, { holds: [{ who: 'A', part: 'handL', on: 'opp:ankleL', from: 0, to: 1, gap: 0.1 }] }).find((x) => x.kind === 'hold');
+    expect(w?.message).toContain('from B’s ankle (left)');
+  });
+});
+
+// the threading arm of a figure-four goes under the trapped arm: drawn over it, nothing collides and the lock is wrong
+describe('which side of an arm the threading arm goes', () => {
+  const d = now('pos-mount');
+  const order = (height: number) => {
+    const crossing: Sampler = (t, A, B) => {
+      solvePair(samplePose(d, t), A, B);
+      const from = B.pos[BONE_INDEX.upperArmR], to = B.pos[BONE_INDEX.forearmR];
+      from.set(0, 0.3, -0.15);
+      to.set(0, 0.3, 0.15);
+      A.pos[BONE_INDEX.forearmR].set(-0.15, 0.3 + height, 0);
+      A.pos[BONE_INDEX.handR].set(0.15, 0.3 + height, 0);
+    };
+    return checkMotion(d, 0.2, crossing, { holds: [{ who: 'A', part: 'forearmR', on: 'upperArmR', from: 0, to: 0.2, under: true }] }).filter((i) => i.kind === 'order');
+  };
+
+  it('passes under it and fails over it', () => {
+    expect(Math.max(0, ...order(-0.12).map((i) => i.amount))).toBe(0);
+    expect(Math.max(0, ...order(0.12).map((i) => i.amount))).toBeCloseTo(0.12);
+  });
+});
+
+// ... and the planner has to be told: left to avoid collisions its own way, it takes the arm over the top
+describe('the planner and the threading arm', () => {
+  it('keeps the arm under with `under`, and not without it', () => {
+    const d = ALL_DEMOS.find((x) => x.id === 'tech-americana-mount')!;
+    const bare = { ...d, keys: d.keys.map((k) => ({ ...k, pose: { A: { ...k.pose.A, armR: { ...k.pose.A.armR, under: undefined } }, B: k.pose.B } })) };
+    const order = (demo: TechniqueDemo) => validateDemo(demo, { holds: HOLDS[d.id] }).filter((i) => i.kind === 'order' && i.severity === 'error');
+    expect(order(d)).toEqual([]);
+    expect(order(bare).length).toBeGreaterThan(0);
+  });
+});

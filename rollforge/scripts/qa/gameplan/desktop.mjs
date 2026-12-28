@@ -128,7 +128,7 @@ await step('drag a node', async () => {
   const before = (await readPlans(page, id)).nodes.find((n) => n.label === 'They posture up');
   const k = (await view(page)).k;
   const p = await nodeCentre(page, 'They posture up');
-  check('layout: Layout tool shows auto layout is on before the drag', (await page.getByRole('button', { name: 'Auto layout' }).getAttribute('aria-pressed')) === 'true');
+  check('layout: Layout tool shows auto layout is on before the drag', (await page.getByRole('button', { name: 'Layout: arrange automatically' }).getAttribute('aria-pressed')) === 'true');
   // count DOM writes outside the dragged node and its edges during the drag
   await page.evaluate(() => {
     window.__muts = [];
@@ -147,7 +147,7 @@ await step('drag a node', async () => {
   await saved(page);
   dragged = (await readPlans(page, id)).nodes.find((n) => n.label === 'They posture up');
   check('drag: saved position changed by the drag distance', Math.abs(dragged.x - before.x - 150 / k) <= 2 && Math.abs(dragged.y - before.y - 96 / k) <= 2, `from ${before.x},${before.y} to ${dragged.x},${dragged.y} (k=${k.toFixed(2)})`);
-  check('drag: dragging by hand switches auto layout off', (await page.getByRole('button', { name: 'Auto layout' }).getAttribute('aria-pressed')) === 'false');
+  check('drag: dragging by hand switches auto layout off', (await page.getByRole('button', { name: 'Layout: arrange automatically' }).getAttribute('aria-pressed')) === 'false');
   // a tap (no movement) still selects
   await node(page, 'Closed guard').click();
   check('drag: a click without movement still selects', (await node(page, 'Closed guard').getAttribute('aria-pressed')) === 'true');
@@ -162,12 +162,12 @@ await step('reload persistence', async () => {
   const c = await counts(page);
   check('persist: after a reload the dragged node is where it was dropped', tr === `translate(${dragged.x} ${dragged.y})`, `${tr} vs ${dragged.x},${dragged.y}`);
   check('persist: after a reload nodes and connections are intact', c.nodes === 4 && c.edges === 3, JSON.stringify(c));
-  check('persist: auto layout off state survives the reload', (await page.getByRole('button', { name: 'Auto layout' }).getAttribute('aria-pressed')) === 'false');
+  check('persist: auto layout off state survives the reload', (await page.getByRole('button', { name: 'Layout: arrange automatically' }).getAttribute('aria-pressed')) === 'false');
   await shot(page, 'd-11-after-reload');
 });
 
 await step('auto layout', async () => {
-  await page.getByRole('button', { name: 'Auto layout' }).click();
+  await page.getByRole('button', { name: 'Layout: arrange automatically' }).click();
   await settle(page, 300);
   await saved(page);
   const plan = await readPlans(page, id);
@@ -272,6 +272,15 @@ await step('plan options', async () => {
 
 await step('template + list actions', async () => {
   await page.goto(`${BASE}#/game`);
+  // starters depend on the rank (nothing unsafe for a child), so without a profile only the blank canvas is offered
+  await page.getByRole('button', { name: 'New plan' }).click();
+  await settle(page, 300);
+  check('new plan: no starters until the rank is known', (await page.locator('.gp-tpl').count()) === 1);
+  await page.evaluate(() => new Promise((res, rej) => {
+    const r = indexedDB.open('rollforge');
+    r.onsuccess = () => { const db = r.result, t = db.transaction('profile', 'readwrite'); t.objectStore('profile').put({ id: 'me', name: 'Synthetic Tester', rank: { system: 'adult', belt: 'blue', stripes: 0 }, dominantSide: 'right', attire: 'both', goals: [], weeklyTarget: 3, competes: false, environment: 'forge', quality: 'low', reduceMotion: false, createdAt: new Date().toISOString(), onboarded: true }); t.oncomplete = () => { db.close(); res(); }; t.onerror = () => rej(t.error); };
+  }));
+  await page.reload();
   await page.getByRole('button', { name: 'New plan' }).click();
   await page.getByRole('button', { name: /Closed guard attack chain/ }).click();
   await page.getByRole('button', { name: 'Create plan' }).click();
@@ -331,8 +340,8 @@ await step('template + list actions', async () => {
   check('list: import adds the plan under a new id', all.length === 5 && imported.length === 2 && imported[0].id !== imported[1].id && imported.every((p) => p.nodes.length === 16));
   // import of a bad file is refused with a message
   await page.locator('input[type=file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
-  await page.getByRole('alert').waitFor();
-  check('list: a file that is not a plan is refused with an error note', /not a ROLLFORGE game plan/.test(await page.getByRole('alert').innerText()) && (await readPlans(page)).length === 5);
+  await page.locator('[role="alert"].note').waitFor();
+  check('list: a file that is not a plan is refused with an error note', /not a ROLLFORGE game plan/.test(await page.locator('[role="alert"].note').innerText()) && (await readPlans(page)).length === 5);
   await shot(page, 'd-21-list-import-error');
   // delete with confirm
   await page.getByRole('button', { name: 'Actions for My first plan (copy)' }).click();

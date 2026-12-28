@@ -10,7 +10,7 @@ export function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
 }
 export async function step(name, fn) {
-  try { await fn(); } catch (e) { check(name, false, 'threw: ' + String(e.message).split('\n')[0]); }
+  try { await fn(); } catch (e) { check(name, false, 'threw: ' + String(e.message).split('\n').slice(0, 5).join(' ')); }
 }
 export async function open(browser, tag, mobile) {
   const ctx = await browser.newContext(mobile
@@ -86,6 +86,7 @@ export async function pinch(page, centre, startGap, endGap, shift = { x: 0, y: 0
 export function summary() {
   const fail = results.filter((r) => !r.ok);
   console.log(`\n${results.length - fail.length}/${results.length} checks passed`);
+  if (fail.length) process.exitCode = 1;
   if (fail.length) console.log('FAILED:\n' + fail.map((f) => ` - ${f.name} ${f.detail}`).join('\n'));
   console.log(`console errors/warnings: ${consoleErrors.length}`);
   for (const e of [...new Set(consoleErrors)].slice(0, 20)) console.log('  ' + e);

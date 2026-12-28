@@ -2,6 +2,15 @@
 
 Newest first. Dates are the build dates. "Verified" means a test or an inspected screenshot exists; see `docs/testing-report.md`.
 
+## Movement realism — 28 December 2026
+
+- A `pierce` check (a limb into the partner and out the other side) and a `shoulders` body shape, which was missing.
+- Contacts can name a place (`self:wristL`, `opp:bicepL`); a locked arm says which arm it goes `under`.
+- Standing collar tie, rear naked choke, Americana (a real figure-four) and parts of the scissor sweep written again.
+- A clip-planning queue fault, a 28 px "Open the library" link, and two cues that contradicted their records fixed.
+- `PLANNER_VERSION` 6. All demos have 0 errors on all body pairs; many warnings and several visual faults remain
+  (`docs/testing-report.md`, section 8). Not reviewed by an instructor.
+
 ## Build 2 — 27 December 2026 · avatars and layout
 
 Asked for by the owner after using build 1 on a phone: better-looking athletes, and a better layout and setup throughout.

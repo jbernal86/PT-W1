@@ -258,3 +258,45 @@ approved pictures in `tests/visual`, so `npm run qa:visual` compares nothing.
 - Long-term data volumes (thousands of sessions).
 - BJJ accuracy of any record, cue, curriculum item or animation.
 - Competition rules beyond what `docs/research/rules-and-curriculum.md` cites; four rulesets are marked unverified.
+
+## 8. Movement realism work (28 December 2026)
+
+The owner saw a leg pass through the partner and said the movements did not look real. Same build environment as above:
+headless, software WebGL. **No physical device, no instructor.**
+
+| Check | Result |
+|---|---|
+| `npm run check` | exit 0; 813 tests passed in 43 files; 0 demo errors; curriculum and contrast pass |
+| All 10 demos on all 11 body pairs (110 runs) | 0 errors; 51 runs clean, 59 with warnings |
+| `npm run build` | succeeds |
+| `scripts/qa/player.mjs` | all passed |
+| `scripts/qa/editor/desktop.mjs` | 98 of 98 |
+| `scripts/qa/gameplan/desktop.mjs` | 56 of 56, no control under 44 px |
+
+Runs with warnings, of 11 body pairs: side control 3, back control 4, hip escape 8, side control to mount 11, Americana 11,
+rear naked choke 11, scissor sweep 11.
+
+**0 errors does not mean nothing touches wrongly.** The largest warnings left, on the worst body pair:
+
+- Small pass-throughs under the 2.5 cm error limit remain in several demos (for example the Americana upper arm in the
+  chest, 1.9 cm).
+- Americana: threading forearm 6 cm inside the partner's upper arm (body-shape measure), upper arm 5 cm inside the chest,
+  left hand 8 cm off the wrist it pins on the way there, right hand up to 11 cm from the own wrist it should close on.
+- Rear naked choke: upper arm 7 cm inside the neck, hands up to 11 cm off their grips, fast hand turns (1,100° a second).
+- Scissor sweep: an arm target missed by 13 cm at 5.5 s, hands up to 12 cm off their grips, chest 7 cm into the own shin.
+- Side control to mount: hands sink up to 4 cm, a foot or hand up to 4 cm above the mat.
+
+### Looked at (default body pair only)
+- Americana: whole movement from three angles, the figure-four in close-up from several. The forearm goes under the upper
+  arm and the right hand hooks under the own left wrist; from some angles it reads as hooking more than a closed hand. The
+  partner's lapel shows through the top player's sleeve from one low angle.
+- Scissor sweep and rear naked choke from two or more angles; closed guard grips with the new camera; side control to mount.
+- **Not done:** all 8 views at quarter speed, the other body pairs in pictures, a real phone.
+
+### Seen in review and still open
+- Choke and back control: the defender's hands lie near or over their own mouth and do not clearly pull the arm. Lowered
+  about 4 cm in the choke demo only.
+- Cross-collar fist holds no cloth; sleeve grip with straight fingers; cross-face hand makes a ring in the air.
+- Side control to mount: the top player's hands are off the partner around 6 s. Two fixes were tried and undone because
+  they made the hands pass through an arm.
+- The choking player's free arm swings wide around 3.4 s; elbow snaps; stiff, spread resting hands.

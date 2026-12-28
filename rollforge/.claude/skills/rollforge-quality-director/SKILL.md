@@ -83,6 +83,9 @@ First visit on slow 4G 3.0 s · returning 1.0 s · first download 480 KB · jour
 | Double tap counted a session twice | evidence was not idempotent | `actions.test.ts` |
 | Journal took 2.6 s with 1,000 sessions | whole list drawn | `perf.mjs` |
 | Full journal greeted as empty while loading | loading looked like empty | `training.mjs` |
+| A limb passed through the upper chest "like a ghost" | no body shape between the chest and the neck: nothing covered the shoulders | `shoulders` in `collide.ts`, `pierce` check |
+| A lock looked wrong while every check passed | checks asked for contact with a limb, never with the named place in the technique | holds on `self:` / `opp:` places in `holds.ts` |
+| Figure-four drawn with the arm over instead of under | nothing said which side of the arm it goes | `under` on the arm, `order` check |
 
 Anything new: add a row, and a test that fails without the fix.
 

@@ -22,7 +22,7 @@ export const STANCE: Pair = {
   A: {
     root: { p: [0.07, 0.8, -0.5], r: [0, 26, 0] },
     spine: [16, 0, 0], head: [-28, 12, 0],
-    armR: arm(on('opp:nape', 0.05, 0, 0.02), undefined, 'grip', { pole: [-0.35, -1, 0.1], palm: [0, 0, -1] }),
+    armR: arm(on('opp:nape', 0.05, 0.05, 0.0), undefined, 'grip', { pole: [-0.6, -1, 0.1], palm: [0.8, -0.3, -0.6] }),
     armL: arm(on('opp:tricepR', 0, -0.06, 0), undefined, 'grip', { pole: [0.6, -0.8, -0.2], palm: [-1, 0.2, 0] }),
     legR: leg(w(-0.17, 0.085, -0.25)),
     legL: leg(w(0.22, 0.085, -0.7), undefined, undefined, { footRot: [0, 25] }),
@@ -30,7 +30,7 @@ export const STANCE: Pair = {
   B: {
     root: { p: [-0.07, 0.8, 0.5], r: [180, 26, 0] },
     spine: [16, 0, 0], head: [-28, 12, 0],
-    armR: arm(on('opp:nape', 0.05, 0, 0.02), undefined, 'grip', { pole: [-0.35, -1, 0.1], palm: [0, 0, 1] }),
+    armR: arm(on('opp:nape', 0.05, 0.05, 0.0), undefined, 'grip', { pole: [-0.6, -1, 0.1], palm: [-0.8, -0.3, 0.6] }),
     armL: arm(on('opp:tricepR', 0, -0.06, 0), undefined, 'grip', { pole: [0.6, -0.8, -0.2], palm: [1, 0.2, 0] }),
     legR: leg(w(0.17, 0.085, 0.25)),
     legL: leg(w(-0.22, 0.085, 0.7), undefined, undefined, { footRot: [0, 25] }),
@@ -138,7 +138,7 @@ export const POSITION_DEMOS: TechniqueDemo[] = [
   still('pos-side-control', 'Side control', SIDE_CONTROL, { A: 'Top', B: 'Bottom' }, 'Chest on chest, cross-face under the head, hips low and heavy.',
     ['Top: near knee blocks the hip, far leg sprawled for base', 'Top: cross-face turns the head away', 'Bottom: frames on the hip and shoulder keep space to breathe and move'],
     { highlight: { A: ['armL'] }, contacts: [{ who: 'A', at: on('self:spine2', 0, 0.05, 0.12), label: 'Chest pressure' }] }),
-  still('pos-mount', 'Mount', MOUNT, { A: 'Top', B: 'Bottom' }, 'Hips low, knees tight, hands free to post wide.',
+  still('pos-mount', 'Mount', MOUNT, { A: 'Top', B: 'Bottom' }, 'Hips low, knees tight, hands light on the chest and ready to post wide.',
     ['Top: feet tucked close to the hips', 'Bottom: elbows tight, hands framing on the hips', 'Top: weight drops through the hips, not the hands'],
     { highlight: { A: ['hips'] } }),
   still('pos-back-control', 'Back control', BACK_CONTROL, { A: 'On the back', B: 'Defending' }, 'Seatbelt grip — one arm over the shoulder, one under the arm — with both hooks in.',

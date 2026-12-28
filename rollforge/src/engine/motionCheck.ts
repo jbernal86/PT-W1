@@ -4,12 +4,12 @@ import { Quaternion, Vector3 } from 'three';
 import { ANCHORS, BONE_INDEX, DEFAULT_BODY, SIDES, buildRig, palmNormal, type BodyParams } from './skeleton';
 import { newSolved, targetWorld, type ArmPose, type AthletePose, type SolvedAthlete } from './pose';
 import { samplePose, type TechniqueDemo } from './demo';
-import { closestSegSeg, closestSegSegN, newCapsules, pairOverlaps, updateCapsules, type Capsule } from './collide';
+import { closestSegSeg, closestSegSegN, overUnder, newCapsules, pairOverlaps, updateCapsules, type Capsule } from './collide';
 import { PosedSurface, buildSurface, handPoints, ownArm, pointAt } from './surface';
 import { holding } from './hands';
 import { HIP_LIMIT, hipRotation, sampleClip, type MotionClip } from './motion';
 
-export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'spin' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order' | 'sink' | 'empty' | 'back' | 'hover';
+export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'spin' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order' | 'sink' | 'empty' | 'back' | 'hover' | 'pierce';
 export interface MotionIssue {
   kind: MotionIssueKind;
   who: 'A' | 'B';
@@ -22,9 +22,10 @@ export interface MotionIssue {
 }
 /**
  * Contact a movement depends on, e.g. the choking forearm on the neck. Checked from `from` to `to`:
- * the two surfaces may be at most `gap` metres apart. `on: 'mat'` asks for the part to lie on the mat. Written next to the demos (src/demos/holds.ts).
+ * the two surfaces may be at most `gap` metres apart. `on: 'opp:bicepL'` or `on: 'self:wristL'` names a place on a body: the middle of the hand (or the
+ * joint) has to be within `gap` of it, so a lock has to close where the words say it does. `on: 'mat'` asks for the part to lie on the mat. Written next to the demos (src/demos/holds.ts).
  */
-export interface HoldSpec { who: 'A' | 'B'; part: string; on: string; from: number; to: number; gap?: number; /** the part has to pass below the other one (an arm threaded under an arm), not over it */ under?: boolean }
+export interface HoldSpec { who: 'A' | 'B'; part: string; on: string; from: number; to: number; gap?: number; /** the part has to pass below the other one (an arm threaded under an arm), not over it */ under?: boolean; /** with a named place: metres beside it, in the frame of its bone */ at?: [number, number, number] }
 
 export type Sampler = (t: number, A: SolvedAthlete, B: SolvedAthlete) => void;
 
@@ -32,6 +33,8 @@ const JOINTS = ['pelvis', 'spine2', 'head', 'forearmL', 'forearmR', 'handL', 'ha
 /** a palm turned further than this from what it holds is not holding it, degrees */
 const MOTION_BACK = 80;
 const TURNS = ['pelvis', 'spine2', 'head', 'forearmL', 'forearmR', 'handL', 'handR', 'footL', 'footR'];
+/** stretches of a limb whose core must stay outside the partner as drawn: joint, next joint, from, to (share of the length) */
+const CORES: [string, string, string][] = SIDES.flatMap((s) => [['forearm' + s, 'forearm' + s, 'hand' + s], ['upperArm' + s, 'upperArm' + s, 'forearm' + s], ['shin' + s, 'shin' + s, 'foot' + s], ['thigh' + s, 'thigh' + s, 'shin' + s]] as [string, string, string][]);
 const HEAD = newCapsules().findIndex((c) => c.part === 'head');
 const deg = (a: number) => (a * 180) / Math.PI;
 
@@ -113,6 +116,12 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
     }
     skins.A.pose(A);
     if (!d.solo) skins.B.pose(B);
+    // the middle of a limb inside the partner's drawn body: it goes in on one side and comes out on the other
+    if (!d.solo) for (const [who, me, other] of [['A', A, skins.B], ['B', B, skins.A]] as const) for (const [part, from, to] of CORES) for (const u of [0.3, 0.5, 0.7, 0.85, 1]) {
+      v.lerpVectors(me.pos[BONE_INDEX[from]], me.pos[BONE_INDEX[to]], u);
+      const deep = -other.dist(v, 0.05);
+      if (deep > 0) note({ kind: 'pierce', who, part: `${part}/${other.last}`, t, amount: deep });
+    }
     for (const k of hands) {
       const me = k.who === 'A' ? A : B, other = k.who === 'A' ? 'B' : 'A', arm = pose[k.who][k.side === 'L' ? 'armL' : 'armR'];
       let near = 9;
@@ -144,10 +153,17 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
     }
     for (const h of o.holds ?? []) if (t >= h.from - 1e-6 && t <= h.to + 1e-6) {
       const mine = (h.who === 'A' ? ca : cb).find((c) => c.part === h.part)!;
-      if (h.on === 'mat') { note({ kind: 'hold', who: h.who, part: `${h.part}/mat`, t, amount: Math.min(mine.a.y, mine.b.y) - mine.r - (h.gap ?? 0) }); continue; }
+      if (h.on.includes(':')) {
+        const [me, other] = h.who === 'A' ? [A, B] : [B, A], i = BONE_INDEX[h.part];
+        v.copy(me.pos[i]);
+        if (h.part.startsWith('hand')) v.lerp(me.pos[BONE_INDEX['fingerA' + h.part.slice(-1)]], 0.7);
+        note({ kind: 'hold', who: h.who, part: `${h.part}/${h.on}`, t, amount: v.distanceTo(targetWorld({ a: h.on, p: h.at ?? [0, 0, 0] }, me, other, w)) - (h.gap ?? 0) });
+        continue;
+      }
+      if (h.on === 'mat') { note({ kind: 'hold', who: h.who, part: `${h.part}/mat`, t, amount: Math.max(mine.a.y, mine.b.y) - mine.r - (h.gap ?? 0) }); continue; }
       const theirs = (h.who === 'A' ? cb : ca).find((c) => c.part === h.on)!;
       const apart = Math.sqrt(closestSegSegN(mine, theirs, c1, c2)) - mine.r - theirs.r;
-      if (h.under) { note({ kind: 'order', who: h.who, part: `${h.part}/${h.on}`, t, amount: c1.y - c2.y }); continue; }
+      if (h.under) { note({ kind: 'order', who: h.who, part: `${h.part}/${h.on}`, t, amount: overUnder(mine.a.x, mine.a.y, mine.a.z, mine.b.x, mine.b.y, mine.b.z, theirs) }); continue; }
       note({ kind: 'hold', who: h.who, part: `${h.part}/${h.on}`, t, amount: apart - (h.gap ?? 0) });
     }
     for (const [k, s, other] of [[0, A, B], [1, B, A]] as const) {

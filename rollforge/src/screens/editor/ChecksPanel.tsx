@@ -8,7 +8,7 @@ import type { Ed } from './types';
 
 const SEV_LABEL: Record<DemoWarning['severity'], string> = { error: 'Error', warn: 'Warning', info: 'Info' };
 const SEV_CLASS: Record<DemoWarning['severity'], string> = { error: 'red', warn: 'draft', info: 'info' };
-const KIND_LABEL: Record<DemoWarning['kind'], string> = { reach: 'Reach', ground: 'Mat', timing: 'Timing', structure: 'Structure', overlap: 'Pass-through', snap: 'Jerk', spin: 'Turning', joint: 'Joint', slide: 'Foot slide', grip: 'Grip', through: 'Pass-through', self: 'Own body', poke: 'Fingers', hold: 'Lost contact', order: 'Wrong side', sink: 'Hand', empty: 'Empty grip', back: 'Palm away', hover: 'Hovering' };
+const KIND_LABEL: Record<DemoWarning['kind'], string> = { reach: 'Reach', ground: 'Mat', timing: 'Timing', structure: 'Structure', overlap: 'Pass-through', snap: 'Jerk', spin: 'Turning', joint: 'Joint', slide: 'Foot slide', grip: 'Grip', through: 'Pass-through', self: 'Own body', poke: 'Fingers', hold: 'Lost contact', order: 'Wrong side', sink: 'Hand', empty: 'Empty grip', back: 'Palm away', hover: 'Hovering', pierce: 'Pass-through' };
 const ORDER: Record<DemoWarning['severity'], number> = { error: 0, warn: 1, info: 2 };
 
 export function ChecksPanel({ ed }: { ed: Ed }) {

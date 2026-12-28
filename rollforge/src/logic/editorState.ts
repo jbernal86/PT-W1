@@ -207,7 +207,7 @@ function cleanTarget(t: Target): Target {
 function cleanArm(a: ArmPose, t: Target = cleanTarget(a.t)): ArmPose {
   return stripUndef({
     t, bend: a.bend && cleanTarget(a.bend), pole: a.pole && ([...a.pole] as V3), poleWorld: a.poleWorld || undefined, hand: a.hand, palm: a.palm && ([...a.palm] as V3),
-    wrist: a.wrist && ([...a.wrist] as V3), dir: a.dir && ([...a.dir] as V3),
+    wrist: a.wrist && ([...a.wrist] as V3), dir: a.dir && ([...a.dir] as V3), under: a.under,
   });
 }
 function cleanLeg(l: LegPose, t: Target = cleanTarget(l.t)): LegPose {
@@ -741,7 +741,7 @@ function readArm(x: unknown, path: string, bad: Bad): ArmPose {
     t: readTarget(x.t, path + '.t', bad), bend: x.bend === undefined ? undefined : readTarget(x.bend, path + '.bend', bad),
     pole: optV3(x.pole, path + '.pole', bad), poleWorld: optBool(x.poleWorld, path + '.poleWorld', bad),
     hand: optEnum(x.hand, HAND_SHAPES, path + '.hand', bad), palm: optV3(x.palm, path + '.palm', bad),
-    wrist: optV3(x.wrist, path + '.wrist', bad), dir: optV3(x.dir, path + '.dir', bad),
+    wrist: optV3(x.wrist, path + '.wrist', bad), dir: optV3(x.dir, path + '.dir', bad), under: optEnum(x.under, ['armL', 'armR'], path + '.under', bad),
   });
 }
 function readLeg(x: unknown, path: string, bad: Bad): LegPose {

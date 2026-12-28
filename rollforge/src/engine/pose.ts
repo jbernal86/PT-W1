@@ -35,6 +35,10 @@ export interface ArmPose {
   wrist?: V3;
   /** finger pointing direction on the mat for hand:'flat' */
   dir?: V3;
+  /** the partner's limb this forearm is threaded beneath (`armR`): the planner then never takes it over the top, whatever the builds */
+  under?: 'armL' | 'armR';
+  /** set while blending into or out of `under`: the hand slides straight in and out instead of swinging round */
+  threading?: boolean;
 }
 export interface LegPose {
   t: Target;
@@ -520,6 +524,8 @@ function blendArm(a: ArmPose, b: ArmPose, t: number, side: Side): ArmPose {
     palm: a.palm && b.palm ? lerpV(a.palm, b.palm, t) : t < 0.5 ? a.palm : b.palm,
     wrist: a.wrist || b.wrist ? optV(a.wrist, b.wrist, t, [0, 0, 0]) : undefined,
     dir: a.dir && b.dir ? lerpV(a.dir, b.dir, t) : t < 0.5 ? a.dir : b.dir,
+    under: t < 0.5 ? a.under : b.under,
+    ...((a.under || b.under) && { threading: true }),
   };
 }
 function blendLeg(a: LegPose, b: LegPose, t: number, side: Side): LegPose {
@@ -571,7 +577,7 @@ function mirrorTarget(t: Target): Target {
   return { a, p: mx(t.p) };
 }
 function mirrorArm(a: ArmPose): ArmPose {
-  return { ...a, t: mirrorTarget(a.t), ...(a.bend && { bend: mirrorTarget(a.bend) }), pole: a.pole && mx(a.pole), palm: a.palm && mx(a.palm), dir: a.dir && mx(a.dir), wrist: a.wrist && [a.wrist[0], -a.wrist[1], -a.wrist[2]] };
+  return { ...a, ...(a.under && { under: a.under === 'armL' ? 'armR' : 'armL' }), t: mirrorTarget(a.t), ...(a.bend && { bend: mirrorTarget(a.bend) }), pole: a.pole && mx(a.pole), palm: a.palm && mx(a.palm), dir: a.dir && mx(a.dir), wrist: a.wrist && [a.wrist[0], -a.wrist[1], -a.wrist[2]] };
 }
 function mirrorLeg(l: LegPose): LegPose {
   return { ...l, t: mirrorTarget(l.t), ...(l.bend && { bend: mirrorTarget(l.bend) }), pole: l.pole && mx(l.pole) };
