@@ -32,6 +32,14 @@ describe('today’s focus', () => {
     expect(focus.techniques.length).toBeGreaterThan(0);
   });
 
+  it('explains the problem in words when no record can be offered', () => {
+    // nothing from the problem's list is available, so there is no technique to "read now"
+    const none = TECHNIQUES.filter((t) => t.position !== 'side-control' && !['hip-escape', 'bridge-upa-movement', 'side-control-guard-recovery', 'side-control-underhook-escape', 'guard-recovery-frames'].includes(t.id));
+    const { focus } = todaysFocus(input({ sessions: pinned, techniques: none }), NOW);
+    expect(focus.source).toBe('problem');
+    expect(focus.why.split(' ').length).toBeGreaterThan(8);
+  });
+
   it('puts what you said you would work on first', () => {
     const sessions = [...pinned, session('g', 1, { next: 'Scissor sweep from a collar grip', nextTechniqueIds: ['scissor-sweep'] })];
     const { focus, also } = todaysFocus(input({ sessions }), NOW);

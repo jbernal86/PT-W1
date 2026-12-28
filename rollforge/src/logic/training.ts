@@ -86,7 +86,7 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
     found.push({
       source: 'problem', problemId: e.problemId, position: plan.problem.explore.position,
       title: `Work on: ${plan.problem.short.toLowerCase()}`,
-      why: plan.steps.find((x) => x.when === 'now')?.text ?? plan.problem.understanding[0],
+      why: plan.steps.find((x) => x.when === 'now')?.text ?? plan.problem.understanding,
       evidence: `Seen in ${e.sessions} of your last ${s_(lately.length, 'mat session')}.`,
       n: lately.length, confidence: confidenceFromN(lately.length),
       techniques: refs([...(plan.focus ? [plan.focus.id] : []), ...plan.techniques.map((t) => t.id)]),
