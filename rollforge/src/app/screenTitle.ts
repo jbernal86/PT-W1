@@ -13,7 +13,7 @@ const SUB: Record<string, string> = { '/train/review': 'Review', '/train/quiz': 
 const PAGES: [RegExp, string][] = [
   [/^\/learn\/t\//, 'Technique'], [/^\/learn\/curriculum/, 'Study plan'], [/^\/learn\/positions\/./, 'Position'], [/^\/learn\/positions/, 'Positions'], [/^\/lab\/editor/, 'Editor'], [/^\/train\/s\//, 'Session'], [/^\/train\/collections\//, 'Collection'],
   [/^\/train\/wrong\/./, 'Problem'], [/^\/train\/wrong/, 'What went wrong'], [/^\/train\/next/, 'Before class'],
-  [/^\/progress\/coach/, 'Coach'], [/^\/game\/./, 'Game plan'],
+  [/^\/progress\/coach/, 'Coach'], [/^\/game\/mine/, 'My game'], [/^\/game\/./, 'Game plan'],
   [/^\/compete\/timer/, 'Round timer'], [/^\/compete\/sim/, 'Simulator'], [/^\/compete\/rules/, 'Rulesets'], [/^\/compete\/t\//, 'Tournament'],
 ];
 /** What a back link to `path` says. Empty for an address that is not a place to go back to (setup, an unknown screen). */

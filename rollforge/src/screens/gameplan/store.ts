@@ -3,7 +3,7 @@ import { useCallback, useMemo, useReducer } from 'react';
 import { db, downloadJson, kvGet, localIso, uid } from '../../data/db';
 import { deletePlan, planViewKey, putBack } from '../../data/remove';
 import { offerUndo } from '../../app/undo';
-import type { Attire, GameEdge, GameNode, GamePlan, Technique } from '../../data/types';
+import type { Attire, PlanContext, GameEdge, GameNode, GamePlan, Technique } from '../../data/types';
 import { techniqueById } from '../../data/techniques';
 import { addToPlan, blankPlan, buildMyGame, buildTemplate, duplicatePlan, parsePlanFile, planToFile, templateById, type LayoutDirection } from '../../logic/gametree';
 
@@ -35,12 +35,14 @@ export const saveView = (planId: string, view: PlanView) => db.kv.put({ key: vie
 // ------------------------------------------------------------------------------------------------
 // Plans
 
-export async function createPlan(opts: { name?: string; attire?: Attire; templateId?: string }): Promise<GamePlan> {
+export async function createPlan(opts: { name?: string; attire?: Attire; templateId?: string; context?: PlanContext; objective?: string }): Promise<GamePlan> {
   const ctx = { uid, now: localIso() };
   const t = opts.templateId ? templateById(opts.templateId) : undefined;
   const plan = t
     ? { ...buildTemplate(t, { ...ctx, name: opts.name?.trim() || undefined, hasTechnique: (id) => !!techniqueById(id) }), ...(opts.attire ? { attire: opts.attire } : {}) }
     : blankPlan({ ...ctx, name: opts.name, attire: opts.attire });
+  if (opts.context && opts.context !== 'general') plan.context = opts.context;
+  if (opts.objective?.trim()) plan.objective = opts.objective.trim();
   await db.transaction('rw', db.gamePlans, db.kv, async () => {
     await db.gamePlans.put(plan);
     await saveView(plan.id, DEFAULT_VIEW);
@@ -87,6 +89,9 @@ export async function copyPlan(planId: string): Promise<GamePlan | null> {
 }
 
 export const renamePlan = (planId: string, name: string) => db.gamePlans.update(planId, { name: name.trim() || 'Untitled plan', updatedAt: localIso() });
+/** What a plan is for: its name, attire, occasion and, for a training objective, the objective in words. */
+export const describePlan = (planId: string, d: { name: string; attire: Attire; context: PlanContext; objective: string }) =>
+  db.gamePlans.update(planId, { name: d.name.trim() || 'Untitled plan', attire: d.attire, context: d.context, objective: d.objective.trim(), updatedAt: localIso() });
 
 const fileSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'plan';
 export function exportPlan(plan: GamePlan): Promise<boolean> {

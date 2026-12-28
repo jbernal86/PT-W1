@@ -321,7 +321,7 @@ export function Progress({ parts }: { parts: string[] }) {
           <p className="fl-hint">Nothing on this page measures or predicts a promotion. Belts and stripes are your instructor’s decision.</p>
 
           <nav className="fl-links" aria-label="More">
-            <a className="panel stack tight" href={href('/game')}><ITree size={22} /><div><div className="item-t">My game</div><div className="item-s">Game plans and decision trees</div></div></a>
+            <a className="panel stack tight" href={href('/game/mine')}><ITree size={22} /><div><div className="item-t">My game</div><div className="item-s">Choices, gaps and plans</div></div></a>
             <a className="panel stack tight" href={href('/compete')}><IFlag size={22} /><div><div className="item-t">Competition</div><div className="item-s">Tournaments, rules, timer</div></div></a>
           </nav>
         </div>

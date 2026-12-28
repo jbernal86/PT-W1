@@ -5,18 +5,21 @@ import { UndoNote } from '../../ui/UndoNote';
 import { db, useLive, useProfile } from '../../data/db';
 import { CURRICULUM } from '../../data/curriculum';
 import { TECHNIQUES, techniqueById } from '../../data/techniques';
-import { POSITION_LABEL, type Attire, type GamePlan } from '../../data/types';
+import { POSITION_LABEL, type Attire, type GamePlan, type PlanContext } from '../../data/types';
 import { useStoredProgress, useStoredSessions } from '../../app/useCoach';
 import { TEMPLATES, boundsOf, missingFromPlan, myGameSources, templatesFor, type GameSource } from '../../logic/gametree';
 import { isYouth, suggestGate, YOUTH_NOTE } from '../../logic/youth';
 import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, relDay, useSave, useToast, PageHeader } from '../../ui/kit';
 import { sentenceCase } from '../../ui/names';
 import { IChevron, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, ITrash, ITree, IUpload } from '../../ui/icons';
-import { copyPlan, createMyGame, createPlan, exportPlan, extendPlan, importPlan, removePlan, renamePlan } from './store';
+import { copyPlan, createMyGame, createPlan, describePlan, exportPlan, extendPlan, importPlan, removePlan } from './store';
+import { planGaps, PLAN_CONTEXT_LABEL } from '../../logic/myGame';
 
 const ATTIRE_LABEL: Record<Attire, string> = { gi: 'Gi', nogi: 'No-gi', both: 'Gi and no-gi' };
 const ATTIRE_OPTIONS: { value: Attire; label: string }[] = [{ value: 'both', label: 'Both' }, { value: 'gi', label: 'Gi' }, { value: 'nogi', label: 'No-gi' }];
 const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const CONTEXT_OPTIONS = (Object.keys(PLAN_CONTEXT_LABEL) as PlanContext[]).map((value) => ({ value, label: value === 'objective' ? 'Objective' : PLAN_CONTEXT_LABEL[value] }));
+const contextOf = (x: string | null): PlanContext | null => (x && Object.hasOwn(PLAN_CONTEXT_LABEL, x) ? (x as PlanContext) : null);
 
 /** Tiny picture of the plan's shape for the list row. */
 function Thumb({ plan }: { plan: GamePlan }) {
@@ -102,11 +105,12 @@ function MyTechniques({ plans }: { plans: GamePlan[] }) {
   );
 }
 
-export function PlanList() {
+export function PlanList({ query }: { query: URLSearchParams }) {
   const [from] = useState(() => cameFrom('/game', '/progress'));
   const toast = useToast();
   const plans = useLive<GamePlan[] | undefined>(() => db.gamePlans.orderBy('updatedAt').reverse().toArray(), [], undefined);
-  const [creating, setCreating] = useState(false);
+  const asked = contextOf(query.get('new'));
+  const [creating, setCreating] = useState(asked !== null);
   const [menuFor, setMenuFor] = useState<GamePlan | null>(null);
   const [renaming, setRenaming] = useState<GamePlan | null>(null);
   const [deleting, setDeleting] = useState<GamePlan | null>(null);
@@ -139,7 +143,7 @@ export function PlanList() {
 
   return (
     <div className="page">
-      <PageHeader title="Game plans" back={from} sub="Map what you do from each position and what happens next. Rehearse it before you roll." />
+      <PageHeader title="Game plans" back={from} sub="Map what you do from each position and what happens next. Rehearse it before you roll." actions={<a className="btn sm" href={href('/game/mine')}>My game</a>} />
 
       {error && <ErrorNote>{error}</ErrorNote>}
       <UndoNote place="plan" />
@@ -162,7 +166,9 @@ export function PlanList() {
                     <Thumb plan={p} />
                     <div className="grow">
                       <div className="item-t">{p.name}</div>
-                      <div className="item-s">{ATTIRE_LABEL[p.attire] ?? 'Gi and no-gi'} · {count(p.nodes.length, 'node')} · updated {relDay(p.updatedAt).toLowerCase()}</div>
+                      <div className="item-s">{p.context && p.context !== 'general' ? `${PLAN_CONTEXT_LABEL[p.context]} · ` : ''}{ATTIRE_LABEL[p.attire] ?? 'Gi and no-gi'} · {count(p.nodes.length, 'node')} · updated {relDay(p.updatedAt).toLowerCase()}</div>
+                      {p.objective && <div className="item-s">{p.objective}</div>}
+                      {planGaps(p, TECHNIQUES).length > 0 && <div className="item-s">{count(planGaps(p, TECHNIQUES).length, 'loose end')}</div>}
                     </div>
                     <IChevron className="chev" size={18} style={{ color: 'var(--text-3)', marginRight: 10 }} />
                   </a>
@@ -176,21 +182,21 @@ export function PlanList() {
 
       {plans && <MyTechniques plans={plans} />}
 
-      {creating && <NewPlanSheet onClose={() => setCreating(false)} onError={setError} />}
+      {creating && <NewPlanSheet context={asked ?? 'general'} onClose={() => { setCreating(false); if (asked) nav('/game', true); }} onError={setError} />}
 
       {menuFor && (
         <Sheet title={menuFor.name} onClose={() => setMenuFor(null)}>
           <div className="gp-menu">
             <a href={href(`/game/${menuFor.id}`)}><ITree size={20} />Open in the editor</a>
             <a href={href(`/game/${menuFor.id}/play`)}><IPlay size={20} />What happens next?</a>
-            <button type="button" onClick={() => { setRenaming(menuFor); setMenuFor(null); }}><IEdit size={20} />Rename</button>
+            <button type="button" onClick={() => { setRenaming(menuFor); setMenuFor(null); }}><IEdit size={20} />Name and purpose</button>
             <button type="button" onClick={() => { const p = menuFor; setMenuFor(null); void run('Duplicate', async () => { if (await copyPlan(p.id)) toast('Plan duplicated'); }); }}><ICopy size={20} />Duplicate</button>
             <button type="button" onClick={() => { exportPlan(menuFor).then((ok) => toast(ok ? 'Plan exported' : 'Export was not saved')); setMenuFor(null); }}><IDownload size={20} />Export as JSON</button>
             <button type="button" className="danger" onClick={() => { setDeleting(menuFor); setMenuFor(null); }}><ITrash size={20} />Delete</button>
           </div>
         </Sheet>
       )}
-      {renaming && <RenameSheet plan={renaming} onClose={() => setRenaming(null)} onSave={(name) => run('Rename', async () => { await renamePlan(renaming.id, name); toast('Plan renamed'); })} />}
+      {renaming && <DetailsSheet plan={renaming} onClose={() => setRenaming(null)} onSave={(d) => run('Saving', async () => { await describePlan(renaming.id, d); toast('Plan saved'); })} />}
       {deleting && (
         <Confirm
           title="Delete this plan?" danger confirm="Delete plan" onClose={() => setDeleting(null)}
@@ -202,22 +208,39 @@ export function PlanList() {
   );
 }
 
-function RenameSheet({ plan, onClose, onSave }: { plan: GamePlan; onClose: () => void; onSave: (name: string) => void }) {
-  const [name, setName] = useState(plan.name);
-  const save = () => { if (name.trim()) { onSave(name); onClose(); } };
+type Details = { name: string; attire: Attire; context: PlanContext; objective: string };
+
+function Purpose({ value, onChange }: { value: Details; onChange: (d: Details) => void }) {
   return (
-    <Sheet title="Rename plan" onClose={onClose} footer={<><button className="btn ghost grow" onClick={onClose}>Cancel</button><button className="btn primary grow" disabled={!name.trim()} onClick={save}>Save</button></>}>
+    <>
+      <div className="field"><span className="field-l">For</span><Seg<PlanContext> small value={value.context} onChange={(context) => onChange({ ...value, context })} label="What the plan is for" options={CONTEXT_OPTIONS} /></div>
+      {value.context === 'objective' && (
+        <label className="field"><span>Training objective</span>
+          <input className="input" value={value.objective} maxLength={200} placeholder="Keep guard for a whole round" onChange={(e) => onChange({ ...value, objective: e.target.value })} />
+        </label>
+      )}
+      <div className="field"><span className="field-l">Attire</span><Seg<Attire> value={value.attire} onChange={(attire) => onChange({ ...value, attire })} label="Attire" options={ATTIRE_OPTIONS} /></div>
+    </>
+  );
+}
+
+function DetailsSheet({ plan, onClose, onSave }: { plan: GamePlan; onClose: () => void; onSave: (d: Details) => void }) {
+  const [d, setD] = useState<Details>({ name: plan.name, attire: plan.attire, context: plan.context ?? 'general', objective: plan.objective ?? '' });
+  const save = () => { if (d.name.trim()) { onSave(d); onClose(); } };
+  return (
+    <Sheet title="Name and purpose" onClose={onClose} footer={<><button className="btn ghost grow" onClick={onClose}>Cancel</button><button className="btn primary grow" disabled={!d.name.trim()} onClick={save}>Save</button></>}>
       <label className="field"><span>Name</span>
-        <input className="input" value={name} maxLength={80} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} onFocus={(e) => e.target.select()} />
+        <input className="input" value={d.name} maxLength={80} onChange={(e) => setD({ ...d, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
       </label>
+      <Purpose value={d} onChange={setD} />
     </Sheet>
   );
 }
 
-function NewPlanSheet({ onClose, onError }: { onClose: () => void; onError: (msg: string) => void }) {
+function NewPlanSheet({ context, onClose, onError }: { context: PlanContext; onClose: () => void; onError: (msg: string) => void }) {
   const [templateId, setTemplateId] = useState<string>('blank');
-  const [name, setName] = useState('');
-  const [attire, setAttire] = useState<Attire>('both');
+  const [d, setD] = useState<Details>({ name: '', attire: 'both', context, objective: '' });
+  const { name, attire } = d;
   const [busy, setBusy] = useState(false);
   const profile = useProfile();
   // until the rank is known, offer only the blank canvas
@@ -230,7 +253,7 @@ function NewPlanSheet({ onClose, onError }: { onClose: () => void; onError: (msg
   const create = async () => {
     setBusy(true);
     try {
-      const plan = await createPlan({ name: name.trim() || template?.name, attire, templateId: template?.id });
+      const plan = await createPlan({ name: name.trim() || template?.name, attire, templateId: template?.id, context: d.context, objective: d.context === 'objective' ? d.objective : '' });
       onClose();
       nav(`/game/${plan.id}`);
     } catch (e) {
@@ -259,9 +282,9 @@ function NewPlanSheet({ onClose, onError }: { onClose: () => void; onError: (msg
         {template && <p className="tiny dim">Starter chains link to draft encyclopedia records that have not been checked by a qualified instructor. Change anything that does not match how you were taught.</p>}
       </div>
       <label className="field"><span>Name</span>
-        <input className="input" value={name} maxLength={80} placeholder={template?.name ?? 'Untitled plan'} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !busy) void create(); }} />
+        <input className="input" value={name} maxLength={80} placeholder={template?.name ?? 'Untitled plan'} onChange={(e) => setD({ ...d, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && !busy) void create(); }} />
       </label>
-      <div className="field"><span className="field-l">Attire</span><Seg<Attire> value={attire} onChange={setAttire} label="Attire" options={ATTIRE_OPTIONS} /></div>
+      <Purpose value={d} onChange={setD} />
     </Sheet>
   );
 }

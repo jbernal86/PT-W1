@@ -201,7 +201,7 @@ export function Home() {
         {[
           { to: '/lab', Icon: ILab, t: '3D Lab', s: `${IN_3D} techniques in 3D so far` },
           { to: '/learn', Icon: ILearn, t: 'Library', s: `${TECHNIQUES.length} written techniques` },
-          { to: '/game', Icon: ITree, t: 'My game', s: 'Plans and decision trees' },
+          { to: '/game/mine', Icon: ITree, t: 'My game', s: 'Choices, gaps and plans' },
           { to: '/train/quiz', Icon: IQuiz, t: 'Quiz', s: 'Test your recall' },
           { to: '/compete/timer', Icon: ITimer, t: 'Round timer', s: 'Rounds and rest' },
           { to: '/compete', Icon: IFlag, t: 'Competition', s: 'Rules, scoring, record' },

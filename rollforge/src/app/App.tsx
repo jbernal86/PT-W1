@@ -197,7 +197,7 @@ export function App() {
     );
   }
   const tab = parts[0] ?? 'home';
-  const section = parts.length > 1 ? OFF_TAB[tab] : undefined;
+  const section = parts.length > 1 && !(tab === 'game' && parts[1] === 'mine') ? OFF_TAB[tab] : undefined;
   // The tabs come first in the document where they are drawn first (the rail on the left), and last where they are the bottom bar
   const tabs = (
     <nav className="nav" aria-label="Primary" key="nav">
