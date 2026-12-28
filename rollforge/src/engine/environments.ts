@@ -17,6 +17,8 @@ export interface EnvSpec {
   background: string;
   /** the mat under the athletes (for swatches) */
   floor: string;
+  /** the colour of the line round the fighting area, where the room has one (for swatches) */
+  mark?: string;
   fog: [string, number, number] | null;
   /** key light colour / intensity, fill (hemisphere sky, ground, intensity), rim colour / intensity */
   key: [string, number];
@@ -34,8 +36,8 @@ export interface EnvSpec {
 }
 
 export const ENVIRONMENTS: EnvSpec[] = [
-  { id: 'forge', name: 'Dark Academy', blurb: 'Low light, black mats, red boundary', background: '#08090b', floor: '#24262c', fog: ['#08090b', 9, 24], key: ['#fff1e2', 2.7], hemi: ['#98a0b0', '#17181c', 0.75], rim: ['#e8ecf5', 2.8], exposure: 1.02, fresnel: 0.28, fill: ['#aab6c8', 0.55], wrap: 0.55, contact: 0.95 },
-  { id: 'arena', name: 'Competition Mat', blurb: 'Blue fighting area under arena lights', background: '#05070c', floor: '#2a4166', fog: ['#05070c', 12, 30], key: ['#ffffff', 2.5], hemi: ['#8fa0c8', '#0c0e16', 0.7], rim: ['#cfe0ff', 2.2], exposure: 1.0, fresnel: 0.2, fill: ['#b7c4de', 0.5], wrap: 0.5, contact: 0.95 },
+  { id: 'forge', name: 'Dark Academy', blurb: 'Low light, black mats, red boundary', background: '#08090b', floor: '#24262c', mark: '#7d1d25', fog: ['#08090b', 9, 24], key: ['#fff1e2', 2.7], hemi: ['#98a0b0', '#17181c', 0.75], rim: ['#e8ecf5', 2.8], exposure: 1.02, fresnel: 0.28, fill: ['#aab6c8', 0.55], wrap: 0.55, contact: 0.95 },
+  { id: 'arena', name: 'Competition Mat', blurb: 'Blue fighting area under arena lights', background: '#05070c', floor: '#2a4166', mark: '#6b1d28', fog: ['#05070c', 12, 30], key: ['#ffffff', 2.5], hemi: ['#8fa0c8', '#0c0e16', 0.7], rim: ['#cfe0ff', 2.2], exposure: 1.0, fresnel: 0.2, fill: ['#b7c4de', 0.5], wrap: 0.5, contact: 0.95 },
   { id: 'grid', name: 'Charcoal Mat', blurb: 'Nothing but the mat and the athletes', background: '#121316', floor: '#34363b', fog: ['#121316', 6, 16], key: ['#ffffff', 2.5], hemi: ['#a7aebb', '#1b1c20', 0.85], rim: ['#ffffff', 1.8], exposure: 1.0, fresnel: 0.18, fill: ['#b8c2d2', 0.5], wrap: 0.5, contact: 0.9 },
   { id: 'washitsu', name: 'Traditional Dojo', blurb: 'Tatami, paper screens, warm light', background: '#17120d', floor: '#726b5c', fog: ['#17120d', 9, 26], key: ['#fff0dc', 2.3], hemi: ['#c4b9a4', '#241e19', 0.72], rim: ['#ffdcaa', 1.5], exposure: 1.0, fresnel: 0.14, fill: ['#c3cad8', 0.45], wrap: 0.5, contact: 0.9 },
   { id: 'contrast', name: 'Instructional Studio', blurb: 'Neutral, high contrast, easiest to read', background: '#d9dce0', floor: '#cfd2d7', fog: ['#d9dce0', 8, 20], key: ['#ffffff', 1.9], hemi: ['#ffffff', '#b9bdc4', 1.2], rim: ['#ffffff', 0.5], exposure: 0.94, fresnel: 0.04, fill: ['#e6ebf2', 0.3], wrap: 0.3, contact: 0.65 },

@@ -346,7 +346,7 @@ the screen's area.
 |---|---|
 | `npm run check` | exit 0; 853 tests in 44 files. One earlier run had a planner test pass its 5 s limit while the machine was loaded; it passed alone and on the rerun |
 | `scripts/qa/player.mjs` (now also: share and targets at four phone sizes, camera views, Escape and focus, drag, double-click, options, skeleton, "Auto camera" off, no extra WebGL contexts) | all pass |
-| `scripts/qa/screens.mjs --axe`, 28 screens at 7 sizes, without WebGL | one run: two timing failures under load (library pane, a heading), both gone on a rerun of the behavior part |
+| `scripts/qa/screens.mjs --axe --compare`, 28 screens at 7 sizes, without WebGL | no problems on the last run. An earlier run under load had two timing failures (library pane, a heading) |
 | `node scripts/quality.mjs mobile` | 1 of 1 |
 | `scripts/qa-flow.mjs` | 27 of 27, no console errors |
 | `scripts/qa-platform.mjs` | 83 of 83 |
@@ -355,7 +355,7 @@ the screen's area.
 | `scripts/qa/editor/desktop.mjs` (same) | 76 of 83; `3267075` gives 75 of 83, and these seven are among its failures |
 
 Looked at in pictures: the four portrait and two landscape sizes on both screens, 1280×800 and 768×1024, the editor
-preview, 200 % text, every camera view on the Americana, "Best angle" on every step of the five technique demos, all six
+preview, 200 % text, the first-run screen, Home and the two athlete previews with the new rooms, every camera view on the Americana, "Best angle" on every step of the five technique demos, all six
 rooms, and each panel. `npm run qa:visual` has no approved pictures to compare with.
 
 Not tested: pinch and two-finger pan, full screen on a device, TalkBack or VoiceOver, safe-area insets, frame rate with

@@ -184,7 +184,7 @@ function GraphicsPage({ p }: { p: Profile }) {
               <div className="fl-envs" role="radiogroup" aria-label="Environment" onKeyDown={(e) => arrowKeys(e, 'radio')}>
                 {ENVIRONMENTS.map((e) => (
                   <button key={e.id} type="button" className="fl-env" role="radio" aria-checked={p.environment === e.id} tabIndex={p.environment === e.id ? 0 : -1} onClick={() => save(() => saveProfile({ environment: e.id }))}>
-                    <span className="fl-env-sw" style={{ background: e.background }} aria-hidden="true"><b style={{ background: e.rim[0], opacity: 0.55 }} /><i style={{ background: e.floor }} /></span>
+                    <span className="fl-env-sw" style={{ background: e.background }} aria-hidden="true"><b style={e.mark ? { background: e.mark } : { background: e.rim[0], opacity: 0.55 }} /><i style={{ background: e.floor }} /></span>
                     <span className="fl-env-t"><span className="item-t" style={{ display: 'block', fontSize: '0.9375rem' }}>{e.name}</span><span className="item-s" style={{ display: 'block' }}>{e.blurb}</span></span>
                   </button>
                 ))}

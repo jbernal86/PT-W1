@@ -7,7 +7,7 @@ import type { AthleteLook } from '../../engine/athlete';
 import type { EnvironmentId } from '../../engine/environments';
 import type { TechniqueDemo } from '../../engine/demo';
 import { AVATAR_IDLE } from '../../demos';
-import { StageView } from '../StageView';
+import { StageView, webglAvailable } from '../StageView';
 import { IDown } from '../icons';
 import '../../styles/flows.css';
 
@@ -87,11 +87,13 @@ export function AthletePreview({ look, lookB, pair, environment, quality, intera
     return () => { cancelAnimationFrame(id); cancelAnimationFrame(raf); ro.disconnect(); };
   }, [frame]);
 
+  // words about the picture ("Drag to rotate") have no place where there is no picture
+  const hint = webglAvailable() ? children : null;
   return (
     <div ref={host} style={{ position: 'absolute', inset: 0 }}>
       {pair
-        ? <StageView key="pair" demo={pair} lookA={look} lookB={lookB} environment={environment} quality={quality} labels={false} orbit={orbit} interactive={interactive} onStage={onStage}>{children}</StageView>
-        : <StageView key="solo" demo={AVATAR_IDLE} solo orbit={orbit} lookA={look} environment={environment} quality={quality} labels={false} interactive={interactive} onStage={onStage}>{children}</StageView>}
+        ? <StageView key="pair" demo={pair} lookA={look} lookB={lookB} environment={environment} quality={quality} labels={false} orbit={orbit} interactive={interactive} onStage={onStage}>{hint}</StageView>
+        : <StageView key="solo" demo={AVATAR_IDLE} solo orbit={orbit} lookA={look} environment={environment} quality={quality} labels={false} interactive={interactive} onStage={onStage}>{hint}</StageView>}
     </div>
   );
 }
