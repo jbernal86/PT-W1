@@ -3,6 +3,8 @@
 // Keys say where hips, hands, feet, knees and elbows are; src/engine/motion.ts turns them into continuous movement.
 import type { TechniqueDemo } from '../engine/demo';
 import { arm, change, leg, on, pose, turn, w, type Body, type Pair } from './author';
+import { AMERICANA } from './americana';
+import { fitted } from './fitted';
 import { BACK_CONTROL, CLOSED_GUARD, MOUNT, SIDE_CONTROL, supine } from './positions';
 
 const keys = (...k: [number, Pair | null, string?][]): TechniqueDemo['keys'] => {
@@ -13,7 +15,7 @@ const keys = (...k: [number, Pair | null, string?][]): TechniqueDemo['keys'] => 
 
 // ------------------------------------------------------------------------------------------------
 // 1. Side control -> mount (knee slide). The knee travels over the belly, never through it; the foot crosses last.
-const SM0 = SIDE_CONTROL;
+const SM0 = change(SIDE_CONTROL, { armR: { ...SIDE_CONTROL.A.armR, hand: 'open' } });
 // arm under the head, hand cupping the far shoulder: it stays there until the mount is settled
 const under = arm(w(0.12, 0.1, -0.6), w(-0.17, 0.16, -0.58), 'grip', { palm: [0.3, 1, 0.6] });
 // free the hips: they rise over a chest that stays on the partner
@@ -23,6 +25,8 @@ const SM1 = change(SM0, {
   legL: leg(w(-1.12, 0.09, -0.3), w(-0.74, 0.14, -0.26), 'ball'),
 }, { head: [12, 18, 0], armR: arm(w(-0.4, 0.14, 0.02), w(-0.44, 0.09, -0.24), 'open'),
   armL: arm(on('opp:shoulderR', -0.13, 0.04, -0.05), w(0.38, 0.11, -0.33), 'open') });
+// the hip-side hand comes back over the partner on its way to the near side, never through them
+const SM0b = change(SM0, { root: { p: [-0.435, 0.34, -0.275], r: [93, 82, 0] }, armR: arm(w(-0.1, 0.4, 0.12), w(-0.3, 0.6, 0.35), 'open') });
 // knee onto the belt line, shin low across the near hip; B stretches out, near arm pinned below the hip
 const bFlat = { legL: leg(w(0.19, 0.06, 0.8)), legR: leg(w(-0.19, 0.06, 0.8)) }; // on the heels
 const SM2 = change(SM1, {
@@ -70,15 +74,16 @@ const SM8 = change(SM7, {
   root: { p: [0, 0.42, -0.02], r: [180, 44, 0] }, head: [0, 0, 0], spine: [12, 0, 0], armL: arm(w(-0.26, 0.38, -0.5), w(-0.42, 0.5, -0.38), 'open'), armR: arm(w(0.3, 0.42, -0.48), w(0.44, 0.54, -0.36), 'open'),
 }, { spine: [-4, 0, 0], head: [-2, 0, 0], armL: MOUNT.B.armL });
 
-export const SIDE_TO_MOUNT: TechniqueDemo = {
+const SIDE_TO_MOUNT_KEYS: TechniqueDemo = {
   id: 'tech-side-to-mount', name: 'Side control to mount — knee slide', techniqueId: 'side-control-to-mount', kind: 'technique', attire: 'both',
   roles: { A: 'Top — advancing', B: 'Bottom' }, review: 'draft', camera: 'iso',
-  keys: keys([0, SM0], [0.8, null], [1.6, SM1], [2.4, SM2], [3.2, SM3], [3.9, SM4], [4.5, SM5], [5.1, SM6], [5.9, SM7], [6.5, SM8], [7.1, MOUNT], [7.8, null]),
+  keys: keys([0, SM0], [0.75, null], [1.15, SM0b], [1.75, SM1], [2.4, SM2], [3.1, SM3], [3.9, SM4], [4.5, SM5], [5.1, SM6], [5.9, SM7], [6.5, SM8], [7.1, MOUNT], [7.8, null]),
   steps: [
     { title: 'Settle side control', from: 0, to: 0.8, cue: 'Chest heavy, cross-face in, knee tight against their near hip.', camera: 'iso', highlight: { A: ['armL', 'armR'] },
       details: ['Do not move until the hips and head are controlled'], contacts: [{ who: 'A', at: on('self:spine2', 0, 0.05, 0.12), label: 'Chest pressure' }] },
-    { title: 'Knee to the belly line', from: 0.8, to: 2.4, cue: 'Walk the hips up and bring the near knee tight across the belt line.', camera: 'top', highlight: { A: ['legR'] },
-      details: ['Keep your weight on their chest while the hips move', 'Your shin stays low so a knee cannot slip underneath'],
+    { title: 'Knee to the belly line', from: 0.8, to: 2.4, cue: 'Walk the hips up and bring the near knee tight across their belly.', camera: 'top', highlight: { A: ['legR'] },
+      details: ['Keep your weight on their chest while the hips move', 'Your shin stays low so a knee cannot slip underneath',
+        'This is the simple version: many coaches first pin the far arm beside the head and take the knee higher, toward the far armpit'],
       arrows: [{ who: 'A', from: on('self:kneeR') }] },
     { title: 'Slide across', from: 2.4, to: 4.5, cue: 'Slide the knee to the far-side mat. Your foot is the last thing to clear the hip.', camera: 'left', highlight: { A: ['legR', 'hips'] },
       details: ['Stay chest-down while the knee travels', 'Hook the near hip with your foot until the knee lands'],
@@ -87,74 +92,8 @@ export const SIDE_TO_MOUNT: TechniqueDemo = {
       details: ['Squeeze the knees before you sit up', 'Expect the elbow-knee escape immediately'] },
   ],
 };
-
-// ------------------------------------------------------------------------------------------------
-// 2. Americana (keylock) from mount, attacking B's right arm
-const AM0 = MOUNT;
-// B's arm drifts away from the ribs; A leans in and takes the wrist with the same-side hand
-const AM0b = change(AM0, { root: { r: [180, 42, 0] }, armL: arm(w(-0.32, 0.46, -0.48), w(-0.36, 0.56, -0.32), 'open') }, { armR: arm(w(-0.64, 0.18, -0.34), w(-0.42, 0.1, -0.36), 'open') });
-const AM1 = change(AM0, {
-  root: { p: [-0.08, 0.46, -0.06], r: [180, 56, 0] }, spine: [20, 0, 0], head: [8, 0, 0],
-  armL: arm(on('opp:wristR', -0.038, 0.003, 0.068), w(-0.233, 0.287, -0.737), 'grip', { palm: [0, -1, 0] }),
-  armR: arm(w(0.14, 0.34, -0.36), w(0.34, 0.46, -0.28), 'open'),
-// a short bridge as the wrist is taken: the top rides it out and settles heavier
-}, { root: { p: [0, 0.225, 0], r: [0, -98, 0] }, head: [4, -26, 0], armR: arm(w(-0.476, 0.206, -0.647), w(-0.415, 0.116, -0.432), 'open') });
-// wrist pinned to the mat, elbow bent to an L, chest low, weight over the trapped arm, both knees down
-const AM2 = change(AM1, {
-  root: { p: [-0.135, 0.463, -0.01], r: [187.967, 72.078, 5.049] }, spine: [13.925, 2.008, 8.074], head: [-15.985, 4.003, 6.054],
-  legL: leg(w(-0.351, 0.069, 0.297), w(-0.438, 0.085, -0.095), 'point'),
-  legR: leg(w(0.086, 0.065, 0.313), w(0.355, 0.033, -0.222), 'point'),
-  armL: arm(on('opp:wristR', 0.027, 0.022, 0.023), w(-0.236, 0.033, -0.889), 'grip', { palm: [0, -1, 0] }),
-  armR: arm(w(-0.288, 0.35, -0.129), w(0.091, 0.414, -0.132), 'open'),
-}, {
-  root: { p: [0, 0.166, 0], r: [-3.103, -84.138, 1.281] }, spine: [-1.774, 0.902, 1.875], head: [-5.96, 14.336, 0.618],
-  armR: arm(w(-0.531, 0.053, -0.659), w(-0.475, 0.055, -0.448), 'relaxed'),
-});
-// the free hand comes over the belly to the near side of the trapped arm, goes down beside the ribs ...
-const AM3a = change(AM2, {
-  legR: leg(w(-0.023, 0.073, 0.362), w(0.26, -0.001, -0.172), 'point'),
-  root: { p: [-0.149, 0.453, -0.01], r: [189.03, 76.961, 8.004] },
-  armR: arm(w(-0.419, 0.056, -0.223), w(-0.257, 0.197, -0.145), 'open'),
-}, { armR: arm(w(-0.5, 0.045, -0.68), w(-0.49, 0.14, -0.42), 'relaxed') });
-// ... and slides under the upper arm, which gives a little, while the chest settles
-const AM3 = change(AM3a, {
-  root: { p: [-0.159, 0.411, 0.052], r: [191.162, 81.236, 11.101] }, spine: [10.122, 7.33, 22.396], head: [-10.558, 6.517, 12.706],
-  armR: arm(w(-0.41, 0.128, -0.484), w(-0.223, 0.102, -0.292), 'open', { under: 'armR' }),
-}, { armR: arm(w(-0.589, 0.042, -0.641), w(-0.508, 0.092, -0.443), 'relaxed') });
-// figure-four: the hand comes up from below and closes on the own wrist
-const lockR = arm(on('self:wristL', -0.01, -0.112, 0.105), w(-0.281, 0.087, -0.259), 'grip', { under: 'armR' });
-const AM4 = change(AM3, { armR: lockR }, { armR: arm(w(-0.508, 0.044, -0.661), w(-0.439, 0.177, -0.424), 'relaxed') });
-// paint: the hand slides toward the hip, the elbow rises a little, the hand stays on the mat
-const AM5 = change(AM4, {}, { armR: arm(w(-0.52, 0.04, -0.62), w(-0.52, 0.21, -0.39), 'relaxed'), head: [4, 6, 0] });
-const AM6 = change(AM5, {}, { armR: arm(w(-0.52, 0.04, -0.57), w(-0.54, 0.25, -0.38), 'relaxed'), head: [2, 0, 0] });
-// two clear taps on A's back with the free hand, where A and everybody else can see and feel them
-const tapOff = arm(on('opp:latR', -0.06, 0.03, -0.14), w(0.46, 0.42, -0.24), 'open'), tapOn = arm(on('opp:latR', 0, 0.03, -0.02), w(0.46, 0.42, -0.24), 'open');
-const AM6a = change(AM6, {}, { armL: tapOff }), AM6b = change(AM6, {}, { armL: tapOn });
-// the threading hand lets go first and slides back out the way it came while the other one still rests on the wrist, then the chest comes up
-const AM7 = change(AM6a, {
-  armR: arm(w(-0.277, 0.126, -0.278), w(-0.075, 0.238, -0.169), 'open', { under: 'armR' }),
-});
-const AM7b = change(AM7, {
-  root: { p: [-0.142, 0.454, 0.026], r: [186.01, 66.025, 5.005] }, spine: [12.054, -0.011, 4.008], head: [-7.844, 1.929, 1.924],
-  armL: arm(w(-0.396, 0.344, -0.709), w(-0.593, 0.721, -0.37), 'open'),
-  armR: arm(w(-0.306, 0.411, -0.096), w(0.039, 0.669, -0.047), 'open'),
-}, { armR: arm(w(-0.52, 0.03, -0.62), w(-0.52, 0.2, -0.39), 'relaxed'), head: [-6, -6, 0], armL: MOUNT.B.armL });
-const AM8 = change(MOUNT, { root: { r: [180, 44, 0] }, armL: arm(w(-0.24, 0.4, -0.46), w(-0.38, 0.52, -0.34), 'open'), armR: arm(w(0.12, 0.36, -0.34), w(0.32, 0.46, -0.26), 'open') }, { armR: AM7b.B.armR });
-export const AMERICANA: TechniqueDemo = {
-  id: 'tech-americana-mount', name: 'Americana from mount', techniqueId: 'americana-from-mount', kind: 'technique', attire: 'both',
-  roles: { A: 'Top — attacking', B: 'Bottom' }, review: 'draft', camera: 'iso',
-  keys: keys([0, AM0], [0.8, null], [1.3, AM0b], [1.85, AM1], [2.45, AM2], [2.65, null], [3.05, AM3a], [3.45, AM3], [4.0, AM4], [4.9, AM5], [5.6, AM6], [5.8, AM6b], [6.0, AM6a], [6.2, AM6b], [6.35, AM6a], [6.7, AM7], [7.15, AM7b], [7.7, AM8], [8.1, null]),
-  steps: [
-    { title: 'Stable mount', from: 0, to: 0.8, cue: 'Hips heavy, knees pinched. Wait for an arm to drift away from the ribs.', camera: 'back' },
-    { title: 'Pin the wrist', from: 0.8, to: 2.4, cue: 'Drive the wrist to the mat with your same-side hand, elbow tight to the head.', camera: 'back', highlight: { A: ['armL'], B: ['armR'] },
-      details: ['Use body weight, not arm strength', 'Their arm should make an “L” on the mat'], grips: [{ who: 'A', hand: 'L', label: 'Wrist pin' }] },
-    { title: 'Figure-four', from: 2.4, to: 4, cue: 'Thread your other hand under the upper arm and grab your own wrist.', camera: 'back', highlight: { A: ['armR', 'armL'] },
-      details: ['Thumbs alongside the fingers', 'Keep your head low so you cannot be bridged'], grips: [{ who: 'A', hand: 'L', label: 'Wrist pin' }, { who: 'A', hand: 'R', label: 'Own wrist' }] },
-    { title: 'Paint the mat', from: 4, to: 8.1, cue: 'Slide their hand toward the hip, then lift the elbow slowly. Let go on the tap.', camera: 'back', highlight: { B: ['armR'] },
-      details: ['Apply slowly and release on the tap', 'The knuckles stay on the mat while the elbow rises'],
-      arrows: [{ who: 'B', from: on('self:handR') }] },
-  ],
-};
+/** as it is played: with the fitted key poses (./fitted) */
+export const SIDE_TO_MOUNT = fitted(SIDE_TO_MOUNT_KEYS);
 
 // ------------------------------------------------------------------------------------------------
 // 3. Rear naked choke from back control
@@ -224,6 +163,7 @@ const RN8 = change(RN7b, {
 export const RNC: TechniqueDemo = {
   id: 'tech-rnc', level: true, name: 'Rear naked choke', techniqueId: 'rear-naked-choke', kind: 'technique', attire: 'both',
   roles: { A: 'On the back — attacking', B: 'Defending' }, review: 'draft', camera: 'front',
+  beingCorrected: 'Arms pass through the partner and through their own arms at several moments, and the choking arm leaves the neck. Rely on the written steps for now.',
   keys: keys([0, RN0], [0.8, null], [1.02, RN0x], [1.28, RN0a], [1.52, RN0b], [1.95, RN1], [2.5, RN2], [3.15, RN3], [3.4, RN3a], [3.65, RN3b], [3.95, RN3c], [4.35, RN4], [4.75, null], [5.05, RN6], [5.55, RN7u], [5.75, RN6t], [5.95, RN7u], [6.15, RN6t], [6.4, RN7a], [6.65, RN7c], [7.0, RN7b], [7.6, RN8], [8.1, null]),
   steps: [
     { title: 'Seatbelt and hooks', from: 0, to: 0.8, cue: 'Chest to back, hooks in, hands locked.', camera: 'iso', grips: [{ who: 'A', hand: 'R', label: 'Over' }, { who: 'A', hand: 'L', label: 'Under' }] },
@@ -361,6 +301,7 @@ const SS6b = change(SS7, { legR: leg(w(0.42, 0.08, 0.66), w(0.9, 0.06, 0.8), 'po
 export const SCISSOR_SWEEP: TechniqueDemo = {
   id: 'tech-scissor-sweep', name: 'Scissor sweep', techniqueId: 'scissor-sweep', kind: 'technique', attire: 'gi',
   roles: { A: 'Bottom — sweeping', B: 'Top — in the guard' }, review: 'draft', camera: 'iso',
+  beingCorrected: 'On some body shapes the collar hand snaps round as the partner is tipped over.',
   keys: keys([0, SS0], [0.8, null], [1.3, SS0b], [1.9, SS1], [2.7, SS2], [3.05, SS2b], [3.6, SS3], [3.95, SS3b], [4.3, SS4], [4.7, SS4b], [4.95, SS4c], [5.3, SS5], [5.95, SS6], [6.35, SS6b], [6.75, SS7], [7.6, null]),
   steps: [
     // from the side: a camera behind the bottom player's head filled the frame with it and hid the guard
@@ -436,4 +377,4 @@ export const SHRIMP: TechniqueDemo = {
   ],
 };
 
-export const TECHNIQUE_DEMOS: TechniqueDemo[] = [SHRIMP, SIDE_TO_MOUNT, AMERICANA, RNC, SCISSOR_SWEEP];
+export const TECHNIQUE_DEMOS: TechniqueDemo[] = [SHRIMP, SIDE_TO_MOUNT, AMERICANA, RNC, SCISSOR_SWEEP].map(fitted);

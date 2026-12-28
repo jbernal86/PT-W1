@@ -434,3 +434,33 @@ close up; bent joints; gi; female, heavy and lean bodies; hair and beards; all p
 three modes. **Not done:** every technique at every step, a real phone (frame rate with the extra outline pass in technical
 mode, which draws about half as many triangles again, is unmeasured), and a device with fewer than four cores.
 
+## 13. Anatomy checks, Americana rebuild and body pairs (28 December 2026)
+
+The owner showed that the Americana looked wrong on a phone although an earlier review and every check had passed it. New
+checks were added first (joint ranges as a physiotherapist names them, forearm twist, spins, skating contacts, `src/engine/anatomy.ts`,
+`anatomyCheck.test.ts`), shown to fail on bad poses, and they then found faults in demos that had passed before. Environment:
+headless Chromium with software WebGL, cloud container. **No physical device, no instructor.**
+
+**The demo tests do not all pass.** The Americana and the rear naked choke still have errors, and three engine tests that
+use those two demos as fixtures fail with them. No limit was raised and no exemption added. The demos carry
+`beingCorrected`, a sentence saying what is wrong, for the player to show.
+
+| Demo | Reference bodies | Body pairs with errors (of 11) | `beingCorrected` |
+|---|---|---|---|
+| five positions | 0 errors | back control: 7; the others: 0 | back control |
+| hip escape | 0 errors | 0 | no |
+| side control to mount | 0 errors | 0 | no |
+| Americana from mount | 1 error | 10 | yes |
+| rear naked choke | 25 errors | 11 | yes |
+| scissor sweep | 0 errors | 1 (one error) | yes |
+
+The choke's fitted key poses lower the errors on the reference bodies (31 to 25) and raise them over all eleven pairs
+(322 to 540): they were fitted on one pair. New in `src/demos/americana.test.ts` (4 tests, all pass): palm up and elbow
+near a right angle from the pin to the tap, both grips of the figure-four on, slide before a small lift, no elbow of the
+trapped athlete bent backward.
+
+Looked at: the Americana over twelve moments from eight views with grip close-ups, gi and no-gi, and in the rebuilt phone
+player (from the `integration-brief3` branch with these files laid over it and three small changes to its `stage.ts`);
+the other demos on contact sheets. What was seen is in `scripts/animation-review.json` and `docs/technique-inventory.md`.
+**Not done:** pictures of the other body pairs, a real phone, the phone player for demos other than the Americana.
+

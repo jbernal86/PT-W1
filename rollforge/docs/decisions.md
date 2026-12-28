@@ -29,6 +29,10 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 | 2026-12-28 | Attacker and Defender views look from behind and above that athlete | Through their own eyes the screen was one face at arm's length |
 | 2026-12-28 | The traditional dojo is 1 m x 2 m tatami in turned pairs inside dark boards | One ruled grid of tatami read as graph paper |
 | 2026-12-28 | The instruction under the scene keeps three lines of height on phones | A scene that changes size at every step makes the camera jump |
+
+| 2026-12-28 | Joints are held to anatomical ranges even when a hand then misses its target | A missed target is visible and reportable; a bent-back elbow looks like a broken person |
+| 2026-12-28 | A demo that is known to be wrong carries `beingCorrected` and keeps failing its tests | Passing it by raising a limit is how the faulty Americana was accepted |
+| 2026-12-28 | Key poses may be fitted numerically (`src/demos/fitted`), over all body pairs | Hand-tuned poses could not satisfy joint ranges and clearance together; a fit on one pair was worse on the others |
 | 2026-12-28 | Back-control hooks are held by name: each ankle and toe against the inner side of the thigh on that side, each knee beside that hip, for the whole clip | Both feet sat on the belly and every check passed: nothing said where a hook goes |
 | 2026-12-28 | The scissor sweep opens with a side camera and each step picks the side that shows its leg | From behind the bottom player their head filled the frame and hid the guard |
 | 2026-12-28 | A locked arm says which of the partner's arms it goes under (`under` on the arm), and both the planner and the checks use it | A figure-four drawn with the forearm over the arm passed every collision check and taught the wrong lock |

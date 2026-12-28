@@ -233,7 +233,9 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
   };
   /** fingers for a hand that stands where it is; near the shape they had a moment before, where there is a choice */
   const fit = ({ t, side }: Job, hand: Hand, i: number, W: Vector3, Q: Quaternion, prev?: Curl): Curl => {
-    const arm = poses[i][t.id][('arm' + side) as 'armL'], shape = arm.hand ?? 'relaxed', hold = holding(arm), now = asked.get(t.id + side)![i], sink = shape === 'fist' ? 0.016 : 0.005;
+    const arm = poses[i][t.id][('arm' + side) as 'armL'], shape = arm.hand ?? 'relaxed', now = asked.get(t.id + side)![i], sink = shape === 'fist' ? 0.016 : 0.005;
+    // a pinned hand that is told to grip closes on whatever its author put it against, anchored to a body or not
+    const hold = arm.pinned && (shape === 'grip' || shape === 'hook') ? 1 : holding(arm);
     const clear = free(hand, W, Q, now, hand.fingers, sink, prev), max = CLOSE[shape];
     let c: Curl = [...clear];
     if (hold > 0 && max) {
@@ -357,6 +359,8 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
     }
     for (let i = 0; i < n; i++) {
       const s = t.s[i], kept = done.get(i);
+      // a pinned arm is an authored hold: its hand stays exactly where the author put it, only the fingers close
+      if (poses[i][t.id][('arm' + side) as 'armL'].pinned) { solved.push([0, 0, 0, 0, 0, 0, 1]); continue; }
       if (kept) { W.copy(kept[0]); Q.copy(kept[1]); }
       else { load(hand, k, i); const curl = hand.read(s, W, Q); settle(job, hand, i, W, Q, round ? curl : asked.get(t.id + side)![i], round > 0, 4); }
       _q.copy(Q).multiply(_q2.copy(s.quat[H]).invert());

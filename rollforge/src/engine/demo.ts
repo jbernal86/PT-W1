@@ -41,6 +41,8 @@ export interface DemoStep {
   camera?: CameraPreset;
   /** a viewing direction (from the point of interest toward the camera) that shows this step better than any preset; `camera` is the fallback */
   view?: [number, number, number];
+  /** the point of the step is small (a grip, a lock): frame the marked parts and grips closely instead of both whole bodies */
+  close?: boolean;
   highlight?: { A?: string[]; B?: string[] };
   arrows?: ArrowSpec[];
   grips?: GripSpec[];
@@ -64,6 +66,8 @@ export interface TechniqueDemo {
   level?: boolean;
   /** honest content status: authored by the dev team, not yet checked by a qualified instructor */
   review: 'draft' | 'instructor-reviewed';
+  /** set when the movement is known to be wrong: one plain sentence saying what, for the app to show instead of trusting it */
+  beingCorrected?: string;
   notes?: string;
 }
 

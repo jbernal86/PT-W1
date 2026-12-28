@@ -357,6 +357,7 @@ function cleanStep(s: DemoStep): DemoStep {
     details: s.details && s.details.length ? [...s.details] : undefined,
     camera: s.camera,
     view: s.view && ([...s.view] as V3),
+    close: s.close || undefined,
     highlight: s.highlight && (s.highlight.A?.length || s.highlight.B?.length)
       ? stripUndef({ A: s.highlight.A?.length ? [...s.highlight.A] : undefined, B: s.highlight.B?.length ? [...s.highlight.B] : undefined })
       : undefined,
@@ -384,7 +385,7 @@ export function normalizeDemo(d: TechniqueDemo): TechniqueDemo {
   });
   return stripUndef({
     id: d.id, name: d.name, techniqueId: d.techniqueId || undefined, kind: d.kind, attire: d.attire, roles: { A: d.roles.A, B: d.roles.B },
-    keys, steps, camera: d.camera, solo: d.solo || undefined, level: d.level || undefined, review: 'draft' as const, notes: d.notes || undefined,
+    keys, steps, camera: d.camera, solo: d.solo || undefined, level: d.level || undefined, review: 'draft' as const, notes: d.notes || undefined, beingCorrected: d.beingCorrected || undefined,
   });
 }
 
@@ -811,6 +812,7 @@ function readStep(x: unknown, path: string, bad: Bad): DemoStep {
     details: optArr(x.details, path + '.details', bad, (v, p) => { if (!isStr(v)) { bad.add(p, 'must be text'); return ''; } return v; }),
     camera: optEnum(x.camera, CAMERA_PRESETS, path + '.camera', bad),
     view: optV3(x.view, path + '.view', bad),
+    close: x.close === true || undefined,
     highlight,
     arrows: optArr(x.arrows, path + '.arrows', bad, (v, p): ArrowSpec => {
       if (!isObj(v)) { bad.add(p, 'arrow must be an object'); return blankArrow(); }
@@ -888,7 +890,7 @@ export function importDemo(input: unknown): ImportResult {
   }
   const demo: TechniqueDemo = stripUndef({
     id: x.id as string, name: x.name as string, techniqueId: isStr(x.techniqueId) ? x.techniqueId : undefined, kind: kind!, attire: attire!, roles,
-    keys, steps, camera, solo, level, review: 'draft' as const, notes: isStr(x.notes) ? x.notes : undefined,
+    keys, steps, camera, solo, level, review: 'draft' as const, notes: isStr(x.notes) ? x.notes : undefined, beingCorrected: isStr(x.beingCorrected) ? x.beingCorrected : undefined,
   });
   return { ok: true, demo, notes };
 }

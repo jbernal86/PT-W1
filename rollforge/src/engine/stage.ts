@@ -491,21 +491,24 @@ export class Stage {
     // what is hidden is judged half way through the step
     const mid = moments[Math.floor(moments.length / 2)], caps = this.capsulesAt(mid), now = this.subjectAt(mid, step);
     const solid = [...caps.A, ...(caps.B ?? [])];
-    const authored = this.direction(step?.camera ?? this.demo?.camera ?? 'iso');
+    // a step may name its own viewing direction (mirrored with the exchange), which shows it better than any preset
+    const v = step?.view;
+    const authored = v ? new Vector3(this.mirror ? -v[0] : v[0], v[1], v[2]).normalize() : this.direction(step?.camera ?? this.demo?.camera ?? 'iso');
     if (view === 'grip') {
       const close = hands.length ? hands : focus.length ? focus : [mid.A.pos[BONE_INDEX.handL], mid.A.pos[BONE_INDEX.handR]];
       const o = { pad: 0.2, near: 0.7, slack: 1 };
       const at = now.hands.length ? now.hands : now.focus.length ? now.focus : close;
       return frameView(bestDirection(authored, close, close, at, solid, lens, ALL_ROUND, o), close, close, lens, o);
     }
-    const required = [...core, ...focus];
+    // when the point of the step is small (a grip, a lock), only the marked parts have to be in the picture
+    const required = step?.close && focus.length ? [...focus] : [...core, ...focus];
     if (view === 'best') {
       // a tall view has height to spare, and looking down a little more fills it with the positions on the mat
       const from = lens.aspect < 1 ? turned(authored, 0, 0.22) : authored;
       // a step that marks nothing is about the position: keep both bodies' middles in sight
       const seen = now.focus.length ? now.focus : CORE.flatMap((b) => [mid.A.pos[BONE_INDEX[b]], mid.B.pos[BONE_INDEX[b]]]);
       // and both athletes whole, since no part is singled out
-      const o = now.focus.length ? {} : { slack: 2.2 };
+      const o = step?.close && focus.length ? { pad: 0.16, near: 0.9, slack: 1.15 } : now.focus.length ? {} : { slack: 2.2 };
       return frameView(bestDirection(from, required, all, seen, solid, lens, NEAR_AUTHORED, o), required, all, lens, o);
     }
     if (view === 'povA' || view === 'povB') {

@@ -1,9 +1,8 @@
-// Where to look from to see a detail: the direction with the least body between the camera and the points that matter.
-// Pure geometry on the solved skeletons (no renderer), so it can be tested and used by the harness, the sheet script and the
-// stage. It only picks a viewpoint; it never changes or hides a pose.
+// The harness's grip close-up: the direction with the least body between the camera and the hands. Developer tool only;
+// the app frames its own views. It only picks a viewpoint, never changes or hides a pose.
 import { Vector3 } from 'three';
-import { newCapsules, updateCapsules, closestSegSeg, type Capsule } from './collide';
-import type { SolvedAthlete } from './pose';
+import { newCapsules, updateCapsules, closestSegSeg, type Capsule } from '../engine/collide';
+import type { SolvedAthlete } from '../engine/pose';
 
 export interface Viewpoint {
   pos: Vector3;
