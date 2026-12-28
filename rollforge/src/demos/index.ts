@@ -15,5 +15,6 @@ for (const d of POSITION_DEMOS) d.techniqueId ??= POSITION_LINK[d.id];
 export const ALL_DEMOS: TechniqueDemo[] = [...POSITION_DEMOS, ...TECHNIQUE_DEMOS];
 export const demoById = (id: string) => ALL_DEMOS.find((d) => d.id === id);
 export const demoForTechnique = (techniqueId: string) => ALL_DEMOS.find((d) => d.techniqueId === techniqueId);
-export const DEMO_TECHNIQUE_IDS = new Set(ALL_DEMOS.map((d) => d.techniqueId).filter((x): x is string => !!x));
+// what may be counted and badged as "in 3D": a withheld movement is not shown, so it does not count
+export const DEMO_TECHNIQUE_IDS = new Set(ALL_DEMOS.filter((d) => !d.withheld).map((d) => d.techniqueId).filter((x): x is string => !!x));
 export { AVATAR_IDLE, POSITION_DEMOS, TECHNIQUE_DEMOS };
