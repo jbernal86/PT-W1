@@ -7,7 +7,6 @@ import { useProfile } from '../../data/db';
 import { CURRICULUM } from '../../data/curriculum';
 import { POSITION_LABEL, PROFICIENCY_LABEL, type PositionId, type Rank } from '../../data/types';
 import { TECHNIQUES } from '../../data/techniques';
-import { demoById } from '../../demos';
 import { explorePosition, explorerPositions, type ExplorerItem, type PositionView, type Side } from '../../logic/positionExplorer';
 import { ActionBar, Collapsible, PageHeader, PageSkeleton, Seg } from '../../ui/kit';
 import { TechRow } from '../../ui/study';
@@ -57,7 +56,7 @@ function PositionList() {
 }
 
 function Position({ view }: { view: PositionView }) {
-  const demos = view.demoIds.flatMap((d) => demoById(d) ?? []);
+  const { demos, main3d } = view;
   const forward = view.transitions.length + view.escapes.length + view.sweeps.length + view.submissions.length;
   const first: keyof PositionView | null = view.escapes.length && view.side === 'bottom' ? 'escapes' : view.transitions.length ? 'transitions' : view.submissions.length ? 'submissions' : null;
   return (
@@ -106,8 +105,10 @@ function Position({ view }: { view: PositionView }) {
           <Collapsible title="3D demonstrations" meta={demos.length}>
             <div className="list">
               {demos.map((d) => (
-                <a key={d.id} className="item" href={href(d.techniqueId ? '/learn/t/' + d.techniqueId : '/lab/d/' + d.id)}>
-                  <ILab size={18} /><span className="grow item-t">{sentenceCase(d.name)}</span><IChevron className="chev" size={18} />
+                <a key={d.id} className="item" href={href(d.to)}>
+                  <ILab size={18} style={{ flex: 'none' }} />
+                  <span className="grow"><span className="item-t" style={{ display: 'block' }}>{sentenceCase(d.name)}</span>{d.note && <span className="item-s" style={{ display: 'block' }}>{d.note}</span>}</span>
+                  <IChevron className="chev" size={18} />
                 </a>
               ))}
             </div>
@@ -115,9 +116,9 @@ function Position({ view }: { view: PositionView }) {
         )}
       </div>
       <p className="tiny dim">{view.notice}</p>
-      {demos[0] && (
+      {main3d && (
         <ActionBar label="Position">
-          <a className="btn primary block" href={href(demos[0].techniqueId ? '/learn/t/' + demos[0].techniqueId : '/lab/d/' + demos[0].id)}><ILab size={18} />See it in 3D</a>
+          <a className="btn primary block st-wrap" href={href(main3d.to)}><ILab size={18} />{main3d.label}</a>
         </ActionBar>
       )}
     </>
@@ -136,7 +137,7 @@ export function Positions({ id, query }: { id?: string; query: URLSearchParams }
   if (!found || !view) return <PageSkeleton />;
   const open = (p: PositionId, s: Side) => nav(`/learn/positions/${p}?side=${s}`, true);
   return (
-    <div className="page has-actionbar fl-fill">
+    <div className={view.main3d ? 'page has-actionbar fl-fill' : 'page'}>
       <PageHeader title={view.label} eyebrow="Position" back={{ label: 'Positions', onClick: () => back('/learn/positions') }} />
       <Seg label="Side" value={side} onChange={(s) => open(found.id, s)} options={[{ value: 'top', label: 'Top' }, { value: 'bottom', label: 'Bottom' }]} />
       <select className="select" aria-label="Position" value={found.id} onChange={(e) => open(e.target.value as PositionId, side)}>

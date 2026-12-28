@@ -2,8 +2,9 @@
 // and follow-up comes from the records; the only added text is the priorities in data/positionGuide.ts.
 import type { CurriculumStage, PositionId, Proficiency, Rank, Technique, TechniqueCategory, TechniqueProgress } from '../data/types';
 import { POSITION_LABEL } from '../data/types';
-import { END_SIDE, EXPLORER_POSITIONS, LISTED_SIDE, type ExplorerPosition, type Side } from '../data/positionGuide';
+import { END_SIDE, EXPLORER_POSITIONS, HOLD_COACHES, LISTED_SIDE, type ExplorerPosition, type Side } from '../data/positionGuide';
 import { demoById, demoForTechnique, POSITION_DEMOS } from '../demos';
+import { sentenceCase } from '../ui/names';
 import { isYouth, suggestGate, YOUTH_NOTE } from './youth';
 
 export type { Side };
@@ -23,6 +24,14 @@ export interface ExplorerItem {
   /** absent means "No 3D animation yet" */
   demoId?: string;
   to?: Destination;
+}
+export interface ExplorerDemo {
+  id: string;
+  name: string;
+  /** where it opens: the written record when that is for this side, else the demonstration alone */
+  to: string;
+  /** said under the name when the words with it are not only for this side */
+  note?: string;
 }
 export interface PositionView {
   position: PositionId;
@@ -50,6 +59,10 @@ export interface PositionView {
   reactions: (ExplorerItem & { reactions: string[]; counters: ExplorerItem[] })[];
   followUps: (ExplorerItem & { next: ExplorerItem[] })[];
   demoIds: string[];
+  /** the demonstrations, the ones coached for this side first */
+  demos: ExplorerDemo[];
+  /** the one to offer as "see it", absent when nothing here is coached for this side */
+  main3d?: { demoId: string; to: string; label: string };
   youthNote?: string;
   notice: string;
 }
@@ -125,6 +138,20 @@ export function explorePosition(positionId: PositionId, side: Side, input: Explo
     return t ? guide.includes.includes(t.position) && gate(t) : guide.id === 'standing' && d.id === 'pos-stance';
   }).map((d) => d.id);
   const demoIds = [...new Set([...positionDemos, ...unique.flatMap((t) => demoForTechnique(t.id)?.id ?? [])])].filter((id) => demoById(id));
+  const seen = demoIds.map((id) => {
+    const d = demoById(id)!;
+    const t = byId.get(d.techniqueId ?? '');
+    const coaches = HOLD_COACHES[id];
+    // a technique's demonstration is listed here only when the record is this side's own
+    const coached = !coaches || coaches.includes(side);
+    const written = !!t && (!coaches || sidesOf(t).includes(side));
+    const note = !coached ? `Shows the position. Its cue is for the ${side === 'top' ? 'bottom' : 'top'} player.`
+      : coaches && t && !written ? 'Both players. The written notes are not for this side.' : undefined;
+    const demo: ExplorerDemo = { id, name: d.name, to: written ? `/learn/t/${t.id}` : `/lab/d/${id}`, ...(note ? { note } : {}) };
+    const label = !coaches ? `${sentenceCase(d.name)} in 3D` : note ? 'See both players in 3D' : 'See it in 3D';
+    return { demo, coached, label };
+  });
+  const own = seen.find((x) => x.coached);
 
   return {
     position: guide.id, side, label: POSITION_LABEL[guide.id], sideLabel: guide.sides[side].label, priorities: guide.sides[side].priorities,
@@ -141,6 +168,8 @@ export function explorePosition(positionId: PositionId, side: Side, input: Explo
     reactions: unique.filter((t) => t.commonReactions?.length).map((t) => ({ ...item(t), reactions: t.commonReactions!, counters: found(t.counters).map(item) })),
     followUps: unique.filter((t) => found(t.followUps).length).map((t) => ({ ...item(t), next: found(t.followUps).map(item) })),
     demoIds,
+    demos: [...seen].sort((a, b) => Number(b.coached) - Number(a.coached)).map((x) => x.demo),
+    ...(own ? { main3d: { demoId: own.demo.id, to: own.demo.to, label: own.label } } : {}),
     ...(isYouth(input.rank) ? { youthNote: YOUTH_NOTE } : {}),
     notice: EXPLORER_NOTICE,
   };
