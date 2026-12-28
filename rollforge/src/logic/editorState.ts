@@ -385,7 +385,7 @@ export function normalizeDemo(d: TechniqueDemo): TechniqueDemo {
   });
   return stripUndef({
     id: d.id, name: d.name, techniqueId: d.techniqueId || undefined, kind: d.kind, attire: d.attire, roles: { A: d.roles.A, B: d.roles.B },
-    keys, steps, camera: d.camera, solo: d.solo || undefined, level: d.level || undefined, review: 'draft' as const, notes: d.notes || undefined, beingCorrected: d.beingCorrected || undefined,
+    keys, steps, camera: d.camera, solo: d.solo || undefined, level: d.level || undefined, review: 'draft' as const, notes: d.notes || undefined, beingCorrected: d.beingCorrected || undefined, withheld: d.withheld || undefined,
   });
 }
 
@@ -890,7 +890,7 @@ export function importDemo(input: unknown): ImportResult {
   }
   const demo: TechniqueDemo = stripUndef({
     id: x.id as string, name: x.name as string, techniqueId: isStr(x.techniqueId) ? x.techniqueId : undefined, kind: kind!, attire: attire!, roles,
-    keys, steps, camera, solo, level, review: 'draft' as const, notes: isStr(x.notes) ? x.notes : undefined, beingCorrected: isStr(x.beingCorrected) ? x.beingCorrected : undefined,
+    keys, steps, camera, solo, level, review: 'draft' as const, notes: isStr(x.notes) ? x.notes : undefined, beingCorrected: isStr(x.beingCorrected) ? x.beingCorrected : undefined, withheld: x.withheld === true || undefined,
   });
   return { ok: true, demo, notes };
 }
