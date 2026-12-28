@@ -345,7 +345,7 @@ feature; it is covered by unit tests with made-up data.
 **Not tested:** any of the new functions in a running screen or on a phone; `qa:perf`, `qa:visual`, `qa:mobile`; an independent
 review (the author is the only reviewer so far); whether the study text is right jiu-jitsu (no instructor has read it).
 
-## 10. Player, camera, rooms and marking (28 December 2026)
+## 10b. Player, camera, rooms and marking (28 December 2026)
 
 Headless Chromium, software WebGL, made-up data. **No physical phone, no screen reader.**
 
@@ -411,4 +411,26 @@ plan, a technique page, a collection and Progress.
 Faults found this way and fixed: today's focus showed one letter instead of its sentence; "1 times" in two counts; a journal
 entry wider than a 320 px screen; position buttons whose spoken name did not contain the visible word; the backup line
 arriving late and pushing a restored scroll position down by its own height.
+## 12. Athlete graphics and visual modes (28 December 2026)
+
+Headless Chromium with software WebGL on the build machine, shared with other work. **No physical device, no instructor.**
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | clean |
+| `vitest run` | 986 of 1011 pass. 24 failures were there before this change (20 demo tests, 4 planner and movement-check tests, all from unfinished movement work). The 25th is a planner test that passed its 5 s limit under load; it passes alone |
+| `check-demos.ts` (default pair) | same demos fail as before; `pos-back-control` goes from clean to one warning (partner's right hand 8 cm off its grip) |
+| `check-demos.ts --bodies` (121 runs) | clean / failing / warnings 46 / 51 / 24 before, 44 / 51 / 26 after; notes 1583 → 1450. 6 runs got worse (worst: closed guard, big on small, now 1 error: a hand 5 cm into the partner's forearm), 5 got better |
+| curriculum, contrast | pass |
+| `npm run build` | succeeds. JS and CSS gzipped 713.8 → 728.2 KB |
+| `scripts/qa/player.mjs` | all 42 pass |
+| `scripts/qa/screens.mjs --axe --compare` | no problems. A first run beside other heavy work gave 7 timing failures; the rerun alone was clean |
+| `scripts/qa/perf.mjs` (stage, cold), old and new | posing 0.51 → 0.49 ms (limit 1). Three budgets fail both before and after: first visit 3437 → 3399 ms (limit 3000), first download 509 → 519 KB (limit 480), 3 frames drawn while scrolled away |
+| Mesh build per body, medium | gi 670 → 1016 ms, no-gi 430 → 606 ms of processor time; both athletes ready 4054 → 4010 ms (two workers, four cores) |
+| Visual mode choice | set in the player options and in Settings, kept after a reload (browser script); stored preferences unit-tested |
+
+Looked at in pictures: both athletes from front, side, back and three-quarter; head, hands, feet, knees, shoulders and torso
+close up; bent joints; gi; female, heavy and lean bodies; hair and beards; all positions and three technique moments in all
+three modes. **Not done:** every technique at every step, a real phone (frame rate with the extra outline pass in technical
+mode, which draws about half as many triangles again, is unmeasured), and a device with fewer than four cores.
 

@@ -42,6 +42,23 @@ export interface AthleteLook {
 /** Current look format. Anything the app writes carries this so it is never mistaken for an untouched old default. */
 export const LOOK_VERSION = 2;
 
+/**
+ * How the athletes are drawn. Performance is the athletes as they look; technical colours each athlete in one hue of its
+ * own, so it is plain whose limb is whose; anatomy shows the frame inside a see-through body.
+ * A viewing choice, not part of a look: it is kept with the view preferences (app/viewPrefs.ts).
+ */
+export const VISUAL_MODES = ['performance', 'technical', 'anatomy'] as const;
+export type VisualMode = (typeof VISUAL_MODES)[number];
+export const VISUAL_LABELS: Record<VisualMode, string> = { performance: 'Performance', technical: 'Technical', anatomy: 'Anatomy' };
+export const VISUAL_HINTS: Record<VisualMode, string> = {
+  performance: 'As the athletes look.',
+  technical: 'One colour per athlete, so it is plain whose limb is whose: orange and blue, hands and feet paler.',
+  anatomy: 'Bones, joints and the way each limb travels, inside a see-through body.',
+};
+/** The hue each athlete keeps in the technical and anatomy views: A warm, B cool, apart for every kind of colour sight. */
+export const IDENTITY = { A: '#e9752a', B: '#2f7fe0' } as const;
+export const IDENTITY_NAMES = { A: 'orange', B: 'blue' } as const;
+
 /** Natural skin tones, light to deep. */
 export const SKIN_TONES = ['#f1d3bd', '#e0b494', '#d3a077', '#c68e63', '#a06a43', '#875736', '#5a3620'];
 /** Stylised neutral finishes (the original graphite mannequin and a lighter titanium). */

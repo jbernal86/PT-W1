@@ -9,6 +9,8 @@ import { dateProblem } from '../logic/dates';
 import { DEMO_TECHNIQUE_IDS, POSITION_DEMOS } from '../demos';
 import { ENVIRONMENTS } from '../engine/environments';
 import { LOOK_B } from '../engine/athlete';
+import { VISUAL_HINTS, VISUAL_LABELS, VISUAL_MODES, type VisualMode } from '../engine/looks';
+import { loadViewPrefs, saveViewPrefs } from '../app/viewPrefs';
 import { detectQuality } from '../engine/stage';
 import { back, cameFrom, href, nav } from '../app/router';
 import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
@@ -170,15 +172,22 @@ function GraphicsPage({ p }: { p: Profile }) {
   const save = useSave();
   const auto = useMemo(() => detectQuality(), []);
   const look = useMemo(() => ({ ...p.look, ...rankToLook(p.rank) }), [p.look, p.rank]);
+  // a choice about viewing on this device, kept with the player's other view preferences
+  const [visual, setVisual] = useState<VisualMode>(() => loadViewPrefs().visual);
+  const pickVisual = (v: VisualMode) => { setVisual(v); saveViewPrefs({ ...loadViewPrefs(), visual: v }); };
   return (
     <div className="fl-studio">
       <div className="fl-studio-head">
         <PageHeader title="Scene and graphics" back={{ label: 'Settings', onClick: toSettings }} />
       </div>
       <div className="fl-studio-main">
-        <div className="fl-studio-preview"><AthletePreview look={look} environment={p.environment} quality={p.quality} /></div>
+        <div className="fl-studio-preview"><AthletePreview look={look} environment={p.environment} quality={p.quality} visual={visual} /></div>
         <div className="fl-studio-side">
           <div className="fl-studio-opts">
+            <div className="field"><span className="field-l">Athletes drawn as</span>
+              <Seg label="Athletes drawn as" value={visual} onChange={pickVisual} options={VISUAL_MODES.map((m) => ({ value: m, label: VISUAL_LABELS[m] }))} />
+              <p className="fl-hint">{VISUAL_HINTS[visual]} Used by every 3D demonstration; also in the player’s options.</p>
+            </div>
             <div className="stack tight">
               <span className="field-l">Environment</span>
               <div className="fl-envs" role="radiogroup" aria-label="Environment" onKeyDown={(e) => arrowKeys(e, 'radio')}>

@@ -1,5 +1,6 @@
 // Bare engine harness used by automated screenshot checks (scripts/shots.mjs, scripts/anim-sheets.mjs). Not part of the app UI.
 //   /lab.html?demo=tech-americana-mount&t=4.2&cam=grip          one still
+//   &mode=technical|anatomy and &look=nogi                      another way of drawing, the owner's kit
 //   /lab.html?diag=1                                             developer diagnostics with a panel (skeleton, joint angles,
 //                                                                contacts, collisions, frame stepping, invalid joints in red)
 import { Vector3 } from 'three';
@@ -7,7 +8,7 @@ import { Stage } from '../engine/stage';
 import { ALL_DEMOS, AVATAR_IDLE } from '../demos';
 import { stepAt, type CameraPreset, type TechniqueDemo } from '../engine/demo';
 import { focusView } from '../engine/framing';
-import { LOOK_A, LOOK_B } from '../engine/looks';
+import { LOOK_A, LOOK_B, VISUAL_MODES, type VisualMode } from '../engine/looks';
 import { MOTION_LIMITS } from '../engine/validate';
 import type { EnvironmentId } from '../engine/environments';
 import { Diagnostics, LAYERS, type Layer } from './diagnostics';
@@ -20,6 +21,7 @@ const nogi = q.get('look') === 'nogi';
 const stage = new Stage(host, {
   quality: (q.get('q') as 'low' | 'medium' | 'high') ?? 'high',
   environment: (q.get('env') as EnvironmentId) ?? 'forge',
+  visual: VISUAL_MODES.find((m) => m === (q.get('mode') as VisualMode)),
   // the owner's set-up: long-sleeve no-gi in dark colours against a partner in a blue gi
   ...(nogi && { lookA: { ...LOOK_A, outfit: { attire: 'nogi' as const, sleeves: 'long' as const, bottoms: 'spats' as const, hair: 'none' as const }, top: '#16171a', bottom: '#c4202c', belt: 'white' as const, stripes: 0 }, lookB: LOOK_B }),
 });

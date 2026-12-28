@@ -60,12 +60,17 @@ export const SKIN_NEIGHBOURS: Record<string, string[]> = (() => {
 })();
 
 /**
- * Bones that only carry skin: they sit in the hip joints and turn half as far as the thigh. A seat blended straight from pelvis
- * to thigh caves in when the hip bends to 90 degrees and more. They follow BONES in the mesh's bone indices and are not posed.
+ * Bones that only carry skin: they sit in a joint and turn half as far as the limb below it. Skin blended straight from one
+ * bone to the next caves in when the joint bends to 90 degrees and more. They follow BONES in the mesh's bone indices and
+ * are not posed. The two hips come first.
  */
 export const SKIN_HELPERS: { name: string; at: string; between: [string, string] }[] = [
   { name: 'hipL', at: 'thighL', between: ['pelvis', 'thighL'] },
   { name: 'hipR', at: 'thighR', between: ['pelvis', 'thighR'] },
+  { name: 'elbowL', at: 'forearmL', between: ['upperArmL', 'forearmL'] },
+  { name: 'elbowR', at: 'forearmR', between: ['upperArmR', 'forearmR'] },
+  { name: 'kneeL', at: 'shinL', between: ['thighL', 'shinL'] },
+  { name: 'kneeR', at: 'shinR', between: ['thighR', 'shinR'] },
 ];
 export const SKIN_BONES = [...BONES, ...SKIN_HELPERS.map((h) => h.name)];
 
