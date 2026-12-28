@@ -7,7 +7,7 @@ import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
 import { prepareClips } from '../engine/clips';
 import { ALL_DEMOS, demoById } from '../demos';
-import { CorrectionLine, CorrectionTag, Withheld } from './CorrectionNotice';
+import { CorrectionTag, Withheld } from './CorrectionNotice';
 import { useRoute } from '../app/router';
 import type { DemoMoment } from '../data/types';
 import { bookmarksFor } from '../logic/studyNotes';
@@ -422,7 +422,6 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <div className="step-card" aria-live="polite" style={{ border: 0, padding: 0 }}>
             <span className="sr-only">Step {st.step + 1} of {nSteps}: {step.title}. </span>
             <p className="cue">{step.cue}</p>
-            <CorrectionLine demo={demo} />
           </div>
         </div>
       )}
