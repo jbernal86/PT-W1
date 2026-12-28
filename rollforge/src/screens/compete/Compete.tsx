@@ -8,11 +8,12 @@
 //   /compete/timer           round timer
 import { useMemo, useState, type JSX } from 'react';
 import { db, localDate } from '../../data/db';
-import { href } from '../../app/router';
+import { cameFrom, href } from '../../app/router';
 import type { MatchRecord, Tournament } from '../../data/types';
 import { rulesetById } from '../../data/rulesets';
 import { IChevron, IPlus, ITimer } from '../../ui/icons';
 import { Empty, ErrorNote, Loader, fmtDate, PageHeader } from '../../ui/kit';
+import { UndoNote } from '../../ui/UndoNote';
 import { METHOD_LABEL, bucketTournaments, competitionRecord, daysUntil, recordLine, sortMatches, type CompetitionRecord } from './record';
 import { IRuleBook, IScoreboard, fullDate, shortName, useLoad } from './shared';
 import { MatchRow, MatchSheet, type MatchDraft } from './MatchSheet';
@@ -66,6 +67,7 @@ function Hub() {
   return (
     <div className="page wide">
       <HubHeader />
+      <UndoNote place="tournament" />
       {nothing ? (
         <>
           <Empty
@@ -86,8 +88,9 @@ function Hub() {
 }
 
 function HubHeader() {
+  const [from] = useState(() => cameFrom('/compete', '/progress'));
   return (
-    <PageHeader title="Competition" back={{ label: 'Progress', to: href('/progress') }} sub="Plan a tournament, learn the scoring, keep your record." />
+    <PageHeader title="Competition" back={from} sub="Plan a tournament, learn the scoring, keep your record." />
   );
 }
 

@@ -1,13 +1,16 @@
 // /lab/editor — every demo that can be edited: stored custom demos, and built-ins (always opened as a copy).
 import { useRef, useState } from 'react';
 import { href, nav } from '../../app/router';
+import { offerUndo } from '../../app/undo';
+import { deleteDemo, putBack, type Removed } from '../../data/remove';
+import { UndoNote } from '../../ui/UndoNote';
 import { db, downloadJson, localIso, uid, useLive } from '../../data/db';
 import type { CustomDemo } from '../../data/types';
 import { ALL_DEMOS, POSITION_DEMOS } from '../../demos';
 import type { TechniqueDemo } from '../../engine/demo';
 import { copyOfDemo, duration, exportDemo, exportFileName, importDemoText, newBlankDemo, newFromPosition, normalizeDemo } from '../../logic/editorState';
 import { IChevron, ICopy, IDownload, IEdit, IPlus, ITrash, IUpload } from '../../ui/icons';
-import { Confirm, Empty, ErrorNote, Loader, Sheet, relDay, useToast, PageHeader } from '../../ui/kit';
+import { Confirm, Empty, ErrorNote, Loader, Sheet, relDay, useSave, useToast, PageHeader } from '../../ui/kit';
 import { pendingKey } from './Workspace';
 
 export const newDemoId = () => `custom-${uid().replace(/-/g, '').slice(0, 10)}`;
@@ -19,6 +22,7 @@ const summary = (d: TechniqueDemo) => `${d.keys.length} keys · ${d.steps.length
 
 export function EditorList({ editorPath }: { editorPath: (id: string) => string }) {
   const toast = useToast();
+  const write = useSave();
   const customs = useLive(() => db.customDemos.toArray().then((rows) => rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))), [], undefined as CustomDemo[] | undefined);
   const [position, setPosition] = useState(POSITION_DEMOS[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
@@ -67,10 +71,22 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
     setRenaming(null);
   };
 
+  const remove = async (c: CustomDemo) => {
+    const key = pendingKey(c.id);
+    let removed: Removed = [];
+    if (!(await write(async () => { removed = await deleteDemo(c.id); }, 'Demo deleted'))) return;
+    let unsaved: string | null = null; // changes the editor had not written yet belong to it too
+    try { unsaved = localStorage.getItem(key); localStorage.removeItem(key); } catch { /* storage unavailable */ }
+    offerUndo('demo', { text: `Demo deleted: ${c.demo.name}.`, done: 'Demo restored', putBack: async () => {
+      await putBack(removed);
+      try { if (unsaved !== null) localStorage.setItem(key, unsaved); } catch { /* storage unavailable */ }
+    } });
+  };
+
   return (
     <div className="page wide ed-listpage" data-screen="editor-list">
-      <PageHeader title="Technique editor" eyebrow="Developer tool" back={{ label: '3D Lab', to: href('/lab') }}
-        sub="Pose two athletes, key the movement and write the steps a learner reads. Everything made here is a draft: authored locally, not instructor reviewed." />
+      <PageHeader title="Technique editor" back={{ label: '3D Lab', to: href('/lab') }}
+        sub="Pose two athletes, set the movement between poses and write the steps. What you make stays on this device as a draft that no instructor has checked." />
 
       <section className="stack">
         <div className="section-h"><h2>Start something</h2></div>
@@ -89,9 +105,9 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
           </div>
           <div className="panel stack tight">
             <span className="label">From a file</span>
-            <p className="small muted grow">A demo exported from this editor, or a <code>TechniqueDemo</code> as JSON.</p>
-            <input ref={file} type="file" accept="application/json,.json" className="sr-only" aria-label="Import demo JSON file" data-input="import" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void onImport(f); }} />
-            <button className="btn" data-act="import" disabled={busy} onClick={() => file.current?.click()}><IUpload size={18} />Import JSON</button>
+            <p className="small muted grow">A demo exported from this editor.</p>
+            <input ref={file} type="file" accept="application/json,.json" className="sr-only" aria-label="Import a demo file" data-input="import" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void onImport(f); }} />
+            <button className="btn" data-act="import" disabled={busy} onClick={() => file.current?.click()}><IUpload size={18} />Import a demo</button>
           </div>
         </div>
         {importErr && (
@@ -113,8 +129,9 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
 
       <section className="stack">
         <div className="section-h"><h2>Your demos</h2>{customs && customs.length > 0 && <span className="label">{customs.length}</span>}</div>
+        <UndoNote place="demo" />
         {customs === undefined ? <Loader label="Loading demos" /> : customs.length === 0 ? (
-          <Empty title="Nothing authored yet">Start blank, start from a position, or open a copy of a built-in demo below.</Empty>
+          <Empty title="No demos of your own yet">Start blank, start from a position, or open a copy of a built-in demo below.</Empty>
         ) : (
           <div className="list" data-region="custom-demos">
             {customs.map((c) => (
@@ -130,7 +147,7 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
                 <div className="ed-demo-acts">
                   <button className="icon-btn" aria-label={`Rename ${c.demo.name}`} title="Rename" data-act="rename" onClick={() => setRenaming({ id: c.id, name: c.demo.name })}><IEdit size={20} /></button>
                   <button className="icon-btn" aria-label={`Duplicate ${c.demo.name}`} title="Duplicate" data-act="duplicate" onClick={() => duplicate(c)}><ICopy size={20} /></button>
-                  <button className="icon-btn" aria-label={`Export ${c.demo.name} as JSON`} title="Export JSON" data-act="export" onClick={() => { downloadJson(exportFileName(c.demo), exportDemo(c.demo)).then((ok) => toast(ok ? 'Demo exported' : 'Export was not saved')); }}><IDownload size={20} /></button>
+                  <button className="icon-btn" aria-label={`Export ${c.demo.name} as a file`} title="Export a file" data-act="export" onClick={() => { downloadJson(exportFileName(c.demo), exportDemo(c.demo)).then((ok) => toast(ok ? 'Demo exported' : 'Export was not saved')); }}><IDownload size={20} /></button>
                   <button className="icon-btn" aria-label={`Delete ${c.demo.name}`} title="Delete" data-act="delete" onClick={() => setDeleting(c)}><ITrash size={20} /></button>
                 </div>
               </div>
@@ -165,8 +182,8 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
       )}
       {deleting && (
         <Confirm danger title="Delete this demo" confirm="Delete" onClose={() => setDeleting(null)}
-          onConfirm={() => { try { localStorage.removeItem(pendingKey(deleting.id)); } catch { /* storage unavailable */ } void db.customDemos.delete(deleting.id).then(() => toast('Demo deleted')); }}
-          body={<>“{deleting.demo.name}” will be removed from this device. This cannot be undone. Export it first if you may want it back.</>} />
+          onConfirm={() => void remove(deleting)}
+          body={<>“{deleting.demo.name}” will be removed from this device. You can undo this here straight afterwards.</>} />
       )}
     </div>
   );

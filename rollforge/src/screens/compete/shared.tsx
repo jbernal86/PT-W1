@@ -1,6 +1,7 @@
 // Pieces shared by the competition screens: local icons, provenance labels, loading wrapper, kv keys.
 import type { ReactNode, SVGProps } from 'react';
 import { StaleWriteError, db, localIso, putIfUnchanged, saveErrorText, useLive } from '../../data/db';
+import { checklistKey } from '../../data/remove';
 import type { MatchRecord, Tournament } from '../../data/types';
 import { href } from '../../app/router';
 import { RULES_ACCESSED_ON, type Ruleset } from '../../data/rulesets';
@@ -31,7 +32,7 @@ export const IScreen = base(<><rect x="7" y="2.5" width="10" height="19" /><path
 
 export const KV = {
   /** prep checklist of one tournament */
-  checklist: (tournamentId: string) => `compete.checklist.${tournamentId}`,
+  checklist: checklistKey,
   /** last used round-timer preset and options */
   timer: 'compete.timer',
   /** last used simulator ruleset and match length */

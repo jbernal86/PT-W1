@@ -1,6 +1,8 @@
 // Storage helpers and the undo history for the game plan screens.
 import { useCallback, useMemo, useReducer } from 'react';
 import { db, downloadJson, kvGet, localIso, uid } from '../../data/db';
+import { deletePlan, planViewKey, putBack } from '../../data/remove';
+import { offerUndo } from '../../app/undo';
 import type { Attire, GameEdge, GameNode, GamePlan, Technique } from '../../data/types';
 import { techniqueById } from '../../data/techniques';
 import { addToPlan, blankPlan, buildMyGame, buildTemplate, duplicatePlan, parsePlanFile, planToFile, templateById, type LayoutDirection } from '../../logic/gametree';
@@ -15,7 +17,7 @@ export interface PlanView {
   /** auto layout mode: the tree is re-tidied after every structural edit until the user drags a node */
   auto: boolean;
 }
-export const viewKey = (planId: string) => `gameplan-view:${planId}`;
+export const viewKey = planViewKey;
 export const DEFAULT_VIEW: PlanView = { collapsed: [], direction: 'TB', minimap: true, auto: true };
 
 export async function loadView(planId: string): Promise<PlanView> {
@@ -68,11 +70,10 @@ export async function extendPlan(planId: string, list: Technique[]): Promise<Gam
   });
 }
 
-export async function removePlan(planId: string): Promise<void> {
-  await db.transaction('rw', db.gamePlans, db.kv, async () => {
-    await db.gamePlans.delete(planId);
-    await db.kv.delete(viewKey(planId));
-  });
+/** Delete a plan and offer to put it back. */
+export async function removePlan(planId: string, name: string): Promise<void> {
+  const removed = await deletePlan(planId);
+  offerUndo('plan', { text: `Plan deleted: ${name}.`, done: 'Plan restored', putBack: () => putBack(removed) });
 }
 
 export async function copyPlan(planId: string): Promise<GamePlan | null> {

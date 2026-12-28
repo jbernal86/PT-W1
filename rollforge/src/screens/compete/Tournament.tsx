@@ -3,6 +3,8 @@ import { useMemo, useRef, useState } from 'react';
 import { useDraftState } from '../../app/useDraft';
 import { db, kvSet, localDate, localIso, saveErrorText, uid } from '../../data/db';
 import { href, nav } from '../../app/router';
+import { offerUndo } from '../../app/undo';
+import { deleteTournament, putBack, type Removed } from '../../data/remove';
 import type { GamePlan, MatchRecord, Tournament } from '../../data/types';
 import { RULESETS, rulesetById, type Ruleset } from '../../data/rulesets';
 import { ICheck, IChevron, IClose, IEdit, IPlus, ITrash, ITree } from '../../ui/icons';
@@ -104,12 +106,11 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
   const setStatus = (status: Status) => void save(() => db.tournaments.update(t.id, { status, updatedAt: localIso() } as Partial<Tournament>), `Marked ${STATUS_LABEL[status].toLowerCase()}`);
 
   async function remove() {
-    const ok = await save(() => db.transaction('rw', db.tournaments, db.matches, db.kv, async () => {
-      await db.matches.where('tournamentId').equals(t.id).delete();
-      await db.kv.delete(KV.checklist(t.id));
-      await db.tournaments.delete(t.id);
-    }), 'Tournament deleted');
-    if (ok) nav('/compete', true);
+    let removed: Removed = [];
+    if (!(await save(async () => { removed = await deleteTournament(t.id); }, 'Tournament deleted'))) return;
+    const n = matches.length;
+    offerUndo('tournament', { text: `Tournament deleted: ${t.name}${n ? `, with ${n} ${n === 1 ? 'match' : 'matches'}` : ''}.`, done: 'Tournament restored', putBack: () => putBack(removed) });
+    nav('/compete', true);
   }
 
   return (
@@ -184,7 +185,7 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
       {confirmDelete && (
         <Confirm
           title="Delete tournament" confirm="Delete" danger onConfirm={remove} onClose={() => setConfirmDelete(false)}
-          body={<>Delete <b style={{ color: 'var(--text)' }}>{t.name}</b>{matches.length ? `, its ${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : ''} and its checklist. This cannot be undone.</>}
+          body={<>Delete <b style={{ color: 'var(--text)' }}>{t.name}</b>{matches.length ? `, its ${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : ''} and its checklist. You can undo this on the Competition page straight afterwards.</>}
         />
       )}
     </div>

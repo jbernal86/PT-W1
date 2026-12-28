@@ -3,6 +3,7 @@
 import Dexie, { type Table } from 'dexie';
 import { BELT_COLORS } from '../engine/looks';
 import { clearAllDrafts } from '../app/drafts';
+import { forgetAllUndo } from '../app/undo';
 import { db, SCHEMA_VERSION, TABLES, type RollforgeDB, type TableName } from './db';
 import {
   OUTCOME_LABEL, PROFICIENCY_LABEL, SESSION_LABEL,
@@ -305,6 +306,7 @@ export async function importBackup(file: BackupFile, mode: 'replace' | 'merge', 
       if (write.length) await table.bulkPut(write);
     }
   });
+  if (mode === 'replace' && target === db) forgetAllUndo(); // what was deleted from the old data does not belong in the new
   return report;
 }
 
@@ -385,6 +387,7 @@ export async function wipeAll(): Promise<void> {
     for (const t of TABLES) await db.table(t).clear();
   });
   clearAllDrafts();
+  forgetAllUndo();
   clearRestored();
   try {
     const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '');

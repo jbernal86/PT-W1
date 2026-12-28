@@ -16,7 +16,9 @@ import { answerQuiz, gradeCard, isLive, nextQuestion, reviewCard, showAnswer, st
 import { isYouth, suggestGate, YOUTH_NOTE } from '../logic/youth';
 import { back, href, nav } from '../app/router';
 import { useUI } from '../app/store';
-import { UNDO_MS, useStudy } from '../app/study';
+import { useStudy } from '../app/study';
+import { offerUndo } from '../app/undo';
+import { UndoNote } from '../ui/UndoNote';
 import { useNow } from '../app/useNow';
 import { useStoredProgress, useStoredReviews, useStoredSessions } from '../app/useCoach';
 import { ActionBar, Chip, Confirm, Empty, PageHeader, PageSkeleton, Pip, Seg, Tabs, arrowKeys, fmtDate, relDay, tabPanel, useSave, useToast } from '../ui/kit';
@@ -113,20 +115,6 @@ function Month({ m: { month, count, minutes, rounds, blocks }, first }: { m: Jou
   );
 }
 
-function DeletedNote() {
-  const deleted = useStudy((st) => st.deleted);
-  const write = useSave();
-  if (!deleted || Date.now() - deleted.at > UNDO_MS) return null;
-  const clear = () => useStudy.setState({ deleted: null });
-  return (
-    <div className="note" role="status" style={{ alignItems: 'center' }}>
-      <div className="grow">Session deleted: {SESSION_LABEL[deleted.s.type].toLowerCase()}, {fmtDate(deleted.s.date)}.</div>
-      <button className="btn sm" onClick={async () => { if (await write(() => restoreSession(deleted.s), 'Session restored')) clear(); }}>Undo</button>
-      <button className="icon-btn" aria-label="Dismiss" onClick={clear}><IClose size={18} /></button>
-    </div>
-  );
-}
-
 function Journal() {
   const sessions = useStoredSessions();
   const openLog = useUI((s) => s.openLog);
@@ -149,7 +137,7 @@ function Journal() {
   if (sessions.length === 0) {
     return (
       <>
-        <DeletedNote />
+        <UndoNote place="session" />
         <Empty title="Your journal is empty" action={<button className="btn primary block" onClick={() => openLog()}><IPlus size={18} />Log your first session</button>}>
           A class takes two taps: the date and type are filled in for you. Add techniques and notes when you have a minute. Your review queue, progress and suggestions all build from what you log.
         </Empty>
@@ -158,7 +146,7 @@ function Journal() {
   }
   return (
     <>
-      <DeletedNote />
+      <UndoNote place="session" />
       <div className="stack tight">
         <div className="search">
           <ISearch size={20} />
@@ -232,7 +220,7 @@ function SessionDetail({ id }: { id: string }) {
       {del && <Confirm title="Delete this session?" body="It is removed from the journal and the analytics. Technique progress already recorded stays as it is. You can undo this in the journal straight afterwards." confirm="Delete" danger onClose={() => setDel(false)} onConfirm={async () => {
         setGone(true);
         if (!(await write(() => deleteSession(s.id)))) { setGone(false); return; }
-        useStudy.setState({ deleted: { s, at: Date.now() } });
+        offerUndo('session', { text: `Session deleted: ${SESSION_LABEL[s.type].toLowerCase()}, ${fmtDate(s.date)}.`, done: 'Session restored', putBack: () => restoreSession(s) });
         back('/train');
       }} />}
     </div>
@@ -276,7 +264,7 @@ function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
   if (tracked === 0) {
     return (
       <Empty title="Nothing to review yet">
-        <p className="muted small">Review brings a technique back just before you would forget it. Cards get here in two ways:</p>
+        <p>Review brings a technique back just before you would forget it. Cards get here in two ways:</p>
         <ol className="fl-steps-how">
           <li><span><b>Rate a technique.</b> Open one in the library and mark it Introduced or better.</span></li>
           <li><span><b>Or log it.</b> Add the technique to a session in your journal.</span></li>

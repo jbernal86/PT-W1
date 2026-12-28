@@ -8,7 +8,7 @@ import {
   EDGE_KINDS, EDGE_KIND_LABEL, NODE_KINDS, NODE_KIND_HELP, NODE_KIND_LABEL, applyPositions, autoLayout, boundsOf, buildIndex, collapseBelow, collapsedAbove, descendants, findOverlaps,
   fitViewport, freeSpot, hiddenCounts, layoutVisible, lineage, placeChild, repairPlan, visibleNodeIds, type LayoutDirection, type LayoutOpts, type Point,
 } from '../../logic/gametree';
-import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, useToast, PageHeader } from '../../ui/kit';
+import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, useSave, useToast, PageHeader } from '../../ui/kit';
 import { IBack, ICheck, IClose, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, IRedo, ISearch, ITarget, ITrash, ITree, IUndo } from '../../ui/icons';
 import { AddNodeSheet, EdgeKindPicker, NodeKindPicker, TechniquePicker, defaultEdgeKind, techniqueMeta, type Attach, type NewNodeSpec } from './AddNodeSheet';
 import { Canvas, EdgeSwatch, KindSwatch, nodeSub, type CanvasHandle } from './Canvas';
@@ -70,6 +70,7 @@ function tidy(d: Doc, opts: LayoutOpts): Doc {
 
 function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const toast = useToast();
+  const write = useSave();
   const hist = useHistory<Doc>(docOf(plan, view0));
   const { doc } = hist;
   const [direction, setDirection] = useState<LayoutDirection>(view0.direction);
@@ -380,11 +381,11 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
     nav(`/game/${copy.id}`);
   };
   const destroy = async () => {
+    await flush(); // the last edits come back too if the delete is undone
     gone.current = true;
     window.clearTimeout(timer.current);
-    await removePlan(plan.id);
-    toast('Plan deleted');
-    nav('/game', true);
+    if (await write(() => removePlan(plan.id, doc.name || 'Untitled plan'), 'Plan deleted')) nav('/game', true);
+    else gone.current = false;
   };
 
   // On a big plan, work out whether the other flow direction would fit this screen noticeably better.
@@ -654,7 +655,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
       {sheet === 'delete' && (
         <Confirm
           title="Delete this plan?" danger confirm="Delete plan" onClose={() => setSheet(null)} onConfirm={() => { void destroy(); }}
-          body={<>“{doc.name || 'Untitled plan'}” and its {doc.nodes.length} {doc.nodes.length === 1 ? 'node' : 'nodes'} will be removed from this device. This cannot be undone.</>}
+          body={<>“{doc.name || 'Untitled plan'}” and its {doc.nodes.length} {doc.nodes.length === 1 ? 'node' : 'nodes'} will be removed from this device. You can undo this in the list of plans straight afterwards.</>}
         />
       )}
     </div>

@@ -1,6 +1,7 @@
 // Saved game plans: open, create (blank or from a starter template), rename, duplicate, export/import, delete.
 import { useMemo, useRef, useState } from 'react';
-import { href, nav } from '../../app/router';
+import { cameFrom, href, nav } from '../../app/router';
+import { UndoNote } from '../../ui/UndoNote';
 import { db, useLive, useProfile } from '../../data/db';
 import { CURRICULUM } from '../../data/curriculum';
 import { TECHNIQUES, techniqueById } from '../../data/techniques';
@@ -99,6 +100,7 @@ function MyTechniques({ plans }: { plans: GamePlan[] }) {
 }
 
 export function PlanList() {
+  const [from] = useState(() => cameFrom('/game', '/progress'));
   const toast = useToast();
   const plans = useLive<GamePlan[] | undefined>(() => db.gamePlans.orderBy('updatedAt').reverse().toArray(), [], undefined);
   const [creating, setCreating] = useState(false);
@@ -134,9 +136,10 @@ export function PlanList() {
 
   return (
     <div className="page">
-      <PageHeader title="Game plans" sub="Map what you do from each position and what happens next. Rehearse it before you roll." />
+      <PageHeader title="Game plans" back={from} sub="Map what you do from each position and what happens next. Rehearse it before you roll." />
 
       {error && <ErrorNote>{error}</ErrorNote>}
+      <UndoNote place="plan" />
 
       {plans === undefined ? (
         <Loader label="Loading plans" />
@@ -188,8 +191,8 @@ export function PlanList() {
       {deleting && (
         <Confirm
           title="Delete this plan?" danger confirm="Delete plan" onClose={() => setDeleting(null)}
-          onConfirm={() => { const p = deleting; void run('Delete', async () => { await removePlan(p.id); toast('Plan deleted'); }); }}
-          body={<>“{deleting.name}” and its {count(deleting.nodes.length, 'node')} will be removed from this device. This cannot be undone. Export it first if you want a copy.</>}
+          onConfirm={() => { const p = deleting; void run('Delete', async () => { await removePlan(p.id, p.name); toast('Plan deleted'); }); }}
+          body={<>“{deleting.name}” and its {count(deleting.nodes.length, 'node')} will be removed from this device. You can undo this here straight afterwards.</>}
         />
       )}
     </div>
