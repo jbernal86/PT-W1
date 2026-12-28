@@ -181,6 +181,18 @@ export const EXPLORER_POSITIONS: ExplorerPosition[] = [
   },
 ];
 
+/**
+ * Whom the words on a position's own 3D hold coach. The hold shows both people, but its cue is often written for one:
+ * the explorer must not hand it to the other as their answer. Read the cue in demos/positions.ts before changing this.
+ */
+export const HOLD_COACHES: Record<string, Side[]> = {
+  'pos-stance': ['top', 'bottom'],
+  'pos-closed-guard': ['top', 'bottom'], // the cue speaks to both; the record it belongs to is the guard player's
+  'pos-side-control': ['top'],
+  'pos-mount': ['top'],
+  'pos-back-control': ['top'],
+};
+
 /** Which side a record is listed on when its own `role` does not say, or says something else. */
 export const LISTED_SIDE: Record<string, Side[]> = {
   'standing-base-and-grips': ['top'],

@@ -434,3 +434,21 @@ close up; bent joints; gi; female, heavy and lean bodies; hair and beards; all p
 three modes. **Not done:** every technique at every step, a real phone (frame rate with the extra outline pass in technical
 mode, which draws about half as many triangles again, is unmeasured), and a device with fewer than four cores.
 
+
+## Library questions and the position 3D button (28 December 2026)
+
+Headless Chromium at 390 and 320 px on the build machine. **No phone, no instructor, no new users.**
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | clean |
+| `vitest run`, without `demos.test.ts` and `engine/motion*` | 995 of 995 pass (the excluded files were not run) |
+| Name search compared with the old code on 3,341 names, other names, prefixes, tags and name words | ranking identical. The Library screen differs on 2: the hyphenated tags `takedown-defense` and `guard-passing` now list the whole group, not one record |
+| Question routing | unit tests for the release review's nine searches, further everyday questions, typos, names still being typed, filters, youth belts, and links only to screens that exist |
+| Links offered by answers | each opened in the browser and showed a screen; browser Back returned to the same search |
+| Keystroke to next paint, production build, 4x processor slowdown | p95 about 60 ms before and after; slowest 76 to 95 ms (before: 68 to 72) |
+| `scripts/qa/screens.mjs --axe` for Library, Positions, one position and the study plan, 320 and 390 px | no problems (no approved pictures to compare with) |
+| 3D button | unit-tested for every position and side; side control bottom and closed guard top opened in 3D with software WebGL |
+
+Found and fixed on the way: the study plan crashed ("This screen could not be shown") when opened at another stage while
+already on screen.

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { EXPLORER_POSITIONS } from '../data/positionGuide';
+import { EXPLORER_POSITIONS, HOLD_COACHES } from '../data/positionGuide';
 import { CURRICULUM } from '../data/curriculum';
 import { TECHNIQUES } from '../data/techniques';
-import { ALL_DEMOS } from '../demos';
+import { ALL_DEMOS, POSITION_DEMOS } from '../demos';
 import type { PositionId, Rank } from '../data/types';
 import { explorerPositions, explorePosition, resultOf, type PositionView, type Side } from './positionExplorer';
 import { suggestGate } from './youth';
@@ -137,6 +137,55 @@ describe('youth belts', () => {
         }
         expect(v.youthNote).toBeTruthy();
       }
+    }
+  });
+});
+
+describe('the 3D view offered for each side', () => {
+  const everySide = () => ALL_VIEWS().map((v) => ({ v, at: `${v.position} ${v.side}` }));
+  /** holds whose cue coaches the player on top only */
+  const TOP_HOLDS = ['pos-side-control', 'pos-mount', 'pos-back-control'];
+
+  it('knows whom the words on every position hold are for', () => {
+    for (const d of POSITION_DEMOS) expect(HOLD_COACHES[d.id]?.length, d.id).toBeGreaterThan(0);
+  });
+
+  it('never gives the bottom player the top player’s coaching as the answer', () => {
+    for (const { v, at } of everySide()) {
+      if (!v.main3d) continue;
+      const demo = ALL_DEMOS.find((d) => d.id === v.main3d!.demoId)!;
+      if (HOLD_COACHES[demo.id]) expect(HOLD_COACHES[demo.id], at).toContain(v.side);
+      if (v.side === 'bottom') expect(TOP_HOLDS, at).not.toContain(demo.id);
+      // and neither is the written record it opens
+      if (v.main3d.to.startsWith('/learn/t/')) {
+        const role = byId(v.main3d.to.split('/')[3]).role;
+        const other = v.side === 'top' ? ['bottom', 'defending-back'] : ['top', 'attacking-back'];
+        expect(other, at).not.toContain(role);
+      }
+    }
+  });
+
+  it('offers the bottom player’s own movement, names it, or offers nothing', () => {
+    for (const position of ['side-control', 'mount'] as const) {
+      expect(view(position, 'bottom').main3d).toEqual({ demoId: 'tech-hip-escape', to: '/learn/t/hip-escape', label: 'Hip escape (shrimp) in 3D' });
+    }
+    expect(view('back-control', 'bottom').main3d).toBeUndefined();
+    expect(view('side-control', 'top').main3d).toEqual({ demoId: 'pos-side-control', to: '/learn/t/side-control-position', label: 'See it in 3D' });
+    expect(view('closed-guard', 'bottom').main3d?.to).toBe('/learn/t/closed-guard-position');
+    // the hold speaks to both, the written record to the guard player: the top player gets the hold alone
+    expect(view('closed-guard', 'top').main3d).toEqual({ demoId: 'pos-closed-guard', to: '/lab/d/pos-closed-guard', label: 'See both players in 3D' });
+  });
+
+  it('lists every demonstration, your own first, and says when a hold is coached for the other player', () => {
+    for (const { v, at } of everySide()) {
+      expect(v.demos.map((d) => d.id).sort(), at).toEqual([...v.demoIds].sort());
+      for (const d of v.demos) {
+        const theirs = !!HOLD_COACHES[d.id] && !HOLD_COACHES[d.id].includes(v.side);
+        expect(!!d.note && /for the (top|bottom) player/.test(d.note), `${at} ${d.id}`).toBe(theirs);
+        if (theirs) expect(d.to, `${at} ${d.id}`).toBe(`/lab/d/${d.id}`);
+      }
+      const theirs = v.demos.map((d) => !!HOLD_COACHES[d.id] && !HOLD_COACHES[d.id].includes(v.side));
+      expect(theirs, at).toEqual([...theirs].sort((a, b) => Number(a) - Number(b)));
     }
   });
 });

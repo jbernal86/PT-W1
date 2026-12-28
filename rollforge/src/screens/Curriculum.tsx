@@ -59,7 +59,9 @@ export function Curriculum() {
 
   const currentId = profile ? stageId(profile.rank) : null;
   // a link from a technique can ask for the stage that first suggests it
-  const asked = CURRICULUM.find((s) => s.id === useRoute().query.get('stage'));
+  // read once, outside the search: a hook inside the callback ran a different number of times for each stage
+  const askedId = useRoute().query.get('stage');
+  const asked = CURRICULUM.find((s) => s.id === askedId);
   useEffect(() => { if (profile && openId === null) { setSystem(asked?.system ?? profile.rank.system); setOpenId(asked?.id ?? stageId(profile.rank)); } }, [profile, openId, asked]);
 
   const stages = useMemo(() => CURRICULUM.filter((s) => s.system === system), [system]);

@@ -8,6 +8,7 @@ import { TECHNIQUES_3 } from './batch3';
 import { TECHNIQUES_4 } from './batch4';
 import { RESEARCH } from './research';
 import { isCompleteSource } from './status';
+import { typoReader } from './typos';
 
 export { contentStatus, isResearchChecked } from './status';
 export type { ContentStatus, DemoCheckStatus } from './status';
@@ -60,9 +61,23 @@ export function searchRank(t: Technique, query: string): number {
   return 6 + Math.min(5, ...n.aka.map((a) => fit(a, q)));
 }
 
+// the words a typo may be read as come from names, other names and tags; summaries only say which words are real
+const wordsOf = (s: string) => plain(s).split(' ').filter(Boolean);
+const nameWords = new Map<string, number>();
+for (const t of TECHNIQUES) for (const w of wordsOf([t.name, ...(t.aka ?? []), t.category, t.position, ...t.tags].join(' '))) nameWords.set(w, (nameWords.get(w) ?? 0) + 1);
+// words people type about training that no record is named after
+for (const w of ['mounted', 'choked', 'passed', 'passing', 'smashed', 'crushed', 'stuck', 'heavier', 'bigger', 'drill', 'practice', 'belt', 'stripe', 'requirements', 'submissions', 'takedowns', 'sweeps', 'escapes']) {
+  if (!nameWords.has(w)) nameWords.set(w, 0);
+}
+/** "side controll" → "side control". The text comes back untouched when there is nothing to correct. */
+export const readTypos = typoReader(nameWords, new Set([...haystack.values()].flatMap(wordsOf)), {
+  sidecontrol: 'side control', halfguard: 'half guard', closedguard: 'closed guard', openguard: 'open guard', backcontrol: 'back control', northsouth: 'north south',
+});
+
 /** The one search behind the library, the log sheet and every technique picker: filters, then the best match first. */
 export function searchTechniques(f: TechniqueFilter, list: Technique[] = TECHNIQUES): Technique[] {
-  const words = f.q ? norm(f.q).split(/\s+/).filter(Boolean) : [];
+  const q = f.q ? readTypos(f.q) : '';
+  const words = q ? norm(q).split(/\s+/).filter(Boolean) : [];
   const out = list.filter((t) => {
     if (f.ids && !f.ids.has(t.id)) return false;
     if (f.category && f.category !== 'all' && t.category !== f.category) return false;
@@ -76,7 +91,7 @@ export function searchTechniques(f: TechniqueFilter, list: Technique[] = TECHNIQ
     return true;
   });
   if (words.length) {
-    const rank = new Map(out.map((t) => [t.id, searchRank(t, f.q!)]));
+    const rank = new Map(out.map((t) => [t.id, searchRank(t, q)]));
     // equal matches: the position itself before what is done from it, then by name
     out.sort((a, b) => rank.get(a.id)! - rank.get(b.id)! || Number(b.category === 'position') - Number(a.category === 'position') || a.name.localeCompare(b.name));
   }

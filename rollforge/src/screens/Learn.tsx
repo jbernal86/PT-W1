@@ -1,9 +1,11 @@
 // LIBRARY. Search, one row of filters, then results. Everything else about filtering lives in the filter sheet.
+// A question typed in plain words also gets the screens that answer it, above the records (logic/librarySearch.ts).
 // From 1100 px the list keeps its place on the left and the chosen record opens beside it (the address remembers which).
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { useProgress, progressMap } from '../data/db';
-import { ADULT_BELTS, CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, type AdultBelt, type PositionId, type Proficiency, type Technique, type TechniqueCategory } from '../data/types';
-import { TECHNIQUES, searchTechniques, techniqueById } from '../data/techniques';
+import { useProfile, useProgress, progressMap } from '../data/db';
+import { ADULT_BELTS, CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, type AdultBelt, type PositionId, type Proficiency, type Rank, type Technique, type TechniqueCategory } from '../data/types';
+import { TECHNIQUES, techniqueById } from '../data/techniques';
+import { BROWSE_LINKS, librarySearch, type AnswerLink } from '../logic/librarySearch';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { href, nav } from '../app/router';
 import { Chip, Empty, Loader, PageHeader, Pip, Seg, Sheet, useMedia } from '../ui/kit';
@@ -19,6 +21,18 @@ const WITH_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id));
 type View = 'positions' | 'cat' | 'az';
 type Quick = 'none' | '3d' | 'game' | 'fav';
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const DEFAULT_RANK: Rank = { system: 'adult', belt: 'white', stripes: 0 };
+
+const Screens = ({ links }: { links: AnswerLink[] }) => (
+  <div className="list">
+    {links.map((l) => (
+      <a key={l.to} className="item" href={href(l.to)}>
+        <span className="grow"><span className="item-t" style={{ display: 'block' }}>{l.title}</span><span className="item-s" style={{ display: 'block' }}>{l.sub}</span></span>
+        <IChevron className="chev" size={18} />
+      </a>
+    ))}
+  </div>
+);
 
 export function TechniqueRow({ t, state, inGame, favourite, sub = 'both', current, onSelect }: { t: Technique; state?: string; inGame?: boolean; favourite?: boolean; sub?: 'both' | 'category' | 'position'; current?: boolean; onSelect?: () => void }) {
   const s = (state as Proficiency | undefined) ?? 'unseen';
@@ -72,16 +86,19 @@ export function Learn({ query }: { query: URLSearchParams }) {
   }, [q, query]);
   const clearAll = () => { synced.current = q; nav('/learn' + (q ? '?q=' + encodeURIComponent(q) : ''), true); };
 
+  const rank = useProfile()?.rank ?? DEFAULT_RANK;
+  const found = useMemo(() => librarySearch({ q, category, position, level, attire }, rank), [q, category, position, level, attire, rank.system, rank.belt]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = useMemo(() => {
-    let out = searchTechniques({ q, category, position, level, attire });
+    let out = found.techniques;
     if (quick === '3d') out = out.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id));
     if (quick === 'game') out = out.filter((t) => pm.get(t.id)?.inGame);
     if (quick === 'fav') out = out.filter((t) => pm.get(t.id)?.favourite);
     if (!q) out = [...out].sort((a, b) => a.name.localeCompare(b.name));
     return out;
-  }, [q, category, position, level, attire, quick, pm]);
+  }, [found, q, quick, pm]);
 
   const active = [category, position, level, attire].filter((x) => x !== 'all').length + (quick !== 'none' ? 1 : 0);
+  const answered = !!(found.readAs || found.note || found.links.length);
   // a search ranks by relevance, so it stays one flat list
   const grouped = useMemo(() => {
     if (q || view === 'az') return null;
@@ -151,14 +168,27 @@ export function Learn({ query }: { query: URLSearchParams }) {
         </section>
       )}
 
-      <section className="stack tight" aria-label="Results">
+      {answered && (
+        <section className="stack tight" aria-label="About your search">
+          {found.readAs && <p className="small muted">Showing results for “{found.readAs}”.</p>}
+          {found.note && <p className="small" role="status">{found.note}</p>}
+          {found.youthNote && <div className="note warn" role="note"><div>{found.youthNote}</div></div>}
+          {found.links.length > 0 && <Screens links={found.links} />}
+        </section>
+      )}
+
+      {/* a question a screen answers has no records to count, and is not a failed search */}
+      {!(list.length === 0 && active === 0 && (found.note || found.links.length > 0)) && <section className="stack tight" aria-label="Results">
         <div className="row between">
           <span className="label" role="status">{list.length} technique{list.length === 1 ? '' : 's'}</span>
           {!TECHNIQUES.some((t) => t.reviewStatus === 'instructor-reviewed') && <span className="tiny dim">Not yet reviewed by an instructor</span>}
         </div>
 
         {list.length === 0 ? (
-          <Empty title="No matches" action={<button className="btn" onClick={() => { synced.current = ''; setQ(''); nav('/learn', true); }}>Clear search and filters</button>}>Try a different name, or remove a filter. Portuguese and Japanese names work too.</Empty>
+          <>
+            <Empty title="No matches" action={<button className="btn" onClick={() => { synced.current = ''; setQ(''); nav('/learn', true); }}>Clear search and filters</button>}>{active > 0 ? 'Try removing a filter.' : 'The library has nothing by that. Try a move or a position; Portuguese and Japanese names work too.'}</Empty>
+            {active === 0 && <Screens links={BROWSE_LINKS} />}
+          </>
         ) : grouped ? (
           grouped.map((g) => (
             <div key={g.key}>
@@ -169,7 +199,7 @@ export function Learn({ query }: { query: URLSearchParams }) {
         ) : (
           <div className="list">{list.map(row)}</div>
         )}
-      </section>
+      </section>}
       </div>
       {selected && (
         <section className="duo-pane" aria-label="Selected technique" tabIndex={-1} ref={pane}>

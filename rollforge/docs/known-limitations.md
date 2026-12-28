@@ -150,6 +150,16 @@ Judged only in software WebGL on the build machine, never on a phone.
 - Page zoom, focus order and 200 % text were checked in headless Chromium only, not with Android's own font size setting.
 - The 3D view is described by step text, but the motion itself has no non-visual equivalent.
 
+## Library search and position 3D
+
+- Plain questions are matched by written rules (`src/logic/librarySearch.ts`), not understood. An unusual wording can find
+  nothing, or list every escape or submission instead of the one meant.
+- Typing corrections cover one or two wrong letters in words the library already uses, keeping the first letter.
+- Stopping a sweep, pain and injury have no records; the search says so.
+- Position holds with a cue written for the top player have no version for the bottom player. Where the bottom player has no
+  movement of their own to show (back control), there is no "See it in 3D" button.
+- The "What went wrong" plans and the 3D Lab still list those holds without saying whom the cue is for.
+
 ## Process
 
 - The build environment could not fetch several competitor and federation websites directly; where a claim could not be
