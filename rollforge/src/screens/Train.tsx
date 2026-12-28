@@ -20,11 +20,14 @@ import { useStudy } from '../app/study';
 import { offerUndo } from '../app/undo';
 import { UndoNote } from '../ui/UndoNote';
 import { SessionStudy } from '../ui/SessionStudy';
+import { CollectionScreen, NotesTab } from './study/Notes';
+import { BackupReminder } from '../ui/BackupReminder';
 import { useNow } from '../app/useNow';
 import { useStoredProgress, useStoredReviews, useStoredSessions } from '../app/useCoach';
 import { ActionBar, Chip, Confirm, Empty, PageHeader, PageSkeleton, Pip, Seg, Tabs, arrowKeys, fmtDate, relDay, tabPanel, useSave, useToast } from '../ui/kit';
 import { ICheck, IChevron, IClose, IEdit, ILab, IPlus, IQuiz, IReplay, ISearch, ITimer, ITrash } from '../ui/icons';
 import '../styles/flows.css';
+import '../styles/study.css';
 
 const GRADES: { g: ReviewGrade; label: string; hint: string }[] = [
   { g: 'again', label: 'Blank', hint: 'Could not recall it' },
@@ -37,8 +40,8 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const toTop = () => document.getElementById('main')?.scrollTo({ top: 0 });
 const hours = (min: number) => `${Math.round(min / 6) / 10} h`;
 
-type Tab = 'journal' | 'review' | 'quiz';
-const TAB_ROUTE: Record<Tab, string> = { journal: '/train', review: '/train/review', quiz: '/train/quiz' };
+type Tab = 'journal' | 'review' | 'quiz' | 'notes';
+const TAB_ROUTE: Record<Tab, string> = { journal: '/train', review: '/train/review', quiz: '/train/quiz', notes: '/train/notes' };
 
 // one formatter each: building one per row is most of the cost of drawing a long journal
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
@@ -148,6 +151,7 @@ function Journal() {
   return (
     <>
       <UndoNote place="session" />
+      <BackupReminder />
       <div className="stack tight">
         <div className="search">
           <ISearch size={20} />
@@ -515,7 +519,7 @@ function Quiz({ profile }: { profile: Profile }) {
   );
 }
 
-export function Train({ parts }: { parts: string[]; query: URLSearchParams }) {
+export function Train({ parts, query }: { parts: string[]; query: URLSearchParams }) {
   const profile = useProfile();
   const progress = useStoredProgress();
   const openLog = useUI((s) => s.openLog);
@@ -524,22 +528,24 @@ export function Train({ parts }: { parts: string[]; query: URLSearchParams }) {
   const quizzing = useQuizRun() !== null;
   const sub = parts[1];
   const due = useMemo(() => (profile && progress ? dueForReview(progress, TECHNIQUES, suggestGate(profile.rank, CURRICULUM), now).length : 0), [progress, profile, now]);
-  const tab: Tab = sub === 'review' ? 'review' : sub === 'quiz' ? 'quiz' : 'journal';
+  const tab: Tab = sub === 'review' ? 'review' : sub === 'quiz' ? 'quiz' : sub === 'notes' ? 'notes' : 'journal';
 
   // deep link used by coach suggestions
   useEffect(() => { if (sub === 'log') { openLog(); nav('/train', true); } }, [sub, openLog]);
 
   if (sub === 's' && parts[2]) return <SessionDetail id={parts[2]} />;
+  if (sub === 'collections' && parts[2]) return <CollectionScreen id={parts[2]} />;
   // focus: a review or quiz in progress takes the whole page; the header and tabs come back when it ends
   const focus = (tab === 'review' && reviewing) || (tab === 'quiz' && quizzing);
   return (
     <div className={`page${focus ? ' has-actionbar fl-fill' : ''}`}>
       {!focus && <PageHeader title="Train" actions={<a className="btn sm" href={href('/compete/timer')}><ITimer size={16} />Round timer</a>} />}
-      {!focus && <Tabs id="train" label="Train sections" value={tab} onChange={(v) => nav(TAB_ROUTE[v])} options={[{ value: 'journal', label: 'Journal' }, { value: 'review', label: `Review${due ? ` · ${due}` : ''}` }, { value: 'quiz', label: 'Quiz' }]} />}
+      {!focus && <Tabs id="train" className="st-tabs" label="Train sections" value={tab} onChange={(v) => nav(TAB_ROUTE[v])} options={[{ value: 'journal', label: 'Journal' }, { value: 'review', label: `Review${due ? ` · ${due}` : ''}` }, { value: 'quiz', label: 'Quiz' }, { value: 'notes', label: 'Notes' }]} />}
       <div className="fl-panel" {...(focus ? {} : tabPanel('train', tab))}>
         {tab === 'journal' && <Journal />}
         {tab === 'review' && (profile ? <Review profile={profile} now={now} /> : <RowsSkeleton />)}
         {tab === 'quiz' && (profile ? <Quiz profile={profile} /> : <RowsSkeleton />)}
+        {tab === 'notes' && <NotesTab ask={query.get('add') === 'question'} onAsked={() => nav('/train/notes', true)} />}
       </div>
     </div>
   );

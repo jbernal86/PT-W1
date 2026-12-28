@@ -10,7 +10,11 @@
 .st-note { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
 .st-note + .st-note { border-top: 1px solid var(--line); }
 .st-note > p { overflow-wrap: anywhere; }
-.st-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.st-pair { display: flex; align-items: center; gap: var(--s-2); }
+.st-pair > .item { flex: 1; min-width: 0; }
+/* four tabs on a narrow phone: each as wide as its word, never two lines */
+.seg.st-tabs { grid-auto-columns: auto; }
+.seg.st-tabs button { padding: 0 4px; letter-spacing: 0.06em; white-space: nowrap; }
 .st-pos { display: flex; align-items: center; gap: var(--s-2); padding: 6px 0; min-height: 56px; }
 .st-pos > .grow { font-weight: 600; }
 .st-pos > a { min-width: 76px; }
