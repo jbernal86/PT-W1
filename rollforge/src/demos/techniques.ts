@@ -15,7 +15,7 @@ const keys = (...k: [number, Pair | null, string?][]): TechniqueDemo['keys'] => 
 
 // ------------------------------------------------------------------------------------------------
 // 1. Side control -> mount (knee slide). The knee travels over the belly, never through it; the foot crosses last.
-const SM0 = SIDE_CONTROL;
+const SM0 = change(SIDE_CONTROL, { armR: { ...SIDE_CONTROL.A.armR, hand: 'open' } });
 // arm under the head, hand cupping the far shoulder: it stays there until the mount is settled
 const under = arm(w(0.12, 0.1, -0.6), w(-0.17, 0.16, -0.58), 'grip', { palm: [0.3, 1, 0.6] });
 // free the hips: they rise over a chest that stays on the partner
@@ -77,7 +77,7 @@ const SM8 = change(SM7, {
 export const SIDE_TO_MOUNT: TechniqueDemo = {
   id: 'tech-side-to-mount', name: 'Side control to mount — knee slide', techniqueId: 'side-control-to-mount', kind: 'technique', attire: 'both',
   roles: { A: 'Top — advancing', B: 'Bottom' }, review: 'draft', camera: 'iso',
-  keys: keys([0, SM0], [0.8, null], [1.2, SM0b], [1.6, SM1], [2.4, SM2], [3.2, SM3], [3.9, SM4], [4.5, SM5], [5.1, SM6], [5.9, SM7], [6.5, SM8], [7.1, MOUNT], [7.8, null]),
+  keys: keys([0, SM0], [0.75, null], [1.15, SM0b], [1.75, SM1], [2.4, SM2], [3.1, SM3], [3.9, SM4], [4.5, SM5], [5.1, SM6], [5.9, SM7], [6.5, SM8], [7.1, MOUNT], [7.8, null]),
   steps: [
     { title: 'Settle side control', from: 0, to: 0.8, cue: 'Chest heavy, cross-face in, knee tight against their near hip.', camera: 'iso', highlight: { A: ['armL', 'armR'] },
       details: ['Do not move until the hips and head are controlled'], contacts: [{ who: 'A', at: on('self:spine2', 0, 0.05, 0.12), label: 'Chest pressure' }] },

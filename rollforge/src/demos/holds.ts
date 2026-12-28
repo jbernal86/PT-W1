@@ -18,7 +18,7 @@ const hooks = (from: number, to: number): HoldSpec[] => (['L', 'R'] as const).fl
 export const HOLDS: Record<string, HoldSpec[]> = {
   'pos-back-control': hooks(0, 2),
   // the chest stays heavy on the partner until the knee is through
-  'tech-side-to-mount': [{ who: 'A', part: 'chest', on: 'chest', from: 0, to: 5, gap: 0.08 }],
+  'tech-side-to-mount': [{ who: 'A', part: 'chest', on: 'chest', from: 0, to: 5, gap: 0.08 }, { who: 'A', part: 'handR', on: 'mat', from: 0, to: 0.6, gap: 0.05 }],
   // the hand under the arm is on the own wrist while the lock is on
   'tech-americana-mount': [
     { who: 'A', part: 'handL', on: 'forearmR', from: 2.0, to: 10.8, gap: 0.04 },
