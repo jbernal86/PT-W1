@@ -12,6 +12,8 @@ they are not part of `npm run check`.
 | `sw-update.mjs` | Accepting an update in one tab keeps the other tab's typing | `npm run build` (env `DIST`); run with `npx tsx` |
 | `personas.mjs` | Ten synthetic people (new white belt to nine years of history) read their screens and log a session; checks that suggestions, study plan and progress fit each (args: letters, env `SAY=1` prints what they read) | `npm run dev` or preview; run with `npx tsx` |
 | `walkthrough.mjs` | Screenshots of every main screen (env `W`, `H`, `TAG`) | `npm run dev` |
+| `screens.mjs` | Every main screen at every width: overflow, targets, names, axe; and behaviour that broke before (`--only-behaviour`) | `npm run dev` or preview; run with `npx tsx` |
+| `player.mjs` | The 3D player: planning, frame steps, keys beside a list, label overlap (software WebGL, slow) | `npm run dev`; run with `npx tsx` |
 | `training.mjs` | Onboarding, log sheet, journal, review, quiz, My Game, youth rules, loading (env `ONLY`, `SHOTS`) | `npm run dev` or preview; run with `npx tsx` |
 | `compete/` | Competition mode: `flow.mjs`, `timer.mjs`, `views.mjs`, `realapp.mjs` | `npm run dev` (uses `/dev/compete.html`) |
 | `editor/` | Pose editor: `desktop.mjs`, `mobile.mjs`, `extra.mjs` | `npm run dev` (uses `/dev/editor.html`) |

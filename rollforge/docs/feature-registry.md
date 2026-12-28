@@ -117,7 +117,7 @@ draft; none has been reviewed by a qualified instructor, and no test checks BJJ 
 | "Follow steps" automatic camera | `StageView.tsx` | Built | not verified |
 | Overlays: movement arrows, grip rings, contact markers, limb highlight | `src/engine/stage.ts` | Built | screenshot review |
 | Fade one athlete; fullscreen | `StageView.tsx` | Built | not verified |
-| Keyboard: space, arrows, `[` `]`, `m`, `l` | `StageView.tsx` | Built | not verified |
+| Keyboard: space, arrows, `[` `]`, `m`, `r` (loop). Beside a list, only once the player was clicked or focused; `L` always opens the log | `StageView.tsx`, `playerKeys.ts` | Built | `playerKeys.test.ts`; `scripts/qa/player.mjs` (space, `r`, `L`) |
 | Pause when the tab is hidden | `StageView.tsx` | Built | not verified |
 | "Draft animation" tag | `Lab.tsx` | Built | `demos.test.ts` (all draft); screenshot review |
 | Environment picker (six rooms) | `Lab.tsx`, `src/engine/environments.ts` | Built | `scripts/qa-flow.mjs` (environment change is stored). The six rooms were not compared one by one |
@@ -241,6 +241,7 @@ Main-session check: hub, timer, simulator, rulesets and tournament screens rende
 | Hub: next tournament with days out, tools, record, tournament lists, loose matches | `src/screens/compete/Compete.tsx` | Built | `record.test.ts`; agent Playwright run + screenshot review |
 | Tournament create, edit and delete with persistence; status (planned, done, withdrawn), ruleset, attire, weight class, placing, linked game plan | `compete/Tournament.tsx` | Built | agent Playwright run + screenshot review |
 | Prep checklist per tournament (nine default items, stored in `kv`) | `compete/Tournament.tsx` | Built | agent Playwright run |
+| Undo after deleting a tournament (with its matches and checklist), a game plan or a demo of your own, for ten minutes | `data/remove.ts`, `app/undo.ts`, `ui/UndoNote.tsx` | Built | `remove.test.ts`, `undo.test.ts`; `scripts/qa/screens.mjs` |
 | Match records (result, method, points, finish, duration, notes), inside a tournament or on their own | `compete/MatchSheet.tsx` | Built | agent Playwright run |
 | Competition record: wins, losses, draws, by method, submissions for and against, always with n; "small sample" note under five matches | `Compete.tsx`, `compete/record.ts` | Built | `record.test.ts`; agent Playwright run (totals) |
 | Ruleset browser: nine rulesets with scoring, penalties, durations, weight classes, illegal techniques, source link and a Verified or Unverified label | `compete/Rules.tsx`, `src/data/rulesets.json` | Built | `scoring.test.ts` (data file matches the research copy); agent Playwright run (all 9 with the correct label and source link) |

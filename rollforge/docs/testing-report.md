@@ -216,6 +216,25 @@ sideways scroll with 200 % text. Pictures at 320, 360x640, 390x844, 844x390, 820
 Not tested: a real phone, Android's own font size setting, a real screen reader. The approved pictures for
 `npm run qa:visual` were not renewed, so that command will report differences.
 
+## 5e. Second screen review (28 December 2026)
+
+An independent reviewer listed 17 faults. Each got a check that fails on the code before the fix: the new browser checks were run
+against commit `840f871` and reported 29 problems, and none on the fixed code. Headless Chromium, software WebGL, made-up data.
+
+| Check | Result |
+|---|---|
+| `npx vitest run src/data src/logic src/screens src/ui src/app` | 715 of 716. The one failure, "round-trips every built-in demo", is a negative zero in the side-control-to-mount demo that came with the hands commit of the same day (`6d374a3`), not with this round |
+| `npx tsx scripts/qa/screens.mjs --axe`, 28 screens at 320, 360, 390, 430, 768, 844 and 1440 px, with the behaviour part | no problems |
+| `npx tsx scripts/qa/player.mjs` (now also: keys beside a list, labels at 360 px, the lab's title) | 15 of 15 |
+| `node scripts/qa-flow.mjs` | 27 of 27, no console errors |
+| `npx tsx scripts/qa-platform.mjs` | 83 of 83 |
+| `npx tsx scripts/qa/training.mjs` | all ok |
+| `scripts/qa/compete/flow.mjs` | 126 of 126 |
+| `scripts/qa/gameplan/desktop.mjs` | 31 of 35; the same 4 steps fail on the code before this round |
+
+Not tested: a real phone, a real screen reader, a browser that really has no 3D (it was switched off for the test). There are no
+approved pictures in `tests/visual`, so `npm run qa:visual` compares nothing.
+
 ## 6. Privacy checks
 
 - No `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource` anywhere in `src/` (searched).

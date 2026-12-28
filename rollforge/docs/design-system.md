@@ -131,4 +131,4 @@ Icons: 49 original 24 px line icons, 1.75 px stroke, square caps, drawn in code.
 
 Plain, direct, second person. Sentence case in body copy, uppercase only through the display and label styles.
 Say what is true: "Draft", "Unverified", "n = 6", "No 3D animation yet". No exclamation marks, no hype, no emoji,
-no streak guilt, no XP, levels or badges. British spelling (defence, colour, organiser).
+no streak guilt, no XP, levels or badges. American spelling (defense, color, organizer); `src/data/spelling.test.ts` checks the data and the screens. The youth belt keeps the federation's name, Grey.

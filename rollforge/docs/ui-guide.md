@@ -98,6 +98,10 @@ Charts are hand-written inline SVG with class `chart` (see the classes at the bo
 | A typed date | `dateProblem(value, what)` | Catches 31 February and the year 0026 |
 | A way back | `<a data-back>` or `back()` | Goes back in history, so Android Back does not loop |
 | Restoring a backup | `<RestoreBackup>` | Shows a preview first and offers undo |
+| Deleting something the user made | a function in `data/remove.ts`, then `offerUndo(place, …)`, and `<UndoNote place>` on the list | One transaction takes out everything that belongs to it, and Undo (10 minutes) puts back exactly that |
+| Back on a screen that no tab owns (timer, competition, game plans, settings) | `useState(() => cameFrom(path, fallback))` | Back goes where the user came from, and says so |
+| A date inside a rule text | `readableDates(text)` | One date format on screen; addresses and titles stay as published |
+| Any technique search or picker | `searchTechniques` (ranked by `searchRank`) | Exact name first, everywhere |
 
 ## Voice
 
