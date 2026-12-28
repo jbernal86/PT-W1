@@ -435,7 +435,9 @@ export class Stage {
   }
 
   private lens(): Lens {
-    return { fov: this.camera.fov, aspect: this.camera.aspect, height: this.container.clientHeight || 1, insets: this.insets };
+    // a wide picture has its labels and buttons out in the corners, so much less of its height is taken
+    const insets = this.camera.aspect > 1.2 && this.insets.bottom < 60 ? { top: this.insets.top / 2, bottom: this.insets.bottom / 4 } : this.insets;
+    return { fov: this.camera.fov, aspect: this.camera.aspect, height: this.container.clientHeight || 1, insets };
   }
 
   private direction(preset: CameraPreset): Vector3 {

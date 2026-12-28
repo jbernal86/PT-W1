@@ -37,7 +37,7 @@ export const ENVIRONMENTS: EnvSpec[] = [
   { id: 'forge', name: 'Dark Academy', blurb: 'Low light, black mats, red boundary', background: '#08090b', floor: '#24262c', fog: ['#08090b', 9, 24], key: ['#fff1e2', 2.7], hemi: ['#98a0b0', '#17181c', 0.75], rim: ['#e8ecf5', 2.8], exposure: 1.02, fresnel: 0.28, fill: ['#aab6c8', 0.55], wrap: 0.55, contact: 0.95 },
   { id: 'arena', name: 'Competition Mat', blurb: 'Blue fighting area under arena lights', background: '#05070c', floor: '#2a4166', fog: ['#05070c', 12, 30], key: ['#ffffff', 2.5], hemi: ['#8fa0c8', '#0c0e16', 0.7], rim: ['#cfe0ff', 2.2], exposure: 1.0, fresnel: 0.2, fill: ['#b7c4de', 0.5], wrap: 0.5, contact: 0.95 },
   { id: 'grid', name: 'Charcoal Mat', blurb: 'Nothing but the mat and the athletes', background: '#121316', floor: '#34363b', fog: ['#121316', 6, 16], key: ['#ffffff', 2.5], hemi: ['#a7aebb', '#1b1c20', 0.85], rim: ['#ffffff', 1.8], exposure: 1.0, fresnel: 0.18, fill: ['#b8c2d2', 0.5], wrap: 0.5, contact: 0.9 },
-  { id: 'washitsu', name: 'Traditional Dojo', blurb: 'Tatami, paper screens, warm light', background: '#17120d', floor: '#77694e', fog: ['#17120d', 9, 26], key: ['#ffe6c4', 2.3], hemi: ['#cdb793', '#2a2119', 0.7], rim: ['#ffdcaa', 1.5], exposure: 1.0, fresnel: 0.14, fill: ['#c3cad8', 0.45], wrap: 0.5, contact: 0.9 },
+  { id: 'washitsu', name: 'Traditional Dojo', blurb: 'Tatami, paper screens, warm light', background: '#17120d', floor: '#726b5c', fog: ['#17120d', 9, 26], key: ['#fff0dc', 2.3], hemi: ['#c4b9a4', '#241e19', 0.72], rim: ['#ffdcaa', 1.5], exposure: 1.0, fresnel: 0.14, fill: ['#c3cad8', 0.45], wrap: 0.5, contact: 0.9 },
   { id: 'contrast', name: 'Instructional Studio', blurb: 'Neutral, high contrast, easiest to read', background: '#d9dce0', floor: '#cfd2d7', fog: ['#d9dce0', 8, 20], key: ['#ffffff', 1.9], hemi: ['#ffffff', '#b9bdc4', 1.2], rim: ['#ffffff', 0.5], exposure: 0.94, fresnel: 0.04, fill: ['#e6ebf2', 0.3], wrap: 0.3, contact: 0.65 },
   { id: 'academy', name: 'Day Academy', blurb: 'Bright mats and white walls', background: '#c4c8ce', floor: '#8b96a8', fog: ['#c4c8ce', 10, 28], key: ['#fffaf0', 2.0], hemi: ['#ffffff', '#767c86', 1.05], rim: ['#ffffff', 0.7], exposure: 0.95, fresnel: 0.06, fill: ['#dfe6f0', 0.3], wrap: 0.35, contact: 0.7 },
 ];
@@ -73,8 +73,59 @@ function speckle(c: CanvasRenderingContext2D, w: number, h: number, n: number, a
   }
 }
 
-type Weave = 'vinyl' | 'straw';
+type Weave = 'vinyl' | 'tatami' | 'plank';
 interface Mat { seam: number; weave: Weave; grain: number }
+/** metres covered by one tile of each floor */
+const TILE: Record<Weave, number> = { vinyl: 2, tatami: 4, plank: 2 };
+
+/**
+ * A 4 m x 4 m tile of 1 m x 2 m tatami laid in pairs, each pair turned against its neighbours, the way a dojo floor is
+ * laid. The straw runs the long way of each mat, so the two directions catch the light differently: that, not a ruled
+ * line, is what tells the mats apart.
+ */
+function tatamiTile(m: Mat) {
+  const rand = noise(11);
+  return (c: CanvasRenderingContext2D, s: number) => {
+    const half = s / 2;
+    for (let i = 0; i < 4; i++) {
+      const bx = (i % 2) * half, by = (i >> 1) * half, along = i === 0 || i === 3;
+      for (let k = 0; k < 2; k++) {
+        const x = along ? bx + (k * half) / 2 : bx, y = along ? by : by + (k * half) / 2;
+        const w = along ? half / 2 : half, h = along ? half : half / 2;
+        c.fillStyle = along ? '#ececec' : '#dedede';
+        c.fillRect(x, y, w, h);
+        for (let j = 0; j < (along ? w : h); j += 3) {
+          c.fillStyle = `rgba(0,0,0,${0.02 + rand() * 0.07})`;
+          if (along) c.fillRect(x + j, y, 1.2, h); else c.fillRect(x, y + j, w, 1.2);
+        }
+        // the cloth edge down both long sides
+        c.fillStyle = `rgba(0,0,0,${m.seam})`;
+        if (along) { c.fillRect(x, y, 3, h); c.fillRect(x + w - 3, y, 3, h); } else { c.fillRect(x, y, w, 3); c.fillRect(x, y + h - 3, w, 3); }
+        c.fillStyle = `rgba(0,0,0,${m.seam * 0.5})`;
+        if (along) c.fillRect(x, y, w, 1.5); else c.fillRect(x, y, 1.5, h);
+      }
+    }
+    speckle(c, s, s, 12000, m.grain, rand);
+  };
+}
+
+/** Dark boards running one way, their ends staggered. */
+function plankTile(m: Mat) {
+  const rand = noise(5);
+  return (c: CanvasRenderingContext2D, s: number) => {
+    const n = 10, w = s / n;
+    for (let i = 0; i < n; i++) {
+      const tone = 205 + Math.round(rand() * 45), end = rand() * s;
+      c.fillStyle = `rgb(${tone},${tone},${tone})`;
+      c.fillRect(i * w, 0, w, s);
+      for (let k = 0; k < 7; k++) { c.fillStyle = `rgba(0,0,0,${0.03 + rand() * 0.06})`; c.fillRect(i * w + rand() * w, 0, 1, s); }
+      c.fillStyle = `rgba(0,0,0,${m.seam})`;
+      c.fillRect(i * w, 0, 1.5, s);
+      c.fillRect(i * w, end, w, 1.5);
+    }
+    speckle(c, s, s, 5000, m.grain, rand);
+  };
+}
 
 /**
  * A grey 2 m x 2 m tile of two 1 m x 2 m mats, tinted by the material colour. A seam is a thin shadow with a fainter
@@ -85,15 +136,6 @@ function matTile(m: Mat) {
   return (c: CanvasRenderingContext2D, s: number) => {
     c.fillStyle = '#e6e6e6';
     c.fillRect(0, 0, s, s);
-    if (m.weave === 'straw') {
-      // tatami: fine rows of rush, running along the mat
-      for (let x = 0; x < s; x += 4) {
-        c.fillStyle = `rgba(0,0,0,${0.05 + rand() * 0.09})`;
-        c.fillRect(x, 0, 1.6, s);
-        c.fillStyle = `rgba(255,255,255,${0.04 + rand() * 0.1})`;
-        c.fillRect(x + 2, 0, 1, s);
-      }
-    }
     speckle(c, s, s, 9000, m.grain, rand);
     const seam = (x: number, y: number, w: number, h: number) => {
       c.fillStyle = `rgba(0,0,0,${m.seam})`;
@@ -113,8 +155,9 @@ export function buildEnvironment(id: EnvironmentId): Group {
 
   /** A piece of floor, `w` x `d` metres around (x, z). Seams line up between pieces. */
   const floor = (color: string, w: number, d: number, m: Mat = vinyl, x = 0, z = 0, y = 0, rough = 0.86) => {
-    const tex = canvasTex(512, 512, matTile(m), [w / 2, d / 2]);
-    tex.offset.set((x - w / 2) / 2, -(z + d / 2) / 2);
+    const t = TILE[m.weave], px = m.weave === 'tatami' ? 1024 : 512;
+    const tex = canvasTex(px, px, (m.weave === 'tatami' ? tatamiTile : m.weave === 'plank' ? plankTile : matTile)(m), [w / t, d / t]);
+    tex.offset.set((x - w / 2) / t, -(z + d / 2) / t);
     const mesh = new Mesh(new PlaneGeometry(w, d), new MeshStandardMaterial({ map: tex, color, roughness: rough, metalness: 0 }));
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, y, z);
@@ -210,9 +253,11 @@ export function buildEnvironment(id: EnvironmentId): Group {
       }
     });
   } else if (id === 'washitsu') {
-    // mats laid as in a dojo: each with its own cloth border, straw running the long way
-    floor('#8c7a58', 28, 28, { seam: 0.55, weave: 'straw', grain: 0.07 }, 0, 0, 0, 0.95);
-    pool('#17120d', 0.78);
+    // an 8 m square of pale tatami set into a dark board floor
+    floor('#3d2b1e', 28, 28, { seam: 0.5, weave: 'plank', grain: 0.05 }, 0, 0, 0, 0.6);
+    floor('#80796a', 8, 8, { seam: 0.42, weave: 'tatami', grain: 0.06 }, 0, 0, 0.001, 0.95);
+    square('#251a12', 4.06, 0.12, 0.002);
+    pool('#17120d', 0.8);
     walls(4.2, 1.8, (c, w, h) => {
       band(c, w, h, 4.2, 0, 4.2, '#20170f');
       band(c, w, h, 4.2, 0, 0.55, '#2e2014'); // wooden skirting

@@ -128,7 +128,7 @@ async function behaviour() {
   };
   { // focus rings, skip link, focus on the heading, one study-plan count
     const { ctx, page, go } = await start(390, 844);
-    const FOCUS = { '#/home': ['.btn.primary', '.nav a', '.next a, .next button', '.topbar a, .topbar button', '.hero-custom'], '#/learn': ['.search input', '.chips.scroll > *', '.rail > *', '.item'], '#/learn/t/scissor-sweep': ['.transport .play', '.tools .seg [aria-pressed=false]', '.tools .seg [aria-pressed=true]', '[role=radio]', '.actionbar .btn.primary'], '#/train': ['[role=tab][aria-selected=true]', '[role=tab][aria-selected=false]', '.item'], '#/learn/curriculum': ['.belt-pick button', '.stripe-pick [role=tab]', '[role=checkbox]'], '#/compete/sim': ['.cp-act', '.cp-clockmain', 'select'], '#/settings/training': ['.stepper button', '.chip'] };
+    const FOCUS = { '#/home': ['.btn.primary', '.nav a', '.next a, .next button', '.topbar a, .topbar button', '.hero-custom'], '#/learn': ['.search input', '.chips.scroll > *', '.rail > *', '.item'], '#/learn/t/scissor-sweep': ['.transport .play', '.transport .speed', '.player .cap-step', '[role=radio]', '.actionbar .btn.primary'], '#/train': ['[role=tab][aria-selected=true]', '[role=tab][aria-selected=false]', '.item'], '#/learn/curriculum': ['.belt-pick button', '.stripe-pick [role=tab]', '[role=checkbox]'], '#/compete/sim': ['.cp-act', '.cp-clockmain', 'select'], '#/settings/training': ['.stepper button', '.chip'] };
     for (const [hash, sels] of Object.entries(FOCUS)) {
       await go(hash);
       for (const s of sels) {
@@ -136,6 +136,13 @@ async function behaviour() {
         const r = await ring(page, s);
         if (r < 0.9) bad(`focus: ${s} on ${hash} has no clear ring (${r.toFixed(2)} of its outline changes)`);
       }
+    }
+    await go('#/learn/t/scissor-sweep'); // the speeds open from their button; the chosen one and the others both show focus
+    await page.locator('.transport .speed').click();
+    for (const s of ['.player-speed [aria-pressed=false]', '.player-speed [aria-pressed=true]']) {
+      if (!(await page.locator(s).count())) { bad(`focus: nothing matches ${s} in the speed panel`); continue; }
+      const r = await ring(page, s);
+      if (r < 0.9) bad(`focus: ${s} has no clear ring (${r.toFixed(2)} of its outline changes)`);
     }
     await go('#/train'); // arrow keys move along a row of tabs, take the page with them and keep focus on the tab
     await page.locator('[role=tab][aria-selected=true]').focus();
@@ -199,7 +206,7 @@ async function behaviour() {
       const out = [];
       if (bar.top < nav - 1 && bar.bottom > nav + 1) out.push('the action bar');
       const end = bar.top < nav - 1 ? bar.top : nav;
-      for (const e of document.querySelectorAll('.player .transport, .player .tools')) { const r = e.getBoundingClientRect(); if (r.top < end - 1 && r.bottom > end + 1) out.push(`.${e.className}`); }
+      for (const e of document.querySelectorAll('.player .transport, .player .player-scrubrow')) { const r = e.getBoundingClientRect(); if (r.top < end - 1 && r.bottom > end + 1) out.push(`.${e.className}`); }
       return out;
     });
     if (cut.length) bad(`technique page: ${cut.join(' and ')} cut off at ${w}x${h}`);

@@ -350,10 +350,10 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <div className="hud player-draft"><span className="tag draft" title="Animation made by the ROLLFORGE team. Not yet checked by a qualified instructor.">Draft animation</span></div>
         )}
         <div className="hud player-low">
-          {st.planning && <div role="status"><span className="tag lead">Working out the movement</span></div>}
+          {st.planning && <div className="player-plan" role="status"><span className="tag lead">Working out the movement</span></div>}
           {st.free && <button type="button" className="chip player-reset" onClick={() => stage?.resetView(!calm())}>Reset view</button>}
         </div>
-        {panel === 'none' && (
+        {panel === 'none' && webglAvailable() && (
           <div className="hud player-fabs">
             {full && !(head && sideways) && optionsButton('player-fab')}
             <button type="button" className="player-fab" aria-label="Camera angles" aria-expanded={false} data-opens="camera" onClick={() => toggle('camera')}><ICamera size={22} /></button>

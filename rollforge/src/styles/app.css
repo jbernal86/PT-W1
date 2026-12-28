@@ -711,6 +711,7 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
   .actionbar { position: static; }
 
   .player { display: grid; grid-template-columns: minmax(0, 1fr) 288px; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'vp cap' 'vp bar'; height: calc(100dvh - var(--top-h) - var(--safe-t) - 12px); }
+  .player:not(.study) { grid-template-columns: minmax(0, 1fr) 312px; } /* the options button joins the transport there */
   .player.study { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'vp head' 'vp cap' 'vp bar'; }
   .player .ph-compact { grid-area: head; border-left: 1px solid var(--line); }
   .player.fit { height: auto; flex: 1; min-height: 0; }
