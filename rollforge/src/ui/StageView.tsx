@@ -5,10 +5,14 @@ import { loadViewPrefs, saveViewPrefs, type ViewPrefs } from '../app/viewPrefs';
 import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
 import { prepareClips } from '../engine/clips';
-import { ALL_DEMOS } from '../demos';
+import { ALL_DEMOS, demoById } from '../demos';
+import { useRoute } from '../app/router';
+import type { DemoMoment } from '../data/types';
+import { bookmarksFor } from '../logic/studyNotes';
+import { AddNoteSheet, useStoredNotes } from './study';
 import type { CameraPreset, TechniqueDemo } from '../engine/demo';
 import type { PairPose } from '../engine/pose';
-import { ICamera, IDown, IFrameB, IFrameF, IFull, ILoop, IMore, IPause, IPlay, IStepB, IStepF } from './icons';
+import { IBookmark, ICamera, IDown, IFrameB, IFrameF, IFull, ILoop, IMore, IPause, IPlay, IStepB, IStepF } from './icons';
 import { Loader, useMedia } from './kit';
 import { CameraPanel, OptionsSheet, Pop, SpeedPanel, StepsPanel, speedLabel, type Shown } from './PlayerPanels';
 import { layoutLabels, type Box } from './labelLayout';
@@ -218,6 +222,14 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
   const returnTo = useRef<Panel>('none');
   const lastStep = useRef(-1);
   const startPrefs = useRef(prefs);
+  // notes can be tied to an exact moment of a library movement, and a link can open the player on that moment
+  const [moment, setMoment] = useState<DemoMoment | null>(null);
+  const known = !!demoById(demo.id);
+  const notes = useStoredNotes();
+  const marks = useMemo(() => bookmarksFor(notes ?? [], demo.id), [notes, demo.id]);
+  const { query } = useRoute();
+  const atStep = query.get('step'), atTime = query.get('at');
+  const opened = useRef('');
 
   const handleStage = useCallback((s: Stage | null) => {
     if (s) {
@@ -242,6 +254,20 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
     if (!first) stage.followStep(!stage.calm);
   }, [st.step, stage]);
   useEffect(() => { lastStep.current = -1; }, [demo]);
+  useEffect(() => {
+    const key = `${demo.id}|${atStep}|${atTime}`;
+    if (!stage || st.planning || (atStep === null && atTime === null) || opened.current === key) return;
+    let alive = true;
+    // asked twice, as above: the bodies first, then the planned movement
+    void stage.ready.then(() => stage.ready).then(() => {
+      if (!alive) return;
+      opened.current = key;
+      stage.pause();
+      const time = Number(atTime), step = Math.min(demo.steps.length - 1, Math.max(0, Number(atStep) - 1 || 0));
+      if (atTime !== null && Number.isFinite(time)) stage.seek(time); else stage.gotoStep(step, true);
+    });
+    return () => { alive = false; };
+  }, [stage, st.planning, demo, atStep, atTime]);
   useEffect(() => { if (stage && stage.mirror !== mirror) stage.setMirror(mirror); }, [stage, demo.id, mirror]);
 
   useEffect(() => {
@@ -432,13 +458,33 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
       )}
 
       {options && (
-        <OptionsSheet demo={demo} show={show} cutaway={prefs.cutaway} mirror={st.mirror} canFullScreen={canFull}
+        <OptionsSheet demo={demo} study={known && (
+            <div className="stack tight">
+              <span className="label">Study</span>
+              <div className="row wrap">
+                <button type="button" className="btn sm" onClick={() => { stage?.pause(); setOptions(false); setMoment({ demoId: demo.id, step: st.step, time: Math.round(st.time * 10) / 10 }); }}>
+                  <IBookmark size={18} />Bookmark or ask about this moment
+                </button>
+              </div>
+              {marks.length > 0 && (
+                <div className="list" role="group" aria-label="Your moments in this movement">
+                  {marks.map((n) => (
+                    <button key={n.id} type="button" className="item" onClick={() => { setOptions(false); stage?.pause(); if (n.moment!.time !== undefined) stage?.seek(n.moment!.time); else stage?.gotoStep(n.moment!.step, true); }}>
+                      <span className="grow"><span className="item-t" style={{ display: 'block' }}>{n.text || demo.steps[n.moment!.step]?.title || 'Bookmark'}</span><span className="item-s">Step {n.moment!.step + 1}{n.status === 'done' ? ' · done' : ''}</span></span>
+                      <IPlay size={18} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )} show={show} cutaway={prefs.cutaway} mirror={st.mirror} canFullScreen={canFull}
           onClose={() => setOptions(false)} onShow={setShow} onCutaway={(cutaway) => keep({ cutaway })} onMirror={(m) => stage?.setMirror(m)}
           onReplay={() => { setOptions(false); stage?.seek(0); stage?.play(); }}
           onViews={() => { setOptions(false); setPanel('camera'); }}
           onFullScreen={() => { setOptions(false); fullscreen(); }}
           scene={scene?.(() => setOptions(false))} />
       )}
+      {moment && <AddNoteSheet kind="bookmark" context={{ moment }} onClose={() => setMoment(null)} />}
     </div>
     </>
   );

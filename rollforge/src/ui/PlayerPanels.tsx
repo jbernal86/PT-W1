@@ -91,8 +91,11 @@ export function StepsPanel({ demo, step, mistakes, onStep }: { demo: TechniqueDe
   );
 }
 
-export function OptionsSheet({ demo, show, cutaway, mirror, canFullScreen, onClose, onShow, onCutaway, onMirror, onReplay, onViews, onFullScreen, scene }: {
-  demo: TechniqueDemo; show: Shown; cutaway: boolean; mirror: boolean; canFullScreen: boolean;
+export function OptionsSheet({ demo, study, show, cutaway, mirror, canFullScreen, onClose, onShow, onCutaway, onMirror, onReplay, onViews, onFullScreen, scene }: {
+  demo: TechniqueDemo;
+  /** notes on the moment being watched (nothing for a movement that is not in the library) */
+  study?: ReactNode;
+  show: Shown; cutaway: boolean; mirror: boolean; canFullScreen: boolean;
   onClose: () => void; onShow: (s: Shown) => void; onCutaway: (on: boolean) => void; onMirror: (on: boolean) => void;
   onReplay: () => void; onViews: () => void; onFullScreen: () => void;
   /** what the screen adds about the scene (Lab: room, graphics, athletes) */
@@ -104,6 +107,7 @@ export function OptionsSheet({ demo, show, cutaway, mirror, canFullScreen, onClo
   return (
     <Sheet title="Player options" onClose={onClose}>
       <div className="player-opts">
+        {study}
         <div className="stack tight">
           <span className="label">View</span>
           <div className="row wrap">
