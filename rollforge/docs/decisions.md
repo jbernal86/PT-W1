@@ -4,6 +4,12 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-28 | A marked part gets an outline in a color neither athlete wears; the limb keeps its own color | Painted red, one athlete's arm read as part of the other's red trousers. The tint also followed partial skin weights and left a pink patch |
+| 2026-12-28 | On phones the Lab and technique pages hide the top and tab bars while the player is on them | The scene had 32–58 % of the screen; Back, the star and the options are all that watching needs |
+| 2026-12-28 | The camera is framed on each step's grips, marked parts and both trunks, and turned a little from the authored angle only where something hides them | A fixed angle and distance left the athletes small. Turning far from the authored side would lose the point of the step |
+| 2026-12-28 | Attacker and Defender views look from behind and above that athlete | Through their own eyes the screen was one face at arm's length |
+| 2026-12-28 | The traditional dojo is 1 m x 2 m tatami in turned pairs inside dark boards | One ruled grid of tatami read as graph paper |
+| 2026-12-28 | The instruction under the scene keeps three lines of height on phones | A scene that changes size at every step makes the camera jump |
 | 2026-12-28 | Back-control hooks are held by name: each ankle and toe against the inner side of the thigh on that side, each knee beside that hip, for the whole clip | Both feet sat on the belly and every check passed: nothing said where a hook goes |
 | 2026-12-28 | The scissor sweep opens with a side camera and each step picks the side that shows its leg | From behind the bottom player their head filled the frame and hid the guard |
 | 2026-12-28 | A locked arm says which of the partner's arms it goes under (`under` on the arm), and both the planner and the checks use it | A figure-four drawn with the forearm over the arm passed every collision check and taught the wrong lock |

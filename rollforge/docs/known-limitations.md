@@ -87,6 +87,20 @@ Written to be read before trusting the app with anything that matters. Nothing h
 - **One old-look case is not upgraded.** A profile that kept the old grey mannequin but had switched to no-gi counts as
   customised and stays grey until a skin tone is chosen.
 
+## 3D player and camera
+
+- **Framing uses joints and body capsules, not the drawn mesh.** A sleeve, hair or a stretched-out foot can reach the edge
+  of the picture. In "Grip close-up" a head can be cut off.
+- **"Best angle" keeps both bodies' trunks in view.** A step that is only about a grip is not zoomed to the hands; "Grip
+  close-up" is one tap further.
+- **See-through fades a whole athlete**, not only the part in the way, and two faded bodies on top of each other are hard
+  to read.
+- **Scene share on technique pages** is 56–59 % on phones 820 px or taller (the page below is left showing), and about
+  48 % at 200 % text.
+- **The study layout has no Log button on the Lab.** Back, or the technique notes, lead to it.
+- **Full screen is not offered where the browser has none** (iPhone Safari).
+- **Touch was tested with a mouse and emulated taps only.** Pinch, two-finger pan and double-tap need a real phone.
+
 ## Editor, game plans and competition
 
 - **The pose editor is a developer tool.** It edits joint targets and keyframes with numeric fields and drag handles; it is not

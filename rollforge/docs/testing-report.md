@@ -326,3 +326,38 @@ belt line, bottom leg flat outside the knee, pull, chop, roll to mount; no leg l
 sleeve hands come up to 13 cm off their grips on some body pairs; an arm target is missed by up to 15 cm as the attacker
 comes up; a hand or forearm turns faster than a real one (up to about 1,200° a second).
 
+## 10. Player, camera, rooms and marking (28 December 2026)
+
+Headless Chromium, software WebGL, made-up data. **No physical phone, no screen reader.**
+
+Share of the screen's height given to the 3D view, before (commit `3267075`) and after. The landscape rows are share of
+the screen's area.
+
+| Size | Lab before | Lab after | Technique before | Technique after |
+|---|---|---|---|---|
+| 360×740 | 49 % | 65 % | 32 % | 65 % |
+| 384×673 | 44 % | 62 % | 37 % | 62 % |
+| 390×844 | 55 % | 69 % | 36 % | 56 % |
+| 412×915 | 58 % | 72 % | 41 % | 59 % |
+| 844×390 | 45 % | 66 % | 50 % | 66 % |
+| 915×412 | 49 % | 69 % | 54 % | 69 % |
+
+| Check | Result |
+|---|---|
+| `npm run check` | exit 0; 853 tests in 44 files. One earlier run had a planner test pass its 5 s limit while the machine was loaded; it passed alone and on the rerun |
+| `scripts/qa/player.mjs` (now also: share and targets at four phone sizes, camera views, Escape and focus, drag, double-click, options, skeleton, "Auto camera" off, no extra WebGL contexts) | all pass |
+| `scripts/qa/screens.mjs --axe`, 28 screens at 7 sizes, without WebGL | one run: two timing failures under load (library pane, a heading), both gone on a rerun of the behavior part |
+| `node scripts/quality.mjs mobile` | 1 of 1 |
+| `scripts/qa-flow.mjs` | 27 of 27, no console errors |
+| `scripts/qa-platform.mjs` | 83 of 83 |
+| axe on the study layout with WebGL: main, camera, options, speed and step panels | no violations |
+| `scripts/qa/editor/mobile.mjs` (pointed at this server) | 19 of 25; the same six fail on `3267075` |
+| `scripts/qa/editor/desktop.mjs` (same) | 76 of 83; `3267075` gives 75 of 83, and these seven are among its failures |
+
+Looked at in pictures: the four portrait and two landscape sizes on both screens, 1280×800 and 768×1024, the editor
+preview, 200 % text, every camera view on the Americana, "Best angle" on every step of the five technique demos, all six
+rooms, and each panel. `npm run qa:visual` has no approved pictures to compare with.
+
+Not tested: pinch and two-finger pan, full screen on a device, TalkBack or VoiceOver, safe-area insets, frame rate with
+the outline pass on a phone GPU, and a kit in each of the other two marking colors on screen (unit-tested only).
+
