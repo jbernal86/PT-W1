@@ -10,6 +10,12 @@ Written to be read before trusting the app with anything that matters. Nothing h
   are missing. Treat all of it as a study aid to check against your own coach.
 - **Open technical questions** are listed per record in `docs/technique-database.md` ("Open questions for instructor review").
 - **Alternative names** in Portuguese and Japanese were written from memory and need a native-speaker check.
+- **Four demos are known to be wrong somewhere** and say so in their data (`beingCorrected`): the rear naked choke (arms
+  pass through both athletes and the choking arm leaves the neck: the worst of them), the Americana (the threading arm
+  passes into the partner for a moment as the lock opens), the scissor sweep (one hand snaps round on one body pair) and
+  back control (the defender's arms overlap on most other body pairs). Their tests fail where they are wrong, so
+  `npm test` and `npm run check` do not pass. Details: `docs/technique-inventory.md`.
+- **The `beingCorrected` sentence is only shown if the player reads it.**
 - **3D demos show the shape of a technique, not its fine detail.** Grips are approximate attachments, not finger-accurate.
   There is no cloth simulation: the gi is part of the body surface, so collar and sleeve grips are shown at anchor points.
   No arm or leg passes more than 2.5 cm (middle of the limb) through the partner on the 11 body pairs; smaller

@@ -4,26 +4,27 @@
 They were written by the development team from widely taught fundamentals. The checks cover mechanics only. They do not say
 whether a technique is taught correctly.
 
-Facts below were read from `src/demos/` and from `npm run check:demos` on 27 December 2026 (build 3).
+Facts below were read from `src/demos/` and from `npm run check:demos` on 28 December 2026. Every record, with errors and
+what was seen: `docs/technique-inventory.md` (generated).
 
 ## 1. Bundled demos
 
 Duration is the time of the last key. "Paired" means both athletes are shown; "solo" means only athlete A.
 
-| id | Name | Linked technique id | Kind | Solo / paired | Duration (s) | Keys | Steps | Checker notes (no errors) |
-|---|---|---|---|---|---|---|---|---|
-| `pos-stance` | Standing — collar tie | – | position | paired | 2 | 2 | 1 | 0 notes |
-| `pos-closed-guard` | Closed guard | `closed-guard-position` | position | paired | 2 | 2 | 1 | 0 notes |
-| `pos-side-control` | Side control | `side-control-position` | position | paired | 2 | 2 | 1 | 0 notes |
-| `pos-mount` | Mount | `mount-position` | position | paired | 2 | 2 | 1 | 0 notes |
-| `pos-back-control` | Back control | `back-control-position` | position | paired | 2 | 2 | 1 | 0 notes |
-| `tech-hip-escape` | Hip escape (shrimp) | `hip-escape` | technique | solo | 4.6 | 6 | 4 | left foot slides at 1.7 s |
-| `tech-side-to-mount` | Side control to mount — knee slide | `side-control-to-mount` | technique | paired | 7.8 | 12 | 4 | toes 2 cm below the mat at 1.0 s; B's elbow nearly folded shut at 4.0 s |
-| `tech-americana-mount` | Americana from mount | `americana-from-mount` | technique | paired | 7.8 | 17 | 4 | 0 notes |
-| `tech-rnc` | Rear naked choke | `rear-naked-choke` | technique | paired | 7.8 | 20 | 5 | 0 notes |
-| `tech-scissor-sweep` | Scissor sweep | `scissor-sweep` | technique | paired | 7.6 | 14 | 5 | right hand 7 cm off its grip at 4.0 s |
+| id | Name | Linked technique id | Kind | Solo / paired | State (reference bodies, 11 pairs) |
+|---|---|---|---|---|---|
+| `pos-stance` | Standing — collar tie | – | position | paired | clean |
+| `pos-closed-guard` | Closed guard | `closed-guard-position` | position | paired | clean |
+| `pos-side-control` | Side control | `side-control-position` | position | paired | clean |
+| `pos-mount` | Mount | `mount-position` | position | paired | clean |
+| `pos-back-control` | Back control | `back-control-position` | position | paired | being corrected (other body pairs) |
+| `tech-hip-escape` | Hip escape (shrimp) | `hip-escape` | technique | solo | no errors, warnings |
+| `tech-side-to-mount` | Side control to mount — knee slide | `side-control-to-mount` | technique | paired | no errors, warnings |
+| `tech-americana-mount` | Americana from mount | `americana-from-mount` | technique | paired | being corrected |
+| `tech-rnc` | Rear naked choke | `rear-naked-choke` | technique | paired | being corrected |
+| `tech-scissor-sweep` | Scissor sweep | `scissor-sweep` | technique | gi only, paired | being corrected (one body pair) |
 
-All are drafts and work for gi and no-gi.
+All are drafts. All but the scissor sweep work for gi and no-gi.
 
 ## 2. Avatar idle
 
@@ -48,9 +49,9 @@ stay inside joint limits, and speeds are smoothed. The checker then samples the 
 | Needed contact lost (`src/demos/holds.ts`) | 2 cm gap | 4.5 cm gap |
 | Elbow, knee or hip past its limit | near the limit | – |
 
-`npm run check:demos` runs the default pair of athletes. `npm run check:demos -- <id> --bodies` runs the 11 pairs in
-`src/demos/bodies.ts` (short, tall, light, heavy, his and her builds, both ways round). On 27 December 2026 all technique demos
-had 0 errors on all pairs. Warnings remain, mostly in the scissor sweep: 2 to 8 per pair, a few centimetres for a moment.
+Since 28 December 2026 joint ranges are those of `src/engine/anatomy.ts`, and spinning limbs and contacts that skate are
+also errors. `npm run check:demos` runs the default pair of athletes; `npm run check:demos -- <id> --bodies` runs the 11
+pairs in `src/demos/bodies.ts`. Not all demos pass: see the table above and the testing report, section 10.
 
 The limits compare simplified bodies (capsules), so small surface contact in the picture is still possible.
 
@@ -75,7 +76,7 @@ They are always tagged Draft and are not part of this registry.
 
 | Check | Result | Source |
 |---|---|---|
-| Every demo moves without mechanical errors on the default pair, mirrored, and on the harder body pairs; ids and links valid; all draft | Pass | `src/demos/demos.test.ts` |
+| Every demo moves without mechanical errors on the default pair, mirrored, and on the harder body pairs; ids and links valid; all draft | **Fails** for the Americana and the rear naked choke | `src/demos/demos.test.ts` |
 | Build 2's ghosting leg is still caught by the checker | Pass | `src/engine/motionCheck.test.ts` |
 | Every technique demo watched from 8 views | See the testing report | `scripts/qa/motion-views.mjs` |
 | A technique demo loads with both athletes and playback advances | Pass | `scripts/qa-flow.mjs` check 5 (testing report section 2) |
