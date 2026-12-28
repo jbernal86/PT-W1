@@ -100,7 +100,7 @@
 | RN-06 | No big backward arch or head yank in a training demo | `left` |
 | RN-07 | Release: both arms come fully off the neck at the tap, **within a fraction of a second on screen** | `front` |
 
-**Safety text the app can stand behind:** loss of consciousness can come within seconds. In a study of a police neck restraint (not the jiu-jitsu choke itself), eye fixation came at about 9.5 s on average in the 16 of 24 officers who reached it [M10]. Tap early; release at once.
+**Safety text the app can stand behind:** loss of consciousness can come within seconds. According to PubMed, in a study of a police neck restraint (not the jiu-jitsu choke itself), eye fixation came at about 9.5 s on average in the 16 of 24 officers who reached it ([Mitchell et al. 2012](https://doi.org/10.1152/japplphysiol.00592.2011)) [M10]. Tap early; release at once.
 
 **Sources disagree** on the second hand (behind the head [M7]; on the opposite shoulder, "don't palm the head" [M9]; own shoulders [M8]). The demo's "behind the head" is the common beginner version; keep it and do not call it the only way. Ways of forcing a tucked chin (jaw or nose pressure) should not be animated for training.
 
