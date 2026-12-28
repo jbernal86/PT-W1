@@ -2,15 +2,22 @@
 // official rule / competition legality), and every non-suggested line repeats that label. Nothing here awards or predicts a rank.
 import { useEffect, useMemo, useState } from 'react';
 import { useDraftState } from '../app/useDraft';
-import { db, kvGet, kvSet, localIso, uid, useLive, useProfile, useProgress, progressMap } from '../data/db';
-import type { CurriculumItem, CurriculumMark, CurriculumStage, RequirementOrigin } from '../data/types';
-import { techniqueById } from '../data/techniques';
+import { db, kvGet, kvSet, localIso, useLive, useProfile, useProgress, progressMap } from '../data/db';
+import type { CurriculumItem, CurriculumMark, CurriculumSection, CurriculumStage, RequirementOrigin } from '../data/types';
+import { TECHNIQUES, searchTechniques, techniqueById } from '../data/techniques';
+import { PROFICIENCY_LABEL } from '../data/types';
+import { SECTION_LABEL } from '../data/curriculumGuide';
+import { addOwnItem, setItemHidden } from '../data/studyItems';
+import { levelView } from '../logic/levelGuide';
 import { CURRICULUM, OFFICIAL_NOTES, PROMOTION_DISCLAIMER, YOUTH_DISCLAIMER, stageId, withMovedMarks } from '../data/curriculum';
 import { studyCount, studyItemDone } from '../logic/studyPlan';
 import { sentenceCase } from '../ui/names';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
-import { back, href } from '../app/router';
+import { back, href, useRoute } from '../app/router';
+import { TechRow } from '../ui/study';
+import { withShownNames } from '../ui/shownNames';
 import { Belt, Collapsible, Confirm, DraftNote, Field, Meter, PageHeader, PageSkeleton, Pip, Seg, Sheet, arrowKeys, tabPanel, useSave } from '../ui/kit';
+import '../styles/study.css';
 import { IBack, ICheck, IChevron, IDown, IInfo, ILab, IPlus, ITrash } from '../ui/icons';
 
 export const ORIGIN_LABEL: Record<RequirementOrigin, string> = {
@@ -40,6 +47,7 @@ export function Curriculum() {
   const [system, setSystem] = useState<'adult' | 'youth'>('adult');
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [remove, setRemove] = useState<CurriculumMark | null>(null);
   // The notice is shown in full the first time, then as one line that expands on request. It is never removed.
   const [noticeFull, setNoticeFull] = useState(true);
@@ -50,12 +58,15 @@ export function Curriculum() {
   }, []);
 
   const currentId = profile ? stageId(profile.rank) : null;
-  useEffect(() => { if (profile && openId === null) { setSystem(profile.rank.system); setOpenId(stageId(profile.rank)); } }, [profile, openId]);
+  // a link from a technique can ask for the stage that first suggests it
+  const asked = CURRICULUM.find((s) => s.id === useRoute().query.get('stage'));
+  useEffect(() => { if (profile && openId === null) { setSystem(asked?.system ?? profile.rank.system); setOpenId(asked?.id ?? stageId(profile.rank)); } }, [profile, openId, asked]);
 
   const stages = useMemo(() => CURRICULUM.filter((s) => s.system === system), [system]);
   const stage = stages.find((s) => s.id === openId) ?? stages[0];
   const belts = useMemo(() => [...new Set(stages.map((s) => s.belt))], [stages]);
-  if (!profile || !stage) return <PageSkeleton label="Opening the study plan" />;
+  const view = useMemo(() => (stage ? levelView(stage.id, { curriculum: CURRICULUM, techniques: TECHNIQUES, marks: stored, progress, now: new Date() }) : undefined), [stage, stored, progress]);
+  if (!profile || !stage || !view) return <PageSkeleton label="Opening the study plan" />;
 
   const current = CURRICULUM.find((s) => s.id === currentId);
   const beltStages = stages.filter((s) => s.belt === stage.belt);
@@ -69,6 +80,9 @@ export function Curriculum() {
   const goMine = () => { if (current) { setSystem(current.system); setOpenId(current.id); } };
 
   const custom = marks.filter((m) => m.stageId === stage.id && m.custom);
+  const aside = new Set(view.hidden.map((i) => i.id));
+  // an added line filed under a part of the guidance is shown with that part, not in the lists below
+  const listed = custom.filter((m) => !m.custom!.section && !aside.has(m.itemId));
   const isDone = (it: CurriculumItem) => studyItemDone(stage.id, it, marks, pm);
   const toggle = async (it: CurriculumItem, customMark?: CurriculumMark) => {
     const id = `${stage.id}:${it.id}`;
@@ -79,7 +93,7 @@ export function Curriculum() {
   const wholeBelt = (i: CurriculumItem) => i.scope === 'belt' && (i.origin === 'official' || i.origin === 'legality');
   const beltFacts = stage.items.filter(wholeBelt);
   const groups: { origin: RequirementOrigin; items: CurriculumItem[] }[] = (['suggested', 'academy', 'personal', 'official', 'legality'] as RequirementOrigin[]).map((origin) => ({
-    origin, items: [...stage.items.filter((i) => i.origin === origin && !wholeBelt(i)), ...custom.filter((m) => m.custom!.origin === origin).map((m) => m.custom!)],
+    origin, items: [...stage.items.filter((i) => i.origin === origin && !wholeBelt(i) && !aside.has(i.id)), ...listed.filter((m) => m.custom!.origin === origin).map((m) => m.custom!)],
   })).filter((g) => g.items.length);
   const { done: doneCount, total } = studyCount(stage, marks, pm);
   const isCurrent = stage.id === currentId;
@@ -151,6 +165,30 @@ export function Curriculum() {
         {stage.system === 'youth' && <p className="small muted">{YOUTH_DISCLAIMER}</p>}
       </section>
 
+      <section className="stack tight" aria-label="Guidance for this stage">
+        <div className="section-h"><h2>What to understand</h2><span className="tag">Suggested</span></div>
+        <p className="tiny dim">{view.notice}</p>
+        <div className="folds">
+          {view.sections.filter((x) => x.suggested.length || x.own.length).map((x, i) => (
+            <Collapsible key={`${stage.id}:${x.key}`} level={3} title={x.label} meta={x.suggested.length + x.own.length} defaultOpen={i === 0}>
+              <ul className="prose small">{x.suggested.map((line) => <li key={line}>{withShownNames(line)}</li>)}</ul>
+              {x.own.map((o) => {
+                const cm = custom.find((m) => m.itemId === o.itemId);
+                const t = o.techniqueId ? techniqueById(o.techniqueId) : undefined;
+                return (
+                  <div key={o.itemId} className="row" style={{ alignItems: 'center', gap: 8 }}>
+                    <Tick done={o.done} label={t ? sentenceCase(t.name) : o.text ?? ''} onClick={() => toggle({ id: o.itemId, origin: o.origin, techniqueId: o.techniqueId }, cm)} />
+                    <span className="grow small">{t ? <a className="linkish st-link" href={href('/learn/t/' + t.id)}>{sentenceCase(t.name)}</a> : o.text}</span>
+                    <span className={`tag ${ORIGIN_TAG[o.origin]}`}>{ORIGIN_LABEL[o.origin]}</span>
+                    {cm && <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button>}
+                  </div>
+                );
+              })}
+            </Collapsible>
+          ))}
+        </div>
+      </section>
+
       {groups.map((g) => {
         const informational = g.origin === 'official' || g.origin === 'legality';
         return (
@@ -164,12 +202,7 @@ export function Curriculum() {
                 const done = isDone(it);
                 return (
                   <div key={it.id} className="item" style={{ alignItems: 'flex-start', padding: informational ? '10px 6px' : '6px 6px 6px 0' }}>
-                    {!informational && (
-                      <button role="checkbox" aria-checked={done} aria-label={t ? sentenceCase(t.name) : it.text ?? it.id} onClick={() => toggle(it, cm)}
-                        style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center' }}>
-                        <span style={{ width: 26, height: 26, display: 'grid', placeItems: 'center', border: `1px solid ${done ? 'var(--ti-2)' : 'var(--ti-1)'}`, background: done ? 'var(--ti-2)' : 'transparent', color: 'var(--ob-0)', borderRadius: 2 }}>{done && <ICheck size={18} />}</span>
-                      </button>
-                    )}
+                    {!informational && <Tick done={done} label={t ? sentenceCase(t.name) : it.text ?? it.id} onClick={() => toggle(it, cm)} />}
                     <div className="grow" style={{ paddingTop: informational || t ? 0 : 8 }}>
                       {t ? (
                         <a href={href('/learn/t/' + t.id)} className="row" style={{ gap: 8, minHeight: 44 }}>
@@ -186,7 +219,8 @@ export function Curriculum() {
                         </div>
                       )}
                     </div>
-                    {cm ? <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button> : t ? <a href={href('/learn/t/' + t.id)} aria-label={`Open ${sentenceCase(t.name)}`} style={{ minWidth: 44, minHeight: 44, display: 'grid', placeItems: 'center' }}><IChevron className="chev" size={18} /></a> : null}
+                    {editing && !informational && !cm ? <button className="btn sm" style={{ alignSelf: 'center' }} aria-label={`Set aside: ${t ? t.name : it.text ?? ''}`} onClick={() => save(() => setItemHidden(stage.id, it.id, true), 'Set aside')}>Set aside</button>
+                      : cm ? <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button> : t ? <a href={href('/learn/t/' + t.id)} aria-label={`Open ${sentenceCase(t.name)}`} style={{ minWidth: 44, minHeight: 44, display: 'grid', placeItems: 'center' }}><IChevron className="chev" size={18} /></a> : null}
                   </div>
                 );
               })}
@@ -197,9 +231,38 @@ export function Curriculum() {
 
       </div>
 
-      <button className="btn block" onClick={() => setAdding(true)}><IPlus size={18} />Add an academy or personal item</button>
+      <div className="stack tight">
+        <button className="btn block" onClick={() => setAdding(true)}><IPlus size={18} />Add an academy or personal item</button>
+        <button className="btn ghost block" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? 'Done choosing' : 'Choose what to show'}</button>
+      </div>
 
       <div className="folds">
+        {view.hidden.length > 0 && (
+          <Collapsible title="Set aside" meta={view.hidden.length}>
+            {view.hidden.map((it) => (
+              <div key={it.id} className="row" style={{ gap: 8, alignItems: 'center' }}>
+                <span className="grow small">{it.techniqueId ? sentenceCase(techniqueById(it.techniqueId)?.name ?? it.techniqueId) : it.text}</span>
+                <button className="btn sm" onClick={() => save(() => setItemHidden(stage.id, it.id, false), 'Back on your list')}>Bring back</button>
+              </div>
+            ))}
+          </Collapsible>
+        )}
+        {view.mistakes.length > 0 && (
+          <Collapsible key={`m:${stage.id}`} title="Mistakes to watch for" meta={view.mistakes.length}>
+            <div className="list">{view.mistakes.map((m) => <TechRow key={m.techniqueId} id={m.techniqueId} name={m.name} sub={withShownNames(m.text)} />)}</div>
+          </Collapsible>
+        )}
+        {view.review.length > 0 && (
+          <Collapsible key={`r:${stage.id}`} title="Keep from earlier stages" meta={view.reviewTotal}>
+            <div className="list">{view.review.map((r) => <TechRow key={r.id} id={r.id} name={r.name} sub={`${PROFICIENCY_LABEL[r.state]}${r.due ? ' · due for review' : ''}`} />)}</div>
+            {view.reviewTotal > view.review.length && <p className="tiny dim">{view.review.length} of {view.reviewTotal}: the ones that need it most.</p>}
+          </Collapsible>
+        )}
+        {view.buildsOn.length > 0 && (
+          <Collapsible key={`b:${stage.id}`} title="What these build on" meta={view.buildsOn.length}>
+            <div className="list">{view.buildsOn.map((b) => <TechRow key={b.techniqueId} id={b.techniqueId} name={b.name} sub={`First: ${b.prerequisites.map((x) => x.name).join(', ')}`} />)}</div>
+          </Collapsible>
+        )}
         {beltFacts.length > 0 && (
           <Collapsible key={stage.belt} title={`Rules for the whole ${beltLabel(stage.belt)} belt`} meta={beltFacts.length}>
             <p className="tiny dim">The same on every stripe. Published facts with their source, never something to complete.</p>
@@ -226,22 +289,46 @@ export function Curriculum() {
   );
 }
 
+function Tick({ done, label, onClick }: { done: boolean; label: string; onClick: () => void }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={done} aria-label={label} onClick={onClick} style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center' }}>
+      <span style={{ width: 26, height: 26, display: 'grid', placeItems: 'center', border: `1px solid ${done ? 'var(--ti-2)' : 'var(--ti-1)'}`, background: done ? 'var(--ti-2)' : 'transparent', color: 'var(--ob-0)', borderRadius: 2 }}>{done && <ICheck size={18} />}</span>
+    </button>
+  );
+}
+
 function AddItem({ stage, onClose }: { stage: CurriculumStage; onClose: () => void }) {
   const save = useSave();
-  const d = useDraftState<{ text: string; origin: 'academy' | 'personal' }>(`curriculum:${stage.id}`, { text: '', origin: 'academy' });
-  const { text, origin } = d.value;
-  const add = async () => {
+  const d = useDraftState<{ text: string; origin: 'academy' | 'personal'; section: CurriculumSection | '' }>(`curriculum:${stage.id}`, { text: '', origin: 'academy', section: '' });
+  const { text, origin, section } = d.value;
+  const [kind, setKind] = useState<'text' | 'technique'>('text');
+  const [q, setQ] = useState('');
+  const found = kind === 'technique' && q.trim() ? searchTechniques({ q }).slice(0, 6) : [];
+  const add = async (techniqueId?: string) => {
     const clean = text.trim();
-    if (!clean) return;
-    const itemId = 'c-' + uid();
-    const ok = await save(() => db.curriculumMarks.put({ id: `${stage.id}:${itemId}`, stageId: stage.id, itemId, done: false, custom: { id: itemId, text: clean, origin }, updatedAt: localIso() }), 'Added to this stage');
+    if (!techniqueId && !clean) return;
+    const ok = await save(() => addOwnItem(stage.id, { origin, ...(techniqueId ? { techniqueId } : { text: clean }), ...(section ? { section } : {}) }), 'Added to this stage');
     if (ok) { d.done(); onClose(); }
   };
   return (
-    <Sheet title="Add to this stage" onClose={onClose} keepsTyping footer={<><button className="btn ghost" onClick={() => { d.discard(); onClose(); }}>Cancel</button><button className="btn primary grow" disabled={!text.trim()} onClick={add}>Add item</button></>}>
+    <Sheet title="Add to this stage" onClose={onClose} keepsTyping footer={<><button className="btn ghost" onClick={() => { d.discard(); onClose(); }}>Cancel</button>{kind === 'text' && <button className="btn primary grow" disabled={!text.trim()} onClick={() => { void add(); }}>Add item</button>}</>}>
       <DraftNote note={d.note} onDiscard={d.discard} />
       <Seg label="Kind" value={origin} onChange={(v) => d.setValue({ ...d.value, origin: v })} options={[{ value: 'academy', label: 'My academy requires it' }, { value: 'personal', label: 'Personal goal' }]} />
-      <Field label="What is it"><input className="input" autoFocus value={text} onChange={(e) => d.setValue({ ...d.value, text: e.target.value })} placeholder={origin === 'academy' ? 'e.g. Demonstrate two escapes from mount' : 'e.g. Hit a scissor sweep in live rolling'} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} /></Field>
+      <Seg small label="What to add" value={kind} onChange={setKind} options={[{ value: 'text', label: 'In words' }, { value: 'technique', label: 'A technique' }]} />
+      {kind === 'text' ? (
+        <Field label="What is it"><input className="input" autoFocus value={text} onChange={(e) => d.setValue({ ...d.value, text: e.target.value })} placeholder={origin === 'academy' ? 'e.g. Demonstrate two escapes from mount' : 'e.g. Hit a scissor sweep in live rolling'} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} /></Field>
+      ) : (
+        <>
+          <Field label="Find a technique"><input className="input" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} /></Field>
+          <div className="list">{found.map((t) => <button key={t.id} type="button" className="item" onClick={() => { void add(t.id); }}><span className="grow item-t">{sentenceCase(t.name)}</span><IPlus size={18} /></button>)}</div>
+        </>
+      )}
+      <Field label="Part of the guidance (optional)">
+        <select className="select" value={section} onChange={(e) => d.setValue({ ...d.value, section: e.target.value as CurriculumSection | '' })}>
+          <option value="">On the list for this stage</option>
+          {(Object.keys(SECTION_LABEL) as CurriculumSection[]).map((k) => <option key={k} value={k}>{SECTION_LABEL[k]}</option>)}
+        </select>
+      </Field>
       <p className="tiny dim">Saved to “{stage.title}” on this device.</p>
     </Sheet>
   );
