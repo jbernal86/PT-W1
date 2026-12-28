@@ -3,8 +3,8 @@
 Sources: `docs/briefs/2026-12-brief-3.md` (the owner's brief), `docs/research/practitioner-research.md` (ranked decisions) and
 `docs/research/rules-and-curriculum.md`.
 
-This stage is data and logic only. "Exists" means a screen already shows it. Nothing added here is visible until the screens call it;
-the functions to call are listed at the end.
+The tables below were written for the data and logic stage: there "exists" means a screen showed it then. The screens were
+built afterwards; where each section is now is listed under "On screen" at the end.
 
 **Status before this work**: `exists` (with the file), `partly`, `missing`.
 
@@ -135,10 +135,10 @@ the functions to call are listed at the end.
 | Stripe recommendation | missing as a lookup |
 
 
-## Added on 28 December 2026 (data and logic only, tested; no screen shows it yet)
+## Added on 28 December 2026 (data and logic)
 
 All new text is draft study text written for ROLLFORGE, not reviewed by an instructor. "Now" below means the data and the
-function exist and have unit tests; it becomes visible only when a screen calls it.
+function exist and have unit tests.
 
 ### §12 The questions, and what answers each
 
@@ -273,3 +273,22 @@ Show the notices that come with the results (`PROBLEM_NOTICE`, `EXPLORER_NOTICE`
 Version 2 (from 1). New tables `notes` and `collections`; new optional fields on sessions (`problems`, `next`,
 `nextTechniqueIds`, `planId`, `previousSessionId`), game plans (`context`, `objective`) and curriculum items (`section`). A
 version 1 database and a version 1 backup are read unchanged (`src/data/schema2.test.ts`).
+
+## On screen (28 December 2026)
+
+Tested as described in `docs/testing-report.md` section 11.
+
+| Section | Where |
+|---|---|
+| §12 | Home "Today's focus"; `/train/next` Before class; Progress "Look closer" |
+| §13 | `/train/wrong` and `/train/wrong/<problem>`: from Home, the line after logging, a journal entry and Progress |
+| §14 | `/learn/positions` and `/learn/positions/<id>?side=`: from the Library header and a problem |
+| §15 | `/game/mine` (from Home, Progress, game plans); purpose, objective and loose ends on `/game` |
+| §16 | `/learn/curriculum` (`?stage=` opens one): guidance, own items, "Choose what to show" |
+| §17 | Log sheet (what went wrong, next time, plan and earlier session under "More fields"); journal entry; Train > Notes; player options "Bookmark or ask about this moment" |
+| §18 | Before class, the questions on a recent entry, Notes "Suggested from your journal", Progress |
+| §19 | Train > Quiz "About"; technique page (grips, comparison, related, notes, review, collections); Train > Notes collections |
+
+Not on screen: `gameOptions` choices are offered only through My game; there is no animation of a mistake; `positionExplorer`
+has no butterfly-guard technique of its own; no reminder or notification of any kind.
+

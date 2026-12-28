@@ -4,6 +4,11 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-28 | Home shows one focus; other suggestions are folded under "Work on next" | The brief asks for one thing at a time; a list of equal cards gives no first step |
+| 2026-12-28 | No new tab for the study screens: What went wrong and Before class from Home, Notes under Train, Positions under Learn, My game at `/game/mine` | Five tabs already fill a phone; each screen sits where the task starts |
+| 2026-12-28 | After logging, a dismissible line offers what comes next; nothing is required | A form after a form feels like homework and gets skipped |
+| 2026-12-28 | The backup line appears after 8 new sessions (or 30 days with anything new) and "Not now" lasts another 8 | A device-only journal has one copy; a reminder on every visit would be ignored |
+| 2026-12-28 | Mistake comparison is shown as text beside the key details | No mistake is animated, and a made-up one would be fabrication |
 | 2026-12-28 | Today's focus is one thing: what you said you would work on next (up to 30 days), else what repeats in your last 6 mat sessions, else the coach | The research ranked one focus above a list; your own words beat anything inferred |
 | 2026-12-28 | The weekly aim is chosen from what was known when the week began | An aim that changes after each entry cannot be followed |
 | 2026-12-28 | Positional and mistake quizzes take their wrong answers from other positions, or from the same record's key details and steps | A wrong option that is also true teaches the wrong thing |

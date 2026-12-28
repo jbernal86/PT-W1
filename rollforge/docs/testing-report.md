@@ -380,3 +380,35 @@ rooms, and each panel. `npm run qa:visual` has no approved pictures to compare w
 Not tested: pinch and two-finger pan, full screen on a device, TalkBack or VoiceOver, safe-area insets, frame rate with
 the outline pass on a phone GPU, and a kit in each of the other two marking colors on screen (unit-tested only).
 
+## 11. Study screens for brief 3, sections 12-19 (28 December 2026)
+
+Headless Chromium against the dev server and, where noted, the production build. Made-up data only. **No physical phone, no
+screen reader, no instructor, and no second reviewer: the author is the only one who has looked.** Nobody has been timed
+logging a session; the scripted log in `qa-flow.mjs` takes 1.7 s including waits, which says nothing about a person.
+
+| Check | Result |
+|---|---|
+| Type check, `check-curriculum`, `contrast` | pass |
+| `vitest run` (all) | 988 passed, 24 failed. The 24 are `src/demos/demos.test.ts` (20) and `src/engine/motion*.test.ts` (4), from demo work still in progress; they failed before these screens were written |
+| `scripts/qa/study-flow.mjs` (new): empty profile, logging, focus and before class, journal, backup line, positions, technique notes and review, collections, My game, set aside, quiz kinds, progress; 384×673 | 37 of 37, no page errors |
+| `scripts/qa/screens.mjs --axe`, 37 screens (9 new) at 320, 360, 390, 430, 844, 768 and 1440 | 4 axe `target-size` findings, each a row or button that the sticky bar happens to half cover before scrolling (`next`, `position`, `session`); nothing else |
+| `screens.mjs --only-behaviour` | pass |
+| `training`, `personas`, `qa-flow` (27/27), `qa-platform` (83/83), `walkthrough`, `player`, `integrity` (49/49), `import-fuzz` (30/30) | pass |
+| On the production build under `vite preview`: `failure` (8/8), `network` (7/7), `qa-offline` (20/20) | pass |
+| Bookmark at an exact moment, then "Play this moment" (WebGL) | the player reopened on the saved time and step, paused |
+| `scripts/qa/perf.mjs` | 1 over budget: 3 frames drawn while the player is scrolled away. The same with the player as it was before this work |
+| `scripts/qa/gameplan/desktop.mjs` (pointed at this server) | 56 of 56 |
+| `scripts/qa/gameplan/mobile.mjs` (same) | 1 of 10: it asks for a starter plan without creating a profile, and starters are only offered once a rank is known |
+
+Changed in the checks themselves: `personas.mjs` reads Home's "Today's focus" card (the first suggestion moved there) and
+accepts its wording "stuck in side control"; `import-fuzz.mjs` no longer takes the button "What went wrong" for an error
+screen; `lib.mjs` dumps the two new tables; the game plan check clicks "Name and purpose" where it clicked "Rename".
+
+Looked at in pictures at 384×673 and 1440×900, with a made-up history and with nothing logged, and for a youth profile: Home,
+What went wrong, a problem, Before class, Notes, the journal and an entry, the log sheet, quiz, positions, My game, the study
+plan, a technique page, a collection and Progress.
+
+Faults found this way and fixed: today's focus showed one letter instead of its sentence; "1 times" in two counts; a journal
+entry wider than a 320 px screen; position buttons whose spoken name did not contain the visible word; the backup line
+arriving late and pushing a restored scroll position down by its own height.
+

@@ -2,6 +2,14 @@
 
 Newest first. Dates are the build dates. "Verified" means a test or an inspected screenshot exists; see `docs/testing-report.md`.
 
+## Study screens for brief 3 — 28 December 2026
+
+- What went wrong, Before class, one focus on Home, after-class questions on recent entries.
+- Journal "next time", links, notes, questions, bookmarks at an exact moment of a movement, review collections.
+- Position explorer, My game, plan purposes, study guidance per level with your own items and set-aside ones.
+- Quiz kinds for positions, reactions, grips and mistakes; grip guide, related techniques, comparison on a record.
+- A backup line that can be put off. Verified as in `docs/testing-report.md` section 11; not on a phone, not by an instructor.
+
 ## Movement realism — 28 December 2026
 
 - A `pierce` check (a limb into the partner and out the other side) and a `shoulders` body shape, which was missing.

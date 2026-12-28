@@ -89,7 +89,10 @@ Written to be read before trusting the app with anything that matters. Nothing h
 
 ## Study features from brief 3 (data and logic, added 28 December 2026)
 
-- **No screen shows them yet.** `docs/brief-3-features.md` lists what exists and what to call.
+- **Bookmarking an exact moment needs the 3D view**, and works on the library's movements, not on ones you made.
+- **The extra quiz kinds draw from the whole library** up to your level; "My techniques" applies to the key-facts quiz only.
+- **One "After class" line is offered after logging**, and the questions appear on an entry for three days.
+- **A study screen can put a button under the sticky bar before you scroll**, as any long screen with a bar does.
 - **All new study text is draft**: the problem list, the position priorities and the guidance per level were written for
   ROLLFORGE and no instructor has reviewed them.
 - **Typed or dictated notes are read by simple English phrase matching**, both for problems and for "next time". It misses
