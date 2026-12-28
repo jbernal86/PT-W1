@@ -52,7 +52,7 @@ export const CLOSED_GUARD: Pair = {
   B: {
     root: { p: [0, 0.39, 0.46], r: [180, 46, 0] },
     spine: [22, 0, 0], head: [-22, 0, 0],
-    armL: arm(on('opp:beltFront', -0.12, -0.02, 0.02), w(-0.34, 0.34, 0.1), 'open', { palm: [0, -1, 0] }),
+    armL: arm(on('opp:beltFront', -0.13, -0.05, 0.03), w(-0.34, 0.34, 0.1), 'open', { palm: [0, -1, 0] }),
     armR: arm(on('opp:beltFront', 0.12, -0.02, 0.02), w(0.34, 0.34, 0.1), 'open', { palm: [0, -1, 0] }),
     legL: leg(w(-0.16, 0.055, 0.72), w(-0.24, 0.05, 0.3)),
     legR: leg(w(0.16, 0.055, 0.72), w(0.24, 0.05, 0.3)),
@@ -112,8 +112,9 @@ export const BACK_CONTROL: Pair = {
     root: { p: [0, 0.15, 0.1], r: [0, -26, 0] },
     spine: [26, 0, 0], head: [18, 0, 0],
     // two hands on the arm that threatens the neck, side by side from the elbow to the wrist
-    armL: arm(on('opp:forearmR', -0.1, -0.1, 0), w(0.32, 0.36, 0.24), 'grip'),
-    armR: arm(on('opp:forearmR', -0.02, -0.02, 0), w(-0.34, 0.36, 0.22), 'grip'),
+    // (the arm lies on the chest there, so the lower hand presses on it from the front instead of closing round it)
+    armL: arm(on('opp:forearmR', -0.05, -0.12, -0.07), w(0.32, 0.36, 0.3), 'open', { palm: [0, 0, -1] }),
+    armR: arm(on('opp:forearmR', -0.02, -0.02, 0), w(-0.34, 0.36, 0.28), 'grip'),
     legL: leg(w(0.38, 0.085, 0.7), w(0.36, 0.38, 0.44)),
     legR: leg(w(-0.38, 0.085, 0.7), w(-0.36, 0.38, 0.44)),
   },

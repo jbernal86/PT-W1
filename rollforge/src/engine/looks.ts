@@ -2,19 +2,15 @@
 // stored by earlier versions. Pure data and functions (no three.js) so it is cheap to import and to unit-test.
 import type { BodyParams } from './skeleton';
 
-/** Largest height difference used when two athletes work together: 9 %, about 16 cm at 1.80 m. */
-export const MAX_HEIGHT_RATIO = 1.09;
 /**
- * The two bodies a demo is shown with. The movements are authored for partners of similar size: with a bigger difference grips and
- * chokes no longer land where the instruction says, so both heights are moved towards each other until the difference is small enough.
- * (Every demo is checked at this limit both ways round: npm run check:demos -- --bodies.)
+ * The two bodies a demo is shown with: build and sex as chosen, both at the height halfway between the two.
+ * Grips and chokes are places on a body. With different heights they stop landing where the instruction says, and a movement that was
+ * checked for one pair would be a different, unchecked movement for another.
  */
 export function matchBodies(a: BodyParams, b: BodyParams): [BodyParams, BodyParams] {
-  const ratio = a.height / b.height, over = Math.max(ratio, 1 / ratio) / MAX_HEIGHT_RATIO;
-  if (over <= 1 + 1e-9) return [a, b];
-  const k = Math.round(Math.sqrt(over) * 1e4) / 1e4, taller = ratio > 1;
-  const to = (p: BodyParams, f: number) => ({ ...p, height: Math.round(p.height * f * 1e3) / 1e3 });
-  return [to(a, taller ? 1 / k : k), to(b, taller ? k : 1 / k)];
+  if (a.height === b.height) return [a, b];
+  const height = Math.round(((a.height + b.height) / 2) * 1e3) / 1e3;
+  return [{ ...a, height }, { ...b, height }];
 }
 import type { HairStyle, OutfitParams } from './bodySdf';
 

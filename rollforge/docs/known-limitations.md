@@ -16,8 +16,10 @@ Written to be read before trusting the app with anything that matters. Nothing h
   limbs are tightly entangled (closed guard, back control, the turn of the scissor sweep).
 - **The movement checks use simplified bodies.** They catch passing through, sliding, lost grips, lost contact and joints past
   their limit. They cannot judge whether weight, timing or leverage would convince a coach.
-- **Partner heights are brought within 9 % of each other in the 3D player.** Bigger differences would need a different version of
-  the technique. The athlete settings say so next to the height slider.
+- **The hips are flatter than real in deep bends.** Lying with the knees to the chest, the pelvis curls less than a real one does;
+  the drawn seat hides most of it. A coach may notice in closed guard and the sweep.
+- **Both partners are shown at the same height in the 3D player**, halfway between the two you set. Build and body type stay as
+  chosen. A real size difference changes a technique, and these demos do not teach that. The athlete settings say so next to the height slider.
 - **Only 10 demos exist: 5 positions and 5 techniques.** They cover 9 of the 96 encyclopedia records; the other 87 show
   "No 3D animation yet". No placeholder animation is ever shown.
 
@@ -66,9 +68,9 @@ Written to be read before trusting the app with anything that matters. Nothing h
   regularly; the app requests persistent storage but the browser may refuse.
 - **Backups are plain JSON, not encrypted.** Anyone with the file can read your journal.
 - **No video.** There is no video fallback or video attachment yet.
-- **Build 2 layout is untested on a real phone too.** The on-screen keyboard over the log sheet, safe-area insets, the
-  native date picker and one-thumb reach were judged from screenshots, not from a device. On the technique page at
-  390×800 the speed and tools row sits partly under the sticky action bar until you scroll.
+- **The layout is untested on a real phone too.** The on-screen keyboard over the log sheet, safe-area insets, the native
+  date picker and one-thumb reach were judged from an emulated phone, not from a device. On a very small screen (320×568) the
+  speed row on the technique page is still cut.
 
 ## Athletes
 
@@ -76,7 +78,7 @@ Written to be read before trusting the app with anything that matters. Nothing h
   feature; male and female faces differ mainly in jaw, lips and brows; the beard is a flat painted area.
 - **Cloth does not drape.** The gi is a shell around the body: shoulders are rounded, there are no folds, and the collar
   edge at the neck is slightly stepped. The belt knot is a simplified shape with two tails.
-- **Toes are painted, not modelled.** Hair clumps and braid ends are simple shapes up close.
+- **Toes are only a scalloped edge with painted creases.** Hair clumps and braid ends are simple shapes up close.
 - **Heavier meshes.** Each athlete has about 40% more vertices than build 1 (roughly 35 k at low, 64 k at medium, 110 k at
   high quality) and takes longer to build in the worker. This was measured only on the build machine. If a phone
   struggles, set graphics to Low in Settings.

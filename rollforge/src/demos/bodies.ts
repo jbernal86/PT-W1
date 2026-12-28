@@ -1,5 +1,5 @@
-// The body pairs every technique demo is checked with: the largest differences the app shows (see matchBodies), both ways round,
-// mixed builds, and two very short or two very big athletes.
+// The body pairs every technique demo is checked with. The app shows both partners at one height (matchBodies), so what differs is
+// build and body type: light and heavy partners both ways round, and two very short or two very big athletes.
 import { matchBodies } from '../engine/looks';
 import { DEFAULT_BODY, type BodyParams } from '../engine/skeleton';
 

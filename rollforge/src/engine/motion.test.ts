@@ -83,6 +83,14 @@ describe('planned movement', () => {
     }
   });
 
+  it('is the same movement at every height, only bigger or smaller', () => {
+    const tall = { ...DEFAULT_BODY, height: 1.98 }, big = bakeDemo(across, { bodyA: tall, bodyB: tall });
+    expect(big.frames).toBe(clip.frames);
+    let off = 0;
+    for (let k = 0; k < big.A.length; k += 7) for (let c = 0; c < 3; c++) off = Math.max(off, Math.abs(big.A[k + c] - clip.A[k + c] * 1.1), Math.abs(big.B[k + c] - clip.B[k + c] * 1.1));
+    expect(off).toBeLessThan(1e-5);
+  });
+
   it('mirrors left and right exactly, and twice is the original', () => {
     const m = mirrorClip(clip), rig = buildRig(DEFAULT_BODY), a = newSolved(rig), b = newSolved(rig), c = newSolved(rig), d = newSolved(rig);
     sampleClip(clip, 3.3, a, b);

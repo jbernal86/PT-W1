@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { ALL_DEMOS } from '../demos';
 import { arm, change, on, pose } from '../demos/author';
 import { CLOSED_GUARD, MOUNT, supine } from '../demos/positions';
@@ -41,6 +41,13 @@ describe('faults the first check missed', () => {
     const found = checkMotion(d, 0.2, inside).filter((i) => i.kind === 'self' && i.who === 'A');
     expect(found.some((i) => /forearmR/.test(i.part) && /thighR/.test(i.part))).toBe(true);
     expect(checkMotion(d, 0.2, (t, A, B) => solvePair(samplePose(d, t), A, B)).filter((i) => i.kind === 'self')).toEqual([]);
+  });
+
+  it('sees a hand that spins round between two frames, though it hardly moves', () => {
+    const d = now('pos-stance'), half = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
+    const spun = (from: number): Sampler => (t, A, B) => { solvePair(samplePose(d, t), A, B); if (t > from) A.quat[BONE_INDEX.handR].premultiply(half); };
+    expect(checkMotion(d, 0.3, spun(0.15)).filter((i) => i.kind === 'spin' && i.amount > 1500).map((i) => i.part)).toEqual(['handR']);
+    expect(checkMotion(d, 0.3, spun(9)).filter((i) => i.kind === 'spin' && i.amount > 900)).toEqual([]);
   });
 
   it('sees a contact the movement depends on being lost', () => {

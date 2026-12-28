@@ -73,6 +73,10 @@ First visit on slow 4G 3.0 s · returning 1.0 s · first download 480 KB · jour
 | Forearms crossed through arms | check looked at depth, not at crossing | `through` check |
 | Choke sat on top of the head for a tall athlete | nothing said the arm must be on the neck | `holds.ts`, body pairs |
 | Half-planned movement shown while loading | player fell back to the blend | `scripts/qa/player.mjs` |
+| Hand spun round in two frames | sign flip when smoothing a rotation near a half turn | `spin` check |
+| Sleeve wrung like a towel | forearm twist unwrapped without a limit | `WOUND` in `hands.ts`, close-up pictures |
+| Hand "held" a sleeve with its back | check asked only whether any part touched | `back` check |
+| Hand hopped in the middle of a hold | two slightly different targets for one grip | one constant per grip in the demo |
 | "Every technique in 3D" claimed | text written by hand | counts are computed, tested |
 | Dictation logged "couldn't finish" as success | parser defaulted to success | `voiceParse.sentences.test.ts` |
 | Throws suggested to children | gate only looked at submissions | `coach.test.ts` |

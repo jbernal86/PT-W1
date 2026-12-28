@@ -96,7 +96,7 @@ export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { lo
       <label className="field">
         <span>Height · {Math.round(look.body.height * 100)} cm</span>
         <input type="range" min={150} max={205} step={1} value={Math.round(look.body.height * 100)} onChange={(e) => set({ body: { ...look.body, height: Number(e.target.value) / 100 } })} />
-        {!essentials && <small className="tiny dim">With a partner on the mat, the two heights are kept within about 16 cm of each other so grips and chokes land where they should.</small>}
+        {!essentials && <small className="tiny dim">With a partner on the mat, both of you are shown at the height in the middle, so grips and chokes land where they should.</small>}
       </label>
       {!essentials && (
         <>

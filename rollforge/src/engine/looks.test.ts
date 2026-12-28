@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HAIR_COLORS, LOOK_A, LOOK_B, LOOK_VERSION, SKIN_TONES, STYLISED_TONES, MAX_HEIGHT_RATIO, isStylisedSkin, matchBodies, upgradeLook, upgradeProfileLooks, type AthleteLook } from './looks';
+import { HAIR_COLORS, LOOK_A, LOOK_B, LOOK_VERSION, SKIN_TONES, STYLISED_TONES, isStylisedSkin, matchBodies, upgradeLook, upgradeProfileLooks, type AthleteLook } from './looks';
 
 // the default looks exactly as the first release stored them
 const OLD_A = {
@@ -109,24 +109,23 @@ describe('upgradeProfileLooks', () => {
 });
 
 describe('matchBodies', () => {
-  const at = (height: number) => ({ sex: 'm' as const, height, build: 0.3 });
-  it('leaves partners of similar size exactly as chosen', () => {
-    const a = at(1.8), b = at(1.7);
-    expect(matchBodies(a, b)).toEqual([a, b]);
+  const at = (height: number, sex: 'm' | 'f' = 'm', build = 0.3) => ({ sex, height, build });
+  it('leaves partners of the same height exactly as chosen', () => {
+    const a = at(1.8), b = at(1.8, 'f', -0.5);
     expect(matchBodies(a, b)[0]).toBe(a);
+    expect(matchBodies(a, b)[1]).toBe(b);
   });
-  it('moves both toward each other when the difference is too big, keeping who is taller, build and body type', () => {
-    for (const [x, y] of [[1.5, 2.05], [2.05, 1.5], [1.58, 1.8]] as const) {
-      const [a, b] = matchBodies(at(x), at(y));
-      expect(Math.max(a.height / b.height, b.height / a.height)).toBeCloseTo(MAX_HEIGHT_RATIO, 2);
-      expect(a.height > b.height).toBe(x > y);
-      expect(Math.abs(a.height * b.height - x * y)).toBeLessThan(0.01); // both move by the same share
+  it('shows both at the height in the middle and keeps build and body type, whoever is taller', () => {
+    for (const [x, y] of [[1.5, 2.05], [2.05, 1.5], [1.7, 1.8]] as const) {
+      const [a, b] = matchBodies(at(x), at(y, 'f', -0.5));
+      expect(a.height).toBe(b.height);
+      expect(a.height).toBeCloseTo((x + y) / 2, 3);
       expect(a).toMatchObject({ sex: 'm', build: 0.3 });
+      expect(b).toMatchObject({ sex: 'f', build: -0.5 });
     }
   });
   it('gives the same answer when applied twice', () => {
     const once = matchBodies(at(1.5), at(2.05));
-    const twice = matchBodies(...once);
-    expect(Math.abs(twice[0].height - once[0].height)).toBeLessThan(0.002);
+    expect(matchBodies(...once)).toEqual(once);
   });
 });

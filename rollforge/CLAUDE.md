@@ -47,7 +47,7 @@ slow: wait for `window.__stage` and for `.viewport .loader` to disappear.
 - `src/engine/` — 3D: skeleton, body SDF, surface-nets mesher (worker), pose model + IK (`pose.ts`), athlete (material and
   face/hair/cloth shader), `looks.ts` (look type, palettes, defaults, `upgradeLook`), `contactShadow.ts`, environments,
   `Stage` (render, camera, playback), demo format (`demo.ts`), `motion.ts` (plans a whole clip around both bodies), `collide.ts`
-  (body capsules), `motionCheck.ts` + `validate.ts` (checks), `clips.ts` / `clipStore.ts` (planned clips, saved on the device).
+  (body capsules), `surface.ts` (the drawn surface) + `hands.ts` (last planner step: palms and fingers on it), `motionCheck.ts` + `validate.ts` (checks), `clips.ts` / `clipStore.ts` (planned clips, saved on the device).
 - `src/demos/` — authored positions and technique demos, `holds.ts` (contacts that must be kept), `bodies.ts` (body pairs to check). `index.ts` links demos to encyclopedia ids.
 - `src/data/` — `types.ts` (the data contract), `db.ts` (Dexie tables, hooks, backup/restore), `actions.ts` (writes),
   `techniques/` (records in batch files), `curriculum.ts`, `rulesets.ts` (+ `rulesets.json` copied from `docs/research/`).
@@ -67,7 +67,7 @@ slow: wait for `window.__stage` and for `.viewport .loader` to disappear.
   midpoint instead of blending.
 - `joint` in a demo places the elbow or knee; on a body (`opp:`, `self:`) it is kept as `bend` and fits any size.
 - An arrow without `to` follows the planned path. Changing planner output: raise `PLANNER_VERSION` in `clipStore.ts`.
-- The stage changes partner heights to within 9 % (`matchBodies`).
+- The stage shows both partners at the same height (`matchBodies`), and a clip is planned at 1.80 m and then scaled (`bakeDemo`): only build and sex change a movement.
 - After touching a demo run `npm run check:demos` and look at it in `/lab.html` or the Lab. Numbers passing is not enough.
 - UI: read `docs/ui-guide.md` and `docs/design-system.md`. One accent (red). No new colours, radii, shadows, gradients or emoji.
   Phone first (390×800 usable): `PageHeader` on every screen, one filled primary per screen, sticky `ActionBar` for the

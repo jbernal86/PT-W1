@@ -1,7 +1,7 @@
 // Motion quality checks on a finished clip: pass-through, mat, snapping, joint limits, sliding feet, slipping grips.
 // These are mechanical checks on simplified bodies. Passing them does not make a technique correct or good looking.
 import { Quaternion, Vector3 } from 'three';
-import { BONE_INDEX, DEFAULT_BODY, SIDES, buildRig, type BodyParams } from './skeleton';
+import { ANCHORS, BONE_INDEX, DEFAULT_BODY, SIDES, buildRig, palmNormal, type BodyParams } from './skeleton';
 import { newSolved, targetWorld, type ArmPose, type AthletePose, type SolvedAthlete } from './pose';
 import { samplePose, type TechniqueDemo } from './demo';
 import { closestSegSeg, closestSegSegN, newCapsules, pairOverlaps, updateCapsules, type Capsule } from './collide';
@@ -9,7 +9,7 @@ import { PosedSurface, buildSurface, handPoints, ownArm, pointAt } from './surfa
 import { holding } from './hands';
 import { HIP_LIMIT, hipRotation, sampleClip, type MotionClip } from './motion';
 
-export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order' | 'sink' | 'empty' | 'hover';
+export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'spin' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order' | 'sink' | 'empty' | 'back' | 'hover';
 export interface MotionIssue {
   kind: MotionIssueKind;
   who: 'A' | 'B';
@@ -29,6 +29,9 @@ export interface HoldSpec { who: 'A' | 'B'; part: string; on: string; from: numb
 export type Sampler = (t: number, A: SolvedAthlete, B: SolvedAthlete) => void;
 
 const JOINTS = ['pelvis', 'spine2', 'head', 'forearmL', 'forearmR', 'handL', 'handR', 'shinL', 'shinR', 'footL', 'footR'];
+/** a palm turned further than this from what it holds is not holding it, degrees */
+const MOTION_BACK = 80;
+const TURNS = ['pelvis', 'spine2', 'head', 'forearmL', 'forearmR', 'handL', 'handR', 'footL', 'footR'];
 const HEAD = newCapsules().findIndex((c) => c.part === 'head');
 const deg = (a: number) => (a * 180) / Math.PI;
 
@@ -72,13 +75,13 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
     const k = `${i.kind}:${i.who}:${i.part}`, p = worst.get(k);
     if (!p || i.amount > p.amount) worst.set(k, i);
   };
-  const hist: Vector3[][][] = [[], []];
+  const hist: Vector3[][][] = [[], []], turned = [new Map<string, Quaternion>(), new Map<string, Quaternion>()];
   const c1 = new Vector3(), c2 = new Vector3(), sideNow = new Vector3();
   const pairs = tunnelPairs(ca, cb, !!d.solo), seen = pairs.map(() => ({ dist: 9, v: new Vector3() }));
   const v = new Vector3(), w = new Vector3(), h = new Vector3(), q = new Quaternion();
   // the bodies as drawn, cloth included: hands and fingers are small enough to vanish in it without two capsules ever meeting
   const skins = { A: new PosedSurface(buildSurface(o.bodyA ?? DEFAULT_BODY)), B: new PosedSurface(buildSurface(o.bodyB ?? DEFAULT_BODY)) };
-  const hands = (['A', 'B'] as const).flatMap((who) => d.solo && who === 'B' ? [] : SIDES.map((side) => ({ who, side, pts: handPoints(skins[who].surface.rig, side), skip: ownArm(side), idle: 0, gap: 9 })));
+  const hands = (['A', 'B'] as const).flatMap((who) => d.solo && who === 'B' ? [] : SIDES.map((side) => ({ who, side, pts: handPoints(skins[who].surface.rig, side), skip: ownArm(side), idle: 0, gap: 9, turned: 0 })));
   for (let f = 0; f < n; f++) {
     const t = Math.min(f * dt, duration);
     sample(t, A, B);
@@ -124,6 +127,20 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
       // a closed hand that has held nothing for a third of a second
       if ((arm.hand === 'grip' || arm.hand === 'fist') && holding(arm) >= 1 && near > 0) { k.idle += dt; k.gap = Math.min(k.gap, near); if (k.idle > 0.3) note({ kind: 'empty', who: k.who, part: 'hand' + k.side, t, amount: k.gap }); }
       else { k.idle = 0; k.gap = 9; }
+      // ... or that touches it with its back: the middle of the palm has to look at what is held
+      const held = 'b' in arm.t ? '' : (arm.t.a ?? '').split(':')[0];
+      if ((arm.hand === 'grip' || arm.hand === 'fist') && holding(arm) >= 1 && (held === 'self' || held === 'opp')) {
+        const I = BONE_INDEX['hand' + k.side], mine = held === 'self', skin = skins[mine ? k.who : other], e = 0.004;
+        // a hand on the chest is not turned toward the partner's own hand that lies on top of it
+        const name = arm.t.a!.split(':')[1], limb = /^(forearm|hand|finger|thumb)/, onArm = limb.test(ANCHORS[name]?.bone ?? name);
+        const skip = mine ? k.skip : onArm ? undefined : (b: string) => limb.test(b);
+        v.fromArray(me.rig.armDir[k.side]).multiplyScalar(0.06 * me.rig.s).applyQuaternion(me.quat[I]).add(me.pos[I]);
+        const at = (x: number, y: number, z: number) => skin.dist(h.set(v.x + x, v.y + y, v.z + z), 0.5, skip);
+        const away = new Vector3(at(e, 0, 0) - at(-e, 0, 0), at(0, e, 0) - at(0, -e, 0), at(0, 0, e) - at(0, 0, -e)).normalize();
+        const off = 180 - (away.angleTo(h.set(...palmNormal(k.side)).applyQuaternion(me.quat[I])) * 180) / Math.PI;
+        k.turned = off > MOTION_BACK ? k.turned + dt : 0;
+        if (k.turned > 0.3) note({ kind: 'back', who: k.who, part: 'hand' + k.side, t, amount: off });
+      } else k.turned = 0;
     }
     for (const h of o.holds ?? []) if (t >= h.from - 1e-6 && t <= h.to + 1e-6) {
       const mine = (h.who === 'A' ? ca : cb).find((c) => c.part === h.part)!;
@@ -142,6 +159,11 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
       for (const p of ['pelvis', 'spine2', 'head', 'forearmL', 'forearmR', 'handL', 'handR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR']) {
         const y = s.pos[BONE_INDEX[p]].y;
         if (y < -0.005) note({ kind: 'ground', who, part: p, t, amount: -y });
+      }
+      for (const p of TURNS) {
+        const q = s.quat[BONE_INDEX[p]], was = turned[k].get(p);
+        if (was) note({ kind: 'spin', who, part: p, t, amount: (was.angleTo(q) * 180) / Math.PI / dt });
+        turned[k].set(p, (was ?? q.clone()).copy(q));
       }
       if (H.length >= 3) for (let j = 0; j < JOINTS.length; j++) {
         const a = v.copy(H[f][j]).addScaledVector(H[f - 1][j], -2).add(H[f - 2][j]).length() / (dt * dt);

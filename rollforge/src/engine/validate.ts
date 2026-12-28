@@ -26,15 +26,15 @@ export interface ValidateOptions {
 /**
  * [warn, error] per check, measured on the planned movement (what is played), 30 times a second.
  * Overlap: metres one body is inside the other; tissue and cloth give about 4 cm in a tight pin, a limb is 8 to 15 cm thick.
- * Ground: metres below the mat. Snap: m/s2 of a joint (a fast but human limb stays under about 90). Joint: degrees past which
+ * Ground: metres below the mat. Snap: m/s2 of a joint (a fast but human limb stays under about 90). Spin: degrees a second a hand, foot, head or trunk turns. Joint: degrees past which
  * a knee, elbow or hip is not healthy. Slide: m/s of a foot that should be planted. Grip: metres a holding hand is off its grip.
  * Through: a limb came out on the other side of a limb. Self: metres an athlete is inside their own body. Poke: metres fingers are inside a head. Hold: metres off a contact the move needs. Order: above a limb it has to go under.
- * Sink: metres a hand or finger is inside a body or its clothes as drawn. Empty: metres between a closed hand and whatever it should hold. Hover: metres a foot that should stand is off the mat.
+ * Sink: metres a hand or finger is inside a body or its clothes as drawn. Empty: metres between a closed hand and whatever it should hold. Back: degrees the palm looks away from what it holds. Hover: metres a foot that should stand is off the mat.
  */
 export const MOTION_LIMITS: Record<MotionIssueKind, [number, number]> = {
-  overlap: [0.05, 0.085], ground: [0.015, 0.035], snap: [70, 120], joint: [0, 1e9], slide: [0.35, 0.6], grip: [0.07, 0.13],
+  overlap: [0.05, 0.085], ground: [0.015, 0.035], snap: [70, 120], spin: [900, 1500], joint: [0, 1e9], slide: [0.35, 0.6], grip: [0.07, 0.13],
   through: [0.5, 0.5], self: [0.05, 0.085], poke: [0.035, 0.055], hold: [0.02, 0.045], order: [0, 0],
-  sink: [0.028, 0.04], empty: [0.015, 0.03], hover: [0.035, 0.07],
+  sink: [0.028, 0.04], empty: [0.015, 0.03], back: [80, 110], hover: [0.035, 0.07],
 };
 /** joints report only past their comfortable limit; these are the hard stops, degrees */
 const JOINT_STOP: [RegExp, number][] = [[/^knee/, 165], [/^elbow/, 165], [/^hipOut/, 100], [/^hipIn/, 65], [/^hipBack/, 55]];
@@ -92,6 +92,8 @@ export function validateMotion(d: TechniqueDemo, clip: MotionClip, o: ValidateOp
       message: {
         overlap: `A ${name(a)} is ${cm(i.amount)} cm inside B ${name(b ?? '')} ${at}.`,
         ground: `${i.who} ${name(i.part)} is ${cm(i.amount)} cm below the mat ${at}.`,
+        back: `${i.who} ${name(i.part)} holds on with its back: the palm looks ${Math.round(i.amount)}° away from what it holds ${at}.`,
+        spin: `${i.who} ${name(i.part)} spins round at ${Math.round(i.amount)}° a second ${at}.`,
         snap: `${i.who} ${name(i.part)} jerks ${at}. Give it more time or a key in between.`,
         joint: `${i.who} ${JOINT_TEXT.find(([r]) => r.test(i.part))?.[1] ?? i.part} is at ${i.amount.toFixed(0)}° ${at}.`,
         slide: `${i.who} ${name(i.part)} slides on the mat ${at}.`,

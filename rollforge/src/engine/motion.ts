@@ -12,7 +12,7 @@
 //                      and feet are eased so nothing pops
 // It is a mechanical model. It knows nothing about whether a technique is taught correctly.
 import { Quaternion, Vector3 } from 'three';
-import { BONES, BONE_INDEX, PARENT, SIDES, buildRig, mirrorName, type BodyParams, type Rig, type Side } from './skeleton';
+import { BONES, BONE_INDEX, DEFAULT_BODY, PARENT, SIDES, buildRig, mirrorName, type BodyParams, type Rig, type Side } from './skeleton';
 import { newSolved, rootQ, solveArm, solveLeg, solveTorso, targetWorld, type ArmPose, type AthleteId, type AthletePose, type LimbControl, type PairPose, type SolvedAthlete, type SolveIssue, type Target } from './pose';
 import { demoDuration, samplePose, type TechniqueDemo } from './demo';
 import { settleHands } from './hands';
@@ -130,7 +130,19 @@ export interface BakeOptions {
   fps?: number;
 }
 
+/**
+ * Plan a demo for two athletes. Distances on the mat are authored for people of 1.80 m, so partners of equal height are planned
+ * at that height and the finished movement is scaled: every height gets the same, checked, movement.
+ */
 export function bakeDemo(d: TechniqueDemo, o: BakeOptions): MotionClip {
+  const h = o.bodyA.height, ref = DEFAULT_BODY.height;
+  if (h === ref || (!d.solo && o.bodyB.height !== h)) return plan(d, o);
+  const clip = plan(d, { ...o, bodyA: { ...o.bodyA, height: ref }, bodyB: { ...o.bodyB, height: ref } });
+  for (const f of [clip.A, clip.B]) for (let k = 0; k < f.length; k += STRIDE) { f[k] *= h / ref; f[k + 1] *= h / ref; f[k + 2] *= h / ref; }
+  return clip;
+}
+
+function plan(d: TechniqueDemo, o: BakeOptions): MotionClip {
   const fps = o.fps ?? CLIP_FPS, dt = 1 / fps;
   const duration = demoDuration(d);
   const n = Math.max(2, Math.round(duration * fps) + 1);

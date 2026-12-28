@@ -4,10 +4,19 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-28 | Hands are settled against the shapes the mesh is made from (`surface.ts`, `hands.ts`), not against bones | Sleeves and trousers are up to 3 cm thicker than the bone capsules, so a "clean" hand was drawn inside a sleeve |
+| 2026-12-28 | A grip is chosen once per hold and then travels with the bone it holds | Solved frame by frame it flickered; starting from the previous frame it drifted |
+| 2026-12-28 | Only feet and `flat` hands count as planted on the mat | A relaxed hand lying near the mat never moved out of the way of a passing shin |
+| 2026-12-28 | Two skin-only helper bones turn half as far as the thighs, and the seat hands over to the thigh gradually | Weights by nearest bone caved the seat in from about 90 degrees of hip bend |
+| 2026-12-28 | Hard moments of a demo are tuned by a scored search, then watched | Fixing one contact by hand kept breaking another; the search never decides alone, a person or a reviewer looks at the result |
 | 2026-12-27 | Technique names are put in sentence case only when drawn | Two styles in the records looked careless; ids, search and saved plans must not change |
 | 2026-12-27 | On phones the technique action bar appears after the player, not over it | It covered Play on short screens |
 | 2026-12-27 | The Library shows list and technique side by side from 1100 px | A phone column on a laptop wasted the screen and lost your place |
-| 2026-12-27 | Partner heights are kept within 9 % of each other in the 3D player | Grips and chokes are places on a body. At bigger differences they no longer land where the text says. The note is shown next to the height slider |
+| 2026-12-28 | A hand keeps one grip for a whole hold and shifts it (every 0.6 s) only where that measurably does better | Always shifting made hands creep; never shifting left them inside a sleeve that turned |
+| 2026-12-28 | The checks also fail on limbs that spin round and on a grip that holds with the back of the hand | Both were seen in pictures while every check passed |
+| 2026-12-28 | The defender lets go when the wrist is taken in the choke | Two hands wrapped round each other for a second could not be drawn without passing through, and nobody holds on there |
+| 2026-12-28 | Both partners are shown at one height, planned at 1.80 m and scaled | Replaces the 9 % rule below: stricter hand checks showed grips going wrong at other sizes, and nobody could check every pair |
+| 2026-12-27 | Partner heights are kept within 9 % of each other in the 3D player (replaced 2026-12-28) | Grips and chokes are places on a body. At bigger differences they no longer land where the text says. The note is shown next to the height slider |
 | 2026-12-27 | Movements are planned for the whole clip and saved on the device | Per-frame correction jumps and cannot choose a way round the partner; planning takes a moment, so it is done once per body pair |
 | 2026-12-27 | The player shows only authored poses until the plan is ready | A half-second of limbs passing through each other is worse than a short wait |
 | 2026-12-27 | Contacts are declared next to the demos and checked | "No overlap" also passes when a choke has left the neck |
