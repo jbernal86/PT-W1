@@ -39,6 +39,8 @@ export interface Focus {
   problemId?: ProblemId;
   position?: PositionId;
   route?: string;
+  /** what the button that follows `route` says */
+  routeLabel?: string;
 }
 
 const s_ = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -111,7 +113,7 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
     for (const r of recommend(input, now).slice(0, 3 - found.length)) {
       found.push({
         source: 'coach', title: r.title, why: r.why, evidence: r.evidence, n: r.n, confidence: r.confidence,
-        techniques: refs(r.techniqueIds ?? []), ...(r.action ? { route: r.action.route } : {}),
+        techniques: refs(r.techniqueIds ?? []), ...(r.action ? { route: r.action.route, routeLabel: r.action.label } : {}),
       });
     }
   }
@@ -127,6 +129,15 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
 
 // ------------------------------------------------------------------------------------------------
 // Before class
+
+/**
+ * The technique the main button opens. A focus that lives elsewhere in the app (Compete, the curriculum, logging) keeps that
+ * button for itself: a due technique that has nothing to do with it stays in its own list further down.
+ */
+export function techniqueToOpen(focus: Pick<Focus, 'techniques' | 'route'>, others: TechniqueRef[]): TechniqueRef | undefined {
+  if (!focus.techniques.length) return focus.route ? undefined : others.find((t) => t.demoId) ?? others[0];
+  return focus.techniques.find((t) => t.demoId) ?? focus.techniques[0];
+}
 
 export interface BeforeClass {
   focus: Focus;
@@ -157,7 +168,7 @@ export function beforeClass(input: TrainingInput, now: Date): BeforeClass {
     },
   });
   const candidates = [...focus.techniques, ...dueRefs, ...refs(last?.techniques.map((t) => t.techniqueId) ?? [])];
-  const technique = focus.techniques.find((t) => t.demoId) ?? focus.techniques[0] ?? candidates.find((t) => t.demoId) ?? candidates[0];
+  const technique = techniqueToOpen(focus, candidates);
   return {
     focus,
     daysSinceLast: last ? Math.max(0, dayDiff(parseDate(last.date), now)) : null,

@@ -48,6 +48,9 @@ export function BeforeClassScreen() {
   const { focus, lastSession: last } = b;
   const notes = b.notes.items.filter((i) => i.note.kind !== 'question');
   const since = b.daysSinceLast;
+  const next = b.technique
+    ? { to: '/learn/t/' + b.technique.id, label: `${b.technique.demoId ? 'Watch' : 'Read'} ${sentenceCase(b.technique.name)}` }
+    : focus.route && focus.route !== '/train/log' ? { to: focus.route, label: withShownNames(focus.routeLabel ?? focus.title) } : null;
 
   return (
     <div className="page has-actionbar">
@@ -60,7 +63,7 @@ export function BeforeClassScreen() {
         <p className="small dim">{focus.evidence}</p>
         <FocusTechniques items={focus.techniques} />
         {focus.problemId && <a className="btn sm" style={{ alignSelf: 'flex-start' }} href={href('/train/wrong/' + focus.problemId)}>Open the plan for this<IChevron size={16} /></a>}
-        {focus.route && focus.route !== '/train/log' && <a className="btn sm" style={{ alignSelf: 'flex-start' }} href={href(focus.route)}>Open<IChevron size={16} /></a>}
+        {b.technique && focus.route && focus.route !== '/train/log' && <a className="btn sm" style={{ alignSelf: 'flex-start' }} href={href(focus.route)}>Open<IChevron size={16} /></a>}
       </section>
 
       {since !== null && also.length > 0 && (
@@ -112,9 +115,9 @@ export function BeforeClassScreen() {
       <p className="tiny dim">{b.notice}</p>
 
       <ActionBar>
-        {b.technique ? (
+        {next ? (
           <>
-            <a className="btn primary grow st-wrap" href={href('/learn/t/' + b.technique.id)}>{b.technique.demoId ? 'Watch' : 'Read'} {sentenceCase(b.technique.name)}</a>
+            <a className="btn primary grow st-wrap" href={href(next.to)}>{next.label}</a>
             <button type="button" className="btn" onClick={() => openLog()}><IPlus size={18} />Log</button>
           </>
         ) : <button type="button" className="btn primary grow" onClick={() => openLog()}><IPlus size={20} />Log a session</button>}

@@ -3,7 +3,7 @@ import { CURRICULUM } from '../data/curriculum';
 import { TECHNIQUES } from '../data/techniques';
 import type { Profile, Rank, Session, StudyNote, TechniqueProgress } from '../data/types';
 import { blankSession } from '../data/actions';
-import { afterClass, beforeClass, forgottenTechniques, suggestedQuestions, todaysFocus, weaknessAnalysis, weeklyObjective, type TrainingInput } from './training';
+import { afterClass, beforeClass, forgottenTechniques, suggestedQuestions, techniqueToOpen, todaysFocus, weaknessAnalysis, weeklyObjective, type TrainingInput } from './training';
 import { barredForYouth, suggestGate } from './youth';
 import { recommend } from './coach';
 
@@ -99,6 +99,16 @@ describe('before class', () => {
     expect(b.technique).toBeDefined();
     expect(b.focus.techniques.map((t) => t.id)).toContain(b.technique!.id);
     expect(b.technique!.demoId ?? b.focus.techniques.every((t) => !t.demoId)).toBeTruthy();
+  });
+
+  it('does not put an unrelated review technique beside a focus that is somewhere else', () => {
+    const due = [{ id: 'hip-escape', name: 'Hip escape (shrimp)', demoId: 'tech-hip-escape' }];
+    expect(techniqueToOpen({ techniques: [], route: '/compete/plans' }, due)).toBeUndefined();
+    expect(techniqueToOpen({ techniques: [] }, due)?.id).toBe('hip-escape');
+    expect(techniqueToOpen({ techniques: [{ id: 'x', name: 'X' }], route: '/learn/t/x' }, due)?.id).toBe('x');
+    // the same rule on the whole screen: an empty journal asks for a first session, not for a due technique
+    const fresh = beforeClass(input({ progress: [rated('hip-escape', 'drilling', at(1))] }), NOW);
+    expect([fresh.focus.route, fresh.technique, fresh.due.total]).toEqual(['/train/log', undefined, 1]);
   });
 
   it('is calm and empty for a new user', () => {
