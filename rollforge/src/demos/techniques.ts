@@ -249,42 +249,45 @@ const SS0 = change(CLOSED_GUARD, { armR: arm(collar, w(-0.3, 0.2, -0.22), 'fist'
 });
 const grips = (elbowR = w(-0.3, 0.26, -0.16)): Pick<Body, 'armL' | 'armR'> => ({
   armR: arm(collar, elbowR, 'fist'),
-  armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.32, 0.22, -0.22), 'grip', { palm: [0, -1, 0] }),
+  armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.28, 0.16, -0.22), 'grip', { palm: [0, -1, 0] }),
 });
 // ankles uncross, the left leg swings out around B's knee
 const SS0b = change(SS0, {
-  root: { p: [-0.06, 0.18, -0.03], r: [0, -90, 0], spin: 12 },
+  root: { p: [-0.06, 0.18, -0.03], r: [-8, -90, 0], spin: 16 },
   legL: leg(w(0.56, 0.42, 0.44), w(0.36, 0.48, 0.24), 'flex'),
   legR: leg(w(-0.42, 0.42, 0.6), w(-0.34, 0.5, 0.28), 'flex'),
-});
-// open the guard, foot on the mat, hips escape to the side
+  // B's hand comes off the thigh before the leg swings out through there
+}, { armL: arm(w(-0.3, 0.74, 0.14), w(-0.56, 0.62, 0.36), 'open') });
+// open the guard, foot on the mat, hips escape out to the side: the body now lies at an angle to the partner
 const SS1 = change(SS0, {
-  ...grips(), root: { p: [-0.13, 0.19, -0.13], r: [0, -88, 0], spin: 34 }, spine: [36, 0, 0], head: [16, 0, 0],
-  legL: leg(w(0.46, 0.085, 0.24), w(0.3, 0.38, 0.06)),
-  legR: leg(w(-0.36, 0.16, 0.62), w(-0.28, 0.44, 0.24), 'flex'),
-}, { root: { p: [0, 0.4, 0.5], r: [180, 50, 0] }, spine: [24, 0, 0] });
-// shin across the belt line, bottom leg flat beside the knee
+  ...grips(), root: { p: [-0.14, 0.19, -0.1], r: [-18, -88, 0], spin: 42 }, spine: [34, 0, 0], head: [16, 0, 0],
+  legL: leg(w(0.46, 0.085, 0.22), w(0.32, 0.4, 0.04)),
+  legR: leg(w(-0.42, 0.3, 0.52), w(-0.24, 0.56, 0.24), 'flex'),
+  // B's hand comes off the thigh before the shin arrives there
+}, { root: { p: [0, 0.41, 0.51], r: [180, 40, 0] }, spine: [20, 0, 0], head: [-18, 0, 0], armL: arm(w(-0.14, 0.72, 0.1), w(-0.42, 0.66, 0.26), 'open') });
+// shin across the belt line, knee toward the far shoulder; the other leg flat on the mat along the outside of the knee
+const shinAcross = leg(on('opp:hipL', 0.08, -0.01, 0.07), w(0.24, 0.68, 0.12), 'flex');
 const SS2 = change(SS1, {
-  root: { p: [-0.2, 0.2, -0.12], r: [0, -88, 0], spin: 60 }, spine: [32, 0, 0],
-  legR: leg(on('opp:hipL', 0.08, -0.02, 0.06), w(0.06, 0.48, 0.18), 'flex'),
-  legL: leg(w(0.5, 0.055, 0.36), w(0.36, 0.07, -0.02), 'flex'),
-}, { root: { r: [180, 52, 0] } });
+  root: { p: [-0.18, 0.2, -0.05], r: [-24, -88, 0], spin: 62 }, spine: [34, 0, 0],
+  legR: shinAcross,
+  legL: leg(w(0.48, 0.05, 0.46), w(0.36, 0.05, 0.12), 'flex'),
+}, { root: { p: [0, 0.42, 0.52], r: [180, 30, 0] }, spine: [14, 0, 0], head: [-14, 0, 0] });
 // B lets go to post: the hand lifts over the shin
 const SS2b = change(SS2, {}, { armL: arm(w(-0.24, 0.62, 0.02), w(-0.42, 0.52, 0.18), 'relaxed') });
 // pull: weight comes forward onto the shin
 const SS3 = change(SS2, {
-  root: { p: [-0.18, 0.2, -0.16], r: [0, -88, 0], spin: 64 }, spine: [26, 0, 0], head: [10, 0, 0],
+  root: { p: [-0.18, 0.2, -0.1], r: [-24, -88, 0], spin: 66 }, spine: [26, 0, 0], head: [10, 0, 0],
   // the bottom leg closes in on the outside of the knee it is about to take
-  legL: leg(w(0.47, 0.105, 0.36), w(0.36, 0.07, -0.03), 'flex'),
+  legL: leg(w(0.48, 0.05, 0.46), w(0.36, 0.05, 0.12), 'flex'),
 }, {
-  root: { p: [0.02, 0.46, 0.4], r: [180, 58, 6] }, spine: [14, 0, 0], head: [-20, 0, 0],
+  root: { p: [0.02, 0.46, 0.43], r: [180, 46, 6] }, spine: [14, 0, 0], head: [-20, 0, 0],
   armL: arm(w(-0.34, 0.1, -0.12), w(-0.36, 0.36, 0.0), 'open'), // reaches for the mat, too late
   armR: arm(w(0.27, 0.41, -0.17), w(0.42, 0.43, 0.05), 'relaxed'),
 });
 // the chop pushes the post knee in, and the body starts to tip with it
 const SS3b = change(SS3, {
   root: { p: [-0.12, 0.205, -0.12], r: [6, -82, 0], spin: 62 }, spine: [34, 0, 0],
-  legL: leg(w(0.21, 0.105, 0.43), w(0.27, 0.07, 0.0), 'flex'),
+  legL: leg(w(0.18, 0.1, 0.43), w(0.27, 0.07, 0.02), 'flex'),
 }, {
   root: { p: [0.09, 0.5, 0.46], r: [180, 56, 20] },
   armL: arm(w(-0.2, 0.42, -0.26), w(-0.26, 0.6, 0.02), 'open'),
@@ -294,25 +297,26 @@ const SS3b = change(SS3, {
 // scissor: top leg kicks across, bottom leg chops the knee
 const SS4 = change(SS3, {
   root: { p: [-0.02, 0.22, -0.1], r: [16, -72, 0], spin: 52 }, spine: [46, 0, 0],
-  legR: leg(on('opp:hipL', -0.002, -0.075, -0.003), w(0.232, 0.512, 0.201), 'flex'),
-  legL: leg(w(0.05, 0.1, 0.44), w(0.19, 0.05, -0.03), 'flex'),
-  armR: grips(w(0.055, 0.693, -0.33)).armR, // the collar elbow goes over the top leg
+  // the knee drives over to the far side: the top blade
+  legR: leg(on('opp:hipL', -0.002, -0.075, -0.003), w(0.62, 0.4, 0.14), 'flex'),
+  legL: leg(w(-0.2, 0.08, 0.4), w(0.08, 0.05, 0.02), 'flex'),
+  armR: grips(w(0.2, 0.7, -0.2)).armR, // the collar elbow goes over the top leg
   armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.15, 0.415, -0.106), 'grip'),
 }, {
   root: { p: [0.15, 0.461, 0.482], r: [180, 42, 36] },
   // the free arm is thrown over the top as the balance goes
   armL: arm(w(-0.02, 0.8, -0.08), w(-0.06, 0.82, 0.16), 'open'),
   armR: arm(w(0.52, 0.2, -0.12), w(0.42, 0.18, -0.03), 'relaxed'),
-  legL: leg(w(-0.16, 0.24, 0.84), w(-0.14, 0.34, 0.42)),
-  legR: leg(w(-0.04, 0.07, 0.82), w(-0.08, 0.07, 0.4)),
+  legL: leg(w(-0.16, 0.3, 0.84), w(-0.18, 0.44, 0.44)),
+  legR: leg(w(-0.04, 0.18, 0.84), w(-0.16, 0.26, 0.42)),
 });
 // the bottom leg folds back in, clear of B's thigh
 const SS4b = change(SS4, {
   root: { p: [0.09, 0.27, -0.04], r: [30, -20, 0], spin: 20 }, spine: [38, -18, 0],
   legL: leg(w(0.278, 0.11, 0.193), w(0.393, 0.395, -0.19), 'flex'),
-  armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.3, 0.4, -0.3), 'grip'), // the sleeve stays held: B cannot post on that hand
+  armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.3, 0.5, -0.3), 'grip'), // the sleeve stays held: B cannot post on that hand
   // the top leg stays across the hip and rides over it, knee outside the collar arm
-  legR: leg(w(0.26, 0.46, 0.61), w(-0.04, 0.53, 0.29), 'flex'),
+  legR: leg(w(0.2, 0.44, 0.56), w(0.64, 0.42, 0.28), 'flex'),
 }, {
   root: { p: [0.32, 0.31, 0.43], r: [188, 26, 60] }, armL: arm(w(0.44, 0.92, 0.2), w(0.3, 0.84, 0.36), 'open'), armR: arm(w(0.62, 0.25, -0.26), w(0.48, 0.22, -0.12), 'relaxed'),
   legL: leg(w(-0.16, 0.26, 0.76), w(-0.02, 0.38, 0.4)), legR: leg(w(-0.08, 0.07, 0.76), w(-0.04, 0.07, 0.34)),
@@ -320,13 +324,15 @@ const SS4b = change(SS4, {
 const SS4c = change(SS4b, {
   root: { p: [0.14, 0.29, -0.04], r: [42, -2, 0], spin: 10 }, spine: [38, -24, 0],
   legL: leg(w(0.135, 0.106, 0.153), w(0.313, 0.191, -0.03), 'flex'),
+  // the collar elbow comes round in front as A follows: without this the forearm whips across on large bodies
+  armR: arm(collar, w(0.3, 0.76, -0.1), 'fist'),
 }, { root: { p: [0.37, 0.28, 0.42], r: [191, 18, 70] } });
 // B is on the side, A has come up off the hand over the bottom knee and follows
 const SS5 = change(SS4, {
   root: { p: [0.2, 0.33, -0.03], r: [64, 18, 0], spin: 0 }, spine: [40, 0, 0], head: [-14, 0, 0],
   // B is down and can no longer post: now the sleeve hand goes to the mat to come up on
-  armL: arm(w(0.56, 0.03, -0.4), w(0.6, 0.3, -0.36), 'flat', { dir: [0.6, 0, -1] }),
-  legR: leg(w(0.46, 0.5, 0.62), w(0.26, 0.62, 0.3), 'flex'),
+  armL: arm(w(0.52, 0.03, -0.44), w(0.5, 0.3, -0.4), 'flat', { dir: [0.6, 0, -1] }),
+  legR: leg(w(0.36, 0.14, 0.68), w(0.7, 0.42, 0.44), 'flex'),
   legL: leg(w(0.1, 0.02, 0.1), w(0.21, 0.17, 0.18), 'point'),
   armR: arm(collar, w(0.462, 0.709, 0.094), 'fist'),
 }, {
@@ -357,14 +363,15 @@ export const SCISSOR_SWEEP: TechniqueDemo = {
   roles: { A: 'Bottom — sweeping', B: 'Top — in the guard' }, review: 'draft', camera: 'iso',
   keys: keys([0, SS0], [0.8, null], [1.3, SS0b], [1.9, SS1], [2.7, SS2], [3.05, SS2b], [3.6, SS3], [3.95, SS3b], [4.3, SS4], [4.7, SS4b], [4.95, SS4c], [5.3, SS5], [5.95, SS6], [6.35, SS6b], [6.75, SS7], [7.6, null]),
   steps: [
-    { title: 'Grips in closed guard', from: 0, to: 0.8, cue: 'Cross-collar grip and the same-side sleeve. The sleeve side is the side they will fall to.', camera: 'back',
+    // from the side: a camera behind the bottom player's head filled the frame with it and hid the guard
+    { title: 'Grips in closed guard', from: 0, to: 0.8, cue: 'Cross-collar grip and the same-side sleeve. The sleeve side is the side they will fall to.', camera: 'left',
       grips: [{ who: 'A', hand: 'R', label: 'Cross collar' }, { who: 'A', hand: 'L', label: 'Sleeve' }] },
     { title: 'Open, hip out, shin across', from: 0.8, to: 2.6, cue: 'Open the guard, turn onto your hip and lay your shin across the belt line. Bottom leg flat beside their knee.', camera: 'right', highlight: { A: ['legR', 'legL'] },
-      details: ['Knee of the top leg points at their far shoulder', 'Bottom leg is on the mat, calf touching their knee'] },
+      details: ['Knee of the top leg points at their far shoulder', 'Bottom leg is flat on the mat against the outside of their knee'] },
     { title: 'Load their weight', from: 2.6, to: 3.5, cue: 'Pull with both grips so their weight comes forward onto your shin.', camera: 'left', highlight: { A: ['armL', 'armR'] },
       details: ['If their weight stays back, the sweep will not work — pull first'],
       arrows: [{ who: 'B', from: on('self:sternum') }] },
-    { title: 'Scissor', from: 3.5, to: 5, cue: 'Top leg kicks across, bottom leg chops back — the legs move like scissor blades.', camera: 'right', highlight: { A: ['legR', 'legL'] },
+    { title: 'Scissor', from: 3.5, to: 5, cue: 'Top knee drives across them while the bottom leg chops back under their knees: the legs work like scissor blades.', camera: 'right', highlight: { A: ['legR', 'legL'] },
       arrows: [{ who: 'A', from: on('self:footL') }, { who: 'A', from: on('self:kneeR') }] },
     { title: 'Come up to mount', from: 5, to: 7.6, cue: 'Follow them over with the collar in hand, landing with your knees wide and hips heavy.', camera: 'iso', highlight: { A: ['hips'] },
       details: ['Hold the sleeve until they can no longer post on that hand', 'Then put your free hand on the mat and come up on it'] },

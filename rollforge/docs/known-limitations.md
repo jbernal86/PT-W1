@@ -15,7 +15,7 @@ Written to be read before trusting the app with anything that matters. Nothing h
   No arm or leg passes more than 2.5 cm (middle of the limb) through the partner on the 11 body pairs; smaller
   pass-throughs are still reported as warnings. Skin and cloth also dent into each other,
   by up to about 7 cm on some body pairs where limbs are tightly entangled (choke, Americana, scissor sweep), and grips
-  can sit several centimetres off. Open visual faults are listed in `docs/testing-report.md`, section 8.
+  can sit several centimetres off. Open visual faults are listed in `docs/testing-report.md`, sections 8 and 9.
 - **The movement checks use simplified bodies.** They catch passing through, sliding, lost grips, lost contact and joints past
   their limit. They cannot judge whether weight, timing or leverage would convince a coach.
 - **The hips are flatter than real in deep bends.** Lying with the knees to the chest, the pelvis curls less than a real one does;

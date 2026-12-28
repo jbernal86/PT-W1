@@ -104,9 +104,10 @@ export const BACK_CONTROL: Pair = {
     // the under hand closes over the back of the over hand
     armR: arm(on('opp:sternum', 0.06, -0.05, 0.035), w(-0.22, 0.66, 0.08), 'fist', { palm: [0, 0, -1] }),
     armL: arm(on('opp:sternum', 0.035, -0.06, 0.08), w(0.33, 0.36, 0.0), 'grip', { palm: [0, 0.2, -1] }),
-    // hooks: shins over the top of the thighs, feet inside
-    legL: leg(on('opp:thighL', -0.1, -0.22, 0.05), w(0.42, 0.36, 0.1), 'flex'),
-    legR: leg(on('opp:thighR', 0.1, -0.22, 0.05), w(-0.42, 0.36, 0.1), 'flex'),
+    // hooks: each leg comes round the outside of that hip, the shin crosses over the thigh and the foot turns down inside it.
+    // The feet stay apart, one inside each thigh: never crossed, never resting on the belly
+    legL: leg(on('opp:thighL', -0.1, -0.21, 0.066), on('opp:hipL', 0.33, 0.2, 0.05), 'free', { footRot: [-20, 90] }),
+    legR: leg(on('opp:thighR', 0.1, -0.21, 0.066), on('opp:hipR', -0.33, 0.2, 0.05), 'free', { footRot: [-20, 90] }),
   },
   B: {
     root: { p: [0, 0.15, 0.1], r: [0, -26, 0] },
@@ -120,10 +121,10 @@ export const BACK_CONTROL: Pair = {
   },
 };
 
-const still = (id: string, name: string, p: Pair, roles: { A: string; B: string }, cue: string, details: string[], extra: Partial<TechniqueDemo['steps'][number]> = {}): TechniqueDemo => {
+const still = (id: string, name: string, p: Pair, roles: { A: string; B: string }, cue: string, details: string[], extra: Partial<TechniqueDemo['steps'][number]> = {}, attire: TechniqueDemo['attire'] = 'both'): TechniqueDemo => {
   const k = pose(p);
   return {
-    id, name, kind: 'position', attire: 'both', roles, review: 'draft',
+    id, name, kind: 'position', attire, roles, review: 'draft',
     keys: [{ t: 0, pose: k }, { t: 2, pose: k }],
     steps: [{ title: name, from: 0, to: 2, cue, details, ...extra }],
   };
@@ -134,7 +135,8 @@ export const POSITION_DEMOS: TechniqueDemo[] = [
     { grips: [{ who: 'A', hand: 'R', label: 'Collar tie' }, { who: 'A', hand: 'L', label: 'Elbow control' }] }),
   still('pos-closed-guard', 'Closed guard', CLOSED_GUARD, { A: 'Bottom — guard player', B: 'Top — inside the guard' }, 'Ankles locked behind the back, knees squeezing. The bottom player breaks posture with collar and sleeve; the top player works to win it back.',
     ['Bottom: cross-collar grip and same-side sleeve', 'Top wants the opposite: hands on the torso, back straight, head over hips', 'The guard is closed only while the ankles are crossed'],
-    { grips: [{ who: 'A', hand: 'R', label: 'Cross collar' }, { who: 'A', hand: 'L', label: 'Sleeve' }], highlight: { A: ['legL', 'legR'] } }),
+    { grips: [{ who: 'A', hand: 'R', label: 'Cross collar' }, { who: 'A', hand: 'L', label: 'Sleeve' }], highlight: { A: ['legL', 'legR'] } },
+    'gi'), // collar and sleeve grips: without a gi there is nothing to hold
   still('pos-side-control', 'Side control', SIDE_CONTROL, { A: 'Top', B: 'Bottom' }, 'Chest on chest, cross-face under the head, hips low and heavy.',
     ['Top: near knee blocks the hip, far leg sprawled for base', 'Top: cross-face turns the head away', 'Bottom: frames on the hip and shoulder keep space to breathe and move'],
     { highlight: { A: ['armL'] }, contacts: [{ who: 'A', at: on('self:spine2', 0, 0.05, 0.12), label: 'Chest pressure' }] }),

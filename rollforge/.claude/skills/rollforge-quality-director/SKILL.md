@@ -86,6 +86,8 @@ First visit on slow 4G 3.0 s · returning 1.0 s · first download 480 KB · jour
 | A limb passed through the upper chest "like a ghost" | no body shape between the chest and the neck: nothing covered the shoulders | `shoulders` in `collide.ts`, `pierce` check |
 | A lock looked wrong while every check passed | checks asked for contact with a limb, never with the named place in the technique | holds on `self:` / `opp:` places in `holds.ts` |
 | Figure-four drawn with the arm over instead of under | nothing said which side of the arm it goes | `under` on the arm, `order` check |
+| Both hooks rested on the belly, toes together | nothing said where a hooking foot goes | `hooks` in `holds.ts`: foot and toes inside the thigh, knee at the hip |
+| Sweep did not read: partner folded over the shin, a leg stuck up in the air, camera behind a head | checks passed; nobody asked whether the step showed what its cue said | mat holds on the bottom shin and top foot; look at every step from its own camera |
 
 Anything new: add a row, and a test that fails without the fix.
 

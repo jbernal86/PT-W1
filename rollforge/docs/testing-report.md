@@ -300,3 +300,29 @@ rear naked choke 11, scissor sweep 11.
 - Side control to mount: the top player's hands are off the partner around 6 s. Two fixes were tried and undone because
   they made the hands pass through an arm.
 - The choking player's free arm swings wide around 3.4 s; elbow snaps; stiff, spread resting hands.
+
+## 9. Back-control hooks and scissor sweep (28 December 2026)
+
+A reviewer found two movements that did not show what their words said: in back control and the rear naked choke both of
+the attacker's feet rested on the defender's lower belly, toes toward each other; the scissor sweep did not read as one, a
+leg stuck straight up around 5 s, and the technique page opened behind the bottom player's head. Same environment as above:
+headless, software WebGL. **No physical device, no instructor.**
+
+| Check | Result |
+|---|---|
+| All 10 demos on all 11 body pairs (110 runs) | 0 errors; 51 runs clean, 59 with warnings |
+| `npm run check` | exit 0; 841 tests passed in 43 files |
+| New hook holds run against the old pose | fail (toes 10 cm further than allowed from the thigh) |
+| New sweep holds run against the old movement | fail (bottom shin 13 cm and top foot 30 cm off the mat) |
+
+Default body pair warnings: rear naked choke 7 (was 8), scissor sweep 9 (was 10).
+
+**Looked at (default body pair only):** back control and the whole choke from several angles: each foot is down inside the
+thigh on its own side, apart and uncrossed. Scissor sweep from the side, front-above and top: closed guard, shin across the
+belt line, bottom leg flat outside the knee, pull, chop, roll to mount; no leg left in the air. The technique page at
+390×800 for the sweep and the choke. **Not done:** the other body pairs in pictures, 8 views at quarter speed, a real phone.
+
+**Still open in the sweep:** the top leg drives its knee across and does not straighten into a visible kick; the collar and
+sleeve hands come up to 13 cm off their grips on some body pairs; an arm target is missed by up to 15 cm as the attacker
+comes up; a hand or forearm turns faster than a real one (up to about 1,200° a second).
+
