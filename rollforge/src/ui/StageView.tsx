@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Stage, detectQuality, type PlaybackState, type Quality, type ViewId } from '../engine/stage';
 import { loadViewPrefs, saveViewPrefs, type ViewPrefs } from '../app/viewPrefs';
+import { IDENTITY, type VisualMode } from '../engine/looks';
 import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
 import { prepareClips } from '../engine/clips';
@@ -38,6 +39,8 @@ export interface StageViewProps {
   environment?: EnvironmentId;
   quality?: Quality | 'auto';
   solo?: boolean;
+  /** how the athletes are drawn; performance when not given */
+  visual?: VisualMode;
   autoplay?: boolean;
   /** slowly orbit the camera (dashboard hero) */
   orbit?: boolean;
@@ -69,7 +72,7 @@ export function StageView(p: StageViewProps) {
     try {
       stage = new Stage(host.current, {
         quality: !p.quality || p.quality === 'auto' ? detectQuality() : p.quality,
-        environment: p.environment, lookA: p.lookA, lookB: p.lookB, interactive: p.interactive, solo: p.solo,
+        environment: p.environment, lookA: p.lookA, lookB: p.lookB, interactive: p.interactive, solo: p.solo, visual: p.visual,
       });
     } catch (e) {
       setFailed('The 3D view could not start on this device. Everything else works without it.');
@@ -131,6 +134,8 @@ export function StageView(p: StageViewProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => { stageRef.current?.setVisualMode(p.visual ?? 'performance'); }, [p.visual]);
 
   useEffect(() => {
     const s = stageRef.current;
@@ -348,10 +353,11 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
     {!sideways && head}
     <div ref={wrap} className={`player${fit ? ' fit' : ''}${head ? ' study' : ''}`} tabIndex={-1}>{/* a click on the scene puts focus here, so its keys work */}
       {sideways && head}
-      <StageView demo={demo} lookA={lookA} lookB={lookB} environment={environment} quality={quality} autoplay={autoplay} onStage={handleStage} onState={setSt} className="player-vp" style={vpStyle}>
+      <StageView demo={demo} lookA={lookA} lookB={lookB} environment={environment} quality={quality} visual={prefs.visual} autoplay={autoplay} onStage={handleStage} onState={setSt} className="player-vp" style={vpStyle}>
         <div className="hud player-roles" aria-label="Athletes">
-          <span className="tag lead">{demo.roles.A || 'Athlete one'}</span>
-          {!demo.solo && <span className="tag">{demo.roles.B || 'Athlete two'}</span>}
+          {/* in the technical and anatomy views each name carries its athlete's colour */}
+          <span className="tag lead">{prefs.visual !== 'performance' && <i className="id-dot" style={{ background: IDENTITY.A }} aria-hidden="true" />}{demo.roles.A || 'Athlete one'}</span>
+          {!demo.solo && <span className="tag">{prefs.visual !== 'performance' && <i className="id-dot" style={{ background: IDENTITY.B }} aria-hidden="true" />}{demo.roles.B || 'Athlete two'}</span>}
         </div>
         {demo.review === 'draft' && (
           <div className="hud player-draft"><span className="tag draft" title="Animation made by the ROLLFORGE team. Not yet checked by a qualified instructor.">Draft animation</span></div>
@@ -432,7 +438,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
       )}
 
       {options && (
-        <OptionsSheet demo={demo} show={show} cutaway={prefs.cutaway} mirror={st.mirror} canFullScreen={canFull}
+        <OptionsSheet demo={demo} show={show} cutaway={prefs.cutaway} visual={prefs.visual} onVisual={(visual) => keep({ visual })} mirror={st.mirror} canFullScreen={canFull}
           onClose={() => setOptions(false)} onShow={setShow} onCutaway={(cutaway) => keep({ cutaway })} onMirror={(m) => stage?.setMirror(m)}
           onReplay={() => { setOptions(false); stage?.seek(0); stage?.play(); }}
           onViews={() => { setOptions(false); setPanel('camera'); }}

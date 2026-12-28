@@ -8,6 +8,7 @@ import type { EnvironmentId } from '../../engine/environments';
 import type { TechniqueDemo } from '../../engine/demo';
 import { AVATAR_IDLE } from '../../demos';
 import { StageView, webglAvailable } from '../StageView';
+import type { VisualMode } from '../../engine/looks';
 import { IDown } from '../icons';
 import '../../styles/flows.css';
 
@@ -33,8 +34,8 @@ export function Notice({ icon, summary, children, tone, defaultOpen }: { icon?: 
  * The athlete preview used wherever the look is edited. A short, wide strip frames head to knee so the face, top and belt
  * stay readable; a taller box shows the whole athlete. The user can still drag to rotate and pinch to zoom.
  */
-export function AthletePreview({ look, lookB, pair, environment, quality, interactive, orbit, aside = 0, children }: {
-  look: AthleteLook; lookB?: AthleteLook; pair?: TechniqueDemo | null; environment?: EnvironmentId; quality?: 'auto' | 'low' | 'medium' | 'high'; interactive?: boolean;
+export function AthletePreview({ look, lookB, pair, environment, quality, visual, interactive, orbit, aside = 0, children }: {
+  look: AthleteLook; lookB?: AthleteLook; pair?: TechniqueDemo | null; environment?: EnvironmentId; quality?: 'auto' | 'low' | 'medium' | 'high'; visual?: VisualMode; interactive?: boolean;
   /** slow automatic rotation. Off by default: while someone is choosing a face, hair or skin tone the athlete should hold still. */
   orbit?: boolean;
   /** moves the athlete to the right by this share of the width, to leave the left for something laid over the picture */
@@ -92,8 +93,8 @@ export function AthletePreview({ look, lookB, pair, environment, quality, intera
   return (
     <div ref={host} style={{ position: 'absolute', inset: 0 }}>
       {pair
-        ? <StageView key="pair" demo={pair} lookA={look} lookB={lookB} environment={environment} quality={quality} labels={false} orbit={orbit} interactive={interactive} onStage={onStage}>{hint}</StageView>
-        : <StageView key="solo" demo={AVATAR_IDLE} solo orbit={orbit} lookA={look} environment={environment} quality={quality} labels={false} interactive={interactive} onStage={onStage}>{hint}</StageView>}
+        ? <StageView key="pair" demo={pair} lookA={look} lookB={lookB} environment={environment} quality={quality} visual={visual} labels={false} orbit={orbit} interactive={interactive} onStage={onStage}>{hint}</StageView>
+        : <StageView key="solo" demo={AVATAR_IDLE} solo orbit={orbit} lookA={look} environment={environment} quality={quality} visual={visual} labels={false} interactive={interactive} onStage={onStage}>{hint}</StageView>}
     </div>
   );
 }

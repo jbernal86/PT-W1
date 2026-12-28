@@ -3,8 +3,9 @@
 import type { ReactNode } from 'react';
 import type { ViewId } from '../engine/stage';
 import type { TechniqueDemo } from '../engine/demo';
+import { VISUAL_HINTS, VISUAL_LABELS, VISUAL_MODES, type VisualMode } from '../engine/looks';
 import { IArrow, ICamera, IChevron, IClose, IFull, IGrip, ILayers, IMirror, IReplay, ITarget, IUser } from './icons';
-import { Sheet } from './kit';
+import { Seg, Sheet } from './kit';
 
 export const SPEEDS = [0.25, 0.5, 0.75, 1];
 export const speedLabel = (s: number) => (s === 1 ? '1×' : `${s}×`);
@@ -91,8 +92,8 @@ export function StepsPanel({ demo, step, mistakes, onStep }: { demo: TechniqueDe
   );
 }
 
-export function OptionsSheet({ demo, show, cutaway, mirror, canFullScreen, onClose, onShow, onCutaway, onMirror, onReplay, onViews, onFullScreen, scene }: {
-  demo: TechniqueDemo; show: Shown; cutaway: boolean; mirror: boolean; canFullScreen: boolean;
+export function OptionsSheet({ demo, show, cutaway, visual, onVisual, mirror, canFullScreen, onClose, onShow, onCutaway, onMirror, onReplay, onViews, onFullScreen, scene }: {
+  demo: TechniqueDemo; show: Shown; cutaway: boolean; visual: VisualMode; onVisual: (v: VisualMode) => void; mirror: boolean; canFullScreen: boolean;
   onClose: () => void; onShow: (s: Shown) => void; onCutaway: (on: boolean) => void; onMirror: (on: boolean) => void;
   onReplay: () => void; onViews: () => void; onFullScreen: () => void;
   /** what the screen adds about the scene (Lab: room, graphics, athletes) */
@@ -111,6 +112,11 @@ export function OptionsSheet({ demo, show, cutaway, mirror, canFullScreen, onClo
             <button type="button" className="chip" aria-pressed={mirror} aria-label="Mirror left and right" onClick={() => onMirror(!mirror)}><IMirror size={18} />Mirror</button>
             {canFullScreen && <button type="button" className="chip" onClick={onFullScreen}><IFull size={18} />Full screen</button>}
           </div>
+        </div>
+        <div className="stack tight">
+          <span className="label">Athletes drawn as</span>
+          <Seg label="Athletes drawn as" value={visual} onChange={onVisual} options={VISUAL_MODES.map((m) => ({ value: m, label: VISUAL_LABELS[m] }))} />
+          <span className="tiny muted">{VISUAL_HINTS[visual]}</span>
         </div>
         <div className="stack tight">
           <span className="label">On the athletes</span>

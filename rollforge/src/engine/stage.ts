@@ -8,7 +8,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Athlete, CUT_AWAY, LIMB_GROUPS, LOOK_A, LOOK_B, SEE_THROUGH, type AthleteLook } from './athlete';
-import { attentionColor, matchBodies } from './looks';
+import { ATTENTION_COLORS, attentionColor, IDENTITY, matchBodies, type VisualMode } from './looks';
 import { applyEnvAtmosphere, buildEnvironment, ENVIRONMENTS, type EnvironmentId } from './environments';
 import { newSolved, solvePair, targetWorld, type AthleteId, type PairPose, type SolveIssue, type SolvedAthlete } from './pose';
 import { demoDuration, mirrorParts, mirrorTargetSpec, samplePose, stepAt, type CameraPreset, type DemoStep, type TechniqueDemo } from './demo';
@@ -44,6 +44,8 @@ export interface StageOptions {
   interactive?: boolean;
   /** only athlete A (dashboard avatar) */
   solo?: boolean;
+  /** how the athletes are drawn; performance when not given */
+  visual?: VisualMode;
 }
 
 export interface PlaybackState {
@@ -147,6 +149,7 @@ export class Stage {
   /** athletes the user chose to look through */
   seeThrough = { A: false, B: false };
   showSkeleton = false;
+  visual: VisualMode = 'performance';
   /** a double tap or double click on the scene puts the camera back */
   doubleTapReset = false;
   /** the stage of the player, where the athletes are watched. Elsewhere (the editor) they are being worked on. */
@@ -201,6 +204,10 @@ export class Stage {
     this.scene.add(this.A.group);
     this.scene.add(this.B.group);
     this.B.group.visible = !opts.solo;
+    this.visual = opts.visual ?? 'performance';
+    this.A.setVisual(this.visual, IDENTITY.A);
+    this.B.setVisual(this.visual, IDENTITY.B);
+    this.scene.add(this.trails);
 
     this.controls = new OrbitControls(this.camera, el);
     this.controls.enableDamping = true;
@@ -262,9 +269,21 @@ export class Stage {
   /** hand the marking colour and the size of the drawing to the athletes' outlines */
   private mark() {
     if (!this.A) return; // the first resize can come before the athletes
-    this.attention = attentionColor(this.wanted[0], this.soloStage ? undefined : this.wanted[1]);
+    // (the technical and anatomy views draw the athletes orange and blue: lime is the one marking colour far from both)
+    this.attention = this.visual === 'performance' ? attentionColor(this.wanted[0], this.soloStage ? undefined : this.wanted[1]) : ATTENTION_COLORS[2];
     const size = this.renderer.getDrawingBufferSize(new Vector2());
     for (const a of [this.A, this.B]) a.setMarking(this.attention, size.x, size.y, this.renderer.getPixelRatio());
+  }
+
+  setVisualMode(mode: VisualMode) {
+    if (mode === this.visual) return;
+    this.visual = mode;
+    this.A.setVisual(mode, IDENTITY.A);
+    this.B.setVisual(mode, IDENTITY.B);
+    this.mark();
+    this.trailKey = '';
+    if (this.demo) { this.refreshVisuals(); this.applyFades(); }
+    this.invalidate();
   }
 
   setQuality(q: Quality) {
@@ -831,6 +850,56 @@ export class Stage {
       this.labels[i].pos.copy(p);
     }
     this.updateSkeleton();
+    this.updateTrails();
+  }
+
+  // ---- the ways travelled, in the anatomy view -------------------------------------------------------
+  private trails = new Group();
+  private trailKey = '';
+  private trailClip: MotionClip | null = null;
+  /** For the step on show: where each hand, foot and hip goes, in its athlete's colour. Only what really travels. */
+  private updateTrails() {
+    const step = this.demo?.steps[stepAt(this.demo, this.time)];
+    const on = this.visual === 'anatomy' && this.showArrows && !!step && this.hasClip();
+    this.trails.visible = on;
+    if (!on) return;
+    const clip = this.clip!.clip, key = `${stepAt(this.demo!, this.time)}|${this.B.group.visible}`;
+    if (key === this.trailKey && clip === this.trailClip) return;
+    this.trailKey = key;
+    this.trailClip = clip;
+    this.clearTrails();
+    const A = newSolved(this.A.solved.rig), B = newSolved(this.B.solved.rig);
+    const n = Math.max(2, Math.ceil((step.to - step.from) * 20));
+    const bones = ['handL', 'handR', 'footL', 'footR', 'pelvis'];
+    const paths = { A: bones.map(() => [] as Vector3[]), B: bones.map(() => [] as Vector3[]) };
+    for (let i = 0; i <= n; i++) {
+      sampleClip(clip, step.from + ((step.to - step.from) * i) / n, A, B);
+      bones.forEach((b, k) => { paths.A[k].push(A.pos[BONE_INDEX[b]].clone()); paths.B[k].push(B.pos[BONE_INDEX[b]].clone()); });
+    }
+    for (const who of ['A', 'B'] as const) {
+      if (who === 'B' && !this.B.group.visible) continue;
+      const material = new MeshBasicMaterial({ color: new Color(IDENTITY[who]).lerp(new Color('#ffffff'), 0.35), transparent: true, opacity: 0.62, depthTest: false, toneMapped: false, fog: false });
+      for (const path of paths[who]) {
+        // leave out what stays about where it was, and the jitter of a point at rest
+        if (Math.max(...path.map((p) => p.distanceTo(path[0]))) < 0.18) continue;
+        const even = path.filter((p, i) => i === 0 || p.distanceTo(path[i - 1]) > 0.006);
+        if (even.length < 3) continue;
+        const curve = new CatmullRomCurve3(even, false, 'centripetal');
+        const tube = new Mesh(new TubeGeometry(curve, 40, 0.004, 5, false), material);
+        const head = new Mesh(new ConeGeometry(0.016, 0.042, 10), material);
+        head.position.copy(curve.getPointAt(1));
+        head.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), curve.getTangentAt(1));
+        tube.renderOrder = head.renderOrder = 16;
+        this.trails.add(tube, head);
+      }
+    }
+  }
+  private clearTrails() {
+    for (const c of [...this.trails.children]) {
+      this.trails.remove(c);
+      (c as Mesh).geometry.dispose();
+      ((c as Mesh).material as MeshBasicMaterial).dispose();
+    }
   }
 
   // ---- the joints drawn through the bodies ---------------------------------------------------------
@@ -857,7 +926,7 @@ export class Stage {
         this.skeleton.add(line, dots);
       }
       // each athlete's lines keep a pale shade of what they wear
-      const shade = new Color(a.look.top).lerp(new Color('#ffffff'), 0.6);
+      const shade = new Color(this.visual === 'performance' ? a.look.top : IDENTITY[i ? 'B' : 'A']).lerp(new Color('#ffffff'), 0.6);
       (line.material as LineBasicMaterial).color.copy(shade);
       (dots.material as PointsMaterial).color.copy(shade);
       (dots.material as PointsMaterial).size = 6 * this.renderer.getPixelRatio();
@@ -1007,6 +1076,7 @@ export class Stage {
     this.renderer.domElement.removeEventListener('pointerup', this.onPointerUp);
     for (const l of [...this.sticks, ...this.joints]) { l.geometry.dispose(); (l.material as PointsMaterial).map?.dispose(); (l.material as LineBasicMaterial).dispose(); }
     this.clearOverlay();
+    this.clearTrails();
     this.A.dispose();
     this.B.dispose();
     this.contact.dispose();

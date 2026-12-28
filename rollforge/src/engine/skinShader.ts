@@ -153,4 +153,44 @@ void rfKit(vec3 p, float ax, float px, float aa, float inTop, float inBottom, in
     seam = max(seam, rfLine(p.x, 0.0007, px) * step(0.8, p.y) * step(p.y, 1.01) * leg * 0.8);
   }
 }
+
+// ---- the technical view: one hue per athlete, the trunk darker, the ends of the limbs paler, bands at the joints ----
+vec3 rfTechnical(vec3 p, float ax, float px, vec3 bare) {
+  vec3 id = uIdent, white = vec3(1.0);
+  float along = (ax - uRigA.x) * ${f(c)} - (p.y - uRigA.y) * ${f(c)};
+  vec3 aq = vec3(ax - uRigA.x - along * ${f(c)}, p.y - uRigA.y + along * ${f(c)}, p.z + 0.014);
+  float arm = step(-0.015, along) * (1.0 - smoothstep(0.078 + uGi * 0.01, 0.086 + uGi * 0.01, length(aq))) * step(0.15, ax);
+  arm = max(arm, step(0.45, ax) * step(0.5, p.y));                          // a spread thumb is still the hand
+  float head = smoothstep(1.535, 1.555, p.y);
+  float leg = (1.0 - arm) * (1.0 - smoothstep(-0.008, 0.008, p.y - 0.93 - 0.45 * (ax - 0.09)));
+  vec3 c = id * 0.5;                                                                   // the trunk
+  c = mix(c, id, leg);
+  c = mix(c, mix(id, white, 0.22), leg * (1.0 - smoothstep(0.5, 0.51, p.y)));          // shins
+  c = mix(c, mix(id, white, 0.6), leg * (1.0 - smoothstep(0.082, 0.09, p.y)));         // feet
+  c = mix(c, id, arm);
+  c = mix(c, mix(id, white, 0.22), arm * smoothstep(0.296, 0.304, along));             // forearms
+  c = mix(c, mix(id, white, 0.6), arm * smoothstep(0.556, 0.566, along));              // hands
+  // the face keeps its features, so it is clear which way a head is turned
+  float lum = dot(bare, vec3(0.3, 0.6, 0.1)) / max(dot(uSkin, vec3(0.3, 0.6, 0.1)), 0.001);
+  vec3 hc = mix(id, white, 0.42) * mix(1.0, clamp(lum, 0.2, 1.0), smoothstep(0.02, 0.045, p.z));
+  hc = mix(hc, id * 0.62, rfHair);
+  c = mix(c, hc, head * (1.0 - arm));
+  // bands round the elbow, wrist, knee and ankle
+  float band = arm * (rfLine(along - 0.3, 0.007, px) + rfLine(along - 0.562, 0.006, px))
+    + leg * (rfLine(p.y - 0.505, 0.008, px) + rfLine(p.y - 0.088, 0.006, px));
+  // front and back of the trunk: a pale V on the chest, a dark line down the spine
+  float trunk = (1.0 - arm) * (1.0 - head) * (1.0 - leg);
+  float vee = rfLine(p.y - 1.29 - 0.75 * ax, 0.012, px) * step(ax, 0.11) * step(0.03, p.z) * trunk;
+  c = mix(c, mix(id, white, 0.75), vee);
+  band += rfLine(p.x, 0.008, px) * step(p.z, -0.04) * trunk * step(1.05, p.y);
+  // what can be gripped on a gi: the lapel and collar, the ends of sleeves and trousers
+  float grip = 0.0;
+  if (uGi > 0.5) {
+    grip = (1.0 - smoothstep(0.019, 0.022, vX.w)) * step(0.0, vG.x);
+    grip = max(grip, arm * step(0.462, along) * step(along, 0.5) * step(0.0, vG.x));
+    grip = max(grip, leg * rfLine(p.y - uRigA.z - 0.018, 0.016, px) * step(0.0, vG.y));
+  }
+  c = mix(c, id * 0.28, grip);
+  return mix(c, id * 0.16, min(band, 1.0));
+}
 `;

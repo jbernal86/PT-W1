@@ -578,6 +578,7 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 .player-roles .tag, .player-draft .tag { background: rgba(7, 8, 10, 0.78); }
 .player .tag.lead { color: var(--text); border-color: var(--ti-2); background: rgba(7, 8, 10, 0.78); } /* a name, not a button: never filled */
 .player-roles .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 20px; }
+.player-roles .id-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
 .player-draft { right: 8px; top: 8px; }
 .player-low { left: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .player-fabs { right: 8px; bottom: 8px; display: flex; gap: 8px; }

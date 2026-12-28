@@ -7,7 +7,8 @@ import { bodyKey, buildBody, FACE, HAIR_STYLES, type OutfitParams } from './body
 import { SKIN_GLSL } from './skinShader';
 import { generateBodyMesh, type BodyMesh } from './mesher';
 import { newSolved, type SolvedAthlete } from './pose';
-import { BELT_COLORS, isStylisedSkin, type AthleteLook } from './looks';
+import { BELT_COLORS, isStylisedSkin, type AthleteLook, type VisualMode } from './looks';
+import { Anatomy } from './anatomyView';
 
 export { BELT_COLORS, HAIR_COLORS, HAIR_LABELS, LOOK_A, LOOK_B, LOOK_VERSION, SKIN_TONES, STYLISED_TONES, upgradeLook, upgradeProfileLooks } from './looks';
 export type { AthleteLook, Beard, BeltRank } from './looks';
@@ -81,6 +82,8 @@ export interface AthleteUniforms {
   uKeyDir: { value: Vector3 }; uWrap: { value: number };
   /** how far each joint is bent, 0 straight to 1 closed: [elbow L, elbow R, knee L, knee R] and [hip L, hip R]; drives the cloth folds */
   uBend: { value: Vector4 }; uBendHip: { value: Vector2 };
+  /** 0 performance, 1 technical, 2 anatomy; and the athlete's identity colour for the last two */
+  uVis: { value: number }; uIdent: { value: Color };
 }
 
 const f4 = (n: number) => n.toFixed(4);
@@ -104,6 +107,7 @@ function makeMaterial(): { material: MeshStandardMaterial; uniforms: AthleteUnif
     uRigA: { value: new Vector4(0.198, 1.452, 0.169, 0.838) }, uFootX: { value: 0.1 },
     uKeyDir: { value: new Vector3(0.35, 0.8, 0.48).normalize() }, uWrap: { value: 0.5 },
     uBend: { value: new Vector4() }, uBendHip: { value: new Vector2() },
+    uVis: { value: 0 }, uIdent: { value: new Color('#ffffff') },
   };
   const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.0 });
   material.onBeforeCompile = (shader) => {
@@ -116,7 +120,8 @@ varying vec4 vG; varying vec4 vX; varying vec3 vRest;`)
 vG = aG; vX = aX; vRest = position;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform vec3 uSkin, uTop, uBottom, uTrim, uRank, uHair, uBar, uStripe, uRim, uBrow, uIris, uLip, uKeyDir;
+uniform vec3 uSkin, uTop, uBottom, uTrim, uRank, uHair, uBar, uStripe, uRim, uBrow, uIris, uLip, uKeyDir, uIdent;
+uniform float uVis;
 uniform float uStripes, uRimPower, uGi, uScale, uHairStyle, uBeard, uFemale, uInk, uWrap;
 uniform vec4 uRigA, uBend;
 uniform vec2 uBendHip;
@@ -352,6 +357,8 @@ ${SKIN_GLSL}`)
   rfSkinDetail(p, ax, px, col);
   // creases in skin go warm and dark
   col *= mix(vec3(1.0), vec3(0.56, 0.4, 0.36), cav * 0.7 * (1.0 - rfHair));
+  // what the bare body looks like, for the views that recolour it
+  vec3 bare = col;
   rfSkin = 1.0 - rfHair;
 
   // ---- garments --------------------------------------------------------------------------------------------
@@ -450,6 +457,12 @@ ${SKIN_GLSL}`)
   // soft fold shading in the creases of the cloth
   col *= 1.0 - rfCloth * cav * mix(0.3, 0.5, uGi);
   rfBump += rfFoldH * uScale * (1.0 - smoothstep(-aa, aa, vG.z));
+  if (uVis > 0.5) {
+    // recoloured views: no skin, cloth or relief, only the athlete's own hue and the belt
+    vec3 flatCol = uVis < 1.5 ? rfTechnical(p, ax, px, bare) : mix(uIdent, vec3(1.0), 0.4);
+    col = mix(flatCol, col, inRank);
+    rfSkin = 0.0; rfCloth = 0.0; rfHair = 0.0; rfGloss = 0.0; rfBump = 0.0; rfSkinRough = 0.92;
+  }
   diffuseColor.rgb = col;
 }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -481,6 +494,8 @@ roughnessFactor = mix(roughnessFactor, 0.16, rfGloss);`)
   rimCol = mix(rimCol, uRim * (diffuseColor.rgb * 1.1 + 0.05), rfCloth);
   // the rim belongs on silhouettes: keep it off the nose and the middle of the face
   outgoingLight += rimCol * fres * uRimPower * (1.0 - 0.55 * rfHair) * (1.0 - 0.9 * rfFace);
+  // the reading views: flatter light and no highlights, so a colour means the same thing on every side
+  if (uVis > 0.5) outgoingLight = mix(outgoingLight - reflectedLight.directSpecular - reflectedLight.indirectSpecular, diffuseColor.rgb * 0.82, 0.42);
 }
 #include <opaque_fragment>`);
   };
@@ -490,7 +505,7 @@ roughnessFactor = mix(roughnessFactor, 0.16, rfGloss);`)
 // ---- marking and see-through ----------------------------------------------------------------------
 // A marked part gets a line around it: the same mesh drawn once more from behind, pushed out by a few pixels and cut to
 // the marked bones. The athlete's own colours are never touched.
-interface OutlineUniforms { uHi: { value: Float32Array }; uRes: { value: Vector2 }; uPx: { value: number }; uBehind: { value: number } }
+interface OutlineUniforms { uHi: { value: Float32Array }; uRes: { value: Vector2 }; uPx: { value: number }; uBehind: { value: number }; uAll: { value: number } }
 
 function makeOutline(color: string, u: OutlineUniforms): MeshBasicMaterial {
   const m = new MeshBasicMaterial({ color, side: BackSide, fog: false, toneMapped: false });
@@ -498,9 +513,10 @@ function makeOutline(color: string, u: OutlineUniforms): MeshBasicMaterial {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-uniform float uHi[${SKIN_BONES.length}]; uniform vec2 uRes; uniform float uPx, uBehind; varying float vMark;`)
+uniform float uHi[${SKIN_BONES.length}]; uniform vec2 uRes; uniform float uPx, uBehind, uAll; varying float vMark;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 vMark = skinWeight.x * uHi[int(skinIndex.x)] + skinWeight.y * uHi[int(skinIndex.y)] + skinWeight.z * uHi[int(skinIndex.z)] + skinWeight.w * uHi[int(skinIndex.w)];
+vMark = max(vMark, uAll);
 {
   vec2 side = (projectionMatrix * vec4(normalize(normalMatrix * objectNormal), 0.0)).xy * uRes;
   float len = length(side);
@@ -515,6 +531,8 @@ vMark = skinWeight.x * uHi[int(skinIndex.x)] + skinWeight.y * uHi[int(skinIndex.
   return m;
 }
 
+/** how much of the body is left around the frame in the anatomy view */
+const ANATOMY_SKIN = 0.26;
 /** how faint an athlete is when it is looked through */
 export const SEE_THROUGH = 0.14;
 /** how faint the athlete that stands in the way is while it is cut away */
@@ -566,7 +584,12 @@ export class Athlete {
   private opacity = 1;
   private hiTarget = new Float32Array(SKIN_BONES.length);
   ready: Promise<void> = Promise.resolve();
-  /** the line around marked parts: the colour, then a dark edge outside it that keeps it readable on a light mat */
+  /** how the athlete is drawn; see VisualMode in looks.ts */
+  private visual: VisualMode = 'performance';
+  private anatomy: Anatomy | null = null;
+  private identity = '#ffffff';
+  /** the line around marked parts: the colour, then a dark edge outside it that keeps it readable on a light mat.
+   *  The third is a thin dark line round the whole athlete, which keeps two bodies apart in the technical view. */
   private outline: { mesh: SkinnedMesh | null; material: MeshBasicMaterial; uniforms: OutlineUniforms; width: number }[];
   /** while see-through, only the nearest surface is drawn: this writes its depth first */
   private ghost: SkinnedMesh | null = null;
@@ -587,12 +610,36 @@ export class Athlete {
     }
     this.skeleton = new Skeleton(this.bones, restInverses(this.rig));
     const res = { value: new Vector2(1, 1) };
-    this.outline = ([['#ffd21f', 2.2, 0], ['#07080a', 3.8, 0.0006]] as const).map(([color, width, behind]) => {
-      const uniforms: OutlineUniforms = { uHi: this.uniforms.uHi, uRes: res, uPx: { value: width }, uBehind: { value: behind } };
+    this.outline = ([['#ffd21f', 2.2, 0, 0], ['#07080a', 3.8, 0.0006, 0], ['#04050a', 1.5, 0.0012, 1]] as const).map(([color, width, behind, all]) => {
+      const uniforms: OutlineUniforms = { uHi: this.uniforms.uHi, uRes: res, uPx: { value: width }, uBehind: { value: behind }, uAll: { value: all } };
       return { mesh: null, material: makeOutline(color, uniforms), uniforms, width };
     });
     this.applyLookColors();
     this.ready = this.rebuild();
+  }
+
+  /** Draw the athlete another way. `identity` is its own hue in the technical and anatomy views. */
+  setVisual(mode: VisualMode, identity: string) {
+    const changed = mode !== this.visual || identity !== this.identity;
+    this.visual = mode;
+    this.identity = identity;
+    this.uniforms.uVis.value = mode === 'technical' ? 1 : mode === 'anatomy' ? 2 : 0;
+    this.uniforms.uIdent.value.set(identity);
+    if (!changed) return;
+    this.dropAnatomy();
+    if (mode === 'anatomy') this.addAnatomy();
+    this.settle(1);
+  }
+  private addAnatomy() {
+    this.anatomy = new Anatomy(this.rig, this.identity);
+    this.anatomy.update(this.solved);
+    this.group.add(this.anatomy.group);
+  }
+  private dropAnatomy() {
+    if (!this.anatomy) return;
+    this.group.remove(this.anatomy.group);
+    this.anatomy.dispose();
+    this.anatomy = null;
   }
 
   setVoxel(v: number) {
@@ -609,6 +656,7 @@ export class Athlete {
       this.rig = buildRig(look.body);
       this.solved.rig = this.rig;
       this.skeleton.boneInverses = restInverses(this.rig);
+      if (this.anatomy) { this.dropAnatomy(); this.addAnatomy(); }
     }
     this.applyLookColors();
     if (geoChanged) this.ready = this.rebuild();
@@ -704,6 +752,7 @@ export class Athlete {
       else bone.quaternion.copy(s.quat[BONE_INDEX[h.between[0]]]).slerp(s.quat[BONE_INDEX[h.between[1]]], 0.5);
     });
     this.group.updateMatrixWorld(true);
+    this.anatomy?.update(s);
     // 0 for a straight joint, 1 when the two bones are folded together (rest bones: arms along ±45°, legs down)
     const at = (b: string) => s.pos[BONE_INDEX[b]];
     const bend = (a: string, j: string, e: string) => Math.min(1, Math.max(0, tmpA.subVectors(at(j), at(a)).angleTo(tmpB.subVectors(at(e), at(j))) / 2.3));
@@ -725,7 +774,7 @@ export class Athlete {
     const hi = this.uniforms.uHi.value;
     let marked = false;
     for (let i = 0; i < hi.length; i++) if (hi[i] >= 0.5) { marked = true; break; }
-    for (const o of this.outline) if (o.mesh) o.mesh.visible = marked;
+    for (const o of this.outline) if (o.mesh) o.mesh.visible = o.uniforms.uAll.value ? this.visual === 'technical' : marked;
     const faint = this.material.transparent;
     this.mesh.renderOrder = faint ? 3 : 0;
     this.mesh.castShadow = !faint;
@@ -752,11 +801,18 @@ export class Athlete {
       const d = this.hiTarget[i] - hi[i];
       if (Math.abs(d) > 0.004) { hi[i] += d * k; moving = true; } else hi[i] = this.hiTarget[i];
     }
+    return this.settle(k) || moving;
+  }
+
+  /** move the drawn opacity `k` of the way to what is wanted; the anatomy view is see-through to begin with */
+  private settle(k: number): boolean {
+    let moving = false;
+    const to = this.opacity * (this.visual === 'anatomy' ? ANATOMY_SKIN : 1);
     const mo = this.material.opacity;
-    if (Math.abs(mo - this.opacity) > 0.004) {
-      this.material.opacity = mo + (this.opacity - mo) * k;
+    if (Math.abs(mo - to) > 0.004 && k < 1) {
+      this.material.opacity = mo + (to - mo) * k;
       moving = true;
-    } else this.material.opacity = this.opacity;
+    } else this.material.opacity = to;
     const transparent = this.material.opacity < 0.995;
     if (transparent !== this.material.transparent) {
       this.material.transparent = transparent;
@@ -787,6 +843,7 @@ export class Athlete {
   dispose() {
     this.token++;
     this.mesh?.geometry.dispose();
+    this.dropAnatomy();
     this.material.dispose();
     this.ghostMaterial.dispose();
     for (const o of this.outline) o.material.dispose();
