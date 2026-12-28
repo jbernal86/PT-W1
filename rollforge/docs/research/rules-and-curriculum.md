@@ -9,6 +9,28 @@
   exists, the item is marked **UNVERIFIED** and listed in
   [Unverified / could not confirm](#unverified--could-not-confirm).
 
+## Re-verification of belt and stripe requirements, 2026-12-28
+
+Sections A.1 to A.6 were compared again with the official pages and documents. **No requirement had changed since
+2026-12-27, and no number in section A needed correcting.** Likewise, the graduation facts the app labels Official
+(`src/data/curriculum.ts`: ages, minimum times and their exceptions, stripes at the professor's discretion, black belt
+degrees, certificate and signature requirements, youth age ranges and the move to adult belts at 16) match the v3.4 text.
+
+| Checked | Result |
+|---|---|
+| https://ibjjf.com/graduation-system (HTTP 200) | Still links *General System of Graduation* **v3.4, November 2026** at the `[S5]` URL, plus the three youth stripe posters and a belts poster |
+| `[S5]` PDF, downloaded again (20 pages, SHA-256 `8e3eb5c6…21a4f4`) | Belt order, minimum ages (art. 2), minimum times (art. 3), degrees (art. 4), black belt requirements (art. 5–6) and Annex I as recorded |
+| https://ibjjf.com/news/ibjjf-minimum-graduation-period-update | The adult world champion exemption at blue, purple and brown, as recorded |
+| https://ibjjf.com/books-videos (HTTP 200) | Links the **v7.0** rules PDF `[S1]`, under a button text that still says "(v6.0)". The "Technical Fouls & Illegal Moves" poster linked there is the file dated 2024-01-01, older than the v7.0 changes; use the rule book, not the poster |
+| `[S1]` PDF, downloaded again (52 pages, SHA-256 `fd479add…7ab703f9`) | Resolves; v7.0 still takes effect on 2027-01-01 (https://ibjjf.com/rule-changes-2027) |
+
+Two details worth knowing, neither of which changes a requirement:
+
+- **[FRAMEWORK, published by IBJJF as a suggestion]** Annex I also suggests one degree a month at white belt and at
+  grey-and-white belt, six degrees each, one year for the two together `[S5 Annex I, 1.4]`.
+- **Not covered:** no other federation's graduation system was checked. The app should keep naming IBJJF wherever it
+  says "Official".
+
 ## Labels used throughout
 
 | Label | Meaning |
@@ -59,7 +81,7 @@ Red (9th and 10th degree). `[S5 art. 1.2, 4.1.2]`
 | Blue | 16 | Juvenile 1 and up |
 | Purple | 16 | Juvenile 1 and up |
 | Brown | 18 | Adult and Masters |
-| Black | 19 (18 in one case) | The text reads "18 years old or older*" with the footnote "18 years only for athletes who have won the Adult World Champion title at Brown Belt". 19 for everyone else is the reading of that footnote; v3.4's introduction says the 18-year-old route is the one change in this version. |
+| Black | 19 (18 in one case) | The text reads "18 years old or older*" with the footnote "18 years only for athletes who have won the Adult World Champion title at Brown Belt". 19 for everyone else is the reading of that footnote; v3.4's introduction names the 18-year-old route as its one change to the regulations (it also adds the Master 8 age division). |
 | Red and Black | 49 | |
 | Red and White | 56 | |
 | Red | 66 | |
