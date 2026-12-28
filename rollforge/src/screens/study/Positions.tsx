@@ -47,7 +47,7 @@ function PositionList() {
           <li key={p.id} className="st-pos">
             <span className="grow">{p.label}</span>
             {(['top', 'bottom'] as const).map((s) => (
-              <a key={s} className="btn sm" href={href(`/learn/positions/${p.id}?side=${s}`)} aria-label={`${p.label}, ${p.sides[s]}`}>{SIDE_WORD[s]}</a>
+              <a key={s} className="btn sm" href={href(`/learn/positions/${p.id}?side=${s}`)} aria-label={`${SIDE_WORD[s]}, ${p.label}: ${p.sides[s]}`}>{SIDE_WORD[s]}</a>
             ))}
           </li>
         ))}

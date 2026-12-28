@@ -6,6 +6,8 @@
 .st-questions { display: flex; flex-direction: column; }
 .st-questions > li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .st-questions > li:last-child { border-bottom: 0; }
+/* a row of chips scrolls inside the question instead of widening it */
+.st-questions > li > .stack, .st-questions > li > .st-actions { align-self: stretch; min-width: 0; }
 .st-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 .st-note { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
 .st-note + .st-note { border-top: 1px solid var(--line); }
@@ -18,7 +20,7 @@
 .st-pos { display: flex; align-items: center; gap: var(--s-2); padding: 6px 0; min-height: 56px; }
 .st-pos > .grow { font-weight: 600; }
 .st-pos > a { min-width: 76px; }
-.st-actions .st-link { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; min-width: 44px; }
+.st-actions .st-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .st-backup { flex-wrap: wrap; align-items: center; }
 .st-backup > .grow { flex: 1 1 200px; }
 .st-backup .st-actions { margin-left: auto; }

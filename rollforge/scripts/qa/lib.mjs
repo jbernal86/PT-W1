@@ -13,7 +13,7 @@ export const OUT = process.env.OUT || fileURLToPath(new URL('../../qa-out/data/'
 mkdirSync(OUT, { recursive: true });
 export const save = (name, obj) => { writeFileSync(`${OUT}/${name}`, JSON.stringify(obj, null, 1)); console.log('wrote', `${OUT}/${name}`); };
 
-export const TABLES = ['profile', 'sessions', 'progress', 'reviews', 'gamePlans', 'tournaments', 'matches', 'curriculumMarks', 'customDemos', 'kv'];
+export const TABLES = ['profile', 'sessions', 'progress', 'reviews', 'gamePlans', 'tournaments', 'matches', 'curriculumMarks', 'customDemos', 'notes', 'collections', 'kv'];
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 /** webgl:false removes the 3D view, so data timings are not polluted by software rendering. */

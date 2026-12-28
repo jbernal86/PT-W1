@@ -11,6 +11,7 @@ const has = (n) => process.argv.includes('--' + n);
 const SIZES = { 320: [320, 640], 360: [360, 740], 375: [375, 667], 390: [390, 844], 412: [412, 915], 430: [430, 932], 740: [740, 360], 844: [844, 390], 768: [768, 1024], 1024: [1024, 768], 1440: [1440, 900], 2560: [2560, 1080] };
 const sizes = arg('sizes', '320,360,390,430,844,768,1440').split(',');
 const SCREENS = { home: '#/home', learn: '#/learn', technique: '#/learn/t/scissor-sweep', plan: '#/learn/curriculum', lab: '#/lab', editor: '#/lab/editor', train: '#/train', log: '#/train/log', review: '#/train/review', game: '#/game', progress: '#/progress', coach: '#/progress/coach', compete: '#/compete', rules: '#/compete/rules', timer: '#/compete/timer', settings: '#/settings',
+  wrong: '#/train/wrong', problem: '#/train/wrong/stuck-side-control', next: '#/train/next', notes: '#/train/notes', collection: '#/train/collections/col-1', session: '#/train/s/s-7-0', positions: '#/learn/positions', position: '#/learn/positions/side-control?side=bottom', mine: '#/game/mine',
   sim: '#/compete/sim', rule: '#/compete/rules/ibjjf', event: '#/compete/t/t-1', quiz: '#/train/quiz', plan2: '#/game/gp-1', walk: '#/game/gp-1/play', profile: '#/settings/profile', training: '#/settings/training', athlete: '#/settings/athlete', graphics: '#/settings/graphics', data: '#/settings/data', about: '#/settings/about' };
 const only = arg('only')?.split(',');
 const VIS = `${ROOT}/tests/visual`, OUT = `${ROOT}/qa-out/screens`;
@@ -19,6 +20,18 @@ const AXE = has('axe') ? readFileSync(createRequire(import.meta.url).resolve('ax
 const NOW = new Date('2026-06-15T18:30:00');
 const problems = [], notes = [];
 const b = await launch({ webgl: false });
+/** The made-up history, with a few study notes and a collection so those screens are not looked at empty. */
+function history() {
+  const data = makeHistory(60, { now: NOW, belt: 'blue', stripes: 2 }), t = '2026-06-10T10:00:00';
+  const note = (id, kind, text, more) => ({ id, kind, text, status: 'open', createdAt: t, updatedAt: t, ...more });
+  data.notes = [
+    note('n-q', 'question', 'Where does my near elbow go when they step over?', { position: 'side-control', problemId: 'stuck-side-control' }),
+    note('n-b', 'bookmark', 'Watch the hip angle here', { techniqueId: 'scissor-sweep', moment: { demoId: 'tech-scissor-sweep', step: 2, time: 4.2 } }),
+    note('n-n', 'note', 'Frame first, then move the hips', { position: 'side-control' }),
+  ];
+  data.collections = [{ id: 'col-1', name: 'Side control week', techniqueIds: ['hip-escape', 'scissor-sweep'], noteIds: ['n-n'], createdAt: t, updatedAt: t }];
+  return data;
+}
 
 const inspect = () => {
   const vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0'; };
@@ -59,7 +72,7 @@ async function run(size) {
   const [width, height] = SIZES[size] ?? [Number(size), 800];
   const { ctx, page, log } = await open(b, { viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000, reducedMotion: 'reduce' });
   await page.clock.setFixedTime(NOW);
-  await seedPage(page, makeHistory(60, { now: NOW, belt: 'blue', stripes: 2 }));
+  await seedPage(page, history());
   const titles = new Map();
   for (const [name, hash] of Object.entries(SCREENS)) {
     if (only && !only.includes(name)) continue;
@@ -123,7 +136,7 @@ async function behaviour() {
   const start = async (width, height) => {
     const o = await open(b, { viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000, reducedMotion: 'reduce' });
     await o.page.clock.setFixedTime(NOW);
-    await seedPage(o.page, makeHistory(60, { now: NOW, belt: 'blue', stripes: 2 }));
+    await seedPage(o.page, history());
     return { ...o, go: async (h) => { await o.page.evaluate((x) => { location.hash = x; }, h); await o.page.waitForTimeout(600); } };
   };
   { // focus rings, skip link, focus on the heading, one study-plan count
