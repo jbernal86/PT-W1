@@ -158,7 +158,7 @@ const TABLE: Record<string, [string, string][]> = {
     ['Drilled knee slice, toreando and leg drag', 'knee-slice-pass=drilled; leg-drag-pass=drilled; toreando-pass=drilled'],
     ['Drilled armbars', '?armbar=drilled'],
     ['Drilled closed guard armbars', 'armbar-from-closed-guard=drilled'],
-    ['Practised osoto gari', 'osoto-gari=drilled'],
+    ['Practiced osoto gari', 'osoto-gari=drilled'],
     ['Learned how to finish the bow and arrow', 'bow-and-arrow-choke=learned'],
   ],
   'plans, questions and things that are not evidence': [

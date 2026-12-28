@@ -6,8 +6,8 @@ import type { CustomDemo } from '../../data/types';
 import { ALL_DEMOS, POSITION_DEMOS } from '../../demos';
 import type { TechniqueDemo } from '../../engine/demo';
 import { copyOfDemo, duration, exportDemo, exportFileName, importDemoText, newBlankDemo, newFromPosition, normalizeDemo } from '../../logic/editorState';
-import { IBack, IChevron, ICopy, IDownload, IEdit, IPlus, ITrash, IUpload } from '../../ui/icons';
-import { Confirm, Empty, ErrorNote, Loader, Sheet, relDay, useToast } from '../../ui/kit';
+import { IChevron, ICopy, IDownload, IEdit, IPlus, ITrash, IUpload } from '../../ui/icons';
+import { Confirm, Empty, ErrorNote, Loader, Sheet, relDay, useToast, PageHeader } from '../../ui/kit';
 import { pendingKey } from './Workspace';
 
 export const newDemoId = () => `custom-${uid().replace(/-/g, '').slice(0, 10)}`;
@@ -69,12 +69,8 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
 
   return (
     <div className="page wide ed-listpage" data-screen="editor-list">
-      <a className="linkish row ed-back" href={href('/lab')}><IBack size={16} />3D Lab</a>
-      <header className="stack tight">
-        <span className="label red">Developer tool</span>
-        <h1 className="display d-lg">Technique editor</h1>
-        <p className="muted">Pose two athletes, key the movement and write the steps a learner reads. Everything made here is a draft: authored locally, not instructor reviewed.</p>
-      </header>
+      <PageHeader title="Technique editor" eyebrow="Developer tool" back={{ label: '3D Lab', to: href('/lab') }}
+        sub="Pose two athletes, key the movement and write the steps a learner reads. Everything made here is a draft: authored locally, not instructor reviewed." />
 
       <section className="stack">
         <div className="section-h"><h2>Start something</h2></div>

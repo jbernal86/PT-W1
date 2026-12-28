@@ -280,7 +280,7 @@ describe('formatting', () => {
     expect(formatClock(3_750_000)).toBe('1:02:30');
   });
 
-  it('describes configs the way the presets are labelled', () => {
+  it('describes configs the way the presets are labeled', () => {
     expect(describeConfig({ rounds: 5, workSec: 300, restSec: 60, prepSec: 10 })).toBe('5 × 5:00 / 1:00 rest');
     expect(describeConfig({ rounds: 6, workSec: 360, restSec: 0, prepSec: 0 })).toBe('6 × 6:00 / no rest');
     expect(describeConfig({ rounds: 1, workSec: 600, restSec: 0, prepSec: 0 })).toBe('10:00 single');

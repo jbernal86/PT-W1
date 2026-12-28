@@ -97,17 +97,17 @@ const NodeView = memo(function NodeView({ node, selected, source, dim, hidden, c
   return (
     <g
       className={cls} data-node-id={node.id} transform={`translate(${node.x} ${node.y})`} tabIndex={0} role="button" aria-pressed={selected}
-      aria-label={`${sub}: ${node.label || 'Untitled'}${hidden > 0 ? `, ${hidden} hidden` : ''}`}
+      aria-label={`${sub} ${node.label || 'Untitled'}${hidden > 0 ? ` +${hidden} hidden` : ''}`}
     >
       {hidden > 0 && <rect className="gp-stack" x={-HW + 5} y={-HH + 5} width={NODE_W} height={NODE_H} />}
       <NodeShape kind={node.kind} />
-      <text className="gp-sub" x={tx} y={-HH + 18}>{sub}</text>
+      <text className="gp-sub" x={tx} y={-HH + 18}>{sub}</text>{' '}
       <text className="gp-label" x={tx}>
-        {lines.map((l, i) => <tspan key={i} x={tx} y={lines.length > 1 ? 5 + i * 17 : 10}>{l}</tspan>)}
-      </text>
+        {lines.map((l, i) => <tspan key={i} x={tx} y={lines.length > 1 ? 5 + i * 17 : 10}>{l}{' '}</tspan>)}
+      </text>{' '}
       <text className="gp-far" x={tx}>
-        {far.map((l, i) => <tspan key={i} x={tx} y={far.length > 1 ? -3 + i * 23 : 8}>{l}</tspan>)}
-      </text>
+        {far.map((l, i) => <tspan key={i} x={tx} y={far.length > 1 ? -3 + i * 23 : 8}>{l}{' '}</tspan>)}
+      </text>{' '}
       {hidden > 0 ? (
         <g className="gp-badge" data-handle-id={node.id} transform={`translate(${hx} ${hy})`}>
           <rect className="gp-touch" x={-22} y={-22} width={44} height={44} />

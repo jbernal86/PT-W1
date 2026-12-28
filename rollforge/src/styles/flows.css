@@ -11,6 +11,7 @@
 .fl-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .fl-col { padding: var(--s-2) var(--s-4) var(--s-6); display: flex; flex-direction: column; gap: var(--s-4); }
 .fl-col > * { flex-shrink: 0; }
+.fl-outcomes button:focus-visible { outline-offset: -4px; }
 .fl-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .fl-steps i { height: 3px; background: var(--line-2); }
 .fl-steps i.on { background: var(--red); }
@@ -55,9 +56,13 @@
 /* ---------- studio: a 3D preview that stays put while its options scroll ---------- */
 .fl-studio { height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--ob-0); }
 .fl-studio-head { flex: none; display: flex; align-items: center; gap: var(--s-3); min-height: 52px; padding: var(--s-1) var(--s-4); border-bottom: 1px solid var(--line); }
-.fl-studio-head h1 { font-family: var(--f-display); font-weight: 800; font-size: 1.375rem; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fl-back { width: 44px; height: 44px; margin-left: -12px; display: inline-flex; align-items: center; justify-content: center; color: var(--ti-2); flex: none; border-radius: var(--r-1); }
-.fl-back:hover { color: var(--text); background: var(--ob-3); }
+.fl-studio-head .ph-title { font-size: 1.375rem; -webkit-line-clamp: 1; }
+.fl-studio-head .ph-wrap { flex: 1; min-width: 0; flex-direction: row; align-items: center; gap: var(--s-2); }
+.fl-studio-head .ph { flex: 1; min-width: 0; align-items: center; }
+.fl-studio-head .ph-back { margin: 0 0 0 -4px; align-self: center; }
+/* the panel under a row of tabs keeps the page's own rhythm */
+.fl-panel { display: flex; flex-direction: column; gap: var(--s-5); flex: 1 0 auto; }
+.fl-fill .fl-panel > .actionbar { margin-top: auto; }
 .fl-studio-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .fl-studio-preview { flex: none; height: clamp(168px, 31dvh, 300px); position: relative; border-bottom: 1px solid var(--line); background: var(--ob-0); }
 .fl-studio-preview .viewport { position: absolute; inset: 0; }
@@ -81,7 +86,7 @@
 
 /* ---------- rank picker ---------- */
 .fl-belts { display: flex; flex-direction: column; gap: 6px; }
-.fl-belt { display: grid; grid-template-columns: 88px 1fr; gap: var(--s-3); align-items: center; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-1); text-align: left; transition: background var(--t-fast), border-color var(--t-fast); }
+.fl-belt { display: grid; grid-template-columns: 88px 1fr; gap: var(--s-3); align-items: center; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--line-ctl); border-radius: var(--r-1); text-align: left; transition: background var(--t-fast), border-color var(--t-fast); }
 .fl-belt b { font-family: var(--f-label); font-weight: 600; font-size: 0.9062rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); }
 .fl-belt[aria-checked='true'] { border-color: var(--text); background: var(--ob-3); }
 .fl-belt[aria-checked='true'] b { color: var(--text); }
@@ -109,13 +114,13 @@
 .fl-group { display: flex; flex-direction: column; gap: var(--s-2); }
 .fl-group > .label { padding-left: 2px; }
 .fl-radios { display: flex; flex-direction: column; gap: 6px; }
-.fl-radio { display: flex; align-items: center; gap: var(--s-3); min-height: 52px; padding: 8px var(--s-3); border: 1px solid var(--line); border-radius: var(--r-1); text-align: left; width: 100%; transition: background var(--t-fast), border-color var(--t-fast); }
+.fl-radio { display: flex; align-items: center; gap: var(--s-3); min-height: 52px; padding: 8px var(--s-3); border: 1px solid var(--line-ctl); border-radius: var(--r-1); text-align: left; width: 100%; transition: background var(--t-fast), border-color var(--t-fast); }
 .fl-radio[aria-checked='true'] { border-color: var(--text); background: var(--ob-3); }
 .fl-radio .fl-mark { width: 14px; height: 14px; border: 1px solid var(--ti-1); flex: none; display: grid; place-items: center; }
 .fl-radio[aria-checked='true'] .fl-mark { border-color: var(--text); }
 .fl-radio[aria-checked='true'] .fl-mark::after { content: ''; width: 8px; height: 8px; background: var(--text); }
 .fl-envs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
-.fl-env { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-1); text-align: left; overflow: hidden; background: var(--ob-2); transition: border-color var(--t-fast); }
+.fl-env { display: flex; flex-direction: column; border: 1px solid var(--line-ctl); border-radius: var(--r-1); text-align: left; overflow: hidden; background: var(--ob-2); transition: border-color var(--t-fast); }
 .fl-env[aria-checked='true'] { border-color: var(--text); background: var(--ob-3); }
 .fl-env-sw { height: 46px; position: relative; border-bottom: 1px solid var(--line); }
 .fl-env-sw i { position: absolute; left: 0; right: 0; bottom: 0; height: 15px; }
@@ -147,16 +152,15 @@
 .fl-log { display: flex; flex-direction: column; gap: var(--s-4); }
 .fl-log-sec { display: flex; flex-direction: column; gap: var(--s-2); }
 .fl-log-when { display: flex; gap: 6px; align-items: center; }
-.fl-log-when .chip { min-height: 40px; }
 .fl-log-when input.chip { flex: 1; min-width: 0; justify-content: center; color: var(--text-2); }
 .fl-tech { border: 1px solid var(--line); border-radius: var(--r-1); background: var(--ob-2); padding: 8px 8px 8px var(--s-3); display: flex; flex-direction: column; gap: 6px; }
 .fl-tech-h { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; }
 .fl-outcomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-right: 4px; }
-.fl-outcomes button { min-height: 38px; padding: 0 4px; font-family: var(--f-label); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); border: 1px solid var(--line-2); border-radius: var(--r-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: all var(--t-fast); }
+.fl-outcomes button { min-height: 44px; padding: 0 4px; font-family: var(--f-label); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); border: 1px solid var(--line-ctl); border-radius: var(--r-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: all var(--t-fast); }
 .fl-outcomes button[aria-pressed='true'] { background: var(--text); color: var(--ob-0); border-color: var(--text); }
 .fl-outcomes button.caught[aria-pressed='true'] { background: var(--red-fill); border-color: var(--red-fill); color: #fff; }
-.fl-recent { display: flex; gap: 6px; flex-wrap: wrap; max-height: 84px; overflow: hidden; }
-.fl-recent .chip { min-height: 38px; max-width: 100%; }
+.fl-recent { display: flex; gap: 6px; flex-wrap: wrap; }
+.fl-recent .chip { min-height: 44px; max-width: 100%; }
 .fl-recent .chip span { overflow: hidden; text-overflow: ellipsis; }
 .fl-editing { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-left: 2px solid var(--red); background: var(--ob-2); font-size: 0.875rem; color: var(--text-2); }
 .fl-editing b { color: var(--text); font-weight: 600; }
@@ -169,7 +173,7 @@
 /* ---------- journal ---------- */
 .fl-month-sum { font-family: var(--f-label); font-weight: 600; font-size: 0.7812rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); text-align: right; white-space: nowrap; }
 .fl-sess { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; gap: var(--s-3); }
-.fl-sess-d { width: 40px; flex: none; text-align: center; padding-top: 1px; }
+.fl-sess-d { width: 2.5rem; flex: none; text-align: center; padding-top: 1px; }
 .fl-sess-d .num { font-size: 1.5rem; display: block; }
 .fl-sess-d .label { font-size: 0.75rem; letter-spacing: 0.1em; }
 .fl-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-1); overflow: hidden; }
@@ -177,15 +181,15 @@
 .fl-strip .num { font-size: 1.625rem; display: block; }
 .fl-strip .num small { font-family: var(--f-label); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; color: var(--text-3); margin-left: 3px; }
 .fl-strip span.k { font-family: var(--f-label); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); display: block; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fl-strip span.n { font-size: 0.75rem; color: var(--text-3); display: block; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-strip span.n { font-size: 0.75rem; color: var(--text-3); display: block; margin-top: 3px; }
 
 /* ---------- review and quiz ---------- */
 .fl-card { background: var(--ob-2); border: 1px solid var(--line); border-radius: var(--r-1); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); position: relative; }
 .fl-card.focus { border-color: var(--line-2); }
-.fl-card.fl-grow { flex: 1 0 auto; min-height: 200px; }
+.fl-card.fl-grow { flex: 0 0 auto; min-height: 200px; }
 .fl-card h2.display { font-size: clamp(1.75rem, 8vw, 2.5rem); }
 .fl-grades { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); width: 100%; }
-.fl-grades button { min-height: 60px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--ob-3); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; text-align: left; transition: background var(--t-fast), border-color var(--t-fast); }
+.fl-grades button { min-height: 60px; padding: 6px 10px; border: 1px solid var(--line-ctl); border-radius: var(--r-1); background: var(--ob-3); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; text-align: left; transition: background var(--t-fast), border-color var(--t-fast); }
 .fl-grades button:active { background: var(--ob-4); }
 .fl-grades button { align-items: stretch; }
 .fl-grades button b { font-family: var(--f-label); font-weight: 700; font-size: 1.0625rem; letter-spacing: 0.1em; text-transform: uppercase; }
@@ -196,11 +200,11 @@
 @media (min-width: 720px) { .fl-grades { grid-template-columns: repeat(4, 1fr); } }
 .fl-steps-how { display: flex; flex-direction: column; gap: 10px; counter-reset: fl; }
 .fl-steps-how li { counter-increment: fl; display: grid; grid-template-columns: 28px 1fr; gap: 8px; font-size: 0.9062rem; color: var(--text-2); }
-.fl-steps-how li::before { content: counter(fl, decimal-leading-zero); font-family: var(--f-display); font-weight: 900; color: var(--red); font-size: 1rem; line-height: 1.4; }
+.fl-steps-how li::before { content: counter(fl, decimal-leading-zero); font-family: var(--f-display); font-weight: 900; color: var(--ti-2); font-size: 1rem; line-height: 1.4; }
 .fl-steps-how li b { color: var(--text); font-weight: 600; }
 .fl-q { font-family: var(--f-label); font-weight: 600; font-size: 1.375rem; line-height: 1.25; }
 .fl-opts { display: flex; flex-direction: column; gap: var(--s-2); }
-.fl-opt { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--ob-2); text-align: left; width: 100%; transition: background var(--t-fast), border-color var(--t-fast); }
+.fl-opt { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border: 1px solid var(--line-ctl); border-radius: var(--r-1); background: var(--ob-2); text-align: left; width: 100%; transition: background var(--t-fast), border-color var(--t-fast); }
 .fl-opt:not(:disabled):active { background: var(--ob-3); }
 .fl-opt .k { font-family: var(--f-label); font-weight: 700; color: var(--text-3); width: 16px; flex: none; }
 .fl-opt.ok { border-color: var(--ok); background: rgba(60, 207, 145, 0.1); }
@@ -247,3 +251,12 @@
 /* a row of actions that wraps to full-width buttons when they do not fit side by side (360 px phones) */
 .fl-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); width: 100%; }
 .fl-actions > .btn { flex: 1 1 auto; }
+
+/* text made larger in the browser: see "large text" in app.css */
+@media (max-width: 19rem) {
+  .fl-pair, .fl-links, .fl-strip, .fl-outcomes, .fl-grades { grid-template-columns: 1fr !important; }
+  .fl-month-sum, .fl-strip span.n, .fl-strip span.k { white-space: normal; }
+  .fl-sec, .fl-log-when { flex-wrap: wrap; }
+  .fl-sec > .field-l { flex: 0 1 auto; }
+  .fl-sec > .fl-hint { text-align: left; }
+}

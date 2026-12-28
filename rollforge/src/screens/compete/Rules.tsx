@@ -4,8 +4,8 @@ import { useMemo } from 'react';
 import { href } from '../../app/router';
 import { RULESETS, RULES_ACCESSED_ON, rulesetById, type Ruleset, type WeightClass } from '../../data/rulesets';
 import { IChevron } from '../../ui/icons';
-import { Empty, fmtDate } from '../../ui/kit';
-import { AuthorityNote, BackLink, IExternal, IScoreboard, Provenance, VerifiedTag, shortName, verificationText } from './shared';
+import { Empty, fmtDate, PageHeader } from '../../ui/kit';
+import { AuthorityNote, IExternal, IScoreboard, Provenance, VerifiedTag, shortName, verificationText } from './shared';
 
 export function RulesScreen({ id }: { id?: string }) {
   if (!id) return <RulesIndex />;
@@ -13,7 +13,7 @@ export function RulesScreen({ id }: { id?: string }) {
   if (!ruleset) {
     return (
       <div className="page">
-        <BackLink to="/compete/rules">Rulesets</BackLink>
+        <PageHeader title="Ruleset" back={{ label: 'Rulesets', to: href('/compete/rules') }} />
         <Empty title="Ruleset not found" action={<a className="btn" href={href('/compete/rules')}>All rulesets</a>}>
           There is no ruleset with the id “{id}” in the data.
         </Empty>
@@ -27,11 +27,8 @@ function RulesIndex() {
   const accessed = fmtDate(RULES_ACCESSED_ON, { day: 'numeric', month: 'short', year: 'numeric' });
   return (
     <div className="page">
-      <BackLink to="/compete">Competition</BackLink>
-      <header className="stack tight">
-        <h1 className="display d-lg">Rulesets</h1>
-        <p className="muted">Points, penalties, match lengths and illegal techniques, as read from each organiser's document on {accessed}.</p>
-      </header>
+      <PageHeader title="Rulesets" back={{ label: 'Competition', to: href('/compete') }}
+        sub={`Points, penalties, match lengths and illegal techniques, as read from each organizer's document on ${accessed}.`} />
       <AuthorityNote />
       {RULESETS.length === 0 ? (
         <Empty title="No ruleset data">The ruleset file is empty. Nothing can be shown until it is restored.</Empty>
@@ -50,7 +47,7 @@ function RulesIndex() {
         </div>
       )}
       <p className="tiny dim">
-        “Verified” means the numbers were read from the organiser's own current document on {accessed}. “Unverified” means the current edition could not be confirmed, or no official rule book was found. Either way, check the organiser's rules for your event.
+        “Verified” means the numbers were read from the organizer's own current document on {accessed}. “Unverified” means the current edition could not be confirmed, or no official rule book was found. Either way, check the organizer's rules for your event.
       </p>
     </div>
   );
@@ -68,16 +65,11 @@ function RulesetDetail({ r }: { r: Ruleset }) {
   const jump = (id: string) => document.getElementById(`cp-${id}`)?.scrollIntoView({ block: 'start' });
   return (
     <div className="page">
-      <BackLink to="/compete/rules">Rulesets</BackLink>
-      <header className="stack tight">
-        <span className="label red">Ruleset</span>
-        <h1 className="display d-md" style={{ overflowWrap: 'anywhere' }}>{r.name}</h1>
-        <p className="muted small">{r.edition}</p>
-      </header>
+      <PageHeader title={r.name} eyebrow="Ruleset" back={{ label: 'Rulesets', to: href('/compete/rules') }} sub={r.edition} />
 
       <div className={`note ${r.verified ? '' : 'warn'}`} data-testid="ruleset-verification" data-verified={r.verified}>
         <div className="stack tight" style={{ minWidth: 0 }}>
-          <div><b>{verificationText(r)}.</b> The organiser's current rule book is the authority; rules change between editions and events add their own.</div>
+          <div><b>{verificationText(r)}.</b> The organizer's current rule book is the authority; rules change between editions and events add their own.</div>
           <a className="cp-src" style={{ alignSelf: 'flex-start' }} href={r.sourceUrl} target="_blank" rel="noopener noreferrer">Open the source document<IExternal size={14} /></a>
         </div>
       </div>
@@ -174,7 +166,7 @@ function IllegalList({ r }: { r: Ruleset }) {
     return [...m.entries()];
   }, [r]);
   if (groups.length === 0) {
-    return <p className="muted small">Not collected for this ruleset. An empty list here does not mean everything is legal: read the organiser's technique chart.</p>;
+    return <p className="muted small">Not collected for this ruleset. An empty list here does not mean everything is legal: read the organizer's technique chart.</p>;
   }
   return (
     <div>
@@ -203,7 +195,7 @@ function WeightTables({ r }: { r: Ruleset }) {
     }
     return [...m.entries()];
   }, [r]);
-  if (groups.length === 0) return <p className="muted small">Not collected for this ruleset. Take your weight class from the organiser's registration page.</p>;
+  if (groups.length === 0) return <p className="muted small">Not collected for this ruleset. Take your weight class from the organizer's registration page.</p>;
   return (
     <div className="stack">
       {groups.map(([k, rows]) => (
@@ -223,7 +215,7 @@ function WeightTables({ r }: { r: Ruleset }) {
           </table>
         </div>
       ))}
-      <p className="tiny dim">Upper limits. Whether you weigh in with the uniform on is set by the organiser.</p>
+      <p className="tiny dim">Upper limits. Whether you weigh in with the uniform on is set by the organizer.</p>
     </div>
   );
 }

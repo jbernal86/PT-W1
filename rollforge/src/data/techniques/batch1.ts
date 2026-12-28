@@ -124,7 +124,7 @@ export const TECHNIQUES_1: Technique[] = [
     level: 'white',
     difficulty: 1,
     summary:
-      'A way to get from sitting to standing while keeping your base and a guarding arm between you and the other person. It is used in self-defence, to disengage, and to come up from seated guard.',
+      'A way to get from sitting to standing while keeping your base and a guarding arm between you and the other person. It is used in self-defense, to disengage, and to come up from seated guard.',
     objective: 'Stand up in a balanced stance without turning your back or exposing your head.',
     steps: [
       'Sit with one foot flat on the mat, knee up, and the other leg bent on the floor.',
@@ -150,7 +150,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Stand up and sit back down ten times on each side.',
       'Partner walks toward you slowly: manage distance with your foot, then stand up as they pause.',
     ],
-    tags: ['fundamental', 'self-defence', 'solo-drill', 'warm-up'],
+    tags: ['fundamental', 'self-defense', 'solo-drill', 'warm-up'],
     reviewStatus: 'draft',
   },
   {
@@ -297,7 +297,7 @@ export const TECHNIQUES_1: Technique[] = [
     level: 'white',
     difficulty: 1,
     summary:
-      'The basic defence to a leg attack: throw your legs back and drop your hips so the opponent cannot reach or hold your legs. Practised solo as a warm-up and with a partner against shots.',
+      'The basic defense to a leg attack: throw your legs back and drop your hips so the opponent cannot reach or hold your legs. Practiced solo as a warm-up and with a partner against shots.',
     objective: 'Get your legs out of reach and your hip weight onto the mat or onto the back of the person shooting.',
     steps: [
       'Stand in an athletic stance with your knees bent and hands in front.',
@@ -324,7 +324,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Sprawl and return to stance on a call, in sets of ten.',
       'Partner shoots a slow double leg: sprawl, then circle behind.',
     ],
-    tags: ['fundamental', 'solo-drill', 'warm-up', 'takedown-defence'],
+    tags: ['fundamental', 'solo-drill', 'warm-up', 'takedown-defense'],
     reviewStatus: 'draft',
   },
 
@@ -384,7 +384,7 @@ export const TECHNIQUES_1: Technique[] = [
         verified: true,
       },
     ],
-    tags: ['fundamental', 'guard', 'posture', 'self-defence'],
+    tags: ['fundamental', 'guard', 'posture', 'self-defense'],
     reviewStatus: 'draft',
   },
   {
@@ -616,7 +616,7 @@ export const TECHNIQUES_1: Technique[] = [
     drills: [
       'Hold mount for one minute with no submissions while the bottom player bridges and shrimps at moderate effort.',
     ],
-    tags: ['fundamental', 'pin', 'pressure', 'self-defence'],
+    tags: ['fundamental', 'pin', 'pressure', 'self-defense'],
     reviewStatus: 'draft',
   },
   {
@@ -708,7 +708,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Start in turtle with your partner\'s chest on your back: you have ten seconds to face them or stand.',
     ],
     prerequisites: ['hip-escape', 'technical-stand-up'],
-    tags: ['fundamental', 'defence', 'turtle'],
+    tags: ['fundamental', 'defense', 'turtle'],
     reviewStatus: 'draft',
   },
 
@@ -762,7 +762,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Chain: attempt the roll, then switch to the elbow-knee escape when they post.',
     ],
     counters: ['mount-position', 'mount-to-back-take'],
-    tags: ['fundamental', 'escapes', 'self-defence', 'mount'],
+    tags: ['fundamental', 'escapes', 'self-defense', 'mount'],
     reviewStatus: 'draft',
   },
   {
@@ -966,7 +966,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Partner has seatbelt and hooks with no choke: get both shoulders to the mat on the underhook side, then reset.',
       'Add the hook clear and the turn, at half resistance.',
     ],
-    tags: ['fundamental', 'escapes', 'back', 'defence'],
+    tags: ['fundamental', 'escapes', 'back', 'defense'],
     reviewStatus: 'draft',
   },
   {
@@ -1066,12 +1066,12 @@ export const TECHNIQUES_1: Technique[] = [
     drills: [
       'Posture game: the guard player tries to bring you chest to chest; you try to hold posture for thirty seconds.',
     ],
-    tags: ['fundamental', 'posture', 'defence', 'guard-passing'],
+    tags: ['fundamental', 'posture', 'defense', 'guard-passing'],
     reviewStatus: 'draft',
   },
   {
     id: 'armbar-defense-stack',
-    name: 'Armbar defence (stack)',
+    name: 'Armbar defense (stack)',
     aka: ['stacking the armbar', 'armbar stack escape'],
     category: 'defense',
     position: 'closed-guard',
@@ -1081,7 +1081,7 @@ export const TECHNIQUES_1: Technique[] = [
     level: 'white',
     difficulty: 2,
     summary:
-      'An early defence to the armbar from guard: bend and connect the attacked arm, drive forward so the opponent\'s hips fold over their shoulders, then pull your elbow out.',
+      'An early defense to the armbar from guard: bend and connect the attacked arm, drive forward so the opponent\'s hips fold over their shoulders, then pull your elbow out.',
     objective: 'Get your elbow back below their hips before the arm can be straightened.',
     steps: [
       'As their leg swings over your head, bend the attacked arm and clasp your own hand or bicep.',
@@ -1118,13 +1118,13 @@ export const TECHNIQUES_1: Technique[] = [
       'Partner sets a slow armbar and stops before extending: connect, stack and free the elbow.',
     ],
     legality: [IBJJF_SLAM, ADCC_SLAM],
-    tags: ['fundamental', 'defence', 'submission-defence', 'posture'],
+    tags: ['fundamental', 'defense', 'submission-defense', 'posture'],
     reviewStatus: 'draft',
   },
   {
     id: 'triangle-defense-posture',
-    name: 'Triangle defence (posture)',
-    aka: ['triangle posture defence', 'early triangle defence'],
+    name: 'Triangle defense (posture)',
+    aka: ['triangle posture defense', 'early triangle defense'],
     category: 'defense',
     position: 'closed-guard',
     endPosition: 'open-guard',
@@ -1133,7 +1133,7 @@ export const TECHNIQUES_1: Technique[] = [
     level: 'white',
     difficulty: 2,
     summary:
-      'An early defence to the triangle choke: posture up before the legs lock, keep the trapped arm from crossing your body and pin the opponent\'s hips so they cannot make an angle.',
+      'An early defense to the triangle choke: posture up before the legs lock, keep the trapped arm from crossing your body and pin the opponent\'s hips so they cannot make an angle.',
     objective: 'Stop the triangle from locking and get both arms back on the same side of their legs.',
     steps: [
       'React the moment one arm is inside their legs, one is outside and a leg comes over your shoulder.',
@@ -1149,7 +1149,7 @@ export const TECHNIQUES_1: Technique[] = [
     ],
     commonMistakes: [
       'Looking down and rounding forward.',
-      'Letting the trapped arm drift across your centre line.',
+      'Letting the trapped arm drift across your center line.',
       'Pulling the head straight back while posture is still broken.',
       'Pushing with the trapped arm and giving up an armbar.',
     ],
@@ -1171,13 +1171,13 @@ export const TECHNIQUES_1: Technique[] = [
       'Partner throws a slow triangle and stops before locking: posture, elbow to hip, pin the hip.',
     ],
     legality: [IBJJF_SLAM, ADCC_SLAM],
-    tags: ['fundamental', 'defence', 'submission-defence', 'posture'],
+    tags: ['fundamental', 'defense', 'submission-defense', 'posture'],
     reviewStatus: 'draft',
   },
   {
     id: 'rnc-defense',
-    name: 'Rear naked choke defence',
-    aka: ['RNC defence', 'mata leão defence', 'hand fighting from the back'],
+    name: 'Rear naked choke defense',
+    aka: ['RNC defense', 'mata leão defense', 'hand fighting from the back'],
     category: 'defense',
     position: 'back-control',
     endPosition: 'back-control',
@@ -1226,13 +1226,13 @@ export const TECHNIQUES_1: Technique[] = [
     drills: [
       'Hand-fight rounds: the attacker has seatbelt and hooks and tries only to get an arm under the chin; you defend for thirty seconds.',
     ],
-    tags: ['fundamental', 'defence', 'submission-defence', 'back', 'self-defence'],
+    tags: ['fundamental', 'defense', 'submission-defense', 'back', 'self-defense'],
     reviewStatus: 'draft',
   },
   {
     id: 'guillotine-defense',
-    name: 'Guillotine defence',
-    aka: ['guillotine escape', 'front choke defence'],
+    name: 'Guillotine defense',
+    aka: ['guillotine escape', 'front choke defense'],
     category: 'defense',
     position: 'closed-guard',
     endPosition: 'side-control',
@@ -1241,7 +1241,7 @@ export const TECHNIQUES_1: Technique[] = [
     level: 'white',
     difficulty: 2,
     summary:
-      'A defence to the guillotine applied from guard: relieve the choking hand, throw an arm over the opponent\'s shoulder, drive forward and pass to the side away from the choking arm.',
+      'A defense to the guillotine applied from guard: relieve the choking hand, throw an arm over the opponent\'s shoulder, drive forward and pass to the side away from the choking arm.',
     objective: 'Take the pressure off your neck and reach side control on the side opposite the choking arm.',
     steps: [
       'Tuck your chin and grab their choking wrist with your nearest hand, pulling it down off your throat.',
@@ -1290,7 +1290,7 @@ export const TECHNIQUES_1: Technique[] = [
         verified: true,
       },
     ],
-    tags: ['fundamental', 'defence', 'submission-defence', 'self-defence'],
+    tags: ['fundamental', 'defense', 'submission-defense', 'self-defense'],
     reviewStatus: 'draft',
   },
 
@@ -1423,7 +1423,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Create an opening: make them step, lift their hands or push into you.',
       'Lower your level by bending your knees, back straight and head up.',
       'Step your lead foot deep between their feet.',
-      'Put your head on the outside of their hip and your shoulder in their midsection, and cup behind both knees. (Some coaches drive the head into the centre of the chest instead; use the version your coach teaches.)',
+      'Put your head on the outside of their hip and your shoulder in their midsection, and cup behind both knees. (Some coaches drive the head into the center of the chest instead; use the version your coach teaches.)',
       'Bring your back leg up and step it outside.',
       'Drive across at an angle, pushing with your head and pulling their knees in.',
       'Follow them down and move past their legs.',
@@ -1519,7 +1519,7 @@ export const TECHNIQUES_1: Technique[] = [
     legality: [
       {
         ruleset: 'ibjjf',
-        text: `${IBJJF_V7}: a single leg with the attacker's head outside the opponent's body is prohibited, though not penalised, for all athletes aged 4–17 and for white belts in adult and master divisions. The referee stops the match and restarts it standing.`,
+        text: `${IBJJF_V7}: a single leg with the attacker's head outside the opponent's body is prohibited, though not penalized, for all athletes aged 4–17 and for white belts in adult and master divisions. The referee stops the match and restarts it standing.`,
         verified: true,
       },
     ],
@@ -1623,7 +1623,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Your partner must be confident with the side breakfall.',
       'Keep hold of the sleeve and guide the landing. Do not drop them onto a shoulder or the head.',
       'Do not fall on top of your partner.',
-      'Lift with your legs, keeping your back straight. Practise the entry before completing throws, and use crash mats where available.',
+      'Lift with your legs, keeping your back straight. Practice the entry before completing throws, and use crash mats where available.',
       HEAD_KNOCK,
     ],
     grips: ['Gi: sleeve, and an arm around the waist or on the belt.', 'No-gi: underhook and wrist or tricep control.'],
@@ -1665,7 +1665,7 @@ export const TECHNIQUES_1: Technique[] = [
       'If they stay standing or back away, keep the foot on the hip and play open guard.',
     ],
     keyDetails: [
-      'Grips come before sitting. Sitting with no grip is penalised and is bad practice anyway.',
+      'Grips come before sitting. Sitting with no grip is penalized and is bad practice anyway.',
       'Pull them onto you as you sit so you land with their posture already broken.',
       'The foot on the hip stops them stepping around your legs while you are going down.',
     ],

@@ -90,7 +90,7 @@ describe('stored looks from the first release', () => {
     expect((await db.profile.get('me'))?.look.v).toBe(2);
   });
 
-  it('a customised old look is left exactly as the user made it', async () => {
+  it('a customized old look is left exactly as the user made it', async () => {
     const mine = { ...OLD_A, skin: '#c68e63', top: '#1f4a9c', bottom: '#1f4a9c' };
     await db.profile.put({ ...defaultProfile(), look: mine, opponentLook: OLD_B } as never);
     const p = await db.profile.get('me');

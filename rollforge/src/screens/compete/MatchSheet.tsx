@@ -6,6 +6,7 @@ import type { MatchMethod, MatchRecord, Technique, Tournament } from '../../data
 import { IChevron, IClose, ISearch, ITrash } from '../../ui/icons';
 import { dateProblem } from '../../logic/dates';
 import { Chip, DraftNote, ErrorNote, Field, Seg, Sheet, Stepper, fmtDate, useSave, useToast } from '../../ui/kit';
+import { sentenceCase } from '../../ui/names';
 import { METHODS, METHOD_LABEL, RESULT_LABEL, RESULT_LETTER, fmtDuration, matchOutcomeProblem } from './record';
 import { saveRow } from './shared';
 
@@ -66,7 +67,7 @@ export function matchScoreLine(m: MatchRecord): string {
 
 export function MatchRow({ match, showDate, onOpen }: { match: MatchRecord; showDate?: boolean; onOpen: () => void }) {
   const lib = useTechniqueLib();
-  const finish = match.finish ? (lib ? lib.name(match.finish) : match.finish) : '';
+  const finish = match.finish ? (lib ? sentenceCase(lib.name(match.finish)) : match.finish) : '';
   const bits = [
     match.method === 'submission' ? finish : '',
     matchScoreLine(match),
@@ -238,7 +239,7 @@ function FinishPicker({ value, onChange, lost }: { value: string; onChange: (v: 
       <div className="field">
         <span className="field-l">{label}</span>
         <div className="cp-picked" data-testid="finish-picked">
-          <span className="grow" style={{ fontWeight: 600 }}>{lib.name(value)}</span>
+          <span className="grow" style={{ fontWeight: 600 }}>{sentenceCase(lib.name(value))}</span>
           <span className="tag">Encyclopedia</span>
           <button className="icon-btn" onClick={() => { onChange(''); setQ(''); }} aria-label="Clear finish"><IClose size={20} /></button>
         </div>
@@ -259,7 +260,7 @@ function FinishPicker({ value, onChange, lost }: { value: string; onChange: (v: 
         <div className="cp-pick" role="listbox" aria-label="Matching techniques">
           {hits.map((t) => (
             <button key={t.id} type="button" role="option" aria-selected="false" onClick={() => { onChange(t.id); setQ(''); }} data-testid="finish-option">
-              <div style={{ fontWeight: 600 }}>{t.name}</div>
+              <div style={{ fontWeight: 600 }}>{sentenceCase(t.name)}</div>
               <div className="item-s">{t.category} · {t.position.replace(/-/g, ' ')}</div>
             </button>
           ))}

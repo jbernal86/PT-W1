@@ -103,6 +103,7 @@ Written to be read before trusting the app with anything that matters. Nothing h
 ## Accessibility
 
 - Contrast is checked by script (AA or better for all text pairs). A real screen-reader pass has not been done.
+- Page zoom, focus order and 200 % text were checked in headless Chromium only, not with Android's own font size setting.
 - The 3D view is described by step text, but the motion itself has no non-visual equivalent.
 
 ## Process

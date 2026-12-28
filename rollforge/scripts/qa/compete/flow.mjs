@@ -214,7 +214,7 @@ eq('rules index lists every ruleset in the data', await tid(page, 'ruleset-item'
 const tags = await tid(page, 'ruleset-item').evaluateAll((els) => els.map((e) => ({ flag: e.dataset.verified, tag: e.querySelector('.tag').textContent })));
 check('each index row is labelled from its verified flag', tags.every((t) => (t.flag === 'true' ? t.tag === 'Verified' : t.tag === 'Unverified')), JSON.stringify(tags.map((t) => t.tag)));
 eq('unverified count matches the data', tags.filter((t) => t.tag === 'Unverified').length, data.rulesets.filter((r) => !r.verified).length);
-check('authority line on the index', await page.getByText("The organiser's current rule book is the authority.").first().isVisible());
+check('authority line on the index', await page.getByText("The organizer's current rule book is the authority.").first().isVisible());
 await shotFull(page, 'm-rules-index');
 
 for (const r of data.rulesets) {
@@ -222,12 +222,12 @@ for (const r of data.rulesets) {
   const body = await page.locator('.page').innerText();
   const banner = await text(page, 'ruleset-verification');
   const okLabel = r.verified
-    ? banner.includes('Verified against the official rule book on') && !body.includes('Unverified — confirm with the organiser')
-    : banner.includes('Unverified — confirm with the organiser') && !body.includes('Verified against the official rule book');
+    ? banner.includes('Verified against the official rule book on') && !body.includes('Unverified — confirm with the organizer')
+    : banner.includes('Unverified — confirm with the organizer') && !body.includes('Verified against the official rule book');
   check(`rules/${r.id}: label matches verified=${r.verified}`, okLabel);
   const srcs = await page.locator('a.cp-src').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   check(`rules/${r.id}: every source link is the data's sourceUrl (${srcs.length} links)`, srcs.length >= 7 && srcs.every((h) => h === r.sourceUrl));
-  check(`rules/${r.id}: authority line present`, body.includes("The organiser's current rule book is the authority"));
+  check(`rules/${r.id}: authority line present`, body.includes("The organizer's current rule book is the authority"));
   const rows = await page.locator('[data-testid="rules-scoring"] tbody tr').count();
   eq(`rules/${r.id}: scoring rows`, rows, r.scoring.length);
 }
@@ -291,7 +291,7 @@ eq('clock stops when the match ends', await text(page, 'sim-clock'), frozen);
 await page.locator('.app-main').evaluate((el) => el.scrollTo(0, el.querySelector('[data-testid="sim-console"]').offsetTop - 8));
 await shot(page, 'm-sim-finished');
 await tid(page, 'sim-result').scrollIntoViewIfNeeded();
-await tid(page, 'sim-note').fill('Practised calling points out loud for a mount sequence.');
+await tid(page, 'sim-note').fill('Practiced calling points out loud for a mount sequence.');
 await shotFull(page, 'm-sim-finished-full');
 await tid(page, 'sim-save').click();
 await page.waitForSelector('[data-testid="sim-note-item"]');
@@ -320,7 +320,7 @@ eq('discard saves nothing', await tid(page, 'sim-note-item').count(), 1);
 // unverified ruleset: the caveat must say so
 await tid(page, 'sim-ruleset').selectOption('naga-nogi');
 check('unverified ruleset: caveat says unverified', (await tid(page, 'sim-caveat').innerText()).includes('unverified'));
-check('unverified ruleset: provenance label', (await tid(page, 'sim-setup').innerText()).includes('Unverified — confirm with the organiser'));
+check('unverified ruleset: provenance label', (await tid(page, 'sim-setup').innerText()).includes('Unverified — confirm with the organizer'));
 // ruleset with no data for points or length
 await tid(page, 'sim-ruleset').selectOption('sub-only-ebi');
 check('EBI: no confirmed length, custom minutes offered', await page.getByText('The data has no confirmed match length for this ruleset.').isVisible());

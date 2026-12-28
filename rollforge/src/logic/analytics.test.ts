@@ -236,7 +236,7 @@ describe('strengthsAndWeaknesses', () => {
     expect(strengthsAndWeaknesses([], [], TECHNIQUES, NOW)).toMatchObject({ lowData: true, n: 0 });
   });
 
-  it('does not count sessions outside the window or S&C towards the threshold', () => {
+  it('does not count sessions outside the window or S&C toward the threshold', () => {
     const sessions = [
       ...Array.from({ length: 4 }, (_, i) => session(daysAgo(i + 1))),
       session(daysAgo(300)),
@@ -262,7 +262,7 @@ describe('strengthsAndWeaknesses', () => {
       ['position', 'closed-guard', 7], // for: 3 armbar hits + 1 triangle hit + 1 defended = 5; against: 2 → 7 outcomes
     ]);
     expect(r.strengths[0].evidence).toBe('Hit live 3 times in your 5 sessions in the last 180 days.');
-    expect(r.strengths[2].evidence).toContain('5 hits or successful defences against 2 times caught');
+    expect(r.strengths[2].evidence).toContain('5 hits or successful defenses against 2 times caught');
 
     expect(r.weaknesses.map((w) => [w.kind, w.id, w.n])).toEqual([
       ['technique', 'upa-escape', 3],

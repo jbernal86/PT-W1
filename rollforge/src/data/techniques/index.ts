@@ -31,7 +31,7 @@ export interface TechniqueFilter {
   ids?: Set<string>;
 }
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/defence/g, 'defense');
 
 // Precomputed search text keeps filtering instant with thousands of records.
 const haystack = new Map<string, string>(

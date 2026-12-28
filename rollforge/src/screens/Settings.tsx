@@ -12,9 +12,9 @@ import { LOOK_B } from '../engine/athlete';
 import { detectQuality } from '../engine/stage';
 import { back, href, nav } from '../app/router';
 import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
-import { ActionBar, Belt, Confirm, DraftNote, ErrorNote, Field, Loader, PageHeader, Seg, Sheet, rankLabel, useSave, useToast } from '../ui/kit';
+import { arrowKeys, ActionBar, Belt, Confirm, DraftNote, ErrorNote, Field, Loader, PageHeader, Seg, Sheet, rankLabel, useSave, useToast } from '../ui/kit';
 import { DATA_ROWS, RestoreBackup, fmtInstant } from '../ui/RestoreBackup';
-import { IBack, IChevron, IDownload, IShield, ITrash, IWarn } from '../ui/icons';
+import { IChevron, IDownload, IShield, ITrash, IWarn } from '../ui/icons';
 import { AthletePreview, Notice } from '../ui/flows/parts';
 import { ATTIRE_LABEL, RankPicker, TrainingFields } from './Onboarding';
 import { promptInstall, useOnline, usePwa } from '../app/pwa';
@@ -126,8 +126,7 @@ function AthletePage({ p }: { p: Profile }) {
   return (
     <div className="fl-studio">
       <div className="fl-studio-head">
-        <button type="button" className="fl-back" onClick={toSettings} aria-label="Back to Settings"><IBack size={20} /></button>
-        <h1>Athletes</h1>
+        <PageHeader title="Athletes" back={{ label: 'Settings', onClick: toSettings }} />
         <span className="tiny dim">Saves as you go</span>
       </div>
       <div className="fl-studio-main">
@@ -174,8 +173,7 @@ function GraphicsPage({ p }: { p: Profile }) {
   return (
     <div className="fl-studio">
       <div className="fl-studio-head">
-        <button type="button" className="fl-back" onClick={toSettings} aria-label="Back to Settings"><IBack size={20} /></button>
-        <h1>Scene and graphics</h1>
+        <PageHeader title="Scene and graphics" back={{ label: 'Settings', onClick: toSettings }} />
       </div>
       <div className="fl-studio-main">
         <div className="fl-studio-preview"><AthletePreview look={look} environment={p.environment} quality={p.quality} /></div>
@@ -183,9 +181,9 @@ function GraphicsPage({ p }: { p: Profile }) {
           <div className="fl-studio-opts">
             <div className="stack tight">
               <span className="field-l">Environment</span>
-              <div className="fl-envs" role="radiogroup" aria-label="Environment">
+              <div className="fl-envs" role="radiogroup" aria-label="Environment" onKeyDown={(e) => arrowKeys(e, 'radio')}>
                 {ENVIRONMENTS.map((e) => (
-                  <button key={e.id} type="button" className="fl-env" role="radio" aria-checked={p.environment === e.id} onClick={() => save(() => saveProfile({ environment: e.id }))}>
+                  <button key={e.id} type="button" className="fl-env" role="radio" aria-checked={p.environment === e.id} tabIndex={p.environment === e.id ? 0 : -1} onClick={() => save(() => saveProfile({ environment: e.id }))}>
                     <span className="fl-env-sw" style={{ background: e.background }} aria-hidden="true"><b style={{ background: e.rim[0], opacity: 0.55 }} /><i style={{ background: e.hemi[1] }} /></span>
                     <span className="fl-env-t"><span className="item-t" style={{ display: 'block', fontSize: '0.9375rem' }}>{e.name}</span><span className="item-s" style={{ display: 'block' }}>{e.blurb}</span></span>
                   </button>
@@ -195,9 +193,9 @@ function GraphicsPage({ p }: { p: Profile }) {
             </div>
             <div className="stack tight">
               <span className="field-l">Graphics quality</span>
-              <div className="fl-radios" role="radiogroup" aria-label="Graphics quality">
+              <div className="fl-radios" role="radiogroup" aria-label="Graphics quality" onKeyDown={(e) => arrowKeys(e, 'radio')}>
                 {QUALITY_COPY.map((q) => (
-                  <button key={q.value} type="button" className="fl-radio" role="radio" aria-checked={p.quality === q.value} onClick={() => save(() => saveProfile({ quality: q.value }))}>
+                  <button key={q.value} type="button" className="fl-radio" role="radio" aria-checked={p.quality === q.value} tabIndex={p.quality === q.value ? 0 : -1} onClick={() => save(() => saveProfile({ quality: q.value }))}>
                     <i className="fl-mark" aria-hidden="true" />
                     <span className="grow"><span className="item-t" style={{ display: 'block', fontSize: '0.9375rem' }}>{q.label}{q.value === 'auto' ? ` · ${auto} on this device` : ''}</span><span className="item-s" style={{ display: 'block' }}>{q.text}</span></span>
                   </button>
@@ -399,7 +397,7 @@ function AboutPage() {
       <section className="panel stack tight">
         <span className="label">Open source used</span>
         <p className="small muted">React, three.js, Dexie, Zustand, Vite and the Big Shoulders Display, Barlow and Barlow Condensed typefaces (SIL Open Font License). All are permissively licensed; details are in docs/licenses.md.</p>
-        <p className="small">Font licences: {[['Big Shoulders Display', 'big-shoulders-display'], ['Barlow', 'barlow'], ['Barlow Condensed', 'barlow-condensed']].map(([n, f], i) => <span key={f}>{i ? ' · ' : ''}<a className="linkish" href={`${import.meta.env.BASE_URL}licenses/OFL-${f}.txt`} target="_blank" rel="noreferrer">{n}</a></span>)}</p>
+        <p className="small">Font licenses: {[['Big Shoulders Display', 'big-shoulders-display'], ['Barlow', 'barlow'], ['Barlow Condensed', 'barlow-condensed']].map(([n, f], i) => <span key={f}>{i ? ' · ' : ''}<a className="linkish" href={`${import.meta.env.BASE_URL}licenses/OFL-${f}.txt`} target="_blank" rel="noreferrer">{n}</a></span>)}</p>
       </section>
       {errs.length > 0 && <ErrorNote>{errs.slice(0, 6).join(' · ')}</ErrorNote>}
     </div>
@@ -434,7 +432,7 @@ function Index({ p }: { p: Profile }) {
     ] },
   ];
   return (
-    <div className="page">
+    <div className="page wide">
       <PageHeader title="Settings" />
       {st?.stale && (
         <a className="note warn" href={href('/settings/data')} style={{ alignItems: 'center' }}>
@@ -443,9 +441,10 @@ function Index({ p }: { p: Profile }) {
           <span className="linkish" style={{ flex: 'none', color: 'var(--text)' }}>Back up</span>
         </a>
       )}
+      <div className="cols-2">
       {groups.map((g) => (
         <section key={g.label} className="fl-group">
-          <span className="label">{g.label}</span>
+          <h2 className="label">{g.label}</h2>
           <div className="list">
             {g.rows.map((r) => (
               <a key={r.to} className="item" href={href(r.to)}>
@@ -458,6 +457,7 @@ function Index({ p }: { p: Profile }) {
           </div>
         </section>
       ))}
+      </div>
       <p className="fl-hint">ROLLFORGE {APP_VERSION} · no account, no server · everything you enter stays on this device.</p>
     </div>
   );

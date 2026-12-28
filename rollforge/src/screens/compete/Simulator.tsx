@@ -9,8 +9,8 @@ import { RULESETS, matchDuration, rulesetById, type Ruleset, type ScoringAction 
 import { applyEvent, createMatch, matchRules, summary, undo, type LogEntry, type MatchEvent, type MatchState, type MatchSummary, type Side } from '../../logic/scoring';
 import { createTimer, elapsedAt, formatClock, pause, reopen, reset, resume, start, tick, type TimerState } from '../../logic/timer';
 import { IFull, IPause, IPlay, IReplay, ITrash, IUndo } from '../../ui/icons';
-import { Chip, Empty, ErrorNote, Field, Loader, Stepper, fmtDate, useToast } from '../../ui/kit';
-import { AuthorityNote, BackLink, KV, Provenance, shortName, useLoad } from './shared';
+import { Chip, Empty, ErrorNote, Field, Loader, Stepper, fmtDate, useToast, PageHeader } from '../../ui/kit';
+import { AuthorityNote, KV, Provenance, shortName, useLoad } from './shared';
 
 interface SimSetup {
   rulesetId: string;
@@ -116,7 +116,7 @@ export function SimulatorScreen() {
   if (RULESETS.length === 0) {
     return (
       <div className="page">
-        <BackLink to="/compete">Competition</BackLink>
+        <PageHeader title="Scoring simulator" back={{ label: 'Competition', to: href('/compete') }} />
         <Empty title="No ruleset data">The simulator needs the ruleset file, and it is empty.</Empty>
       </div>
     );
@@ -294,7 +294,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
   if (!ruleset) {
     return (
       <div className="page">
-        <BackLink to="/compete">Competition</BackLink>
+        <PageHeader title="Scoring simulator" back={{ label: 'Competition', to: href('/compete') }} />
         <ErrorNote>The ruleset “{setup.rulesetId}” is not in the data.</ErrorNote>
         <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => changeSetup({ rulesetId: RULESETS[0].id })}>Use {shortName(RULESETS[0].name)}</button>
       </div>
@@ -308,7 +308,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
 
   const pad = (side: Side) => (
     <div className={`cp-pad ${side}`} role="group" aria-label={side === 'me' ? 'Score for me' : 'Score for opponent'}>
-      <h3>{side === 'me' ? 'Me' : 'Opponent'}</h3>
+      <h2 className="cp-pad-h">{side === 'me' ? 'Me' : 'Opponent'}</h2>
       {positive.map((a) => <ActionButton key={a.id} side={side} action={a} disabled={sum.finished} onFire={() => fire({ type: 'score', side, actionId: a.id })} />)}
       {negative.map((a) => <ActionButton key={a.id} side={side} action={a} disabled={sum.finished} onFire={() => fire({ type: 'score', side, actionId: a.id })} />)}
       {rules.advantages && (
@@ -344,11 +344,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
 
   return (
     <div className="page wide">
-      <BackLink to="/compete">Competition</BackLink>
-      <header className="stack tight">
-        <h1 className="display d-lg">Scoring simulator</h1>
-        <p className="muted">Keep score the way the referee would under a ruleset. Practice only: nothing here goes on your record.</p>
-      </header>
+      <PageHeader title="Scoring simulator" back={{ label: 'Competition', to: href('/compete') }} sub="Keep score the way the referee would under a ruleset. Practice only: nothing here goes on your record." />
       {error && <ErrorNote>{error}</ErrorNote>}
 
       {started ? (
@@ -428,7 +424,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
           {sum.finished && (
             <section className="panel tick stack cp-result" data-testid="sim-result">
               <span className="label">Result · practice</span>
-              <h3 data-testid="sim-result-head">{sum.winner === 'me' ? 'You win' : sum.winner === 'opp' ? 'Opponent wins' : 'No winner from the modelled rules'}</h3>
+              <h2 data-testid="sim-result-head">{sum.winner === 'me' ? 'You win' : sum.winner === 'opp' ? 'Opponent wins' : 'No winner from the modeled rules'}</h2>
               <p data-testid="sim-result-reason">{sum.reason}</p>
               <p className="tiny dim">Final score {sum.me.points}–{sum.opp.points}{rules.advantages ? ` · advantages ${sum.me.advantages}–${sum.opp.advantages}` : ''} · penalties {sum.me.penalties}–{sum.opp.penalties}</p>
               <Field label="Practice note (optional)">
@@ -456,7 +452,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
         <div className="stack">
           {sum.caveat && (
             <div className="note warn" data-testid="sim-caveat">
-              <div className="prose"><b>Not fully modelled.</b> {sum.caveats.length > 1 ? <ul style={{ marginTop: 6 }}>{sum.caveats.map((c, i) => <li key={i}>{c}</li>)}</ul> : sum.caveat}</div>
+              <div className="prose"><b>Not fully modeled.</b> {sum.caveats.length > 1 ? <ul style={{ marginTop: 6 }}>{sum.caveats.map((c, i) => <li key={i}>{c}</li>)}</ul> : sum.caveat}</div>
             </div>
           )}
           <div className="note">
@@ -476,7 +472,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
 function ActionButton({ side, action, disabled, onFire }: { side: Side; action: ScoringAction; disabled: boolean; onFire: () => void }) {
   const who = side === 'me' ? 'me' : 'opponent';
   return (
-    <button className="cp-act" disabled={disabled} onClick={onFire} title={action.action} data-testid={`act-${side}-${action.id}`} aria-label={`${action.action}, ${signed(action.points)} for ${who}`}>
+    <button className="cp-act" disabled={disabled} onClick={onFire} title={action.action} data-testid={`act-${side}-${action.id}`} aria-label={`${shortAction(action.action)} ${signed(action.points)} for ${who}. ${action.action}`}>
       <span className="t">{shortAction(action.action)}</span>
       <span className="p">{signed(action.points)}</span>
     </button>

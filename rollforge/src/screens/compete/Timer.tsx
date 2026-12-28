@@ -7,9 +7,10 @@ import {
   type TimerConfig, type TimerCue, type TimerState, type TimerView,
 } from '../../logic/timer';
 import { IFull, IPause, IPlay, IReplay, IStepF } from '../../ui/icons';
-import { Loader, Meter } from '../../ui/kit';
+import { Loader, Meter, PageHeader } from '../../ui/kit';
 import { Beeper, WakeLock, canVibrate, soundFor, vibrate, type WakeState } from './audio';
-import { BackLink, IMute, IScreen, ISound, IVibrate, KV } from './shared';
+import { href } from '../../app/router';
+import { IMute, IScreen, ISound, IVibrate, KV } from './shared';
 
 interface Preset {
   id: string;
@@ -211,10 +212,7 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
 
   return (
     <div className="page cp-timer-page">
-      <div className="cp-timer-head">
-        <BackLink to="/compete">Competition</BackLink>
-        <h1 className="display d-lg">Round timer</h1>
-      </div>
+      <PageHeader title="Round timer" back={{ label: 'Competition', to: href('/compete') }} />
 
       {display}
 

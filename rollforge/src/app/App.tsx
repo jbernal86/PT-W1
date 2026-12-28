@@ -3,8 +3,9 @@ import { useProfile, openDatabase, requestPersistence } from '../data/db';
 import { useStorageStatus } from '../data/storage';
 import { href, nav, pageEntry, useRoute } from './router';
 import { useUI } from './store';
+import { skipToContent, useScreenTitle } from './screenTitle';
 import { IGear, IHome, ILab, ILearn, IPlus, IProgress, ITrain, Mark } from '../ui/icons';
-import { Collapsible, Loader, PageSkeleton, ToastHost, ToastSlot } from '../ui/kit';
+import { Collapsible, Loader, PageHeader, PageSkeleton, ToastHost, ToastSlot, useMedia } from '../ui/kit';
 import { StorageProblem } from '../ui/StorageProblem';
 import { QuickLog } from '../screens/QuickLog';
 import { applyUpdate, isChunkError, reloadForNewVersion, usePwa } from './pwa';
@@ -24,7 +25,7 @@ const FEATURES = import.meta.glob<Record<string, FeatureScreen>>('../screens/{ga
 function feature(path: string, name: string) {
   const load = FEATURES[path];
   return lazy(async (): Promise<{ default: FeatureScreen }> => {
-    if (!load) return { default: () => <div className="page"><h1 className="display d-md">Not in this build</h1><p className="muted">This section has not been included in this build.</p></div> };
+    if (!load) return { default: () => <div className="page"><PageHeader title="Not in this build" sub="This section has not been included in this build." /></div> };
     const m = await load();
     return { default: m[name] };
   });
@@ -65,7 +66,7 @@ class Boundary extends Component<{ children: ReactNode; resetKey: string }, { er
     const chunk = isChunkError(error);
     return (
       <div className="page" role="alert">
-        <h1 className="display d-md">{chunk ? 'This screen needs a reload' : 'This screen could not be shown'}</h1>
+        <PageHeader title={chunk ? 'This screen needs a reload' : 'This screen could not be shown'} />
         <p className="muted">{chunk
           ? 'ROLLFORGE was updated, or the connection dropped while this screen was loading. Reload to carry on.'
           : 'Something in it went wrong. Other screens may still work. If this keeps happening, export a backup under Your data before you try anything else.'}</p>
@@ -101,9 +102,8 @@ function Screen({ parts, query }: { parts: string[]; query: URLSearchParams }) {
     default:
       return (
         <div className="page">
-          <h1 className="display d-md">Nothing here</h1>
-          <p className="muted">That screen does not exist.</p>
-          <a className="btn" href={href('/home')}>Go home</a>
+          <PageHeader title="Nothing here" sub="That screen does not exist." />
+          <a className="btn" style={{ alignSelf: 'flex-start' }} href={href('/home')}>Go home</a>
         </div>
       );
   }
@@ -145,6 +145,8 @@ export function App() {
     main.addEventListener('scroll', onScroll, { passive: true });
     return () => { cancelAnimationFrame(raf); main.removeEventListener('scroll', onScroll); };
   }, [path, shown]);
+  useScreenTitle(profile !== undefined && !profile?.onboarded ? '/welcome' : path, !!shown);
+  const rail = useMedia('(min-width: 960px), (orientation: landscape) and (max-height: 520px)');
 
   // "L" opens the log from anywhere on desktop
   useEffect(() => {
@@ -184,10 +186,23 @@ export function App() {
   }
   const tab = parts[0] ?? 'home';
   const section = OFF_TAB[tab];
+  // The tabs come first in the document where they are drawn first (the rail on the left), and last where they are the bottom bar
+  const tabs = (
+    <nav className="nav" aria-label="Primary" key="nav">
+      {TABS.map(({ id, label, Icon }) => (
+        <a key={id} href={href('/' + id)} aria-current={tab === id ? 'page' : undefined}>
+          <Icon size={24} />
+          <span>{label}</span>
+        </a>
+      ))}
+    </nav>
+  );
   return (
     <ToastHost>
       <div className="app">
-        <div className="app-col">
+        <button type="button" className="skip-link" onClick={skipToContent}>Skip to content</button>
+        {rail && tabs}
+        <div className="app-col" key="col">
           <header className="topbar">
             <a className="brand" href={href('/home')} aria-label={section ? `${section}. ROLLFORGE home` : 'ROLLFORGE home'}>
               <Mark size={26} />
@@ -211,14 +226,7 @@ export function App() {
           </main>
           <ToastSlot />
         </div>
-        <nav className="nav" aria-label="Primary">
-          {TABS.map(({ id, label, Icon }) => (
-            <a key={id} href={href('/' + id)} aria-current={tab === id ? 'page' : undefined}>
-              <Icon size={24} />
-              <span>{label}</span>
-            </a>
-          ))}
-        </nav>
+        {!rail && tabs}
         {logOpen && <QuickLog />}
       </div>
     </ToastHost>

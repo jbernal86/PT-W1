@@ -142,7 +142,7 @@ export const rulesetShortName = (id: string): string => SHORT_NAME[id] ?? rulese
 export function rulesetVerificationLabel(ruleset: Ruleset): string {
   return ruleset.verified
     ? `Verified against official source on ${RULES_ACCESSED_ON}`
-    : "Unverified — check the organiser's rules";
+    : "Unverified — check the organizer's rules";
 }
 
 // ------------------------------------------------------------------------------------------------

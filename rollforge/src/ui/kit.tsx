@@ -1,5 +1,5 @@
 // Shared UI primitives. Styling lives in src/styles/app.css (design tokens + classes).
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as KeyEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AdultBelt, Proficiency, Rank, YouthBelt } from '../data/types';
 import { PROFICIENCY_LABEL } from '../data/types';
@@ -7,6 +7,38 @@ import type { ContentStatus } from '../data/techniques/status';
 import { StaleWriteError, isStorageError, saveErrorText } from '../data/storage';
 import { openSheetEntry } from '../app/router';
 import { IBack, IClose, IDown, IWarn } from './icons';
+
+/**
+ * Arrow keys, Home and End for a row of tabs or radio buttons: they move focus and choose, as the pattern expects.
+ * Pass `choose: false` where choosing writes to the user's record: then the arrows only move, and Space or Enter chooses.
+ */
+export function arrowKeys(e: KeyEvent<HTMLElement>, role: 'tab' | 'radio', choose = true) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (step === undefined && e.key !== 'Home' && e.key !== 'End') return;
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>(`[role=${role}]:not([disabled])`)];
+  const at = all.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  e.preventDefault();
+  const to = all[e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (at + step! + all.length) % all.length];
+  to.focus();
+  if (choose) to.click();
+}
+
+/**
+ * Tabs that swap the panel below them. `id` links each tab to its panel: put `{...tabPanel(id, value)}` on the element that
+ * holds the content. Only the chosen tab is in the Tab order; the arrow keys move between them.
+ */
+export function Tabs<T extends string>({ id, value, onChange, options, label, small, className }: { id: string; value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; data?: string }[]; label: string; small?: boolean; className?: string }) {
+  return (
+    <div className={`seg${small ? ' sm' : ''}${className ? ' ' + className : ''}`} role="tablist" aria-label={label} onKeyDown={(e) => arrowKeys(e, 'tab')}>
+      {options.map((o) => (
+        <button key={o.value} type="button" role="tab" id={`${id}-tab-${o.value}`} aria-controls={o.value === value ? `${id}-panel` : undefined} aria-selected={o.value === value}
+          tabIndex={o.value === value ? 0 : -1} data-tab={o.value} onClick={() => onChange(o.value)}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+export const tabPanel = (id: string, value: string) => ({ role: 'tabpanel', id: `${id}-panel`, 'aria-labelledby': `${id}-tab-${value}` }) as const;
 
 // ------------------------------------------------------------------------------------------------
 // Belt graphic
@@ -19,7 +51,10 @@ export function beltParts(belt: AdultBelt | YouthBelt): { base: string; mid: str
   const [b, m] = belt.split('-');
   return { base: BELT_VAR[b] ?? BELT_VAR.white, mid: m === 'white' ? '#f2f2ee' : m === 'black' ? '#17181b' : null };
 }
-export const beltName = (r: Rank) => r.belt.replace('-', ' / ');
+/** From the 7th degree the federation's belt is no longer black: red and black, red and white, then red (docs/research, A.2). */
+const HIGH_BELT: Record<number, string> = { 7: 'red / black', 8: 'red / white', 9: 'red', 10: 'red' };
+export const MAX_DEGREE = 10;
+export const beltName = (r: Rank) => (r.belt === 'black' && HIGH_BELT[r.degree ?? 0]) || r.belt.replace('-', ' / ');
 export function rankLabel(r: Rank): string {
   const s = r.belt === 'black' ? (r.degree ? `${r.degree}° ` : '') : '';
   const stripes = r.belt === 'black' ? '' : r.stripes ? ` · ${r.stripes} stripe${r.stripes > 1 ? 's' : ''}` : '';
@@ -28,9 +63,11 @@ export function rankLabel(r: Rank): string {
 
 export function Belt({ rank, small, style }: { rank: Rank; small?: boolean; style?: React.CSSProperties }) {
   const { base, mid } = beltParts(rank.belt);
-  const n = Math.max(0, Math.min(rank.belt === 'black' ? rank.degree ?? 0 : rank.stripes, 6));
+  const n = Math.max(0, Math.min(rank.belt === 'black' ? rank.degree ?? 0 : rank.stripes, MAX_DEGREE));
+  const high = rank.belt === 'black' && n >= 7;
   return (
-    <div className={`belt${small ? ' sm' : ''}${rank.belt === 'black' ? ' black' : ''}`} style={{ background: base, ...style }} role="img" aria-label={rankLabel(rank)}>
+    <div className={`belt${small ? ' sm' : ''}${rank.belt === 'black' ? ' black' : ''}`} style={{ background: high ? (n >= 9 ? 'var(--belt-red)' : n === 8 ? BELT_VAR.white : BELT_VAR.black) : base, ...style }} role="img" aria-label={rankLabel(rank)}>
+      {high && n < 9 && <div className="blocks">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>}
       {mid && <div className="mid" style={{ background: mid }} />}
       <div className="bar">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>
     </div>
@@ -102,8 +139,7 @@ export function ReviewTag({ status }: { status: ContentStatus }) {
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="ticks" style={{ width: 64 }} />
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {children && <p className="muted small">{children}</p>}
       {action}
     </div>
@@ -133,7 +169,7 @@ export function PageSkeleton({ rows = 5, label = 'Loading' }: { rows?: number; l
  * Compact page header. On a phone: an optional back link, the title (one line where it fits, two at most), an optional
  * one-line sub and an optional action on the right. Use it instead of a hand-rolled h1 so every screen starts the same way.
  */
-export function PageHeader({ title, sub, eyebrow, back, actions, top }: {
+export function PageHeader({ title, sub, eyebrow, back, actions, top, level = 1 }: {
   title: ReactNode; sub?: ReactNode; eyebrow?: ReactNode;
   /** back link to the logical parent: `to` is an href (use href('/x')); it never adds a history step. Or pass onClick. */
   back?: { label: string; to?: string; onClick?: () => void };
@@ -141,7 +177,10 @@ export function PageHeader({ title, sub, eyebrow, back, actions, top }: {
   actions?: ReactNode;
   /** controls on the right of the back link (for example a favourite toggle) */
   top?: ReactNode;
+  /** 2 when the header names a pane beside a list: the page keeps one h1 */
+  level?: 1 | 2;
 }) {
+  const H = `h${level}` as const;
   const backEl = back && (back.to
     ? <a className="ph-back" href={back.to} data-back><IBack size={16} />{back.label}</a>
     : <button type="button" className="ph-back" onClick={back.onClick}><IBack size={16} />{back.label}</button>);
@@ -151,7 +190,7 @@ export function PageHeader({ title, sub, eyebrow, back, actions, top }: {
       <div className="ph">
         <div className="ph-main">
           {eyebrow && <span className="label ph-eyebrow">{eyebrow}</span>}
-          <h1 className="ph-title">{title}</h1>
+          <H className="ph-title">{title}</H>
           {sub && <p className="ph-sub">{sub}</p>}
         </div>
         {actions && <div className="ph-actions">{actions}</div>}
@@ -171,11 +210,12 @@ export function Section({ title, count, action, children, tight, label }: { titl
 }
 
 /** Collapsible section (native details/summary, so it works with a keyboard and a screen reader). Wrap a run of them in `.folds`. */
-export function Collapsible({ title, meta, defaultOpen = false, children, id }: { title: ReactNode; meta?: ReactNode; defaultOpen?: boolean; children: ReactNode; id?: string }) {
+export function Collapsible({ title, meta, defaultOpen = false, children, id, level = 2 }: { title: ReactNode; meta?: ReactNode; defaultOpen?: boolean; children: ReactNode; id?: string; level?: 2 | 3 }) {
+  const H = `h${level}` as const;
   const [open, setOpen] = useState(defaultOpen);
   return (
     <details className="fold" id={id} open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary><span className="fold-t">{title}</span>{meta !== undefined && <span className="fold-m">{meta}</span>}<IDown className="fold-chev" size={18} /></summary>
+      <summary><H className="fold-t">{title}</H>{meta !== undefined && <span className="fold-m">{meta}</span>}<IDown className="fold-chev" size={18} /></summary>
       <div className="fold-b">{children}</div>
     </details>
   );
@@ -212,6 +252,8 @@ export function DraftNote({ note, onDiscard }: { note: 'restored' | 'stale' | nu
 // ------------------------------------------------------------------------------------------------
 // Sheet (modal)
 
+/** Sent when a sheet has gone, so that a message it left at the top of the screen can move to its place above the tabs. */
+const SHEET_CLOSED = 'rf:sheet-closed';
 const TYPED = 'textarea, input:not([type=search], [type=checkbox], [type=radio], [type=range], [type=file], [aria-label^="Search"], [role=combobox])';
 
 /**
@@ -255,7 +297,7 @@ export function Sheet({ title, onClose, children, footer, keepsTyping }: { title
       else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
     };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); entry.release(); prev?.focus?.(); };
+    return () => { window.removeEventListener('keydown', onKey); entry.release(); prev?.focus?.(); window.setTimeout(() => window.dispatchEvent(new Event(SHEET_CLOSED))); };
   }, [leave]);
   return (
     <>
@@ -314,6 +356,8 @@ export function useSave(): (write: () => unknown, done?: string) => Promise<bool
 export function ToastSlot() {
   return <div id="toast-slot" className="toast-dock" />;
 }
+/** The strip above the nav when the shell is there. With a sheet open that strip is behind the scrim, so null: float at the top. */
+const dock = () => (document.querySelector('.sheet') ? null : document.getElementById('toast-slot'));
 export function ToastHost({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{ msg: string; slot: HTMLElement | null; error: boolean } | null>(null);
   const timer = useRef<number>(0);
@@ -322,14 +366,18 @@ export function ToastHost({ children }: { children: ReactNode }) {
     window.clearTimeout(pending.current);
     // Placement is decided a moment later, because a toast is often fired by the same tap that closes a sheet.
     pending.current = window.setTimeout(() => {
-      // Dock above the nav when the shell is there. With a sheet still open the dock is behind the scrim, so float at the top.
-      const slot = document.querySelector('.sheet') ? null : document.getElementById('toast-slot');
-      setToast({ msg: m, slot, error });
+      setToast({ msg: m, slot: dock(), error });
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setToast(null), error ? 8000 : 2600);
     }, 60);
   }, []);
   useEffect(() => () => { window.clearTimeout(timer.current); window.clearTimeout(pending.current); }, []);
+  // the sheet a message was shown over has closed: at the top it would now cover the top bar, so it moves down to the dock
+  useEffect(() => {
+    const redock = () => setToast((t) => (t ? { ...t, slot: dock() } : t));
+    window.addEventListener(SHEET_CLOSED, redock);
+    return () => window.removeEventListener(SHEET_CLOSED, redock);
+  }, []);
   // The net under every write that nobody waited for: a failed one still says so instead of vanishing.
   useEffect(() => {
     const onRejection = (e: PromiseRejectionEvent) => { if (isStorageError(e.reason)) { e.preventDefault(); console.error('[save]', e.reason); show(saveErrorText(e.reason), { error: true }); } };

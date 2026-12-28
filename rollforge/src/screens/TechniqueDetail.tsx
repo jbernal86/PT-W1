@@ -1,5 +1,6 @@
 // TECHNIQUE. Phone order: title, 3D player (or the honest "no animation" notice), my proficiency, overview, safety, then
 // collapsible sections, with Add to my game / Log pinned at the bottom. Desktop: content on the left, my progress on the right.
+// `pane` shows the same record beside the library list on a laptop.
 import { useMemo, useRef } from 'react';
 import { useDraftState } from '../app/useDraft';
 import { StaleWriteError, db, useLive, useProfile, useSessions } from '../data/db';
@@ -9,9 +10,12 @@ import { contentStatus, isResearchChecked, techniqueById } from '../data/techniq
 import { demoForTechnique } from '../demos';
 import { back, href } from '../app/router';
 import { useUI } from '../app/store';
+import { CURRICULUM } from '../data/curriculum';
+import { isYouth, suggestGate } from '../logic/youth';
 import { DemoPlayer } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
-import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, fmtDate, relDay, useMedia, useSave } from '../ui/kit';
+import { sentenceCase } from '../ui/names';
+import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, arrowKeys, fmtDate, relDay, useMedia, useSave } from '../ui/kit';
 import { IBookmark, ICheck, IChevron, IInfo, IPlus, IShield, IStar, IWarn } from '../ui/icons';
 
 const STATES: Proficiency[] = [...PROFICIENCY_ORDER, 'needs-review'];
@@ -25,7 +29,7 @@ function Linked({ ids, title }: { ids?: string[]; title: string }) {
       <div className="list">
         {items.map((t) => (
           <a key={t.id} className="item" href={href('/learn/t/' + t.id)} style={{ minHeight: 48 }}>
-            <div className="grow"><div className="item-t">{t.name}</div><div className="item-s">{CATEGORY_LABEL[t.category]}</div></div>
+            <div className="grow"><div className="item-t">{sentenceCase(t.name)}</div><div className="item-s">{CATEGORY_LABEL[t.category]}</div></div>
             <IChevron className="chev" size={18} />
           </a>
         ))}
@@ -60,13 +64,14 @@ function NoteField({ id, stored }: { id: string; stored: string }) {
   );
 }
 
-export function TechniqueDetail({ id }: { id: string }) {
+export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boolean }) {
   const t = techniqueById(id);
   const profile = useProfile();
   const sessions = useSessions();
   const save = useSave();
   const openLog = useUI((s) => s.openLog);
-  const wide = useMedia('(min-width: 960px)');
+  // a phone on its side can be 960 px wide: it has no height for the laptop layout
+  const wide = useMedia('(min-width: 960px) and (min-height: 521px)') && !pane;
   const loaded = useLive(async () => ({ id, row: await db.progress.get(id) }), [id]);
   const progress = loaded?.row;
   const demo = useMemo(() => demoForTechnique(id), [id]);
@@ -95,7 +100,9 @@ export function TechniqueDetail({ id }: { id: string }) {
   const nLinked = (t.prerequisites?.length ?? 0) + (t.followUps?.length ?? 0) + (t.counters?.length ?? 0);
 
   const player = demo ? (
-    <DemoPlayer demo={demo} height={wide ? 'clamp(300px, calc(100dvh - 440px), 560px)' : 'min(40dvh, 400px)'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
+    <DemoPlayer demo={demo} compact={pane}
+      /* phone: what is left once the title, caption, controls and action bar have their room */
+      height={wide ? 'clamp(300px, calc(100dvh - 440px), 560px)' : pane ? 'clamp(240px, 44dvh, 460px)' : 'clamp(176px, calc(100dvh - 530px), 420px)'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
   ) : (
     <div className="note" role="note">
       <IInfo size={18} style={{ flex: 'none', marginTop: 1 }} />
@@ -124,10 +131,10 @@ export function TechniqueDetail({ id }: { id: string }) {
   const mine = wide ? (
     <section className="panel tick stack" aria-label="Where I am with this">
       <div className="row between"><span className="label">Where I am with this</span><Pip state={state} /></div>
-      <div className="stack tight" role="radiogroup" aria-label="Proficiency">
+      <div className="stack tight" role="radiogroup" aria-label="Proficiency" onKeyDown={(e) => arrowKeys(e, 'radio', false)}>
         {STATES.map((s) => (
-          <button key={s} role="radio" aria-checked={state === s} onClick={() => pick(s)}
-            style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 10px', textAlign: 'left', border: `1px solid ${state === s ? 'var(--text)' : 'var(--line-2)'}`, background: state === s ? 'var(--ob-3)' : 'transparent', borderRadius: 2, minHeight: 44 }}>
+          <button key={s} role="radio" aria-checked={state === s} tabIndex={state === s ? 0 : -1} onClick={() => pick(s)}
+            style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 10px', textAlign: 'left', border: `1px solid ${state === s ? 'var(--text)' : 'var(--line-ctl)'}`, background: state === s ? 'var(--ob-3)' : 'transparent', borderRadius: 2, minHeight: 44 }}>
             <Pip state={s} />
             <span className="grow"><span className="cond" style={{ fontSize: '0.9375rem', textTransform: 'uppercase', letterSpacing: '.06em' }}>{PROFICIENCY_LABEL[s]}</span><span className="tiny dim" style={{ display: 'block' }}>{PROFICIENCY_HELP[s]}</span></span>
             {state === s && <ICheck size={18} />}
@@ -139,9 +146,9 @@ export function TechniqueDetail({ id }: { id: string }) {
   ) : (
     <section className="stack tight" aria-label="Where I am with this">
       <div className="row between"><span className="label">Where I am with this</span>{progress?.due && state !== 'unseen' && <span className="tiny dim">Next review: {relDay(progress.due)}</span>}</div>
-      <div className="chips scroll" role="radiogroup" aria-label="Proficiency">
+      <div className={pane ? 'chips' : 'chips scroll'} role="radiogroup" aria-label="Proficiency" onKeyDown={(e) => arrowKeys(e, 'radio', false)}>
         {STATES.map((s) => (
-          <button key={s} role="radio" aria-checked={state === s} className="radio-chip" onClick={() => pick(s)}>
+          <button key={s} role="radio" aria-checked={state === s} tabIndex={state === s ? 0 : -1} className="radio-chip" onClick={() => pick(s)}>
             <Pip state={s} />{PROFICIENCY_LABEL[s]}{state === s && <ICheck size={16} />}
           </button>
         ))}
@@ -178,7 +185,7 @@ export function TechniqueDetail({ id }: { id: string }) {
 
   const context = (
     <div className="folds">
-      <Collapsible title="My notes and history" meta={history.n ? `${history.n} log${history.n === 1 ? '' : 's'}` : note ? 'Note' : undefined} defaultOpen={wide || history.n > 0 || !!note}>
+      <Collapsible title="My notes and history" meta={history.n ? `${history.n} log${history.n === 1 ? '' : 's'}` : note ? 'Note' : undefined} defaultOpen={wide || pane || history.n > 0 || !!note}>
         {history.n === 0 ? <p className="small muted">Not logged yet. Add it to a session and your history shows up here.</p> : (
           <div className="stack tight">
             <div className="row wrap" style={{ gap: 6 }}>
@@ -204,7 +211,7 @@ export function TechniqueDetail({ id }: { id: string }) {
               <p className="small">{l.text}</p>
             </div>
           ))}
-          <p className="tiny dim"><IWarn size={12} /> Rules change and differ by organiser, age and belt. Confirm with the current rule book and your coach. <a className="linkish" href={href('/compete/rules')}>Rulesets</a></p>
+          <p className="tiny dim"><IWarn size={12} /> Rules change and differ by organizer, age and belt. Confirm with the current rule book and your coach. <a className="linkish" href={href('/compete/rules')}>Rulesets</a></p>
         </Collapsible>
       )}
       <Collapsible title="About this record" meta={t.sources?.length ? `${t.sources.length} source${t.sources.length === 1 ? '' : 's'}` : status.label}>
@@ -229,31 +236,55 @@ export function TechniqueDetail({ id }: { id: string }) {
     </div>
   );
 
+  const youthNote = profile && isYouth(profile.rank) && !suggestGate(profile.rank, CURRICULUM)(t) && (
+    <div className="note warn" role="note"><IWarn size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>Not suggested for a youth belt.</b> This is not in the study plan for your belt, and many children’s divisions restrict or ban moves like it. Only practice it if your coach has taught it to you and is there.</div></div>
+  );
   const statusLine = t.reviewStatus !== 'instructor-reviewed' && (t.needsInstructor
     ? <div className="note red" role="note"><IWarn size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>{status.label}.</b> {status.explanation}</div></div>
     : <p className="tiny dim">{checked ? `Text compared with public sources on ${fmtDate(t.researchChecked!, { day: 'numeric', month: 'short', year: 'numeric' })}. No instructor has reviewed it yet.` : 'Draft content. No instructor has reviewed it yet.'} Your coach’s version wins.</p>);
 
-  return (
-    <div className={`page wide${wide ? '' : ' has-actionbar'}`}>
-      <div className="stack tight">
-        <PageHeader
-          title={t.name}
-          back={{ label: 'Library', onClick: () => back('/learn') }}
-          top={
-            <button className="icon-btn" aria-pressed={!!progress?.favourite} aria-label={progress?.favourite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => save(() => patchProgress(id, { favourite: !progress?.favourite }))}>
-              <IStar style={{ color: progress?.favourite ? 'var(--text)' : undefined, fill: progress?.favourite ? 'currentColor' : 'none' }} />
-            </button>
-          }
-        />
-        <div className="row wrap" style={{ gap: 6 }}>
-          <span className="tag">{CATEGORY_LABEL[t.category]}</span>
-          <span className="tag">{POSITION_LABEL[t.position]}</span>
-          <span className="tag">{t.attire === 'both' ? 'Gi + No-gi' : t.attire === 'gi' ? 'Gi' : 'No-gi'}</span>
-          <ReviewTag status={status} />
-        </div>
+  const header = (
+    <div className="stack tight">
+      <PageHeader
+        title={sentenceCase(t.name)}
+        level={pane ? 2 : 1}
+        back={pane ? undefined : { label: 'Library', onClick: () => back('/learn') }}
+        {...{ [pane ? 'actions' : 'top']: (
+          <button className="icon-btn" aria-pressed={!!progress?.favourite} aria-label={progress?.favourite ? 'Remove from favorites' : 'Add to favorites'} onClick={() => save(() => patchProgress(id, { favourite: !progress?.favourite }))}>
+            <IStar style={{ color: progress?.favourite ? 'var(--text)' : undefined, fill: progress?.favourite ? 'currentColor' : 'none' }} />
+          </button>
+        ) }}
+      />
+      <div className="row wrap" style={{ gap: 6 }}>
+        <span className="tag">{CATEGORY_LABEL[t.category]}</span>
+        <span className="tag">{POSITION_LABEL[t.position]}</span>
+        <span className="tag">{t.attire === 'both' ? 'Gi + No-gi' : t.attire === 'gi' ? 'Gi' : 'No-gi'}</span>
+        <ReviewTag status={status} />
       </div>
+    </div>
+  );
 
-      {wide ? (
+  if (pane) {
+    return (
+      <>
+        {header}
+        {player}
+        <div className="row wrap">{actions}<a className="btn ghost" href={href('/learn/t/' + id)}>Own page<IChevron size={16} /></a></div>
+        {mine}
+        {overview}
+        {t.needsInstructor && statusLine}
+        {safety}
+        {content}
+        {context}
+        {!t.needsInstructor && statusLine}
+      </>
+    );
+  }
+
+  if (wide) {
+    return (
+      <div className="page wide">
+        {header}
         <div className="split">
           <div className="stack loose">{player}{overview}{t.needsInstructor && statusLine}{safety}{content}{!t.needsInstructor && statusLine}</div>
           <aside className="stack loose">
@@ -262,19 +293,25 @@ export function TechniqueDetail({ id }: { id: string }) {
             {context}
           </aside>
         </div>
-      ) : (
-        <>
-          {player}
-          {mine}
-          {overview}
-          {t.needsInstructor && statusLine}
-          {safety}
-          {content}
-          {context}
-          {!t.needsInstructor && statusLine}
-          <ActionBar label="Technique actions">{actions}</ActionBar>
-        </>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="page wide has-actionbar">
+      {header}
+      {player}
+      {/* The action bar sticks within this block only, so however short the screen is it can never cover the player above it */}
+      <div className="after-player">
+        {mine}
+        {overview}
+        {t.needsInstructor && statusLine}
+        {safety}
+        {content}
+        {context}
+        {!t.needsInstructor && statusLine}
+        <ActionBar label="Technique actions">{actions}</ActionBar>
+      </div>
     </div>
   );
 }

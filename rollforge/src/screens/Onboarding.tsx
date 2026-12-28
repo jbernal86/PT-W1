@@ -6,13 +6,13 @@ import { defaultProfile, saveProfile } from '../data/db';
 import { TECHNIQUES } from '../data/techniques';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { upgradeProfileLooks } from '../engine/looks';
-import { GOALS } from '../logic/coach';
+import { GOALS, goalLabel } from '../logic/coach';
 import { libraryLine } from '../logic/home';
 import { ADULT_BELTS, type Attire, type Profile, type Rank, type YouthBelt } from '../data/types';
 import { nav } from '../app/router';
 import { useUI } from '../app/store';
 import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
-import { Belt, Chip, DraftNote, Field, Seg, Stepper, rankLabel, useMedia, useSave } from '../ui/kit';
+import { Belt, Chip, DraftNote, Field, MAX_DEGREE, Seg, Stepper, arrowKeys, beltName, rankLabel, useMedia, useSave } from '../ui/kit';
 import { IArrow, IBack, IChevron, IShield, Mark } from '../ui/icons';
 import { AthletePreview, StepDots } from '../ui/flows/parts';
 import { RestoreBackup } from '../ui/RestoreBackup';
@@ -28,12 +28,12 @@ export function RankPicker({ rank, onChange }: { rank: Rank; onChange: (r: Rank)
   return (
     <div className="stack">
       <Seg label="Belt system" value={rank.system} onChange={(system) => onChange({ system, belt: 'white', stripes: 0 })} options={[{ value: 'adult', label: 'Adult' }, { value: 'youth', label: 'Youth (under 16)' }]} />
-      <div className={`fl-belts${youth ? ' youth' : ''}`} role="radiogroup" aria-label="Belt">
+      <div className={`fl-belts${youth ? ' youth' : ''}`} role="radiogroup" aria-label="Belt" onKeyDown={(e) => arrowKeys(e, 'radio')}>
         {(youth ? YOUTH_GROUPS : ADULT_BELTS).map((b) => {
           const on = rank.belt === b;
           const r: Rank = { system: rank.system, belt: b, stripes: on ? rank.stripes : 0, degree: on ? rank.degree : 0 };
           return (
-            <button key={b} type="button" role="radio" aria-checked={on} className={`fl-belt${youth && b === 'white' ? ' wide' : ''}`} onClick={() => onChange({ ...r, stripes: on ? rank.stripes : 0 })}>
+            <button key={b} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className={`fl-belt${youth && b === 'white' ? ' wide' : ''}`} onClick={() => onChange({ ...r, stripes: on ? rank.stripes : 0 })}>
               <b>{b.replace('-', ' / ')}</b>
               <Belt rank={r} small={youth} />
             </button>
@@ -41,7 +41,8 @@ export function RankPicker({ rank, onChange }: { rank: Rank; onChange: (r: Rank)
         })}
       </div>
       {rank.belt === 'black' ? (
-        <div className="field"><span className="field-l">Degree</span><Stepper label="Black belt degree" value={rank.degree ?? 0} onChange={(degree) => onChange({ ...rank, degree })} min={0} max={6} /></div>
+        <div className="field"><span className="field-l">Degree</span><Stepper label="Black belt degree" value={rank.degree ?? 0} onChange={(degree) => onChange({ ...rank, degree })} min={0} max={MAX_DEGREE} />
+          {(rank.degree ?? 0) >= 7 && <small className="fl-hint">In the IBJJF system this degree is worn as the {beltName(rank)} belt.</small>}</div>
       ) : (
         <div className="field"><span className="field-l">Stripes</span>
           <Seg label="Stripes" value={String(rank.stripes)} onChange={(v) => onChange({ ...rank, stripes: Number(v) })} options={[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))} />
@@ -65,7 +66,7 @@ export function TrainingFields({ p, set }: { p: TrainingPrefs; set: (patch: Part
       <div className="field"><span className="field-l">Do you compete</span><Seg label="Competes" value={p.competes ? 'y' : 'n'} onChange={(v) => set({ competes: v === 'y' })} options={[{ value: 'n', label: 'Not now' }, { value: 'y', label: 'Yes, or planning to' }]} /></div>
       <div className="stack tight">
         <div className="fl-sec"><span className="field-l">What matters most right now</span><span className="fl-hint">Pick any</span></div>
-        <div className="chips">{GOALS.map((g) => <Chip key={g} on={p.goals.includes(g)} onClick={() => set({ goals: p.goals.includes(g) ? p.goals.filter((x) => x !== g) : [...p.goals, g] })}>{g}</Chip>)}</div>
+        <div className="chips">{GOALS.map((g) => <Chip key={g} on={p.goals.includes(g)} onClick={() => set({ goals: p.goals.includes(g) ? p.goals.filter((x) => x !== g) : [...p.goals, g] })}>{goalLabel(g)}</Chip>)}</div>
       </div>
     </>
   );
@@ -122,7 +123,7 @@ export function Onboarding() {
         <div className="fl-welcome-copy">
           <Brand className="fl-welcome-brand inline" />
           <div className="stack tight">
-            <span className="label red">Brazilian Jiu-Jitsu, in three dimensions</span>
+            <span className="label">Brazilian Jiu-Jitsu, in three dimensions</span>
             <h1 className="display"><span>Study it. </span><span>Drill it. </span><span>Own it.</span></h1>
           </div>
           <p className="muted">{libraryLine(TECHNIQUES.length, IN_3D)}. Follow a belt-by-belt study plan, log training in seconds and see what to work on next.</p>
@@ -200,7 +201,7 @@ export function Onboarding() {
               <div><span className="k">Rank</span><span className="v stack tight" style={{ alignItems: 'flex-end' }}><span style={{ textTransform: 'capitalize' }}>{rankLabel(p.rank)}</span><Belt rank={p.rank} small style={{ width: 132 }} /></span></div>
               <div><span className="k">Training</span><span className="v">{p.weeklyTarget} session{p.weeklyTarget === 1 ? '' : 's'} a week · {ATTIRE_LABEL[p.attire]}</span></div>
               <div><span className="k">Side</span><span className="v">{p.dominantSide === 'left' ? 'Left, demos start mirrored' : 'Right'}</span></div>
-              {p.goals.length > 0 && <div><span className="k">Focus</span><span className="v">{p.goals.join(', ')}</span></div>}
+              {p.goals.length > 0 && <div><span className="k">Focus</span><span className="v">{p.goals.map(goalLabel).join(', ')}</span></div>}
             </div>
             <div className="panel tick stack tight">
               <span className="label">A good first move</span>

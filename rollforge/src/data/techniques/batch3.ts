@@ -56,7 +56,7 @@ export const TECHNIQUES_3: Technique[] = [
       'Partner holds with half weight: turn to your side and breathe for ten seconds, then let go. Repeat on both sides.',
       'Partner chooses head up, weight on you, or head low: pick the matching escape.',
     ],
-    tags: ['fundamental', 'escape', 'headlock', 'self-defence', 'scarf hold', 'kesa gatame'],
+    tags: ['fundamental', 'escape', 'headlock', 'self-defense', 'scarf hold', 'kesa gatame'],
     reviewStatus: 'draft',
   },
   {
@@ -222,8 +222,8 @@ export const TECHNIQUES_3: Technique[] = [
   },
   {
     id: 'shoulder-lock-defense',
-    name: 'Americana and kimura defence',
-    aka: ['figure-four shoulder lock defence', 'kimura defence', 'americana defence', 'keylock defence'],
+    name: 'Americana and kimura defense',
+    aka: ['figure-four shoulder lock defense', 'kimura defense', 'americana defense', 'keylock defense'],
     category: 'defense',
     position: 'side-control',
     role: 'bottom',
@@ -243,7 +243,7 @@ export const TECHNIQUES_3: Technique[] = [
       'If your elbow is off your ribs and the hand is already turning, tap.',
     ],
     keyDetails: [
-      'The elbow is the whole defence. Close to the ribs it is strong; away from them it is lost.',
+      'The elbow is the whole defense. Close to the ribs it is strong; away from them it is lost.',
       'Do not push at their face or chest with straight arms from underneath. That is how most of these start.',
       'Holding your own clothes buys time. Use it to fix your position, not to rest.',
       'The other arm matters too. Keep that elbow in, so you do not trade one lock for another.',
@@ -269,9 +269,9 @@ export const TECHNIQUES_3: Technique[] = [
     counters: ['kimura-from-side-control', 'americana-from-side-control', 'armbar-from-mount'],
     drills: [
       'Partner slowly takes the wrist and threads the arm: hide the elbow and hand before the figure-four closes.',
-      'Start with the figure-four locked and no pressure: practise only the elbow returning to the ribs.',
+      'Start with the figure-four locked and no pressure: practice only the elbow returning to the ribs.',
     ],
-    tags: ['fundamental', 'defence', 'shoulder', 'kimura', 'americana'],
+    tags: ['fundamental', 'defense', 'shoulder', 'kimura', 'americana'],
     reviewStatus: 'draft',
   },
   {
@@ -419,7 +419,7 @@ export const TECHNIQUES_3: Technique[] = [
     ],
     safety: [
       TAP_JOINT,
-      'The top partner must not fall back or lift the hips while you practise the bridge.',
+      'The top partner must not fall back or lift the hips while you practice the bridge.',
       'Drill at a slow pace. Turning quickly with a straight arm can injure the elbow.',
     ],
     grips: ['Hands clasped palm to palm, or one hand holding your own sleeve or biceps'],
@@ -587,7 +587,7 @@ export const TECHNIQUES_3: Technique[] = [
     counters: ['knee-shield-half-guard', 'half-guard-underhook-sweep'],
     drills: [
       'Cross-face and underhook only: flatten, let them turn, flatten again.',
-      'Partner holds your leg with no upper-body defence: free the knee, then the foot.',
+      'Partner holds your leg with no upper-body defense: free the knee, then the foot.',
     ],
     tags: ['fundamental', 'pass', 'half guard', 'pressure', 'cross-face'],
     reviewStatus: 'draft',

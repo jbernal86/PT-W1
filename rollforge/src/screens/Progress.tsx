@@ -1,7 +1,7 @@
 // PROGRESS: how am I doing. Consistency against your own target first, then mat time, what is strong and what needs work,
 // each with its sample size, then the detail. Nothing here measures or predicts rank.
 import { useMemo, useState } from 'react';
-import { useProfile, useProgress, useReviews, useSessions } from '../data/db';
+import { useProfile } from '../data/db';
 import { CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, PROFICIENCY_ORDER, type Proficiency, type TechniqueCategory } from '../data/types';
 import { TECHNIQUES } from '../data/techniques';
 import {
@@ -12,52 +12,58 @@ import { retention } from '../logic/srs';
 import { COACH_DISCLAIMER, CONFIDENCE_THRESHOLDS, RULES } from '../logic/coach';
 import { back, href } from '../app/router';
 import { useUI } from '../app/store';
-import { useCoach } from '../app/useCoach';
-import { KIND_LABEL } from '../app/useCoach';
+import { KIND_LABEL, useCoach, useStoredProgress, useStoredReviews, useStoredSessions } from '../app/useCoach';
+import { useNow } from '../app/useNow';
+import { sentenceCase } from '../ui/names';
+import { withShownNames } from '../ui/shownNames';
+import { useWidth } from '../ui/useWidth';
 import type { Recommendation } from '../logic/coach';
 import { RecItem } from './Home';
-import { Belt, Collapsible, Loader, PageHeader, rankLabel } from '../ui/kit';
+import { Belt, Collapsible, Empty, PageHeader, PageSkeleton, rankLabel } from '../ui/kit';
 import { IChevron, IFlag, IInfo, IPlus, ITree } from '../ui/icons';
 import { Notice } from '../ui/flows/parts';
 import '../styles/flows.css';
 
-const STATE_COLOR: Record<Proficiency, string> = {
-  unseen: 'var(--ob-4)', introduced: '#4a4f59', drilling: '#7c828d', situational: '#aeb3bc', live: '#e9eaec', reliable: 'var(--red)', 'needs-review': 'var(--warn)',
-};
-
 function WeekBars({ weeks, target }: { weeks: { weekStart: string; sessions: number }[]; target: number }) {
-  const W = 320, H = 120, pad = 18;
+  const { ref, width: W, text } = useWidth();
+  const H = Math.round(Math.min(180, 96 + W * 0.08) + text * 2), foot = text + 8, pad = text + 6;
   const max = Math.max(target, ...weeks.map((w) => w.sessions), 1);
   const bw = (W - pad) / weeks.length;
-  const y = (v: number) => H - 18 - (v / max) * (H - 30);
+  const y = (v: number) => H - foot - (v / max) * (H - foot - text - 6);
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Sessions per week for the last ${weeks.length} weeks. ${weeks.map((w) => w.sessions).join(', ')}.`} style={{ width: '100%', height: 'auto', maxHeight: 240 }}>
-      <line className="axis" x1={pad} y1={H - 18} x2={W} y2={H - 18} />
-      <line className="goal" x1={pad} y1={y(target)} x2={W} y2={y(target)} />
-      <text x={0} y={y(target) + 4}>{target}</text>
-      {weeks.map((w, i) => (
-        <g key={w.weekStart}>
-          <rect className={`bar${i === weeks.length - 1 ? ' hot' : ''}`} x={pad + i * bw + 2} y={y(w.sessions)} width={Math.max(2, bw - 4)} height={H - 18 - y(w.sessions)} opacity={w.sessions >= target || i === weeks.length - 1 ? 1 : 0.55} />
-          {w.sessions > 0 && <text x={pad + i * bw + bw / 2} y={y(w.sessions) - 4} textAnchor="middle">{w.sessions}</text>}
-          {(i === 0 || i === weeks.length - 1) && <text x={i === 0 ? pad + 2 : W} y={H - 4} textAnchor={i === 0 ? 'start' : 'end'}>{i === 0 ? `${weeks.length - 1} weeks ago` : 'this week'}</text>}
-        </g>
-      ))}
-    </svg>
+    <div ref={ref}>
+      <svg className="chart" width={W} height={H} role="img" aria-label={`Sessions per week for the last ${weeks.length} weeks, your target is ${target}. ${weeks.map((w) => w.sessions).join(', ')}.`}>
+        <line className="axis" x1={pad} y1={H - foot} x2={W} y2={H - foot} />
+        <line className="goal" x1={pad} y1={y(target)} x2={W} y2={y(target)} />
+        <text x={0} y={y(target) + text / 3}>{target}</text>
+        {weeks.map((w, i) => (
+          <g key={w.weekStart}>
+            <rect className={`bar${i === weeks.length - 1 ? ' hot' : ''}`} x={pad + i * bw + 2} y={y(w.sessions)} width={Math.max(2, bw - 4)} height={H - foot - y(w.sessions)} opacity={w.sessions >= target || i === weeks.length - 1 ? 1 : 0.55} />
+            {w.sessions > target && <line className="goal over" x1={pad + i * bw + 2} x2={pad + (i + 1) * bw - 2} y1={y(target)} y2={y(target)} />}
+            {w.sessions > 0 && <text x={pad + i * bw + bw / 2} y={y(w.sessions) - 4} textAnchor="middle">{w.sessions}</text>}
+            {(i === 0 || i === weeks.length - 1) && <text x={i === 0 ? pad + 2 : W} y={H - 4} textAnchor={i === 0 ? 'start' : 'end'}>{i === 0 ? `${weeks.length - 1} weeks ago` : 'this week'}</text>}
+          </g>
+        ))}
+      </svg>
+    </div>
   );
 }
 
 function TrendLine({ t, label }: { t: Trend; label: string }) {
-  const W = 320, H = 90;
+  const { ref, width: W, text } = useWidth();
+  const H = 90, left = text + 6;
   if (t.points.length < 2) return <p className="small muted">Needs at least two sessions.</p>;
-  const x = (i: number) => 8 + (i / (t.points.length - 1)) * (W - 16);
+  const x = (i: number) => left + 4 + (i / (t.points.length - 1)) * (W - left - 8);
   const y = (v: number) => H - 12 - ((v - 1) / 4) * (H - 24);
   const path = t.points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.rolling).toFixed(1)}`).join(' ');
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} over the last ${t.n} sessions, average ${t.mean?.toFixed(1)} out of 5.`} style={{ width: '100%', height: 'auto' }}>
-      {[1, 3, 5].map((v) => <g key={v}><line className="axis" x1={8} x2={W - 8} y1={y(v)} y2={y(v)} opacity={0.5} /><text x={0} y={y(v) + 3}>{v}</text></g>)}
-      {t.points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.value)} r={2.5} fill="var(--ti-1)" />)}
-      <path d={path} fill="none" stroke="var(--red)" strokeWidth={2} />
-    </svg>
+    <div ref={ref}>
+      <svg className="chart" width={W} height={H} role="img" aria-label={`${label} over the last ${t.n} sessions, average ${t.mean?.toFixed(1)} out of 5.`}>
+        {[1, 3, 5].map((v) => <g key={v}><line className="axis" x1={left} x2={W} y1={y(v)} y2={y(v)} opacity={0.5} /><text x={0} y={y(v) + text / 3}>{v}</text></g>)}
+        {t.points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.value)} r={2.5} fill="var(--ti-1)" />)}
+        <path d={path} fill="none" stroke="var(--text)" strokeWidth={2} />
+      </svg>
+    </div>
   );
 }
 
@@ -71,7 +77,7 @@ function InsightList({ items, empty }: { items: Insight[]; empty: string }) {
         const to = it.kind === 'technique' ? '/learn/t/' + it.id : it.kind === 'position' ? '/learn?pos=' + it.id : '/learn?cat=' + it.id;
         return (
           <a key={it.kind + it.id} className="item" href={href(to)}>
-            <div className="grow"><div className="item-t">{it.label}</div><div className="item-s">{it.evidence}</div></div>
+            <div className="grow"><div className="item-t">{it.kind === 'technique' ? sentenceCase(it.label) : it.label}</div><div className="item-s">{it.evidence}</div></div>
             <span className="tag">n={it.n}</span><IChevron className="chev" size={18} />
           </a>
         );
@@ -104,9 +110,9 @@ function RecCard({ r }: { r: Recommendation }) {
           ? <span className={`tag ${r.confidence === 'low' ? 'draft' : ''}`}>{CONFIDENCE_LABEL[r.confidence]} · n={r.n}</span>
           : <span className="tag">Read from your records</span>}
       </div>
-      <h2 className="item-t">{r.title}</h2>
-      <p className="fl-rec-why"><b className="label" style={{ marginRight: 6 }}>Why</b>{r.why}</p>
-      <p className="fl-rec-ev">{r.evidence}{r.basis === 'sample' ? ` Confidence is ${r.confidence} because the sample is ${r.n}.` : ''}</p>
+      <h2 className="item-t">{withShownNames(r.title)}</h2>
+      <p className="fl-rec-why"><b className="label" style={{ marginRight: 6 }}>Why</b>{withShownNames(r.why)}</p>
+      <p className="fl-rec-ev">{withShownNames(r.evidence)}{r.basis === 'sample' ? ` Confidence is ${r.confidence} because the sample is ${r.n}.` : ''}</p>
       {r.action && <a className="btn sm" href={href(r.action.route)} style={{ alignSelf: 'flex-start', minHeight: 44 }}>{r.action.label}<IChevron size={16} /></a>}
     </article>
   );
@@ -114,7 +120,9 @@ function RecCard({ r }: { r: Recommendation }) {
 
 function CoachPage() {
   const profile = useProfile();
-  const { recs } = useCoach(profile);
+  const { recs, loading } = useCoach(profile, useNow());
+  // "no suggestions" is only true once the journal has been read
+  if (loading) return <PageSkeleton rows={4} label="Reading your training" />;
   return (
     <div className="page">
       <PageHeader title="Coach" back={{ label: 'Progress', onClick: () => back('/progress') }} sub="What to work on next, and the numbers behind it." />
@@ -127,12 +135,9 @@ function CoachPage() {
           {recs.map((r) => <RecCard key={r.id} r={r} />)}
         </section>
       ) : (
-        <div className="empty">
-          <div className="ticks" style={{ width: 64 }} />
-          <h3>No suggestions right now</h3>
-          <p className="muted small">The rules need something to read. Log a few sessions with techniques, and rate some techniques in the library.</p>
-          <a className="btn" href={href('/train/log')}><IPlus size={18} />Log a session</a>
-        </div>
+        <Empty title="No suggestions right now" action={<a className="btn" href={href('/train/log')}><IPlus size={18} />Log a session</a>}>
+          The rules need something to read. Log a few sessions with techniques, and rate some techniques in the library.
+        </Empty>
       )}
       <div className="folds">
         <Collapsible title="How the coach decides" meta={`${RULES.length} rules`}>
@@ -149,15 +154,15 @@ const STATES = [...PROFICIENCY_ORDER, 'needs-review'] as Proficiency[];
 
 export function Progress({ parts }: { parts: string[] }) {
   const profile = useProfile();
-  const sessions = useSessions();
-  const progress = useProgress();
-  const reviews = useReviews();
+  const sessions = useStoredSessions();
+  const progress = useStoredProgress();
+  const reviews = useStoredReviews();
   const openLog = useUI((s) => s.openLog);
-  const { recs } = useCoach(profile);
-  const now = useMemo(() => new Date(), []);
+  const now = useNow();
+  const { recs, loading } = useCoach(profile, now);
 
   const a = useMemo(() => {
-    if (!profile) return null;
+    if (!profile || !sessions || !progress || !reviews) return null;
     const level = beltLevel(profile.rank);
     return {
       mat: matTime(sessions), vol: weeklyVolume(sessions, now, 12), st: streaks(sessions, now, profile.weeklyTarget), attire: attireSplit(sessions),
@@ -168,7 +173,7 @@ export function Progress({ parts }: { parts: string[] }) {
   }, [profile, sessions, progress, reviews, now]);
 
   if (parts[1] === 'coach') return <CoachPage />;
-  if (!profile || !a) return <Loader />;
+  if (!profile || !sessions || !a || loading) return <PageSkeleton rows={6} label="Reading your training" />;
 
   const tracked = a.prof.n - a.prof.overall.unseen;
   const cats = (Object.keys(a.cov.categories) as TechniqueCategory[]).filter((c) => a.cov.categories[c].total > 0);
@@ -194,7 +199,7 @@ export function Progress({ parts }: { parts: string[] }) {
       <div className="split fl-split">
         <div className="stack loose">
           <section className="panel tick fl-hero" aria-label="Consistency">
-            <div className="row between"><span className="label">Consistency · this week</span><a className="linkish" href={href('/settings/training')} style={{ padding: 0 }}>Target {target} a week</a></div>
+            <div className="row between"><span className="label">Consistency · this week</span><a className="linkish" href={href('/settings/training')}>Target {target} a week</a></div>
             {none ? (
               <NotEnough have={0} need={1} unit="sessions">No sessions logged yet. Charts fill in as you log, and nothing here is estimated or made up: every number shows how many sessions it is based on.</NotEnough>
             ) : (
@@ -248,10 +253,10 @@ export function Progress({ parts }: { parts: string[] }) {
             <div className="folds">
               <Collapsible title="Technique states" meta={`${tracked} of ${a.prof.n}`} defaultOpen={tracked > 0}>
                 <div style={{ display: 'flex', height: 16, border: '1px solid var(--line)' }} role="img" aria-label={STATES.map((st) => `${PROFICIENCY_LABEL[st]} ${a.prof.overall[st]}`).join(', ')}>
-                  {STATES.map((st) => a.prof.overall[st] > 0 && <i key={st} style={{ width: `${(a.prof.overall[st] / a.prof.n) * 100}%`, background: STATE_COLOR[st] }} />)}
+                  {STATES.map((st) => a.prof.overall[st] > 0 && <i key={st} style={{ width: `${(a.prof.overall[st] / a.prof.n) * 100}%` }} className={`st-bar p-${st}`} />)}
                 </div>
                 <div className="fl-legend">
-                  {STATES.map((st) => <span key={st}><i style={{ background: STATE_COLOR[st] }} />{PROFICIENCY_LABEL[st]} <b>{a.prof.overall[st]}</b></span>)}
+                  {STATES.map((st) => <span key={st}><i className={`st-bar p-${st}`} />{PROFICIENCY_LABEL[st]} <b>{a.prof.overall[st]}</b></span>)}
                 </div>
                 <p className="tiny dim">Self-assessed states across {a.prof.n} draft records. They describe your study, not your rank.</p>
               </Collapsible>
@@ -263,13 +268,13 @@ export function Progress({ parts }: { parts: string[] }) {
                     return (
                       <a key={c} href={href('/learn?cat=' + c)}>
                         <span className="t">{CATEGORY_LABEL[c]}</span>
-                        <span className="b"><i style={{ width: `${(r.drillingShare ?? 0) * 100}%`, background: 'var(--ti-1)' }} /><i style={{ width: `${(r.liveShare ?? 0) * 100}%`, background: 'var(--red)' }} /></span>
+                        <span className="b"><i style={{ width: `${(r.drillingShare ?? 0) * 100}%`, background: 'var(--st-drilling)' }} /><i style={{ width: `${(r.liveShare ?? 0) * 100}%`, background: 'var(--st-live)' }} /></span>
                         <span className="v">{r.drilling}/{r.total}</span>
                       </a>
                     );
                   })}
                 </div>
-                <div className="fl-legend"><span><i style={{ background: 'var(--ti-1)' }} />Drilling or better</span><span><i style={{ background: 'var(--red)' }} />Hitting it live</span></div>
+                <div className="fl-legend"><span><i style={{ background: 'var(--st-drilling)' }} />Drilling or better</span><span><i style={{ background: 'var(--st-live)' }} />Hitting it live</span></div>
                 <p className="tiny dim">Counts are techniques in the library up to the {a.level} belt study level, by the states you set.</p>
               </Collapsible>
 

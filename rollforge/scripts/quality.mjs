@@ -18,7 +18,7 @@ const S = {
   types: step('types', 'npx tsc --noEmit'),
   unit: step('unit tests', 'npx vitest run'),
   curriculum: step('curriculum', 'npx tsx scripts/check-curriculum.ts'),
-  contrast: step('colour contrast', 'node scripts/contrast.mjs'),
+  contrast: step('color contrast', 'node scripts/contrast.mjs'),
   demos: ['pos-', 'hip', 'rnc', 'side-to', 'americana', 'scissor'].map((d) => step(`demo ${d}`, `npx tsx scripts/check-demos.ts ${d} --bodies`)),
   player: step('3D player', 'node scripts/qa/player.mjs', { web: true }),
   training: step('journal, reviews, coach', 'npx tsx scripts/qa/training.mjs', { web: true }),

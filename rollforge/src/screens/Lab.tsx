@@ -11,6 +11,7 @@ import { techniqueById } from '../data/techniques';
 import { href, nav } from '../app/router';
 import { DemoPlayer, webglAvailable } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
+import { sentenceCase } from '../ui/names';
 import { Empty, ErrorNote, PageHeader, PageSkeleton, Section, Seg, Sheet, useSave } from '../ui/kit';
 import { IChevron, IDown, IEdit, ILearn, ISwap } from '../ui/icons';
 
@@ -18,7 +19,7 @@ function DemoCard({ d, on, custom, onPick }: { d: TechniqueDemo; on: boolean; cu
   return (
     <a className="item" href={href('/lab/d/' + d.id)} aria-current={on ? 'true' : undefined} onClick={onPick}>
       <div className="grow">
-        <div className="item-t">{d.name}</div>
+        <div className="item-t">{custom ? d.name : sentenceCase(d.name)}</div>
         <div className="item-s">{d.kind === 'position' ? 'Position' : `${d.steps.length} steps`} · {(d.keys[d.keys.length - 1]?.t ?? 0).toFixed(1)} s{d.solo ? ' · solo' : ''}{custom ? ' · mine' : ''}{on ? ' · playing' : ''}</div>
       </div>
       <IChevron className="chev" size={18} />
@@ -85,22 +86,23 @@ export function Lab({ demoId }: { demoId?: string }) {
   const b = fits(swap ? me : profile?.opponentLook);
   const t = demo.techniqueId ? techniqueById(demo.techniqueId) : undefined;
   const attireMismatch = !!me && demo.attire !== 'both' && me.outfit.attire !== demo.attire;
+  const name = demoById(demo.id) ? sentenceCase(demo.name) : demo.name; // your own demos keep the name you gave them
   const env = ENVIRONMENTS.find((e) => e.id === (profile?.environment ?? 'forge'));
 
   return (
     <div className="lab">
       <div className="lab-fold">
         <header className="lab-h">
-          <h1 className="sr-only">3D Lab: {demo.name}</h1>
-          <button className="lab-pick" aria-haspopup="dialog" aria-label={`${demo.name}. Choose another demonstration`} onClick={() => setPicking(true)}>
-            <span className="label red">3D Lab</span>
-            <span className="lab-name">{demo.name}</span>
+          <h1 className="sr-only">{name}</h1>
+          <button className="lab-pick" aria-haspopup="dialog" aria-label={`3D Lab: ${name}. Choose another demonstration`} onClick={() => setPicking(true)}>
+            <span className="label">3D Lab</span>
+            <span className="lab-name">{name}</span>
             <IDown size={18} />
           </button>
           {t && <a className="lab-act" href={href('/learn/t/' + t.id)} aria-label="Technique notes"><ILearn size={20} /><span>Technique notes</span></a>}
-          <a className="lab-act" href={href('/lab/editor')} aria-label="Open the pose editor"><IEdit size={20} /><span>Editor</span></a>
+          <a className="lab-act" href={href('/lab/editor')} aria-label="Editor: change poses and steps"><IEdit size={20} /><span>Editor</span></a>
         </header>
-        <DemoPlayer key={demo.id + (swap ? ':s' : '')} fit demo={demo} lookA={a} lookB={b} environment={profile?.environment} quality={profile?.quality} autoplay={demo.kind !== 'position'} mirror={profile?.dominantSide === 'left'} />
+        <DemoPlayer key={demo.id + (swap ? ':s' : '')} fit demo={demo} lookA={a} lookB={b} environment={profile?.environment} quality={profile?.quality} autoplay={demo.kind !== 'position' && !profile?.reduceMotion} mirror={profile?.dominantSide === 'left'} />
       </div>
 
       <aside className="lab-side">
@@ -123,7 +125,7 @@ export function Lab({ demoId }: { demoId?: string }) {
           </div>
           <div className="row wrap">
             {!demo.solo && <button className="btn sm" aria-pressed={swap} onClick={() => setSwap(!swap)}><ISwap size={16} />{swap ? 'I am athlete two' : 'Swap which athlete is me'}</button>}
-            <a className="btn sm ghost" href={href('/settings/athlete')}>Customise athletes</a>
+            <a className="btn sm ghost" href={href('/settings/athlete')}>Customize athletes</a>
           </div>
         </section>
 

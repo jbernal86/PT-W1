@@ -150,7 +150,7 @@ float rfRidge(vec3 q) {
   return 1.0 - (1.0 - n) * (1.0 - n);
 }
 float rfBell(float d, float w) { d /= w; return exp(-d * d); }
-// Height of the folds in metres. They gather where cloth really gathers: in the crook of a bent elbow, knee or hip,
+// Height of the folds in meters. They gather where cloth really gathers: in the crook of a bent elbow, knee or hip,
 // above the cuffs, over the belt; a tight rash guard keeps only a hint of them.
 // arm and top are soft weights: a hard switch between two regions would show as a line of broken pixels.
 float rfFolds(vec3 p, float ax, float along, float arm, float top) {
@@ -201,14 +201,14 @@ float rfHairline(vec3 p, float lift) {
   float ear = ax > 0.05 ? length(vec2((p.y - 1.672) * 0.82, p.z + 0.007)) - 0.0285 : 1.0;
   return rfHlMin(front, rfHlMin(nape, ear));
 }
-// 1 while a pattern of this period (metres) is comfortably resolved, 0 before it can alias
+// 1 while a pattern of this period (meters) is comfortably resolved, 0 before it can alias
 float rfFade(float period, float px) { return clamp(period / px * 0.25 - 0.75, 0.0, 1.0); }
 float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, abs(d))) * clamp(2.6 * w / px, 0.0, 1.0); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec3 p = vRest / uScale;                 // rest position on the 1.80 m reference figure
   float ax = abs(p.x);
-  float px = clamp(0.75 * max(length(dFdx(p)), length(dFdy(p))), 0.00003, 0.03);   // metres per pixel
+  float px = clamp(0.75 * max(length(dFdx(p)), length(dFdy(p))), 0.00003, 0.03);   // meters per pixel
   float aa = clamp(px * uScale, 0.0005, 0.004);
   float cav = vX.z;
   vec3 col = uSkin;
@@ -463,14 +463,14 @@ roughnessFactor = mix(roughnessFactor, 0.16, rfGloss);`)
       .replace('#include <opaque_fragment>', `{
   vec3 rfN = normalize(normal), rfV = normalize(vViewPosition);
   float fres = pow(1.0 - saturate(dot(rfN, rfV)), 3.0);
-  // skin: light wraps warm past the terminator, and the rim picks up the skin's own colour
+  // skin: light wraps warm past the terminator, and the rim picks up the skin's own color
   float ndl = dot(rfN, uKeyDir);
   float wrap = saturate((ndl + 0.5) / 1.5) - saturate(ndl);
   outgoingLight += rfSkin * diffuseColor.rgb * vec3(1.0, 0.44, 0.32) * wrap * uWrap;
   // skin and cloth are matte: keep most of the direct specular for eyes, lips and nothing else
   outgoingLight -= reflectedLight.directSpecular * max(rfSkin * 0.55, rfCloth * 0.7) * (1.0 - rfGloss);
   vec3 rimCol = mix(uRim, uRim * (diffuseColor.rgb * 1.5 + 0.12), rfSkin * 0.85);
-  // cloth is matte: its rim takes the cloth's own colour, so black stays black instead of going glossy
+  // cloth is matte: its rim takes the cloth's own color, so black stays black instead of going glossy
   rimCol = mix(rimCol, uRim * (diffuseColor.rgb * 1.1 + 0.05), rfCloth);
   // the rim belongs on silhouettes: keep it off the nose and the middle of the face
   outgoingLight += rimCol * fres * uRimPower * (1.0 - 0.55 * rfHair) * (1.0 - 0.9 * rfFace);

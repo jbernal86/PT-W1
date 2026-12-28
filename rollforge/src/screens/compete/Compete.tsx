@@ -12,9 +12,9 @@ import { href } from '../../app/router';
 import type { MatchRecord, Tournament } from '../../data/types';
 import { rulesetById } from '../../data/rulesets';
 import { IChevron, IPlus, ITimer } from '../../ui/icons';
-import { Empty, ErrorNote, Loader, fmtDate } from '../../ui/kit';
+import { Empty, ErrorNote, Loader, fmtDate, PageHeader } from '../../ui/kit';
 import { METHOD_LABEL, bucketTournaments, competitionRecord, daysUntil, recordLine, sortMatches, type CompetitionRecord } from './record';
-import { BackLink, IRuleBook, IScoreboard, fullDate, shortName, useLoad } from './shared';
+import { IRuleBook, IScoreboard, fullDate, shortName, useLoad } from './shared';
 import { MatchRow, MatchSheet, type MatchDraft } from './MatchSheet';
 import { TournamentScreen } from './Tournament';
 import { RulesScreen } from './Rules';
@@ -34,8 +34,7 @@ export function CompeteScreen({ parts, query }: { parts: string[]; query: URLSea
     default:
       return (
         <div className="page">
-          <BackLink to="/compete">Competition</BackLink>
-          <h1 className="display d-md">Nothing here</h1>
+          <PageHeader title="Nothing here" back={{ label: 'Competition', to: href('/compete') }} />
           <p className="muted">That competition screen does not exist.</p>
         </div>
       );
@@ -51,10 +50,10 @@ function Hub() {
   }, []);
   const [sheet, setSheet] = useState<MatchDraft | null>(null);
 
-  if (data.state === 'loading') return <div className="page"><Loader label="Loading competition" /></div>;
+  if (data.state === 'loading') return <div className="page wide"><Loader label="Loading competition" /></div>;
   if (data.state === 'error') {
     return (
-      <div className="page">
+      <div className="page wide">
         <HubHeader />
         <ErrorNote>Your competition data could not be read. {data.message}</ErrorNote>
         <Tools />
@@ -65,7 +64,7 @@ function Hub() {
   const nothing = tournaments.length === 0 && matches.length === 0;
 
   return (
-    <div className="page">
+    <div className="page wide">
       <HubHeader />
       {nothing ? (
         <>
@@ -88,13 +87,7 @@ function Hub() {
 
 function HubHeader() {
   return (
-    <>
-      <BackLink to="/progress">Progress</BackLink>
-      <header className="stack tight">
-        <h1 className="display d-lg">Competition</h1>
-        <p className="muted">Plan a tournament, learn the scoring, keep your record.</p>
-      </header>
-    </>
+    <PageHeader title="Competition" back={{ label: 'Progress', to: href('/progress') }} sub="Plan a tournament, learn the scoring, keep your record." />
   );
 }
 
@@ -138,9 +131,13 @@ function HubBody({ tournaments, matches, onMatch }: { tournaments: Tournament[];
   return (
     <>
       <NextUp next={buckets.next} today={today} />
+      <div className="cols-2">
+      <div className="stack loose">
       <Tools />
       <RecordBlock record={record} />
+      </div>
 
+      <div className="stack loose">
       <section className="stack">
         <div className="section-h"><h2>Tournaments</h2><a className="cp-tap" href={href('/compete/t/new')} aria-label="Add a tournament">Add</a></div>
         {tournaments.length === 0 && <p className="muted small">No tournaments yet. Matches below were logged on their own.</p>}
@@ -159,6 +156,8 @@ function HubBody({ tournaments, matches, onMatch }: { tournaments: Tournament[];
           <div className="list">{loose.map((m) => <MatchRow key={m.id} match={m} showDate onOpen={() => onMatch({ match: m })} />)}</div>
         )}
       </section>
+      </div>
+      </div>
     </>
   );
 }

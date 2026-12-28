@@ -25,7 +25,7 @@ describe('body mesh', () => {
     expect(shared).toBeLessThan(edges.size * 0.005);
   });
 
-  it('has finite positions, unit normals and normalised skin weights', () => {
+  it('has finite positions, unit normals and normalized skin weights', () => {
     for (let i = 0; i < n; i++) {
       const nx = mesh.normal[i * 3], ny = mesh.normal[i * 3 + 1], nz = mesh.normal[i * 3 + 2];
       expect(Number.isFinite(mesh.position[i * 3] + mesh.position[i * 3 + 1] + mesh.position[i * 3 + 2])).toBe(true);

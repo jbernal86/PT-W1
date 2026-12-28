@@ -4,6 +4,9 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-27 | Technique names are put in sentence case only when drawn | Two styles in the records looked careless; ids, search and saved plans must not change |
+| 2026-12-27 | On phones the technique action bar appears after the player, not over it | It covered Play on short screens |
+| 2026-12-27 | The Library shows list and technique side by side from 1100 px | A phone column on a laptop wasted the screen and lost your place |
 | 2026-12-27 | Partner heights are kept within 9 % of each other in the 3D player | Grips and chokes are places on a body. At bigger differences they no longer land where the text says. The note is shown next to the height slider |
 | 2026-12-27 | Movements are planned for the whole clip and saved on the device | Per-frame correction jumps and cannot choose a way round the partner; planning takes a moment, so it is done once per body pair |
 | 2026-12-27 | The player shows only authored poses until the plan is ready | A half-second of limbs passing through each other is worse than a short wait |

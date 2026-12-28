@@ -8,6 +8,7 @@ import { TECHNIQUES, searchTechniques, techniqueById } from '../../data/techniqu
 import { EDGE_KINDS, EDGE_KIND_LABEL, NODE_KINDS, NODE_KIND_HELP, NODE_KIND_LABEL } from '../../logic/gametree';
 import { suggestGate } from '../../logic/youth';
 import { Seg, Sheet } from '../../ui/kit';
+import { sentenceCase } from '../../ui/names';
 import { IPlus, ISearch } from '../../ui/icons';
 import { EdgeSwatch, KindSwatch } from './Canvas';
 
@@ -30,7 +31,7 @@ function TechniqueRow({ t, onPick, hint }: { t: Technique; onPick: (t: Technique
   return (
     <button type="button" className="item" onClick={() => onPick(t)}>
       <div className="grow">
-        <div className="item-t">{t.name}</div>
+        <div className="item-t">{sentenceCase(t.name)}</div>
         <div className="item-s">{hint ? `${hint} · ` : ''}{techniqueMeta(t)}</div>
       </div>
       <IPlus size={18} className="chev" />

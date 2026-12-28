@@ -43,8 +43,8 @@ const TECHNIQUES: Technique[] = [
   tech('double-leg', 'Double Leg', { category: 'takedown', position: 'standing', role: 'neutral' }),
   tech('armbar', 'Armbar from Guard', { category: 'submission', position: 'closed-guard', level: 'blue', followUps: ['triangle'], counters: ['armbar-defense'] }),
   tech('triangle', 'Triangle Choke', { category: 'submission', position: 'closed-guard', level: 'blue', counters: ['posture-defense', 'not-in-encyclopedia'] }),
-  tech('posture-defense', 'Posture Triangle Defence', { category: 'defense', position: 'closed-guard', role: 'top', level: 'blue' }),
-  tech('armbar-defense', 'Stack Armbar Defence', { category: 'defense', position: 'closed-guard', role: 'top', level: 'blue' }),
+  tech('posture-defense', 'Posture Triangle Defense', { category: 'defense', position: 'closed-guard', role: 'top', level: 'blue' }),
+  tech('armbar-defense', 'Stack Armbar Defense', { category: 'defense', position: 'closed-guard', role: 'top', level: 'blue' }),
   tech('kimura', 'Kimura', { category: 'submission', position: 'side-control', role: 'top', level: 'blue' }), // no counters listed
 ];
 
@@ -274,10 +274,10 @@ describe('rule 4 — defensive gap', () => {
     const input = quiet();
     input.sessions = [...input.sessions, ...caught(1, [5, 40])];
     const r = byId(recommend(input, NOW), 'defence:triangle');
-    expect(r).toMatchObject({ kind: 'weakness', ruleId: 'defensive-gap', n: 2, confidence: 'low', basis: 'sample', title: 'Shore up your defence against Triangle Choke' });
+    expect(r).toMatchObject({ kind: 'weakness', ruleId: 'defensive-gap', n: 2, confidence: 'low', basis: 'sample', title: 'Shore up your defense against Triangle Choke' });
     expect(r.techniqueIds).toEqual(['posture-defense']); // the unknown counter id is dropped
     expect(r.evidence).toBe('Early signal (small sample, n=2): Caught by Triangle Choke 2 times in your 4 sessions of the last 60 days.');
-    expect(r.why).toContain('Posture Triangle Defence');
+    expect(r.why).toContain('Posture Triangle Defense');
     expect(r.action?.route).toBe('/learn/t/posture-defense');
   });
 
@@ -307,7 +307,7 @@ describe('rule 4 — defensive gap', () => {
     expect(r.action).toBeUndefined(); // not a link to the page that teaches the attack
   });
 
-  it('falls back to defences from the same position when a record lists no counters', () => {
+  it('falls back to defenses from the same position when a record lists no counters', () => {
     const input = quiet({ techniques: [...TECHNIQUES, tech('side-escape', 'Side Escape', { category: 'escape', position: 'side-control' })] });
     input.sessions = [...input.sessions, session(daysAgo(4), { techniques: [st('kimura', 'got-caught', 7)] })];
     const r = byId(recommend(input, NOW), 'defence:kimura');
@@ -364,7 +364,7 @@ describe('goals', () => {
     const plain = byId(withGoals([]), 'defence:triangle');
     const boosted = byId(withGoals(['Escapes and defence']), 'defence:triangle');
     expect(boosted.priority).toBe(plain.priority + COACH_THRESHOLDS.goalBoost);
-    expect(boosted.why).toContain('Moved up because "Escapes and defence" is one of your goals.');
+    expect(boosted.why).toContain('Moved up because "Escapes and defense" is one of your goals.');
     expect(plain.why).not.toContain('goal');
   });
 

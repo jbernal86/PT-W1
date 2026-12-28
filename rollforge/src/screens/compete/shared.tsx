@@ -4,7 +4,6 @@ import { StaleWriteError, db, localIso, putIfUnchanged, saveErrorText, useLive }
 import type { MatchRecord, Tournament } from '../../data/types';
 import { href } from '../../app/router';
 import { RULES_ACCESSED_ON, type Ruleset } from '../../data/rulesets';
-import { IBack } from '../../ui/icons';
 import { fmtDate } from '../../ui/kit';
 
 // ------------------------------------------------------------------------------------------------
@@ -85,15 +84,11 @@ export async function saveRow(table: 'tournaments' | 'matches', next: Tournament
 // ------------------------------------------------------------------------------------------------
 // Small shared UI
 
-export function BackLink({ to, children }: { to: string; children: ReactNode }) {
-  return <a className="linkish row cp-back" href={href(to)} data-back><IBack size={16} />{children}</a>;
-}
-
 /** The wording is fixed by the product brief; the choice between the two comes only from the data's `verified` flag. */
 export function verificationText(ruleset: Pick<Ruleset, 'verified'>): string {
   return ruleset.verified
     ? `Verified against the official rule book on ${fmtDate(RULES_ACCESSED_ON, { year: 'numeric', month: 'short', day: 'numeric' })}`
-    : 'Unverified — confirm with the organiser';
+    : 'Unverified — confirm with the organizer';
 }
 
 export function VerifiedTag({ ruleset }: { ruleset: Pick<Ruleset, 'verified'> }) {
@@ -116,7 +111,7 @@ export function AuthorityNote() {
   return (
     <div className="note">
       <div>
-        <b>The organiser's current rule book is the authority.</b> This is a study aid. Rules change between editions and events add their own; read the organiser's document before you compete.
+        <b>The organizer's current rule book is the authority.</b> This is a study aid. Rules change between editions and events add their own; read the organizer's document before you compete.
       </div>
     </div>
   );

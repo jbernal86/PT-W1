@@ -295,13 +295,13 @@ describe('rulesets without full detail', () => {
     const result = summary(state);
     expect(result.verified).toBe(false);
     expect(result.caveat).toMatch(/unverified/i);
-    expect(result.caveat).toMatch(/Only points are modelled/);
-    expect(result.caveat).toMatch(/Check the organiser's rules/);
+    expect(result.caveat).toMatch(/Only points are modeled/);
+    expect(result.caveat).toMatch(/Check the organizer's rules/);
     expect(result.me).toEqual({ points: 2, advantages: 1, penalties: 0 });
     expect(result.opp).toEqual({ points: 2, advantages: 0, penalties: 1 });
     expect(result.winner).toBeNull();
     expect(result.decidedBy).toBe('undecided');
-    expect(result.reason).toBe('Level on points (2–2). Tie-breaks are not modelled for this ruleset.');
+    expect(result.reason).toBe('Level on points (2–2). Tie-breaks are not modeled for this ruleset.');
     expect(result.penaltyNote).toBe(rulesetById('naga-gi')!.penalties.description);
   });
 
@@ -412,7 +412,7 @@ describe('ADCC, as far as the data goes', () => {
     expect(result.decidedBy).toBe('judges-decision');
     expect(result.reason).toMatch(/overtime/);
     expect(result.caveat).toMatch(/penalties are counted without consequences/);
-    expect(result.caveat).toMatch(/Overtime is not modelled/);
+    expect(result.caveat).toMatch(/Overtime is not modeled/);
     expect(result.caveat).toMatch(/no-chaining rule is not enforced/);
   });
 });

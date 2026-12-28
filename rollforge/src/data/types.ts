@@ -379,7 +379,7 @@ export interface BackupFile {
 
 export const CATEGORY_LABEL: Record<TechniqueCategory, string> = {
   movement: 'Movement', position: 'Position', escape: 'Escape', 'guard-retention': 'Guard retention', sweep: 'Sweep', pass: 'Guard pass',
-  transition: 'Transition', control: 'Control', submission: 'Submission', defense: 'Defence', takedown: 'Takedown',
+  transition: 'Transition', control: 'Control', submission: 'Submission', defense: 'Defense', takedown: 'Takedown',
 };
 export const POSITION_LABEL: Record<PositionId, string> = {
   standing: 'Standing', 'closed-guard': 'Closed guard', 'open-guard': 'Open guard', 'half-guard': 'Half guard', 'butterfly-guard': 'Butterfly guard',

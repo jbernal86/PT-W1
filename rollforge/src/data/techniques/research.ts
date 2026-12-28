@@ -47,7 +47,7 @@ const ATLAS_SIDE_ESCAPES = atlas('Side control escapes', 'escapes/side-control-e
 const ATLAS_MOUNT_ESCAPES = atlas('Mount escapes', 'escapes/mount-escapes');
 const ATLAS_BACK = atlas('Back mount', 'immobilizations/back-mount');
 const ATLAS_BACK_ESCAPES = atlas('Back escapes', 'escapes/back-escapes');
-const ATLAS_LEG_DEFENCE = atlas('Leg lock defence', 'leg-locks/leg-lock-defense');
+const ATLAS_LEG_DEFENCE = atlas('Leg lock defense', 'leg-locks/leg-lock-defense');
 const ATLAS_KIMURA = atlas('Kimura', 'submissions/kimura');
 const ATLAS_ARMBAR = atlas('Armbar', 'submissions/armbar');
 

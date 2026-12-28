@@ -144,7 +144,7 @@ export interface MatchSummary {
 const ORDINAL = String.raw`(\d+)(?:st|nd|rd|th)`;
 // "1st = warning", "1st and 2nd penalties = referee signal only", "3rd offence = 1 point to the opponent"
 const LADDER_STEP = new RegExp(
-  String.raw`${ORDINAL}(?:\s+and\s+${ORDINAL})?(?:\s+(?:offences?|penalt(?:y|ies)|fouls?))?\s*=\s*([^;.]*)`,
+  String.raw`${ORDINAL}(?:\s+and\s+${ORDINAL})?(?:\s+(?:offenses?|penalt(?:y|ies)|fouls?))?\s*=\s*([^;.]*)`,
   'g',
 );
 const UNDER_15_LADDER = new RegExp(
@@ -262,14 +262,14 @@ function buildModel(ruleset: Ruleset, options: MatchState['options']): Model {
   if (ruleset.scoring.length === 0) {
     caveats.push(
       'The data lists no scoring actions for this ruleset, so only a submission or a disqualification decides a ' +
-        'match here. Overtime formats are not modelled.',
+        'match here. Overtime formats are not modeled.',
     );
   }
   if (!ruleset.verified) {
     caveats.push(
-      `${ruleset.name} is unverified (${ruleset.edition}). Only points are modelled: penalties are counted without ` +
+      `${ruleset.name} is unverified (${ruleset.edition}). Only points are modeled: penalties are counted without ` +
         `consequences${ruleset.advantages ? ', advantages are counted but do not break ties' : ''}, and no ` +
-        "tie-break is applied. Check the organiser's rules.",
+        "tie-break is applied. Check the organizer's rules.",
     );
     return { ...base, ...pointsOnly, caveats };
   }
@@ -297,7 +297,7 @@ function buildModel(ruleset: Ruleset, options: MatchState['options']): Model {
   if (!reading) caveats.push('The data does not give a tie-break order for this ruleset; a level score is left undecided.');
   if (reading?.overtime) {
     caveats.push(
-      'Overtime is not modelled as a separate period: keep logging overtime scores before you end the match. A ' +
+      'Overtime is not modeled as a separate period: keep logging overtime scores before you end the match. A ' +
         'score that is still level goes to the judges.',
     );
   }
@@ -411,7 +411,7 @@ function resolvePenalty(
   const count = board[event.side].penalties + 1;
   const label = `Penalty (${ordinal(count)})`;
   const ladder = model.penaltyLadder;
-  if (!ladder) return { label, delta, detail: 'Counted only: consequences are not modelled for this ruleset', ends: null };
+  if (!ladder) return { label, delta, detail: 'Counted only: consequences are not modeled for this ruleset', ends: null };
 
   const step = ladder[Math.min(count, ladder.length) - 1];
   const opponent = other(event.side);
@@ -595,12 +595,12 @@ function verdictOnScore(model: Model, board: Scoreboard, log: readonly LogEntry[
       side: null,
       by: 'undecided',
       reason: finished
-        ? 'No submission. The data has no points for this format, and how a draw is settled is not modelled.'
+        ? 'No submission. The data has no points for this format, and how a draw is settled is not modeled.'
         : 'No submission yet. The data has no points for this format.',
     };
   }
   if (!model.verified) {
-    return { side: null, by: 'undecided', reason: `${levelOn()} Tie-breaks are not modelled for this ruleset.` };
+    return { side: null, by: 'undecided', reason: `${levelOn()} Tie-breaks are not modeled for this ruleset.` };
   }
 
   for (const tieBreak of model.tieBreaks) {

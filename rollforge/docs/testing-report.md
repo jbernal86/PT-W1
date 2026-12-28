@@ -197,6 +197,25 @@ The content security policy is only in the normal build. The dev server and the 
 build was built but not opened after these changes. Not tested: the Back gesture, storage limits, rotation and a backup
 file from the file picker on a real phone.
 
+## 5d. Design defects round (27 December 2026)
+
+Headless Chromium with software WebGL on the development machine, made-up data only.
+
+| Check | Result |
+|---|---|
+| `npx vitest run src/app src/screens src/ui src/logic/studyPlan.test.ts` | 59 of 59 |
+| `node scripts/contrast.mjs` | 23 of 23 pairs |
+| `npx tsx scripts/qa/screens.mjs --axe`, 28 screens at 320, 390 and 1440 px | no problems |
+| The same without axe at 360, 768 and 844 px, with the behaviour part at 360 px | no problems |
+| `node scripts/qa-flow.mjs` | 27 of 27, no console errors |
+
+The behaviour part checks: a focus ring you can see, the skip link, focus on the heading after a change of screen, arrow
+keys on tabs, a journal search kept after opening a result, the same study plan count on Home and in the plan, Play not covered at 360x640, 390x800 and 844x390, and no
+sideways scroll with 200 % text. Pictures at 320, 360x640, 390x844, 844x390, 820 and 1440 px were opened and read.
+
+Not tested: a real phone, Android's own font size setting, a real screen reader. The approved pictures for
+`npm run qa:visual` were not renewed, so that command will report differences.
+
 ## 6. Privacy checks
 
 - No `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource` anywhere in `src/` (searched).
@@ -212,7 +231,7 @@ file from the file picker on a real phone.
 - Any physical device: touch feel, frame rate, heat, battery, real install, real audio, wake lock. Build 2 raises the
   athlete mesh by about 40% in vertices; its cost on a real phone GPU is unmeasured.
 - The on-screen keyboard over the log sheet, safe-area insets and the native date picker on Android.
-- Fullscreen, keyboard-only use, reduced-motion and screen-reader output after the build 2 layout changes.
+- Fullscreen on a real device, and screen-reader output after the build 2 layout changes.
 - The old-look upgrade in a real browser with a real stored profile (unit-tested against fake IndexedDB only).
 - Safari/iOS and Firefox.
 - Screen readers; keyboard-only use of the tree canvas and pose handles.

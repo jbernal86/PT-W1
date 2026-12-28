@@ -9,15 +9,18 @@ import { AVATAR_IDLE, DEMO_TECHNIQUE_IDS } from '../demos';
 import type { Stage } from '../engine/stage';
 import { streaks } from '../logic/analytics';
 import { greeting, varied } from '../logic/home';
+import { studyCount } from '../logic/studyPlan';
 import { href, nav } from '../app/router';
 import { useUI } from '../app/store';
 import { KIND_LABEL, useCoach } from '../app/useCoach';
 import { useNow } from '../app/useNow';
 import { StageView } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
+import { sentenceCase } from '../ui/names';
+import { withShownNames } from '../ui/shownNames';
 import { Belt, Meter, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
 import { IArrow, IChevron, IFlag, ILab, ILearn, IPlus, IQuiz, ITimer, ITree } from '../ui/icons';
-import type { Recommendation } from '../logic/coach';
+import { goalLabel, type Recommendation } from '../logic/coach';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const LOG_ROUTE = '/train/log';
@@ -32,7 +35,7 @@ function EvidenceTag({ r }: { r: Recommendation }) {
 
 /** Says when something is higher up because of a goal the user picked. */
 function GoalTag({ r }: { r: Recommendation }) {
-  return r.goal ? <span className="tag">Your goal: {r.goal}</span> : null;
+  return r.goal ? <span className="tag">Your goal: {goalLabel(r.goal)}</span> : null;
 }
 
 export function RecItem({ r }: { r: Recommendation }) {
@@ -44,8 +47,8 @@ export function RecItem({ r }: { r: Recommendation }) {
           <EvidenceTag r={r} />
           <GoalTag r={r} />
         </div>
-        <div className="item-t">{r.title}</div>
-        <div className="item-s">{r.evidence}</div>
+        <div className="item-t">{withShownNames(r.title)}</div>
+        <div className="item-s">{withShownNames(r.evidence)}</div>
       </div>
       {r.action && <IChevron className="chev" size={18} />}
     </>
@@ -107,11 +110,9 @@ export function Home() {
   }, []);
 
   // nothing about the user is said until it has been read: a full journal must never be greeted as an empty one
-  if (!profile || !look || loading) return <PageSkeleton rows={4} />;
+  if (!profile || !look || loading || !input) return <PageSkeleton rows={4} />;
   const stage = stageFor(profile.rank);
-  const stageItems = stage?.items.filter((i) => i.origin === 'suggested' && i.techniqueId) ?? [];
-  const pm = new Map(progress.map((p) => [p.techniqueId, p]));
-  const stageDone = stageItems.filter((i) => { const s = pm.get(i.techniqueId!)?.state; return s && s !== 'unseen' && s !== 'introduced'; }).length;
+  const studied = stage ? studyCount(stage, input.marks, new Map(progress.map((p) => [p.techniqueId, p]))) : { done: 0, total: 0 };
   const last = sessions[0];
 
   // One next action: whatever the coach puts first that can be acted on. Home adds no order of its own, so this card and the
@@ -135,10 +136,9 @@ export function Home() {
             <h1 className="hero-name">{profile.name || 'Athlete'}</h1>
           </div>
           <div className="hero-rank">
-            <span className="cond">{rankLabel(profile.rank)}</span>
             <Belt rank={profile.rank} small />
+            <div className="row"><span className="cond">{rankLabel(profile.rank)}</span><a className="linkish hero-custom" href={href('/settings/athlete')}>Customize</a></div>
           </div>
-          <a className="linkish hero-custom" href={href('/settings/athlete')}>Customise</a>
         </div>
       </StageView>
       <div className="hero-week">
@@ -163,14 +163,14 @@ export function Home() {
 
   const nextCard = (
     <section className="next" aria-label="Next action">
-      <div className="row wrap" style={{ gap: 6, paddingLeft: 10 }}>
+      <div className="row wrap" style={{ gap: 6 }}>
         <span className="label">Next</span>
         <span className="tag">{next.tag}</span>
         {next.rec && <><EvidenceTag r={next.rec} /><GoalTag r={next.rec} /></>}
       </div>
       <div>
-        <h2 className="next-t">{next.title}</h2>
-        <p className="next-s clamp-2">{next.sub}</p>
+        <h2 className="next-t">{withShownNames(next.title)}</h2>
+        <p className="next-s clamp-2">{withShownNames(next.sub)}</p>
       </div>
       <button className="btn primary block" onClick={next.go}>{next.cta === 'Log a session' ? <IPlus size={20} /> : null}{next.cta}{next.cta !== 'Log a session' ? <IArrow size={18} /> : null}</button>
     </section>
@@ -206,9 +206,9 @@ export function Home() {
   const study = stage && (
     <Section title="Study plan" action={<a href={href('/learn/curriculum')}>Open</a>}>
       <a className="panel stack tight" href={href('/learn/curriculum')}>
-        <div className="row between"><span className="item-t">{stage.title}</span><span className="num" style={{ fontSize: '1.375rem' }}>{stageDone}<span className="dim"> / {stageItems.length}</span></span></div>
-        <Meter value={stageItems.length ? stageDone / stageItems.length : 0} />
-        <span className="tiny dim">Suggested items at drilling level or better. A study guide only: promotions are your instructor’s decision.</span>
+        <div className="row between"><span className="item-t">{stage.title}</span><span className="num" style={{ fontSize: '1.375rem' }}>{studied.done}<span className="dim"> / {studied.total}</span></span></div>
+        <Meter value={studied.total ? studied.done / studied.total : 0} />
+        <span className="tiny dim">Counted the same way as in the study plan. A study guide only: promotions are your instructor’s decision.</span>
       </a>
     </Section>
   );
@@ -221,7 +221,7 @@ export function Home() {
             <div className="grow">
               <div className="item-t">{SESSION_LABEL[last.type]} · {last.attire === 'gi' ? 'Gi' : 'No-gi'}</div>
               <div className="item-s">{relDay(last.date)} · {fmtDate(last.date)} · {last.durationMin} min · {last.rounds} round{last.rounds === 1 ? '' : 's'}</div>
-              {last.techniques.length > 0 && <div className="item-s">{last.techniques.slice(0, 3).map((t) => techniqueName(t.techniqueId)).join(', ')}</div>}
+              {last.techniques.length > 0 && <div className="item-s">{last.techniques.slice(0, 3).map((t) => sentenceCase(techniqueName(t.techniqueId))).join(', ')}</div>}
             </div>
             <IChevron className="chev" size={18} />
           </a>

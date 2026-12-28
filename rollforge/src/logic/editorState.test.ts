@@ -124,7 +124,7 @@ describe('history', () => {
 });
 
 describe('keys', () => {
-  it('retime keeps keys in order and never passes a neighbour', () => {
+  it('retime keeps keys in order and never passes a neighbor', () => {
     const d = scissor();
     const times = d.keys.map((k) => k.t);
     // try to drag key 2 (2.2 s) far past key 3 (3.4 s)

@@ -173,7 +173,7 @@ section('storage-full', async (o) => {
   await p.evaluate(() => { const bad = () => { throw new DOMException('Quota exceeded (simulated)', 'QuotaExceededError'); }; IDBObjectStore.prototype.put = bad; IDBObjectStore.prototype.add = bad; });
   await p.locator('.field input').first().fill('Not stored'); await p.click('text=Save changes'); await p.waitForTimeout(400);
   check('a full device says "Not saved" and keeps the typing', /not saved/i.test(await text(p)) && (await p.locator('.field input').first().inputValue()) === 'Not stored');
-  await go(p, '#/learn/t/scissor-sweep', 500); await p.locator('[aria-label="Add to favourites"]').click(); await p.waitForTimeout(400); check('a one-tap change that fails says so too', /not saved/i.test(await text(p)));
+  await go(p, '#/learn/t/scissor-sweep', 500); await p.locator('[aria-label="Add to favorites"]').click(); await p.waitForTimeout(400); check('a one-tap change that fails says so too', /not saved/i.test(await text(p)));
 });
 
 section('narrow', async ({ page: p }) => {

@@ -37,7 +37,9 @@ Arena HUD's very large condensed numerals, used only on the round timer and scor
 | `--ob-2` | `#121418` | Panels, inputs |
 | `--ob-3` | `#1a1d22` | Raised / selected rows |
 | `--ob-4` | `#24282f` | Tracks, empty meter |
-| `--line`, `--line-2` | `#262a31`, `#363b44` | Hairlines; control borders |
+| `--line`, `--line-2` | `#262a31`, `#363b44` | Hairlines and dividers only |
+| `--line-ctl` | `#6b7280` | The border that tells you something is a control (3:1 or better on every surface) |
+| `--st-*` | see `app.css` | Study states. One set, used by the pips, the bars and the charts |
 | `--ti-1..3` | `#7f858e`, `#aab0b8`, `#d5d8dd` | Brushed titanium: icons, chart marks |
 | `--text`, `--text-2`, `--text-3` | `#f3f4f5`, `#b3b8c0`, `#868c96` | Primary, secondary, tertiary text |
 | `--red` | `#ff2a3c` | Accent on dark: marks, active indicators, large numerals, charts |
@@ -67,12 +69,13 @@ White on `--red` itself is 3.72:1, which is why filled buttons use `--red-fill`.
 | Label | Barlow Condensed 500/600/700, uppercase, tracked 0.1–0.16em | Buttons, tabs, tags, field labels (`.label`, `.cond`) |
 | Body | Barlow 400/500/600 | Everything you read; 16 px base, 1.5 line height |
 
-Sizes: `.d-xl` clamp to 64 px, `.d-lg` 34–40 px, `.d-md` 24–26 px; body 16; `.small` 14; `.tiny` 12.5. Nothing below 11 px.
+Sizes: `.d-xl` clamp to 64 px, `.d-lg` 34–40 px, `.d-md` 24–26 px; body 16; `.small` 14; `.tiny` 12.5. Nothing below 12 px.
+Sizes are written in `rem`, so the browser's own font size setting works. `@media (max-width: 19rem)` is a phone with enlarged text.
 Fonts are self-hosted from `@fontsource` (latin subsets) so they work offline.
 
 ### Geometry and motion
 Corners `--r-1` 2 px. Cut corner `--cut` 10 px. Spacing scale 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48.
-Bottom nav 64 px, top bar 52 px, minimum tap target 44 px (dense inline chips 38 px).
+Bottom nav 64 px, top bar 52 px, minimum tap target 44 px, chips and small buttons included. Primary buttons are at most 360 px wide from 960 px.
 Motion: 120 ms for state, 220 ms for sheets, ease `cubic-bezier(.2,.7,.2,1)`. `prefers-reduced-motion` and the in-app
 Reduced setting remove interface transitions and idle camera movement; technique playback still runs on demand.
 
@@ -115,7 +118,9 @@ Icons: 49 original 24 px line icons, 1.75 px stroke, square caps, drawn in code.
 
 - Contrast as tabled above; checked by script.
 - Every icon-only control has an `aria-label`; toggles expose `aria-pressed`; radios and tabs use the matching roles.
-- Visible focus ring (2 px white, 2 px offset) on every interactive element.
+- Visible focus ring (2 px white) on every interactive element; drawn inside where a parent would cut it off.
+- Skip link, a page title per screen, and focus on the new screen's heading after a change of screen (not when a sheet is open).
+- Rows of tabs or choices are one Tab stop; arrow keys move inside them (`arrowKeys` in `kit.tsx`). Where choosing writes data, arrows only move.
 - State is never carried by colour alone: selection inverts fill, pips change shape, tags carry text.
 - Text alternatives on charts; the 3D step card is an `aria-live` region so each step's cue is announced.
 - Keyboard: Space play/pause, arrows frame-step, `[` `]` previous/next step, `M` mirror, `L` loop in the player; `L` opens the log elsewhere.

@@ -125,7 +125,7 @@ function RootControls({ ed, a, k, dis, tag }: PartProps) {
         {oppAnchored && world && <p className="tiny dim">The other athlete’s root is anchored to this body, so this root stays in mat space.</p>}
         <Vec name="root.p" value={root.p} min={world ? -3 : -1.2} max={world ? 3 : 1.2} step={0.005} decimals={3} unit="m" disabled={dis}
           onChange={(v, i) => ed.apply((d) => patchRoot(d, k, who, { p: v }), tag('root.p.' + i))} onCommit={ed.seal} />
-        <p className="tiny dim">{world ? 'Metres on the mat: X to the athlete-A left, Y up, Z forward.' : `Offset from ${root.a}, in that body’s frame.`}</p>
+        <p className="tiny dim">{world ? 'Meters on the mat: X to the athlete-A left, Y up, Z forward.' : `Offset from ${root.a}, in that body’s frame.`}</p>
       </Group>
       <Group title="Root orientation">
         <Vec name="root.r" value={root.r} names={['Yaw', 'Pitch', 'Roll']} min={-180} max={180} step={1} decimals={1} unit="°" disabled={dis}

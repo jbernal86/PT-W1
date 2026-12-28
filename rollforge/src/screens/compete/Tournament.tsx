@@ -7,9 +7,9 @@ import type { GamePlan, MatchRecord, Tournament } from '../../data/types';
 import { RULESETS, rulesetById, type Ruleset } from '../../data/rulesets';
 import { ICheck, IChevron, IClose, IEdit, IPlus, ITrash, ITree } from '../../ui/icons';
 import { addDays, dateProblem, isoDate, parseDate } from '../../logic/dates';
-import { Confirm, DraftNote, Empty, ErrorNote, Field, Loader, Seg, useSave, useToast } from '../../ui/kit';
+import { Confirm, DraftNote, Empty, ErrorNote, Field, Loader, Seg, useSave, useToast, PageHeader } from '../../ui/kit';
 import { competitionRecord, daysUntil, recordLine, sortMatches } from './record';
-import { BackLink, KV, Provenance, fullDate, saveRow, shortName, useLoad } from './shared';
+import { KV, Provenance, fullDate, saveRow, shortName, useLoad } from './shared';
 import { MatchRow, MatchSheet, type MatchDraft } from './MatchSheet';
 
 type Status = Tournament['status'];
@@ -29,10 +29,10 @@ interface StoredChecklist {
 export function defaultChecklist(attire: Tournament['attire']): ChecklistItem[] {
   return [
     'Register and confirm your division',
-    "Read the organiser's current rule book",
+    "Read the organizer's current rule book",
     'Check the weigh-in time and how it is done',
     'Check your weight a week out',
-    attire === 'gi' ? "Check your gi against the organiser's uniform rules" : "Check your no-gi kit against the organiser's uniform rules",
+    attire === 'gi' ? "Check your gi against the organizer's uniform rules" : "Check your no-gi kit against the organizer's uniform rules",
     'Pack kit, ID, water and food',
     'Plan travel and arrival time',
     'Review your game plan',
@@ -59,7 +59,7 @@ export function TournamentScreen({ id, query }: { id: string; query: URLSearchPa
   if (data.state === 'error') {
     return (
       <div className="page">
-        <BackLink to="/compete">Competition</BackLink>
+        <PageHeader title="Tournament" back={{ label: 'Competition', to: href('/compete') }} />
         <ErrorNote>This tournament could not be read. {data.message}</ErrorNote>
       </div>
     );
@@ -69,7 +69,7 @@ export function TournamentScreen({ id, query }: { id: string; query: URLSearchPa
   if (!tournament) {
     return (
       <div className="page">
-        <BackLink to="/compete">Competition</BackLink>
+        <PageHeader title="Tournament" back={{ label: 'Competition', to: href('/compete') }} />
         <Empty title="Tournament not found" action={<a className="btn" href={href('/compete')} data-back>Back to competition</a>}>
           It may have been deleted, or the link is from another device.
         </Empty>
@@ -114,12 +114,7 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
 
   return (
     <div className="page">
-      <BackLink to="/compete">Competition</BackLink>
-      <header className="stack tight">
-        <span className="label red">{STATUS_LABEL[t.status]} tournament</span>
-        <h1 className="display d-lg" style={{ overflowWrap: 'anywhere' }} data-testid="tournament-name">{t.name}</h1>
-        <p className="muted">{when}</p>
-      </header>
+      <PageHeader title={<span data-testid="tournament-name">{t.name}</span>} eyebrow={`${STATUS_LABEL[t.status]} tournament`} back={{ label: 'Competition', to: href('/compete') }} sub={when} />
       {error && <ErrorNote>{error}</ErrorNote>}
 
       <div className="row wrap">
@@ -304,10 +299,7 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
 
   return (
     <div className="page">
-      <BackLink to={backTo}>{existing ? existing.name : 'Competition'}</BackLink>
-      <header className="stack tight">
-        <h1 className="display d-lg">{existing ? 'Edit tournament' : 'Plan a tournament'}</h1>
-      </header>
+      <PageHeader title={existing ? 'Edit tournament' : 'Plan a tournament'} back={{ label: existing ? existing.name : 'Competition', to: href(backTo) }} />
 
       <form className="cp-form" onSubmit={(e) => { e.preventDefault(); save(); }} noValidate>
         <DraftNote note={d.note} onDiscard={d.discard} />

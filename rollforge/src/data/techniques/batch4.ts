@@ -9,7 +9,7 @@ import { CUFF_GRIP_FOUL, LIMP_PARTNER, TAP_JOINT, ibjjf } from './shared';
 
 const CHECK_YOUR_EVENT: LegalityNote = {
   ruleset: 'general',
-  text: 'Other organisations set their own limits by age, belt and attire. Read the rule book of the event you are entering.',
+  text: 'Other organizations set their own limits by age, belt and attire. Read the rule book of the event you are entering.',
   verified: false,
 };
 
@@ -24,7 +24,7 @@ const REAPING: LegalityNote = ibjjf(
 );
 
 const COACH_ONLY_LEGS =
-  'Practise this only when your coach teaches it, with a partner who knows the position and taps early.';
+  'Practice this only when your coach teaches it, with a partner who knows the position and taps early.';
 
 export const TECHNIQUES_4: Technique[] = [
   // ----------------------------------------------------------------------------------------------
@@ -467,7 +467,7 @@ export const TECHNIQUES_4: Technique[] = [
   {
     id: 'straight-ankle-lock-escape',
     name: 'Straight ankle lock escape',
-    aka: ['straight foot lock defence', 'ankle lock defence'],
+    aka: ['straight foot lock defense', 'ankle lock defense'],
     category: 'escape',
     position: 'leg-entanglement',
     role: 'top',
@@ -513,13 +513,13 @@ export const TECHNIQUES_4: Technique[] = [
       'Partner holds the position without the finish: boot, push the foot off, come forward.',
       'Tap drill: partner stretches very slowly and you tap at the first stretch, never at pain.',
     ],
-    tags: ['leg-lock', 'escape', 'defence', 'ankle'],
+    tags: ['leg-lock', 'escape', 'defense', 'ankle'],
     reviewStatus: 'draft',
   },
   {
     id: 'leg-entanglement-escape',
     name: 'Leg entanglement escape',
-    aka: ['leg lock defence', 'clearing the knee line'],
+    aka: ['leg lock defense', 'clearing the knee line'],
     category: 'escape',
     position: 'leg-entanglement',
     role: 'neutral',
@@ -568,7 +568,7 @@ export const TECHNIQUES_4: Technique[] = [
       'Name the lock: partner moves slowly between positions and you say what is in danger.',
     ],
     legality: [REAPING],
-    tags: ['leg-lock', 'escape', 'defence', 'knee line'],
+    tags: ['leg-lock', 'escape', 'defense', 'knee line'],
     reviewStatus: 'draft',
   },
   {
@@ -583,10 +583,10 @@ export const TECHNIQUES_4: Technique[] = [
     difficulty: 4,
     submissionType: 'twisting-leg-lock',
     summary:
-      'A figure-four grip on the front of the foot that turns and bends the ankle, with force going up to the knee. This page is for recognising it, tapping in time and knowing the rules. Learn the finish from your coach.',
+      'A figure-four grip on the front of the foot that turns and bends the ankle, with force going up to the knee. This page is for recognizing it, tapping in time and knowing the rules. Learn the finish from your coach.',
     objective: 'Know the grip, control it safely with a partner, and tap early when you are caught.',
     steps: [
-      'Recognise it: one hand closes over the toes and the front of the foot, and the other arm goes under the ankle to hold its own wrist.',
+      'Recognize it: one hand closes over the toes and the front of the foot, and the other arm goes under the ankle to hold its own wrist.',
       'As the attacker, first hold the leg still so the knee cannot spin.',
       'Close the figure-four near the toes, not around the heel.',
       'Bring the foot close to your chest and keep your elbows tight.',
@@ -634,10 +634,10 @@ export const TECHNIQUES_4: Technique[] = [
     difficulty: 4,
     submissionType: 'compression',
     summary:
-      'A crushing lock that folds the arm over a shin or forearm placed in the bend of the elbow. It usually appears when someone clasps their hands to defend an armbar. This page is for recognising it, tapping in time and knowing the rules.',
-    objective: 'Recognise the hard edge in the elbow crease and either release the arm or tap.',
+      'A crushing lock that folds the arm over a shin or forearm placed in the bend of the elbow. It usually appears when someone clasps their hands to defend an armbar. This page is for recognizing it, tapping in time and knowing the rules.',
+    objective: 'Recognize the hard edge in the elbow crease and either release the arm or tap.',
     steps: [
-      'Recognise it: you are defending an armbar with clasped hands, and a shin or forearm slides into the bend of your elbow.',
+      'Recognize it: you are defending an armbar with clasped hands, and a shin or forearm slides into the bend of your elbow.',
       'As the attacker, keep the armbar position and place the forearm or shin deep in the elbow crease.',
       'Hold their wrist or hand so the arm stays bent over it.',
       'Bring the wrist toward their own shoulder a little at a time, and stop at the first tap.',
@@ -656,7 +656,7 @@ export const TECHNIQUES_4: Technique[] = [
     ],
     safety: [
       'Apply it very slowly. Muscle and elbow injuries are possible.',
-      'Practise it only when your coach teaches it, and never surprise a partner with it.',
+      'Practice it only when your coach teaches it, and never surprise a partner with it.',
       TAP_JOINT,
     ],
     prerequisites: ['armbar-from-mount', 'armbar-escape-bottom'],
@@ -680,10 +680,10 @@ export const TECHNIQUES_4: Technique[] = [
     difficulty: 5,
     submissionType: 'compression',
     summary:
-      'A crushing lock that folds the lower leg over a shin placed behind the knee. It often appears from turtle or back-take scrambles. This page is for recognising it, tapping in time and knowing the rules.',
-    objective: 'Recognise the shin behind the knee and get out or tap before the foot is pulled in.',
+      'A crushing lock that folds the lower leg over a shin placed behind the knee. It often appears from turtle or back-take scrambles. This page is for recognizing it, tapping in time and knowing the rules.',
+    objective: 'Recognize the shin behind the knee and get out or tap before the foot is pulled in.',
     steps: [
-      'Recognise it: their shin is wedged behind your knee, and their legs are closing around your lower leg.',
+      'Recognize it: their shin is wedged behind your knee, and their legs are closing around your lower leg.',
       'As the attacker, set the shin deep behind the knee and lock your legs so it cannot slide.',
       'Take hold of the foot or the toes side of the shin.',
       'Bring the foot toward their backside a little at a time, and stop at the first tap.',
@@ -717,7 +717,7 @@ export const TECHNIQUES_4: Technique[] = [
   {
     id: 'heel-hook-awareness',
     name: 'Heel hook awareness',
-    aka: ['heel hook defence', 'heel hook'],
+    aka: ['heel hook defense', 'heel hook'],
     category: 'defense',
     position: 'leg-entanglement',
     role: 'neutral',
@@ -747,7 +747,7 @@ export const TECHNIQUES_4: Technique[] = [
     ],
     safety: [
       'If someone catches your heel, tap immediately. If you catch one by accident, let go.',
-      'Never practise the finish without a qualified coach present.',
+      'Never practice the finish without a qualified coach present.',
       'Stop training and see a doctor about a knee that popped, swells or feels unstable.',
     ],
     prerequisites: ['leg-entanglement-escape', 'straight-ankle-lock-escape'],
@@ -764,7 +764,7 @@ export const TECHNIQUES_4: Technique[] = [
       ),
       CHECK_YOUR_EVENT,
     ],
-    tags: ['leg-lock', 'awareness', 'defence', 'knee', 'heel hook'],
+    tags: ['leg-lock', 'awareness', 'defense', 'knee', 'heel hook'],
     reviewStatus: 'draft',
   },
 ];

@@ -89,7 +89,7 @@ const RULES: Record<TableName, Rule> = {
   },
   progress: {
     need: {
-      techniqueId: id, state: [oneOf(Object.keys(PROFICIENCY_LABEL)), 'proficiency'], inGame: [isBool, 'game mark'], favourite: [isBool, 'favourite mark'], intervalDays: [num(0, 100000), 'review interval'],
+      techniqueId: id, state: [oneOf(Object.keys(PROFICIENCY_LABEL)), 'proficiency'], inGame: [isBool, 'game mark'], favourite: [isBool, 'favorite mark'], intervalDays: [num(0, 100000), 'review interval'],
       ease: [num(0, 100), 'review ease'], reps: [num(0, 1e6), 'review count'], lapses: [num(0, 1e6), 'review count'], updatedAt: date('last change'),
     },
     may: { note: text('note'), due: date('review date'), lastReviewed: date('last review date') },

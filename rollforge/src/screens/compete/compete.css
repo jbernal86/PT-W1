@@ -1,7 +1,6 @@
 /* Competition mode. Everything here is prefixed cp- and built from the Forge Line tokens in src/styles/app.css.
    The scoreboard and the round clock are the only places in the app that use very large numerals. */
 
-.cp-back { align-self: flex-start; gap: 4px; min-height: 44px; margin: -8px 0 -12px; }
 
 /* ---------- hub ---------- */
 .cp-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4); align-items: end; }
@@ -12,7 +11,7 @@
 .cp-tool:hover { background: var(--ob-3); border-color: var(--line-2); }
 .cp-tool svg:first-child { color: var(--ti-2); flex: none; }
 .cp-tool .chev { color: var(--text-3); flex: none; }
-@media (min-width: 720px) { .cp-tools { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 720px) and (max-width: 959px) { .cp-tools { grid-template-columns: repeat(3, 1fr); } }
 
 .cp-wld { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
 .cp-wld .stat .num { font-size: 2.75rem; }
@@ -50,11 +49,11 @@
 .cp-form { display: flex; flex-direction: column; gap: var(--s-4); }
 .cp-form-foot { position: sticky; bottom: 0; display: flex; gap: var(--s-3); padding: var(--s-3) 0; background: var(--ob-0); border-top: 1px solid var(--line); margin-top: var(--s-2); z-index: 2; }
 .cp-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
-.cp-pick { display: flex; flex-direction: column; border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--ob-2); max-height: 232px; overflow-y: auto; }
+.cp-pick { display: flex; flex-direction: column; border: 1px solid var(--line-ctl); border-radius: var(--r-1); background: var(--ob-2); max-height: 232px; overflow-y: auto; }
 .cp-pick button { min-height: 46px; padding: 6px 12px; text-align: left; border-top: 1px solid var(--line); }
 .cp-pick button:first-child { border-top: 0; }
 .cp-pick button:hover { background: var(--ob-3); }
-.cp-picked { display: flex; align-items: center; gap: var(--s-2); min-height: 48px; padding: 0 4px 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--ob-2); }
+.cp-picked { display: flex; align-items: center; gap: var(--s-2); min-height: 48px; padding: 0 4px 0 12px; border: 1px solid var(--line-ctl); border-radius: var(--r-1); background: var(--ob-2); }
 
 /* ---------- rules ---------- */
 .cp-prov { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
@@ -101,21 +100,21 @@
 .cp-side::before { content: ''; position: absolute; top: -1px; left: -1px; right: -1px; height: 4px; background: transparent; }
 .cp-side[data-lead='true']::before { background: var(--red); }
 .cp-side .who { font-family: var(--f-label); font-weight: 700; font-size: 0.9375rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-2); }
-.cp-pts { font-size: clamp(6rem, 38cqw, 15.625rem); line-height: 0.84; letter-spacing: -0.01em; color: var(--text); padding: 4px 0 6px; }
+.cp-pts { font-size: clamp(96px, 38cqw, 250px); line-height: 0.84; letter-spacing: -0.01em; color: var(--text); padding: 4px 0 6px; }
 .cp-side.opp .cp-pts { color: var(--ti-3); }
 .cp-minor { display: flex; gap: var(--s-4); align-items: flex-end; }
 .cp-minor div { display: flex; align-items: baseline; gap: 6px; }
-.cp-minor .num { font-size: clamp(1.625rem, 9cqw, 3rem); }
+.cp-minor .num { font-size: clamp(26px, 9cqw, 48px); }
 .cp-minor .k { font-family: var(--f-label); font-weight: 700; font-size: 0.7812rem; letter-spacing: 0.14em; color: var(--text-3); }
 .cp-status { grid-area: status; min-height: 44px; display: flex; align-items: center; gap: var(--s-2); padding: 8px 12px; border-left: 2px solid var(--ti-1); background: var(--ob-2); font-size: 0.9062rem; color: var(--text-2); }
 .cp-status[data-final='true'] { border-color: var(--red); color: var(--text); font-weight: 600; }
 .cp-pad { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cp-pad.me { grid-area: padme; }
 .cp-pad.opp { grid-area: padopp; }
-.cp-pad h3 { font-family: var(--f-label); font-weight: 700; font-size: 0.8125rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-3); padding: 4px 0 0; }
+.cp-pad-h { font-family: var(--f-label); font-weight: 700; font-size: 0.8125rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-3); padding: 4px 0 0; }
 .cp-act {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 58px; padding: 6px 10px 6px 12px; width: 100%; text-align: left;
-  background: var(--ob-3); border: 1px solid var(--line-2); border-radius: var(--r-1); transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast); user-select: none; touch-action: manipulation;
+  background: var(--ob-3); border: 1px solid var(--line-ctl); border-radius: var(--r-1); transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast); user-select: none; touch-action: manipulation;
 }
 .cp-act:hover { border-color: var(--ti-1); }
 .cp-act:active { background: var(--ob-4); transform: translateY(1px); }
@@ -155,12 +154,12 @@
   /* the board takes whatever height is left, and the numerals size to it so nothing spills when a button is added below */
   .cp-console.cp-full .cp-board { align-self: stretch; align-items: stretch; container-type: size; overflow: hidden; }
   .cp-console.cp-full .cp-side { justify-content: center; }
-  .cp-console.cp-full .cp-pts { font-size: clamp(3.5rem, min(38cqw, calc((100cqh - 5.75rem) / 0.86)), 20rem); }
+  .cp-console.cp-full .cp-pts { font-size: clamp(56px, min(38cqw, calc((100cqh - 92px) / 0.86)), 320px); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .cp-console .cp-clockrow .time { font-size: 2.25rem; }
   .cp-console .cp-side { padding: 8px 6px 6px; }
-  .cp-console:not(.cp-full) .cp-pts { font-size: clamp(5.5rem, min(38cqw, 40vh), 15.625rem); }
+  .cp-console:not(.cp-full) .cp-pts { font-size: clamp(88px, min(38cqw, 40vh), 250px); }
   .cp-console .cp-act { min-height: 50px; }
   .cp-console .cp-status { min-height: 36px; padding: 5px 10px; font-size: 0.8438rem; }
   .cp-console .cp-end .btn { min-height: 44px; }
@@ -173,23 +172,22 @@
 .cp-tl .sd { font-family: var(--f-label); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.14em; color: var(--text-3); }
 .cp-tl .sd.me { color: var(--text); }
 .cp-tl .dl { font-family: var(--f-display); font-weight: 800; font-size: 1.0625rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cp-result h3 { font-family: var(--f-display); font-weight: 900; font-size: 2rem; text-transform: uppercase; line-height: 0.95; }
+.cp-result h2 { font-family: var(--f-display); font-weight: 900; font-size: 2rem; text-transform: uppercase; line-height: 0.95; }
 
 /* ---------- round timer ---------- */
-.cp-timer-head { display: flex; flex-direction: column; gap: var(--s-5); }
 .cp-timer { display: flex; flex-direction: column; gap: var(--s-3); container-type: inline-size; }
 .cp-phase { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
-.cp-phase .ph { display: inline-flex; align-items: center; gap: 10px; font-family: var(--f-display); font-weight: 900; font-size: clamp(1.875rem, 9cqw, 3.5rem); letter-spacing: 0.06em; line-height: 1; text-transform: uppercase; }
+.cp-phase .ph { display: inline-flex; align-items: center; gap: 10px; font-family: var(--f-display); font-weight: 900; font-size: clamp(30px, 9cqw, 56px); letter-spacing: 0.06em; line-height: 1; text-transform: uppercase; }
 .cp-phase .ph::before { content: ''; width: 10px; height: 0.72em; background: var(--line-2); flex: none; }
 .cp-phase[data-phase='work'] .ph::before { background: var(--red); }
 .cp-phase[data-phase='rest'] .ph::before { background: var(--info); }
 .cp-phase[data-phase='prep'] .ph::before { background: var(--warn); }
 .cp-phase[data-phase='done'] .ph::before { background: var(--ok); }
-.cp-phase .rd { font-family: var(--f-label); font-weight: 700; font-size: clamp(1.0625rem, 5cqw, 1.75rem); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
+.cp-phase .rd { font-family: var(--f-label); font-weight: 700; font-size: clamp(17px, 5cqw, 28px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
 .cp-phase .rd b { font-family: var(--f-display); font-weight: 900; font-size: 1.5em; color: var(--text); letter-spacing: 0.02em; }
 .cp-dial { display: flex; align-items: center; justify-content: center; background: var(--ob-1); border: 1px solid var(--line-2); border-radius: var(--r-1); padding: 10px 4px 4px; min-height: 0; }
-.cp-count { font-size: clamp(7.5rem, 43cqw, 26.25rem); line-height: 0.86; letter-spacing: -0.015em; white-space: nowrap; }
-.cp-count.long { font-size: clamp(6rem, 30cqw, 20rem); }
+.cp-count { font-size: clamp(120px, 43cqw, 420px); line-height: 0.86; letter-spacing: -0.015em; white-space: nowrap; }
+.cp-count.long { font-size: clamp(96px, 30cqw, 320px); }
 .cp-count.low { color: var(--red-hi); }
 .cp-count.paused { color: var(--text-3); }
 .cp-sub { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); font-family: var(--f-label); font-weight: 600; font-size: 0.9375rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
@@ -200,7 +198,7 @@
 .cp-opts .icon-btn[aria-pressed='true'] { color: var(--text); background: var(--ob-3); }
 .cp-opts .icon-btn[aria-pressed='false'] { color: var(--text-3); }
 .cp-presets { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
-.cp-preset { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 60px; padding: 8px 12px; text-align: left; border: 1px solid var(--line-2); border-radius: var(--r-1); background: transparent; transition: all var(--t-fast); }
+.cp-preset { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 60px; padding: 8px 12px; text-align: left; border: 1px solid var(--line-ctl); border-radius: var(--r-1); background: transparent; transition: all var(--t-fast); }
 .cp-preset b { font-family: var(--f-display); font-weight: 800; font-size: 1.375rem; line-height: 1; letter-spacing: 0.02em; }
 .cp-preset span { font-size: 0.8125rem; color: var(--text-3); }
 .cp-preset[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--ob-0); }
@@ -210,8 +208,8 @@
 
 .cp-timer.cp-full { justify-content: space-between; gap: var(--s-2); }
 .cp-timer.cp-full .cp-dial { flex: 1; }
-.cp-timer.cp-full .cp-count { font-size: clamp(7.5rem, min(43cqw, 62vh), 40rem); }
-.cp-timer.cp-full .cp-count.long { font-size: clamp(6rem, min(30cqw, 62vh), 32.5rem); }
+.cp-timer.cp-full .cp-count { font-size: clamp(120px, min(43cqw, 62vh), 640px); }
+.cp-timer.cp-full .cp-count.long { font-size: clamp(96px, min(30cqw, 62vh), 520px); }
 @media (orientation: landscape) and (max-height: 520px) {
   .cp-timer.cp-full { display: grid; grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'phase ctl' 'dial ctl' 'sub ctl'; column-gap: var(--s-3); }
   .cp-timer.cp-full .cp-phase { grid-area: phase; }
@@ -220,18 +218,19 @@
   .cp-timer.cp-full .cp-side-ctl { grid-area: ctl; display: flex; flex-direction: column; gap: var(--s-2); justify-content: center; min-width: 0; }
   .cp-timer.cp-full .cp-ctl { grid-template-columns: 1fr; }
   .cp-timer.cp-full .cp-ctl .btn { min-height: 52px; }
-  .cp-timer.cp-full .cp-count { font-size: clamp(7.5rem, min(38cqw, 68vh), 25rem); }
-  .cp-timer.cp-full .cp-count.long { font-size: clamp(6rem, min(28cqw, 68vh), 22.5rem); }
-  .cp-timer:not(.cp-full) .cp-count { font-size: clamp(6.875rem, min(40cqw, 56vh), 20rem); }
+  .cp-timer.cp-full .cp-count { font-size: clamp(120px, min(38cqw, 68vh), 400px); }
+  .cp-timer.cp-full .cp-count.long { font-size: clamp(96px, min(28cqw, 68vh), 360px); }
+  .cp-timer:not(.cp-full) .cp-count { font-size: clamp(110px, min(40cqw, 56vh), 320px); }
 }
 .cp-side-ctl { display: flex; flex-direction: column; gap: var(--s-2); }
 
 /* phone on its side: the clock and its buttons fill the screen under one slim row, with nothing to scroll to */
 @media (orientation: landscape) and (max-height: 520px) {
   .page.cp-timer-page { padding-top: 0; gap: var(--s-3); max-width: none; }
-  .cp-timer-head { flex-direction: row; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: calc(var(--s-2) * -1); }
-  .cp-timer-head .cp-back { margin: 0; }
-  .cp-timer-head h1 { font-size: 1.25rem; }
+  .cp-timer-page .ph-wrap { flex-direction: row; align-items: center; gap: var(--s-3); min-height: 44px; margin-bottom: calc(var(--s-2) * -1); }
+  .cp-timer-page .ph-back { margin: 0; align-self: center; }
+  .cp-timer-page .ph { flex: 1; margin: 0; padding: 0; align-items: center; min-height: 0; }
+  .cp-timer-page .ph-title { font-size: 1.25rem; }
   .cp-timer:not(.cp-full) {
     height: calc(100dvh - var(--top-h) - var(--safe-t) - 60px); min-height: 0;
     display: grid; grid-template-columns: minmax(0, 1fr) 184px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'phase ctl' 'dial ctl' 'sub ctl'; gap: 6px var(--s-3);
@@ -240,8 +239,8 @@
   .cp-timer:not(.cp-full) .cp-phase .ph { font-size: 1.625rem; }
   .cp-timer:not(.cp-full) .cp-phase .rd { font-size: 1rem; }
   .cp-timer:not(.cp-full) .cp-dial { grid-area: dial; padding: 4px; }
-  .cp-timer:not(.cp-full) .cp-count { font-size: min(34cqw, calc(100dvh - 14.125rem)); }
-  .cp-timer:not(.cp-full) .cp-count.long { font-size: min(26cqw, calc(100dvh - 14.125rem)); }
+  .cp-timer:not(.cp-full) .cp-count { font-size: min(34cqw, calc(100dvh - 226px)); }
+  .cp-timer:not(.cp-full) .cp-count.long { font-size: min(26cqw, calc(100dvh - 226px)); }
   .cp-timer:not(.cp-full) .cp-sub-wrap { grid-area: sub; }
   .cp-timer:not(.cp-full) .cp-side-ctl { grid-area: ctl; justify-content: space-between; min-width: 0; }
   .cp-timer:not(.cp-full) .cp-ctl { grid-template-columns: 1fr; gap: 6px; }
@@ -249,4 +248,12 @@
   .cp-timer:not(.cp-full) .cp-ctl .btn:last-child { order: -1; }
   .cp-timer:not(.cp-full) .cp-opts { flex-wrap: wrap; gap: 6px; min-width: 0; }
   .cp-timer:not(.cp-full) .cp-opts > * { min-width: 0; }
+}
+
+/* text made larger in the browser: see "large text" in app.css */
+@media (max-width: 19rem) {
+  .cp-two { grid-template-columns: 1fr; }
+  .cp-prov .grow { flex-basis: 100%; }
+  .cp-ctl { grid-template-columns: 1fr; }
+  .cp-console { grid-template-columns: 1fr; grid-template-areas: 'clock' 'board' 'status' 'end' 'padme' 'padopp'; }
 }

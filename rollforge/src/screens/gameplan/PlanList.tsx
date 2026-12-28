@@ -8,7 +8,8 @@ import { POSITION_LABEL, type Attire, type GamePlan } from '../../data/types';
 import { useStoredProgress, useStoredSessions } from '../../app/useCoach';
 import { TEMPLATES, boundsOf, missingFromPlan, myGameSources, templatesFor, type GameSource } from '../../logic/gametree';
 import { isYouth, suggestGate, YOUTH_NOTE } from '../../logic/youth';
-import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, relDay, useSave, useToast } from '../../ui/kit';
+import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, relDay, useSave, useToast, PageHeader } from '../../ui/kit';
+import { sentenceCase } from '../../ui/names';
 import { IChevron, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, ITrash, ITree, IUpload } from '../../ui/icons';
 import { copyPlan, createMyGame, createPlan, exportPlan, extendPlan, importPlan, removePlan, renamePlan } from './store';
 
@@ -40,7 +41,7 @@ function Thumb({ plan }: { plan: GamePlan }) {
 }
 
 const SHOWN = 6;
-const sourceLine = (x: GameSource) => [x.inGame ? 'In my game' : x.favourite ? 'Favourite' : '', x.hits ? `hit ${x.hits === 1 ? 'once' : `${x.hits} times`}` : ''].filter(Boolean).join(' · ');
+const sourceLine = (x: GameSource) => [x.inGame ? 'In my game' : x.favourite ? 'Favorite' : '', x.hits ? `hit ${x.hits === 1 ? 'once' : `${x.hits} times`}` : ''].filter(Boolean).join(' · ');
 
 /** What the user marked "Add to my game", starred or hit, and the two ways to turn it into a plan. */
 function MyTechniques({ plans }: { plans: GamePlan[] }) {
@@ -79,7 +80,7 @@ function MyTechniques({ plans }: { plans: GamePlan[] }) {
           <div className="list">
             {(all ? list : list.slice(0, SHOWN)).map((x) => (
               <a key={x.technique.id} className="item" href={href('/learn/t/' + x.technique.id)} style={{ minHeight: 52 }}>
-                <div className="grow"><div className="item-t">{x.technique.name}</div><div className="item-s">{sourceLine(x)}</div></div>
+                <div className="grow"><div className="item-t">{sentenceCase(x.technique.name)}</div><div className="item-s">{sourceLine(x)}</div></div>
                 <span className="tag">{POSITION_LABEL[x.technique.position]}</span>
               </a>
             ))}
@@ -133,11 +134,7 @@ export function PlanList() {
 
   return (
     <div className="page">
-      <header className="stack tight">
-        <span className="label red">My game</span>
-        <h1 className="display d-lg">Game plans</h1>
-        <p className="muted">Map what you do from each position and what happens next. Rehearse it before you roll.</p>
-      </header>
+      <PageHeader title="Game plans" sub="Map what you do from each position and what happens next. Rehearse it before you roll." />
 
       {error && <ErrorNote>{error}</ErrorNote>}
 
@@ -246,7 +243,7 @@ function NewPlanSheet({ onClose, onError }: { onClose: () => void; onError: (msg
         {templates.map((t) => (
           <button key={t.id} type="button" className="gp-tpl" aria-pressed={templateId === t.id} onClick={() => setTemplateId(t.id)}>
             <div className="grow">
-              <div className="item-t">{t.name}</div>
+              <div className="item-t">{sentenceCase(t.name)}</div>
               <div className="item-s">{t.description}</div>
               <div className="row" style={{ gap: 6, marginTop: 8 }}><span className="tag">Starter</span><span className="tag">{count(t.nodes.length, 'node')}</span></div>
             </div>

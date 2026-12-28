@@ -23,7 +23,8 @@ export const IBack = base(<path d="M15 5 8 12l7 7" />);
 export const IDown = base(<path d="m5 9 7 7 7-7" />);
 export const ICheck = base(<path d="m4.5 12.5 5 5L19.5 7" />);
 export const ISearch = base(<><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5.5 5.5" /></>);
-export const IGear = base(<><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" /></>);
+/** an eight-tooth cog: the teeth join the wheel, so it cannot be taken for a sun */
+export const IGear = base(<><path d="M10.4 5.3L10.6 2.7L13.4 2.7L13.6 5.3L15.7 6.1L17.6 4.4L19.6 6.4L17.9 8.3L18.7 10.4L21.3 10.6L21.3 13.4L18.7 13.6L17.9 15.7L19.6 17.6L17.6 19.6L15.7 17.9L13.6 18.7L13.4 21.3L10.6 21.3L10.4 18.7L8.3 17.9L6.4 19.6L4.4 17.6L6.1 15.7L5.3 13.6L2.7 13.4L2.7 10.6L5.3 10.4L6.1 8.3L4.4 6.4L6.4 4.4L8.3 6.1z" strokeWidth={1.6} /><circle cx="12" cy="12" r="2.9" /></>);
 export const IPlay = base(<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />);
 export const IPause = base(<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none" />);
 export const IStepF = base(<><path d="M5 5.5v13l9-6.5z" fill="currentColor" stroke="none" /><path d="M17.5 5v14" /></>);

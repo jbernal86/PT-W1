@@ -218,7 +218,7 @@ describe('dueQueue', () => {
     expect(dueQueue(list, NOW).map((p) => p.techniqueId)).toEqual(['overdue-10-shaky', 'overdue-10-easy', 'overdue-3', 'due-today', 'no-due-date']);
   });
 
-  it('honours the limit and leaves the input untouched', () => {
+  it('honors the limit and leaves the input untouched', () => {
     const order = list.map((p) => p.techniqueId);
     expect(dueQueue(list, NOW, 2).map((p) => p.techniqueId)).toEqual(['overdue-10-shaky', 'overdue-10-easy']);
     expect(dueQueue(list, NOW, 0)).toEqual([]);

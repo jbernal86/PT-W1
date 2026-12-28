@@ -22,7 +22,7 @@ await page.click('[role=radio]:has-text("blue")');
 await page.click('[role=group][aria-label="Stripes"] >> text=2').catch(async () => { await page.locator('.seg button', { hasText: /^2$/ }).first().click(); });
 console.log('stripes pressed:', await page.locator('[aria-label="Stripes"] button[aria-pressed="true"]').allTextContents()); await page.mouse.move(5,5); await page.waitForTimeout(300); await shot('01-rank');
 await page.click('text=Continue');
-await page.click('text=Escapes and defence'); await shot('02-training');
+await page.click('text=Escapes and defense'); await shot('02-training');
 await page.click('text=Continue'); await stageReady(); await shot('03-athlete');
 await page.click('text=Continue'); await page.waitForTimeout(300); await shot('04-set');
 await page.click('text=Enter ROLLFORGE');

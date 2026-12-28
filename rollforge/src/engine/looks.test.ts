@@ -19,7 +19,7 @@ describe('default looks', () => {
     expect(LOOK_A.top).toBe('#e9e6df');
     expect(LOOK_B.top).toBe('#1f4a9c');
   });
-  it('use a real skin tone and a listed hair colour, and carry the current version', () => {
+  it('use a real skin tone and a listed hair color, and carry the current version', () => {
     for (const l of [LOOK_A, LOOK_B]) {
       expect(SKIN_TONES).toContain(l.skin);
       expect(HAIR_COLORS).toContain(l.hair);
@@ -52,7 +52,7 @@ describe('upgradeLook', () => {
     expect(up.outfit).toEqual({ attire: 'gi', sleeves: 'long', bottoms: 'spats', hair: LOOK_A.outfit.hair });
     expect(up.skin).toBe(LOOK_A.skin);
   });
-  it('keeps no-gi clothing colours and only gives the athlete skin and hair', () => {
+  it('keeps no-gi clothing colors and only gives the athlete skin and hair', () => {
     const nogi: AthleteLook = { ...OLD_A, outfit: { ...OLD_A.outfit, attire: 'nogi' } };
     const up = upgradeLook(nogi);
     expect(up.outfit.attire).toBe('nogi');
@@ -60,10 +60,10 @@ describe('upgradeLook', () => {
     expect(up.skin).toBe(LOOK_A.skin);
     expect(up.outfit.hair).toBe(LOOK_A.outfit.hair);
   });
-  it('is case-insensitive about stored colours', () => {
+  it('is case-insensitive about stored colors', () => {
     expect(upgradeLook({ ...OLD_A, skin: '#3A3D45', trim: '#E11D2E' }).skin).toBe(LOOK_A.skin);
   });
-  it('does not touch a customised look', () => {
+  it('does not touch a customized look', () => {
     const cases: AthleteLook[] = [
       { ...OLD_A, skin: '#c68e63' },
       { ...OLD_A, top: '#1f4a9c', bottom: '#1f4a9c', trim: '#0f2a5e' },
@@ -115,7 +115,7 @@ describe('matchBodies', () => {
     expect(matchBodies(a, b)).toEqual([a, b]);
     expect(matchBodies(a, b)[0]).toBe(a);
   });
-  it('moves both towards each other when the difference is too big, keeping who is taller, build and body type', () => {
+  it('moves both toward each other when the difference is too big, keeping who is taller, build and body type', () => {
     for (const [x, y] of [[1.5, 2.05], [2.05, 1.5], [1.58, 1.8]] as const) {
       const [a, b] = matchBodies(at(x), at(y));
       expect(Math.max(a.height / b.height, b.height / a.height)).toBeCloseTo(MAX_HEIGHT_RATIO, 2);

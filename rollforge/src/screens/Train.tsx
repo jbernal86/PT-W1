@@ -4,6 +4,8 @@ import { db, useLive, useProfile } from '../data/db';
 import { deleteSession, gradeReview, restoreSession } from '../data/actions';
 import { OUTCOME_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, SESSION_LABEL, type Profile, type ReviewGrade, type Session, type SessionType } from '../data/types';
 import { TECHNIQUES, techniqueById, techniqueName } from '../data/techniques';
+import { sentenceCase } from '../ui/names';
+import { withShownNames } from '../ui/shownNames';
 import { CURRICULUM } from '../data/curriculum';
 import { demoForTechnique } from '../demos';
 import { daysAway, dueForReview } from '../logic/coach';
@@ -17,7 +19,7 @@ import { useUI } from '../app/store';
 import { UNDO_MS, useStudy } from '../app/study';
 import { useNow } from '../app/useNow';
 import { useStoredProgress, useStoredReviews, useStoredSessions } from '../app/useCoach';
-import { ActionBar, Chip, Confirm, Empty, PageHeader, PageSkeleton, Pip, Seg, fmtDate, relDay, useSave, useToast } from '../ui/kit';
+import { ActionBar, Chip, Confirm, Empty, PageHeader, PageSkeleton, Pip, Seg, Tabs, arrowKeys, fmtDate, relDay, tabPanel, useSave, useToast } from '../ui/kit';
 import { ICheck, IChevron, IClose, IEdit, ILab, IPlus, IQuiz, IReplay, ISearch, ITimer, ITrash } from '../ui/icons';
 import '../styles/flows.css';
 
@@ -27,18 +29,13 @@ const GRADES: { g: ReviewGrade; label: string; hint: string }[] = [
   { g: 'good', label: 'Solid', hint: 'Recalled it cleanly' },
   { g: 'easy', label: 'Automatic', hint: 'No thought needed' },
 ];
+const shownName = (id: string) => sentenceCase(techniqueName(id));
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const toTop = () => document.getElementById('main')?.scrollTo({ top: 0 });
 const hours = (min: number) => `${Math.round(min / 6) / 10} h`;
 
-function Tabs({ tab, due }: { tab: string; due: number }) {
-  const tabs = [{ id: 'journal', label: 'Journal', to: '/train' }, { id: 'review', label: `Review${due ? ` · ${due}` : ''}`, to: '/train/review' }, { id: 'quiz', label: 'Quiz', to: '/train/quiz' }];
-  return (
-    <div className="seg" role="tablist" aria-label="Train sections">
-      {tabs.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} aria-pressed={tab === t.id} onClick={() => nav(t.to)}>{t.label}</button>)}
-    </div>
-  );
-}
+type Tab = 'journal' | 'review' | 'quiz';
+const TAB_ROUTE: Record<Tab, string> = { journal: '/train', review: '/train/review', quiz: '/train/quiz' };
 
 // one formatter each: building one per row is most of the cost of drawing a long journal
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
@@ -71,7 +68,7 @@ const SessionRow = memo(function SessionRow({ s }: { s: Session }) {
       <div className="grow">
         <div className="item-t">{SESSION_LABEL[s.type]} · {s.attire === 'gi' ? 'Gi' : 'No-gi'}</div>
         <div className="item-s">{s.durationMin} min{s.rounds ? ` · ${plural(s.rounds, 'round')}` : ''} · intensity {s.intensity}/5</div>
-        {s.techniques.length > 0 && <div className="item-s clamp-2">{s.techniques.map((t) => techniqueName(t.techniqueId)).join(', ')}</div>}
+        {s.techniques.length > 0 && <div className="item-s clamp-2">{s.techniques.map((t) => shownName(t.techniqueId)).join(', ')}</div>}
         {stuck.length > 0 && <div className="item-s clamp-2">Stuck in {stuck.join(', ')}</div>}
         {s.notes && <div className="small clamp-2" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>{s.notes.slice(0, 240)}</div>}
       </div>
@@ -210,7 +207,7 @@ function SessionDetail({ id }: { id: string }) {
           <div className="list">
             {s.techniques.map((t) => (
               <a key={t.techniqueId} className="item" href={href('/learn/t/' + t.techniqueId)} style={{ minHeight: 52 }}>
-                <span className="grow item-t">{techniqueName(t.techniqueId)}</span>
+                <span className="grow item-t">{shownName(t.techniqueId)}</span>
                 <span className={`tag${t.outcome === 'got-caught' ? ' red' : ''}`}>{OUTCOME_LABEL[t.outcome]}</span>
                 <IChevron className="chev" size={18} />
               </a>
@@ -278,9 +275,7 @@ function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
   if (!stored || !reviews || !sessions) return <RowsSkeleton />;
   if (tracked === 0) {
     return (
-      <div className="empty">
-        <div className="ticks" style={{ width: 64 }} />
-        <h3>Nothing to review yet</h3>
+      <Empty title="Nothing to review yet">
         <p className="muted small">Review brings a technique back just before you would forget it. Cards get here in two ways:</p>
         <ol className="fl-steps-how">
           <li><span><b>Rate a technique.</b> Open one in the library and mark it Introduced or better.</span></li>
@@ -291,7 +286,7 @@ function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
           <a className="btn primary" href={href('/learn')}>Open the library</a>
           <button className="btn ghost" onClick={() => openLog()}>Log a session</button>
         </div>
-      </div>
+      </Empty>
     );
   }
 
@@ -321,8 +316,8 @@ function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
           <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={i}><i style={{ width: `${(i / queue.length) * 100}%` }} /></div>
         </div>
         <div className={`fl-card focus${shown ? '' : ' fl-grow'}`}>
-          <span className="label red">{shown ? 'Compare with what you recalled' : 'Recall it before you look'}</span>
-          <h2 className="display">{t.name}</h2>
+          <span className="label">{shown ? 'Compare with what you recalled' : 'Recall it before you look'}</span>
+          <h2 className="display">{sentenceCase(t.name)}</h2>
           <div className="row wrap" style={{ gap: 6 }}>
             <span className="tag">{POSITION_LABEL[t.position]}</span>
             {p && <span className="tag"><Pip state={p.state} />&nbsp;{PROFICIENCY_LABEL[p.state]}</span>}
@@ -331,7 +326,7 @@ function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
           {!shown ? (
             <>
               <p className="muted">Run it in your head: the grips, the key detail, how it finishes. Then show the answer.</p>
-              <p className="fl-hint" style={{ marginTop: 'auto' }}>Grading yourself honestly is the point. A card you blank on simply comes back tomorrow.</p>
+              <p className="fl-hint">Grading yourself honestly is the point. A card you blank on simply comes back tomorrow.</p>
             </>
           ) : (
             <>
@@ -384,7 +379,7 @@ function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
           {batch < due.length && <button className="btn ghost block" onClick={() => start(due.length)}>Do all {due.length}</button>}
           <div className="stack tight">
             <span className="label">Up first</span>
-            <ul className="stack tight">{due.slice(0, 4).map((d) => <li key={d.techniqueId} className="row small" style={{ gap: 8 }}><Pip state={d.state} /><span className="grow">{techniqueName(d.techniqueId)}</span><span className="dim tiny">{PROFICIENCY_LABEL[d.state]}</span></li>)}</ul>
+            <ul className="stack tight">{due.slice(0, 4).map((d) => <li key={d.techniqueId} className="row small" style={{ gap: 8 }}><Pip state={d.state} /><span className="grow">{shownName(d.techniqueId)}</span><span className="dim tiny">{PROFICIENCY_LABEL[d.state]}</span></li>)}</ul>
             {due.length > 4 && <span className="fl-hint">and {due.length - 4} more</span>}
           </div>
         </div>
@@ -392,7 +387,7 @@ function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
         <div className="panel tick stack tight">
           <span className="label">Review</span>
           <h2 className="display d-md">All caught up</h2>
-          <p className="muted small">Nothing is due right now.{next?.due ? ` Next: ${techniqueName(next.techniqueId)}, ${relDay(next.due).toLowerCase()}.` : ''}</p>
+          <p className="muted small">Nothing is due right now.{next?.due ? ` Next: ${shownName(next.techniqueId)}, ${relDay(next.due).toLowerCase()}.` : ''}</p>
           <a className="btn" href={href('/train/quiz')} style={{ alignSelf: 'flex-start' }}><IQuiz size={18} />Take a quiz instead</a>
         </div>
       )}
@@ -470,7 +465,7 @@ function Quiz({ profile }: { profile: Profile }) {
             <div className="list">
               {missed.map(({ q, k }) => (
                 <a key={k} className="item" href={href('/learn/t/' + q.techniqueId)}>
-                  <div className="grow"><div className="item-t">{techniqueName(q.techniqueId)}</div><div className="item-s clamp-2">{q.prompt} Answer: {q.options[q.answerIndex]}</div></div>
+                  <div className="grow"><div className="item-t">{shownName(q.techniqueId)}</div><div className="item-s clamp-2">{withShownNames(q.prompt)} Answer: {withShownNames(q.options[q.answerIndex])}</div></div>
                   <IChevron className="chev" size={18} />
                 </a>
               ))}
@@ -505,21 +500,21 @@ function Quiz({ profile }: { profile: Profile }) {
         </div>
         <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={qs.length} aria-valuenow={i}><i style={{ width: `${(i / qs.length) * 100}%` }} /></div>
       </div>
-      <h2 className="fl-q">{q.prompt}</h2>
-      <div className="fl-opts" role="radiogroup" aria-label="Answers">
+      <h2 className="fl-q">{withShownNames(q.prompt)}</h2>
+      <div className="fl-opts" role="radiogroup" aria-label="Answers" onKeyDown={(e) => arrowKeys(e, 'radio', false)}>
         {q.options.map((o, k) => {
           const isAns = k === q.answerIndex;
           const state = picked === null ? '' : isAns ? 'ok' : k === picked ? 'bad' : 'off';
           return (
             <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={picked !== null} onClick={() => answer(k)} className={`fl-opt ${state}`}>
-              <span className="k">{'ABCD'[k]}</span><span className="grow">{o}</span>
+              <span className="k">{'ABCD'[k]}</span><span className="grow">{withShownNames(o)}</span>
               {state === 'ok' && <ICheck size={18} style={{ color: 'var(--ok)' }} />}{state === 'bad' && <IClose size={18} style={{ color: 'var(--red)' }} />}
             </button>
           );
         })}
       </div>
       {picked !== null && (
-        <div className={`note${picked === q.answerIndex ? '' : ' red'}`} role="status"><div><b>{picked === q.answerIndex ? 'Correct.' : 'Not quite.'}</b> {q.explain} <a className="linkish" href={href('/learn/t/' + q.techniqueId)}>Open the record</a></div></div>
+        <div className={`note${picked === q.answerIndex ? '' : ' red'}`} role="status"><div><b>{picked === q.answerIndex ? 'Correct.' : 'Not quite.'}</b> {withShownNames(q.explain)} <a className="linkish" href={href('/learn/t/' + q.techniqueId)}>Open the record</a></div></div>
       )}
       <ActionBar label="Quiz">
         {picked === null
@@ -539,7 +534,7 @@ export function Train({ parts }: { parts: string[]; query: URLSearchParams }) {
   const quizzing = useQuizRun() !== null;
   const sub = parts[1];
   const due = useMemo(() => (profile && progress ? dueForReview(progress, TECHNIQUES, suggestGate(profile.rank, CURRICULUM), now).length : 0), [progress, profile, now]);
-  const tab = sub === 'review' ? 'review' : sub === 'quiz' ? 'quiz' : 'journal';
+  const tab: Tab = sub === 'review' ? 'review' : sub === 'quiz' ? 'quiz' : 'journal';
 
   // deep link used by coach suggestions
   useEffect(() => { if (sub === 'log') { openLog(); nav('/train', true); } }, [sub, openLog]);
@@ -550,10 +545,12 @@ export function Train({ parts }: { parts: string[]; query: URLSearchParams }) {
   return (
     <div className={`page${focus ? ' has-actionbar fl-fill' : ''}`}>
       {!focus && <PageHeader title="Train" actions={<a className="btn sm" href={href('/compete/timer')}><ITimer size={16} />Round timer</a>} />}
-      {!focus && <Tabs tab={tab} due={due} />}
-      {tab === 'journal' && <Journal />}
-      {tab === 'review' && (profile ? <Review profile={profile} now={now} /> : <RowsSkeleton />)}
-      {tab === 'quiz' && (profile ? <Quiz profile={profile} /> : <RowsSkeleton />)}
+      {!focus && <Tabs id="train" label="Train sections" value={tab} onChange={(v) => nav(TAB_ROUTE[v])} options={[{ value: 'journal', label: 'Journal' }, { value: 'review', label: `Review${due ? ` · ${due}` : ''}` }, { value: 'quiz', label: 'Quiz' }]} />}
+      <div className="fl-panel" {...(focus ? {} : tabPanel('train', tab))}>
+        {tab === 'journal' && <Journal />}
+        {tab === 'review' && (profile ? <Review profile={profile} now={now} /> : <RowsSkeleton />)}
+        {tab === 'quiz' && (profile ? <Quiz profile={profile} /> : <RowsSkeleton />)}
+      </div>
     </div>
   );
 }

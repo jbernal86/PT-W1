@@ -8,7 +8,7 @@ import {
   EDGE_KINDS, EDGE_KIND_LABEL, NODE_KINDS, NODE_KIND_HELP, NODE_KIND_LABEL, applyPositions, autoLayout, boundsOf, buildIndex, collapseBelow, collapsedAbove, descendants, findOverlaps,
   fitViewport, freeSpot, hiddenCounts, layoutVisible, lineage, placeChild, repairPlan, visibleNodeIds, type LayoutDirection, type LayoutOpts, type Point,
 } from '../../logic/gametree';
-import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, useToast } from '../../ui/kit';
+import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, useToast, PageHeader } from '../../ui/kit';
 import { IBack, ICheck, IClose, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, IRedo, ISearch, ITarget, ITrash, ITree, IUndo } from '../../ui/icons';
 import { AddNodeSheet, EdgeKindPicker, NodeKindPicker, TechniquePicker, defaultEdgeKind, techniqueMeta, type Attach, type NewNodeSpec } from './AddNodeSheet';
 import { Canvas, EdgeSwatch, KindSwatch, nodeSub, type CanvasHandle } from './Canvas';
@@ -42,7 +42,7 @@ export function Editor({ planId }: { planId: string }) {
   if (state.status === 'ready') return <EditorReady plan={state.plan} view0={state.view} />;
   return (
     <div className="page">
-      <a className="linkish row" href={href('/game')} data-back><IBack size={16} />Game plans</a>
+      <PageHeader title="Game plan" back={{ label: 'Game plans', to: href('/game') }} />
       {state.status === 'missing'
         ? <Empty title="Plan not found" action={<a className="btn" href={href('/game')} data-back>All game plans</a>}>This plan is not on this device. It may have been deleted.</Empty>
         : <ErrorNote>Could not open the plan. {state.message}</ErrorNote>}
@@ -449,6 +449,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
 
   return (
     <div className="gp-editor" data-save={saveState} data-nodes={doc.nodes.length} data-edges={doc.edges.length} data-undo={hist.undoDepth}>
+      <h1 className="sr-only">{doc.name || 'Untitled plan'}</h1>
       <div className="gp-head">
         <div className="gp-bar">
           <a className="icon-btn" href={href('/game')} data-back aria-label="All game plans"><IBack /></a>
@@ -462,10 +463,10 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
         </div>
         <div className="gp-tools" role="toolbar" aria-label="Plan tools">
           <button type="button" className="gp-tool add" onClick={() => setSheet('add')} aria-label="Add node"><IPlus size={20} />Add</button>
-          <button type="button" className="gp-tool" aria-pressed={doc.auto} onClick={toggleAuto} aria-label="Auto layout" title="Auto layout: arrange the tree and keep it tidy as you edit"><ITree size={20} />Layout</button>
+          <button type="button" className="gp-tool" aria-pressed={doc.auto} onClick={toggleAuto} aria-label="Layout: arrange automatically" title="Auto layout: arrange the tree and keep it tidy as you edit"><ITree size={20} />Layout</button>
           <button type="button" className="gp-tool" aria-pressed={focus} onClick={toggleFocus} aria-label="Focus mode" title="Focus: show only the selected node's branch"><ITarget size={20} />Focus</button>
           <button type="button" className="gp-tool" onClick={() => setSheet('find')} aria-label="Find a node"><ISearch size={20} />Find</button>
-          <a className="gp-tool" href={href(`/game/${plan.id}/play`)} aria-disabled={doc.nodes.length === 0} aria-label="What happens next? walkthrough" onClick={() => { void flush(); }}><IPlay size={20} />Play</a>
+          <a className="gp-tool" href={href(`/game/${plan.id}/play`)} aria-disabled={doc.nodes.length === 0} aria-label="Play: what happens next?" onClick={() => { void flush(); }}><IPlay size={20} />Play</a>
         </div>
       </div>
 
@@ -564,7 +565,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
         <aside className="gp-side" aria-label="Details">
           {selNode ? (
             <>
-              <div className="row between"><span className="label red">Selected node</span><button type="button" className="linkish" onClick={() => setSel(null)}>Deselect</button></div>
+              <div className="row between"><h2 className="label">Selected node</h2><button type="button" className="linkish" onClick={() => setSel(null)}>Deselect</button></div>
               {nodeForm}
               <div className="gp-actgrid">
                 <button type="button" className="gp-act red span" onClick={() => setSheet('add')}><IPlus size={16} />Add next step</button>
@@ -577,7 +578,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
             </>
           ) : selEdge && edgeForm ? (
             <>
-              <div className="row between"><span className="label red">Selected connection</span><button type="button" className="linkish" onClick={() => setSel(null)}>Deselect</button></div>
+              <div className="row between"><h2 className="label">Selected connection</h2><button type="button" className="linkish" onClick={() => setSel(null)}>Deselect</button></div>
               {edgeForm}
               <div className="gp-actgrid">
                 <button type="button" className="gp-act" onClick={() => reverseEdge(selEdge.id)}><ISwap size={16} />Reverse</button>
@@ -587,11 +588,11 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
           ) : (
             <>
               <div className="stack tight">
-                <span className="label red">Game plan</span>
+                <span className="label">Game plan</span>
                 <h2 className="display d-sm" style={{ overflowWrap: 'anywhere' }}>{doc.name || 'Untitled plan'}</h2>
                 {doc.description && <p className="muted small">{doc.description}</p>}
               </div>
-              <div className="grid-3">
+              <div className="grid-3" style={{ gridTemplateColumns: '1fr 1.4fr 1fr' }}>
                 <div className="stat"><span className="num" style={{ fontSize: '1.625rem' }}>{doc.nodes.length}</span><span className="stat-n">nodes</span></div>
                 <div className="stat"><span className="num" style={{ fontSize: '1.625rem' }}>{doc.edges.length}</span><span className="stat-n">connections</span></div>
                 <div className="stat"><span className="num" style={{ fontSize: '1.625rem' }}>{doc.nodes.length - visible.size}</span><span className="stat-n">hidden</span></div>

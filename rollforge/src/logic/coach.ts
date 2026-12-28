@@ -205,6 +205,8 @@ export const GOAL_FOCUS: Record<string, GoalFocus> = {
   'Self-defence': { categories: ['takedown', 'escape'], rules: [] },
 };
 export const GOALS = Object.keys(GOAL_FOCUS);
+/** What the screen shows. The names above are stored in profiles and never change; two of them use an older spelling. */
+export const goalLabel = (goal: string): string => goal.replace(/defence/g, 'defense');
 
 /** The user's goals that the coach knows, in the order they were picked. */
 const activeGoals = (profile: Profile): string[] => (profile.goals ?? []).filter((g, i, all) => Object.hasOwn(GOAL_FOCUS, g) && all.indexOf(g) === i);
@@ -403,7 +405,7 @@ export function ruleGettingStarted(ctx: RuleContext): Recommendation[] {
               : `Start with the first ${ids.length} curriculum items`
             : `Start with ${plural(ids.length, 'fundamental')}`,
           why:
-            `With fewer than ${T.gettingStartedMinIntroduced} techniques marked as studied there is nothing to schedule or analyse yet. ` +
+            `With fewer than ${T.gettingStartedMinIntroduced} techniques marked as studied there is nothing to schedule or analyze yet. ` +
             (fromCurriculum
               ? `These are the first open items of the curriculum stage "${stage?.title ?? ''}": ${listNames(ids.map((id) => nameOf(ctx, id)))}.`
               : `These are the lowest-difficulty white-belt-level records in the encyclopedia: ${listNames(ids.map((id) => nameOf(ctx, id)))}.`),
@@ -669,14 +671,14 @@ function caughtBy(ctx: RuleContext): Recommendation[] {
         ruleId: 'defensive-gap',
         kind: 'weakness',
         priority: 65 + Math.min(20, gap.caught * 3),
-        title: `Shore up your defence against ${name}`,
+        title: `Shore up your defense against ${name}`,
         why:
           listed.length > 0
-            ? `${caught}The encyclopedia lists these as its usual counters, so they are the defences to study: ${listNames(listed.map((id) => nameOf(ctx, id)))}.`
+            ? `${caught}The encyclopedia lists these as its usual counters, so they are the defenses to study: ${listNames(listed.map((id) => nameOf(ctx, id)))}.`
             : nearby.length > 0
               ? `${caught}The encyclopedia lists no counters for it yet. These start from the same position, so they are the closest it has: ` +
-                `${listNames(nearby.map((id) => nameOf(ctx, id)))}. Ask your instructor for the defence they teach.`
-              : `${caught}The encyclopedia lists no counters for it yet. Ask your instructor for the defence, and start a round from there.`,
+                `${listNames(nearby.map((id) => nameOf(ctx, id)))}. Ask your instructor for the defense they teach.`
+              : `${caught}The encyclopedia lists no counters for it yet. Ask your instructor for the defense, and start a round from there.`,
         evidence: `Caught by ${name} ${gap.caught} times in your ${plural(gap.sessions, 'session')} of the last ${gap.windowDays} days.`,
         n: gap.caught,
         basis: 'sample',
@@ -1087,7 +1089,7 @@ export function ruleCompetition(ctx: RuleContext): Recommendation[] {
         ruleId: 'competition',
         kind: 'competition',
         priority: base + order.simulator,
-        title: phase === 'early' ? 'Start scoring-simulator practice' : phase === 'final' ? 'Run a few scoring-simulator rounds' : 'Practise with the scoring simulator',
+        title: phase === 'early' ? 'Start scoring-simulator practice' : phase === 'final' ? 'Run a few scoring-simulator rounds' : 'Practice with the scoring simulator',
         why: `Scoring a match yourself under this ruleset makes it easier to know the score while you are in one. Suggested because a planned tournament is within ${T.competitionWindowDays} days.`,
         evidence: facts,
         n: 1,
@@ -1149,7 +1151,7 @@ export const RULES: CoachRule[] = [
     id: 'category-gap',
     kind: 'weakness',
     description:
-      `Each belt level has a list of priority categories (white: movement, position, escape; blue adds sweep, pass, submission, defence; purple adds guard retention, transition, takedown; brown adds control). ` +
+      `Each belt level has a list of priority categories (white: movement, position, escape; blue adds sweep, pass, submission, defense; purple adds guard retention, transition, takedown; brown adds control). ` +
       `If you started at least ${MIN_STARTED_FOR_GAP} techniques of a priority category and under ${Math.round(T.categoryGapShare * 100)}% of those are at drilling or better, suggest drilling them. ` +
       'Techniques you never marked or logged do not count. The category list is a study heuristic, not a requirement.',
     run: ruleCategoryGap,
@@ -1188,7 +1190,7 @@ export const RULES: CoachRule[] = [
     id: 'competition',
     kind: 'competition',
     description:
-      `If a planned tournament is within ${T.competitionWindowDays} days, show a checklist — review the ruleset, build or confirm a game plan, practise with the scoring simulator — with priority rising as the date gets closer.`,
+      `If a planned tournament is within ${T.competitionWindowDays} days, show a checklist — review the ruleset, build or confirm a game plan, practice with the scoring simulator — with priority rising as the date gets closer.`,
     run: ruleCompetition,
   },
 ];
@@ -1206,7 +1208,7 @@ function weighByGoals(ctx: RuleContext, r: Recommendation): Recommendation {
   const goal = goalServed(ctx, r);
   if (!goal) return r;
   const priority = Math.max(r.priority, Math.min(r.priority + T.goalBoost, T.goalBoostCap));
-  return priority === r.priority ? r : { ...r, priority, goal, why: `${r.why} Moved up because "${goal}" is one of your goals.` };
+  return priority === r.priority ? r : { ...r, priority, goal, why: `${r.why} Moved up because "${goalLabel(goal)}" is one of your goals.` };
 }
 
 const suggestsTechniques = (r: Recommendation) => r.ruleId === 'getting-started' || r.kind === 'curriculum' || r.kind === 'weakness' || r.kind === 'chain';

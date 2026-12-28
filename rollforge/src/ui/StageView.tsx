@@ -18,7 +18,8 @@ export function webglAvailable(): boolean {
 }
 
 /** People who asked their device for less motion start playback themselves. */
-export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** True when the device asks for less motion, or the user chose "Reduced" in Settings (App puts that on the root element). */
+export const reducedMotion = () => typeof matchMedia !== 'undefined' && (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion'));
 
 export interface StageViewProps {
   demo?: TechniqueDemo | null;
@@ -214,6 +215,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
   useEffect(() => {
     if (!stage) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return; // a row of tabs or choices has used this arrow key
       const t = e.target as HTMLElement;
       if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
       if (document.querySelector('.sheet')) return; // a dialog is open over the player
@@ -263,7 +265,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <span className="tag solid">{demo.roles.A || 'Athlete one'}</span>
           {!demo.solo && <span className="tag">{demo.roles.B || 'Athlete two'}</span>}
         </div>
-        {st.planning && <div className="hud player-plan" role="status" style={{ left: 8, bottom: 8 }}><span className="tag solid">Working out the movement</span></div>}
+        {st.planning && <div className="hud player-plan" role="status"><span className="tag solid">Working out the movement</span></div>}
         {demo.review === 'draft' && (
           <div className="hud player-draft"><span className="tag draft" title="Animation authored by the development team. Not yet checked by a qualified instructor.">Draft animation</span></div>
         )}
@@ -315,7 +317,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
 
       {step && (
         <div className="player-cap">
-          <button className="cap-step" aria-expanded={pop === 'steps'} aria-label={`Step ${st.step + 1} of ${nSteps}: ${step.title}. Show all steps`} onClick={() => toggle('steps')} disabled={nSteps < 2}>
+          <button className="cap-step" aria-expanded={pop === 'steps'} title="Show all steps" onClick={() => toggle('steps')} disabled={nSteps < 2}>
             <span className="step-n">{two(st.step + 1)}<span className="dim"> / {two(nSteps)}</span></span>
             <span className="cap-title">{step.title}</span>
             {nSteps > 1 && <IDown size={16} />}
@@ -353,7 +355,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
             <button className="tool" aria-label="Mirror left and right" aria-pressed={st.mirror} onClick={() => stage?.setMirror(!st.mirror)}><IMirror size={20} /><span aria-hidden="true">Mirror</span></button>
             <button className="tool" aria-label="Camera angles" aria-expanded={pop === 'camera'} onClick={() => toggle('camera')}><ICamera size={20} /><span aria-hidden="true">Camera</span></button>
             <button className="tool" aria-label="View options" aria-expanded={pop === 'view'} onClick={() => toggle('view')}><IEye size={20} /><span aria-hidden="true">View</span></button>
-            <button className="tool" aria-label="Fullscreen" onClick={fullscreen}><IFull size={20} /><span aria-hidden="true">Full</span></button>
+            <button className="tool" aria-label="Full screen" onClick={fullscreen}><IFull size={20} /><span aria-hidden="true">Full</span></button>
           </div>
         </div>
       </div>

@@ -6,9 +6,11 @@ import { db, kvGet, kvSet, localIso, uid, useLive, useProfile, useProgress, prog
 import type { CurriculumItem, CurriculumMark, CurriculumStage, RequirementOrigin } from '../data/types';
 import { techniqueById } from '../data/techniques';
 import { CURRICULUM, OFFICIAL_NOTES, PROMOTION_DISCLAIMER, YOUTH_DISCLAIMER, stageId, withMovedMarks } from '../data/curriculum';
+import { studyCount, studyItemDone } from '../logic/studyPlan';
+import { sentenceCase } from '../ui/names';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { back, href } from '../app/router';
-import { Belt, Collapsible, Confirm, DraftNote, Field, Meter, PageHeader, PageSkeleton, Pip, Seg, Sheet, useSave } from '../ui/kit';
+import { Belt, Collapsible, Confirm, DraftNote, Field, Meter, PageHeader, PageSkeleton, Pip, Seg, Sheet, arrowKeys, tabPanel, useSave } from '../ui/kit';
 import { IBack, ICheck, IChevron, IDown, IInfo, ILab, IPlus, ITrash } from '../ui/icons';
 
 export const ORIGIN_LABEL: Record<RequirementOrigin, string> = {
@@ -52,7 +54,6 @@ export function Curriculum() {
 
   const stages = useMemo(() => CURRICULUM.filter((s) => s.system === system), [system]);
   const stage = stages.find((s) => s.id === openId) ?? stages[0];
-  const markMap = useMemo(() => new Map(marks.map((m) => [m.id, m])), [marks]);
   const belts = useMemo(() => [...new Set(stages.map((s) => s.belt))], [stages]);
   if (!profile || !stage) return <PageSkeleton label="Opening the study plan" />;
 
@@ -68,12 +69,7 @@ export function Curriculum() {
   const goMine = () => { if (current) { setSystem(current.system); setOpenId(current.id); } };
 
   const custom = marks.filter((m) => m.stageId === stage.id && m.custom);
-  const isDone = (it: CurriculumItem) => {
-    const m = markMap.get(`${stage.id}:${it.id}`);
-    if (m) return m.done;
-    if (it.techniqueId) { const s = pm.get(it.techniqueId)?.state; return !!s && s !== 'unseen' && s !== 'introduced'; }
-    return false;
-  };
+  const isDone = (it: CurriculumItem) => studyItemDone(stage.id, it, marks, pm);
   const toggle = async (it: CurriculumItem, customMark?: CurriculumMark) => {
     const id = `${stage.id}:${it.id}`;
     const done = !isDone(it);
@@ -85,8 +81,7 @@ export function Curriculum() {
   const groups: { origin: RequirementOrigin; items: CurriculumItem[] }[] = (['suggested', 'academy', 'personal', 'official', 'legality'] as RequirementOrigin[]).map((origin) => ({
     origin, items: [...stage.items.filter((i) => i.origin === origin && !wholeBelt(i)), ...custom.filter((m) => m.custom!.origin === origin).map((m) => m.custom!)],
   })).filter((g) => g.items.length);
-  const checkable = groups.filter((g) => g.origin !== 'official' && g.origin !== 'legality').flatMap((g) => g.items);
-  const doneCount = checkable.filter(isDone).length;
+  const { done: doneCount, total } = studyCount(stage, marks, pm);
   const isCurrent = stage.id === currentId;
   const beltLabel = (b: string) => (system === 'youth' ? beltBase(b) : b);
 
@@ -95,11 +90,11 @@ export function Curriculum() {
       <PageHeader title="Study plan" sub="A stage-by-stage study guide you can edit." back={{ label: 'Library', onClick: () => back('/learn') }} />
 
       {noticeFull ? (
-        <div className="note red" role="note"><IInfo size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>This is a study guide, not a grading sheet.</b> {PROMOTION_DISCLAIMER}</div></div>
+        <div className="note" role="note"><IInfo size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>This is a study guide, not a grading sheet.</b> {PROMOTION_DISCLAIMER}</div></div>
       ) : (
-        <div className="note red" role="note" style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 4 }}>
+        <div className="note" role="note" style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 4 }}>
           <div className="grow small"><b>A study guide, not a grading sheet.</b> Promotions are your instructor’s decision.</div>
-          <button className="linkish" style={{ minHeight: 40, flex: 'none' }} aria-expanded={false} onClick={() => setNoticeFull(true)}>More</button>
+          <button className="linkish" style={{ minHeight: 44, minWidth: 44, flex: 'none' }} aria-expanded={false} onClick={() => setNoticeFull(true)}>More</button>
         </div>
       )}
 
@@ -120,9 +115,9 @@ export function Curriculum() {
         <div className="stripe-pick">
           <button className="icon-btn" aria-label="Previous stage" disabled={idx <= 0} onClick={() => setOpenId(stages[idx - 1].id)}><IBack size={20} /></button>
           {beltStages.length > 1 ? (
-            <div role="tablist" aria-label="Stripes held" style={{ display: 'contents' }}>
+            <div role="tablist" aria-label="Stripes held" style={{ display: 'contents' }} onKeyDown={(e) => arrowKeys(e, 'tab')}>
               {beltStages.map((s) => (
-                <button key={s.id} role="tab" aria-selected={s.id === stage.id} onClick={() => setOpenId(s.id)}>
+                <button key={s.id} role="tab" id={`stage-tab-${s.id}`} aria-controls={s.id === stage.id ? 'stage-panel' : undefined} aria-selected={s.id === stage.id} tabIndex={s.id === stage.id ? 0 : -1} onClick={() => setOpenId(s.id)}>
                   <span className="sr-only">{beltLabel(s.belt)} </span>{s.stripe}<span className="sr-only"> stripe{s.stripe === 1 ? '' : 's'}</span>
                   {s.id === currentId && <span className="you">You</span>}
                 </button>
@@ -134,6 +129,7 @@ export function Curriculum() {
         {beltStages.length > 1 && <span className="tiny dim" style={{ marginTop: -6 }}>Stripes held on the {beltLabel(stage.belt)} belt. The order is a study order only.</span>}
       </section>
 
+      <div className="stack loose" {...(beltStages.length > 1 ? tabPanel('stage', stage.id) : { role: 'group', 'aria-label': 'Stage' })}>
       <section className="panel tick stack" aria-label="Stage">
         <div className="row between" style={{ alignItems: 'flex-start' }}>
           <h2 className="display d-md">{stage.title}</h2>
@@ -142,13 +138,13 @@ export function Curriculum() {
         <Belt rank={stageRank(stage)} small />
         <p className="muted">{stage.theme}</p>
         <div className="stack tight">
-          <div className="row between"><span className="label">Study progress</span><span className="num" style={{ fontSize: '1.25rem' }}>{doneCount}<span className="dim"> / {checkable.length}</span></span></div>
-          <Meter value={checkable.length ? doneCount / checkable.length : 0} />
+          <div className="row between"><span className="label">Study progress</span><span className="num" style={{ fontSize: '1.25rem' }}>{doneCount}<span className="dim"> / {total}</span></span></div>
+          <Meter value={total ? doneCount / total : 0} />
           <p className="tiny dim">Counts suggested, academy and personal items. A technique ticks itself once you rate it “Drilling” or better; you can override any tick.</p>
         </div>
         {stage.focus.length > 0 && (
           <details className="fold" style={{ borderBottom: 0 }}>
-            <summary style={{ minHeight: 44 }}><span className="label grow" style={{ color: 'var(--text-2)' }}>Focus for this stage · {stage.focus.length}</span><IDown className="fold-chev" size={16} /></summary>
+            <summary style={{ minHeight: 44 }}><h3 className="label grow" style={{ color: 'var(--text-2)' }}>Focus for this stage · {stage.focus.length}</h3><IDown className="fold-chev" size={16} /></summary>
             <ul className="prose small" style={{ paddingBottom: 4 }}>{stage.focus.map((f) => <li key={f}>{f}</li>)}</ul>
           </details>
         )}
@@ -169,17 +165,17 @@ export function Curriculum() {
                 return (
                   <div key={it.id} className="item" style={{ alignItems: 'flex-start', padding: informational ? '10px 6px' : '6px 6px 6px 0' }}>
                     {!informational && (
-                      <button role="checkbox" aria-checked={done} aria-label={`Mark ${t?.name ?? it.text} as ${done ? 'not done' : 'done'}`} onClick={() => toggle(it, cm)}
+                      <button role="checkbox" aria-checked={done} aria-label={t ? sentenceCase(t.name) : it.text ?? it.id} onClick={() => toggle(it, cm)}
                         style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center' }}>
-                        <span style={{ width: 26, height: 26, display: 'grid', placeItems: 'center', border: `1px solid ${done ? 'var(--red-fill)' : 'var(--ti-1)'}`, background: done ? 'var(--red-fill)' : 'transparent', color: '#fff', borderRadius: 2 }}>{done && <ICheck size={18} />}</span>
+                        <span style={{ width: 26, height: 26, display: 'grid', placeItems: 'center', border: `1px solid ${done ? 'var(--ti-2)' : 'var(--ti-1)'}`, background: done ? 'var(--ti-2)' : 'transparent', color: 'var(--ob-0)', borderRadius: 2 }}>{done && <ICheck size={18} />}</span>
                       </button>
                     )}
                     <div className="grow" style={{ paddingTop: informational || t ? 0 : 8 }}>
                       {t ? (
                         <a href={href('/learn/t/' + t.id)} className="row" style={{ gap: 8, minHeight: 44 }}>
                           <Pip state={pm.get(t.id)?.state ?? 'unseen'} />
-                          <span className="item-t">{t.name}</span>
-                          {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag red"><ILab size={12} style={{ marginRight: 4 }} />3D</span>}
+                          <span className="item-t">{sentenceCase(t.name)}</span>
+                          {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag"><ILab size={12} style={{ marginRight: 4 }} />3D</span>}
                         </a>
                       ) : <div className={informational ? 'small' : 'item-t'} style={informational ? { color: 'var(--text)' } : undefined}>{it.text ?? it.techniqueId}</div>}
                       {t && it.text && <div className="item-s">{it.text}</div>}
@@ -190,7 +186,7 @@ export function Curriculum() {
                         </div>
                       )}
                     </div>
-                    {cm ? <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button> : t ? <a href={href('/learn/t/' + t.id)} aria-label={`Open ${t.name}`} style={{ minWidth: 44, minHeight: 44, display: 'grid', placeItems: 'center' }}><IChevron className="chev" size={18} /></a> : null}
+                    {cm ? <button className="icon-btn" aria-label="Remove this item" onClick={() => setRemove(cm)}><ITrash size={18} /></button> : t ? <a href={href('/learn/t/' + t.id)} aria-label={`Open ${sentenceCase(t.name)}`} style={{ minWidth: 44, minHeight: 44, display: 'grid', placeItems: 'center' }}><IChevron className="chev" size={18} /></a> : null}
                   </div>
                 );
               })}
@@ -198,6 +194,8 @@ export function Curriculum() {
           </section>
         );
       })}
+
+      </div>
 
       <button className="btn block" onClick={() => setAdding(true)}><IPlus size={18} />Add an academy or personal item</button>
 

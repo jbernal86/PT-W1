@@ -43,7 +43,7 @@ const NUM_WORDS: Record<string, number> = {
 const NUM = String.raw`(\d+(?:\.\d+)?|${Object.keys(NUM_WORDS).sort((x, y) => y.length - x.length).join('|')})`;
 const toNum = (s: string): number => (s in NUM_WORDS ? NUM_WORDS[s] : Number(s));
 
-const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'");
+const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").replace(/defence/g, 'defense');
 const norm = (s: string) => fold(s).replace(/[^a-z0-9.\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
 
 const TYPE_WORDS: [RegExp, SessionType][] = [
@@ -125,7 +125,7 @@ const NOT_IN_LIBRARY = [
   'ankle pick', 'arm drag takedown', 'uchi mata', 'seoi nage', 'tomoe nage', 'sumi gaeshi', 'fireman carry', 'firemans carry', 'balloon sweep', 'lumberjack sweep', 'john wayne sweep', 'de la riva sweep', 'x guard sweep', 'old school',
   'k guard', 'granby roll', 'granby', 'imanari', 'aoki lock', 'z lock', 'estima lock', 'inside sankaku', 'fifty fifty', 'tarikoplata', 'mir lock',
 ];
-const TECH_NOUN = 'choke|sweep|pass|takedown|throw|escape|lock|slicer|crank|trip|guard|defence';
+const TECH_NOUN = 'choke|sweep|pass|takedown|throw|escape|lock|slicer|crank|trip|guard|defense';
 const GENERIC_BEFORE = new Set((
   'a an the my his her their our your some any one two three few couple of more many several every each no and or but to i we he she they it on in at with from for by got get hit hits land landed did do not '
   + 'drilled worked work working good great nice bad new first last that this those these same another other all both also just then when guard mount back side standing big slick clean submission basic different various '
@@ -412,7 +412,7 @@ function readEvents(text: string, mentions: Mention[], lex: Lexicon): { events: 
     }
     const marks = [...s.matchAll(/@(\d+)/g)].map((m) => ({ at: m.index, end: m.index + m[0].length, m: mentions[Number(m[1])] }));
     const isTech = (m: Mention) => m.kind !== 'position';
-    const attackOf = (m: Mention) => (m.ids.length ? m.ids.every((id) => ATTACKS.includes(lex.byId.get(id)!.category)) : !/escape|defence|guard$/.test(m.text));
+    const attackOf = (m: Mention) => (m.ids.length ? m.ids.every((id) => ATTACKS.includes(lex.byId.get(id)!.category)) : !/escape|defense|guard$/.test(m.text));
 
     // which cue governs each mention: the nearest one before it, unless a comma starts a clause that is more than a list
     const governor = new Map<number, Cue | null>();

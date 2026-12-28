@@ -1,12 +1,17 @@
 // LIBRARY. Search, one row of filters, then results. Everything else about filtering lives in the filter sheet.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// From 1100 px the list keeps its place on the left and the chosen record opens beside it (the address remembers which).
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useProgress, progressMap } from '../data/db';
 import { ADULT_BELTS, CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, type AdultBelt, type PositionId, type Proficiency, type Technique, type TechniqueCategory } from '../data/types';
 import { TECHNIQUES, searchTechniques } from '../data/techniques';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { href, nav } from '../app/router';
-import { Chip, Empty, PageHeader, Pip, Seg, Sheet } from '../ui/kit';
+import { Chip, Empty, Loader, PageHeader, Pip, Seg, Sheet, useMedia } from '../ui/kit';
+import { sentenceCase } from '../ui/names';
 import { IBookmark, IChevron, IClose, IFilter, ILab, ISearch, IStar } from '../ui/icons';
+
+/** the record brings the 3D engine with it, so a phone never loads it for the list */
+const Pane = lazy(() => import('./TechniqueDetail').then((m) => ({ default: m.TechniqueDetail })));
 
 const CATS = Object.keys(CATEGORY_LABEL) as TechniqueCategory[];
 const POSITIONS = (Object.keys(POSITION_LABEL) as PositionId[]).filter((p) => TECHNIQUES.some((t) => t.position === p));
@@ -15,19 +20,20 @@ type View = 'positions' | 'cat' | 'az';
 type Quick = 'none' | '3d' | 'game' | 'fav';
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export function TechniqueRow({ t, state, inGame, favourite, sub = 'both' }: { t: Technique; state?: string; inGame?: boolean; favourite?: boolean; sub?: 'both' | 'category' | 'position' }) {
+export function TechniqueRow({ t, state, inGame, favourite, sub = 'both', current, onSelect }: { t: Technique; state?: string; inGame?: boolean; favourite?: boolean; sub?: 'both' | 'category' | 'position'; current?: boolean; onSelect?: () => void }) {
   const s = (state as Proficiency | undefined) ?? 'unseen';
   const where = sub === 'category' ? CATEGORY_LABEL[t.category] : sub === 'position' ? POSITION_LABEL[t.position] : `${CATEGORY_LABEL[t.category]} · ${POSITION_LABEL[t.position]}`;
   return (
-    <a className="item" href={href('/learn/t/' + t.id)}>
+    <a className="item" href={href('/learn/t/' + t.id)} aria-current={current ? 'true' : undefined}
+      onClick={onSelect && ((e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onSelect(); })}>
       <Pip state={s} />
       <div className="grow">
-        <div className="item-t">{t.name}</div>
+        <div className="item-t">{sentenceCase(t.name)}</div>
         <div className="item-s">{where}{t.attire !== 'both' ? ` · ${t.attire === 'gi' ? 'Gi' : 'No-gi'}` : ''}{s !== 'unseen' && <> · <span style={{ color: 'var(--text-2)' }}>{PROFICIENCY_LABEL[s]}</span></>}</div>
       </div>
-      {favourite && <IStar size={16} style={{ color: 'var(--ti-2)', fill: 'currentColor', flex: 'none' }} aria-label="Favourite" />}
+      {favourite && <IStar size={16} style={{ color: 'var(--ti-2)', fill: 'currentColor', flex: 'none' }} aria-label="Favorite" />}
       {inGame && <IBookmark size={16} style={{ color: 'var(--text)', fill: 'currentColor', flex: 'none' }} aria-label="In my game" />}
-      {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag red" title="Has a 3D demonstration"><ILab size={12} style={{ marginRight: 4 }} />3D</span>}
+      {DEMO_TECHNIQUE_IDS.has(t.id) && <span className="tag" title="Has a 3D demonstration"><ILab size={12} style={{ marginRight: 4 }} />3D</span>}
       <IChevron className="chev" size={18} />
     </a>
   );
@@ -83,13 +89,20 @@ export function Learn({ query }: { query: URLSearchParams }) {
     return POSITIONS.map((p) => ({ key: p as string, label: POSITION_LABEL[p], items: list.filter((t) => t.position === p) })).filter((g) => g.items.length);
   }, [view, list, q]);
   const rowSub = grouped ? (view === 'cat' ? 'position' : 'category') : 'both';
-  const row = (t: Technique) => <TechniqueRow key={t.id} t={t} sub={rowSub} state={pm.get(t.id)?.state} inGame={pm.get(t.id)?.inGame} favourite={pm.get(t.id)?.favourite} />;
-  const showRail = !q && active === 0 && WITH_3D.length > 0;
+  const duo = useMedia('(min-width: 1100px) and (min-height: 521px)');
+  // what the list shows first, in the order it shows it
+  const ordered = grouped ? grouped.flatMap((g) => g.items) : list;
+  const selected = duo ? ordered.find((t) => t.id === query.get('sel')) ?? ordered[0] : undefined;
+  const pane = useRef<HTMLElement>(null);
+  useEffect(() => { pane.current?.scrollTo(0, 0); }, [selected?.id]);
+  const row = (t: Technique) => <TechniqueRow key={t.id} t={t} current={t.id === selected?.id} onSelect={duo ? () => setParam({ sel: t.id }) : undefined} sub={rowSub} state={pm.get(t.id)?.state} inGame={pm.get(t.id)?.inGame} favourite={pm.get(t.id)?.favourite} />;
+  const showRail = !duo && !q && active === 0 && WITH_3D.length > 0;
 
   return (
-    <div className="page">
+    <div className={duo ? 'page wide duo' : 'page'}>
       <PageHeader title="Library" actions={<a className="btn sm" href={href('/learn/curriculum')}>Study plan</a>} />
 
+      <div className="duo-list">
       <div className="stack">
         <div className="search">
           <ISearch size={20} />
@@ -101,7 +114,7 @@ export function Learn({ query }: { query: URLSearchParams }) {
           {active > 0 && <button className="chip" aria-label="Clear all filters" onClick={clearAll}><IClose size={14} />Clear</button>}
           <Chip on={quick === '3d'} onClick={() => setParam({ quick: quick === '3d' ? null : '3d' })}><ILab size={14} />3D demo</Chip>
           <Chip on={quick === 'game'} onClick={() => setParam({ quick: quick === 'game' ? null : 'game' })}><IBookmark size={14} />My game</Chip>
-          <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favourites</Chip>
+          <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favorites</Chip>
           <i className="sep" aria-hidden="true" />
           <Chip on={category === 'all'} onClick={() => setParam({ cat: null })}>All</Chip>
           {CATS.map((c) => <Chip key={c} on={category === c} onClick={() => setParam({ cat: category === c ? null : c })}>{CATEGORY_LABEL[c]}</Chip>)}
@@ -114,8 +127,8 @@ export function Learn({ query }: { query: URLSearchParams }) {
           <div className="rail">
             {WITH_3D.map((t) => (
               <a key={t.id} className="rail-card" href={href('/learn/t/' + t.id)}>
-                <span className="t clamp-2">{t.name}</span>
-                <span className="s"><ILab size={13} style={{ color: 'var(--red)' }} />3D · {CATEGORY_LABEL[t.category]}</span>
+                <span className="t clamp-2">{sentenceCase(t.name)}</span>
+                <span className="s"><ILab size={13} />3D · {CATEGORY_LABEL[t.category]}</span>
               </a>
             ))}
           </div>
@@ -141,6 +154,12 @@ export function Learn({ query }: { query: URLSearchParams }) {
           <div className="list">{list.map(row)}</div>
         )}
       </section>
+      </div>
+      {selected && (
+        <section className="duo-pane" aria-label="Selected technique" tabIndex={-1} ref={pane}>
+          <Suspense fallback={<Loader label="Opening the record" />}><Pane id={selected.id} pane /></Suspense>
+        </section>
+      )}
 
       {sheet && (
         <Sheet title="Filters" onClose={() => setSheet(false)} footer={<><button className="btn ghost" disabled={active === 0} onClick={clearAll}>Clear all</button><button className="btn primary grow" onClick={() => setSheet(false)}>Show {list.length} technique{list.length === 1 ? '' : 's'}</button></>}>
@@ -170,7 +189,7 @@ export function Learn({ query }: { query: URLSearchParams }) {
             <div className="chips" role="group" aria-label="Show">
               <Chip on={quick === '3d'} onClick={() => setParam({ quick: quick === '3d' ? null : '3d' })}><ILab size={14} />3D demo</Chip>
               <Chip on={quick === 'game'} onClick={() => setParam({ quick: quick === 'game' ? null : 'game' })}><IBookmark size={14} />My game</Chip>
-              <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favourites</Chip>
+              <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favorites</Chip>
             </div>
           </div>
           <div className="field"><span className="field-l">Group by</span>

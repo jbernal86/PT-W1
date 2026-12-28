@@ -8,7 +8,7 @@ import type { GameNode, GamePlan } from '../../data/types';
 import { techniqueById } from '../../data/techniques';
 import { demoForTechnique } from '../../demos';
 import { buildIndex, outgoingByKind, repairPlan, roots, type BranchGroup } from '../../logic/gametree';
-import { Empty, Loader, Seg } from '../../ui/kit';
+import { Empty, Loader, Seg, PageHeader } from '../../ui/kit';
 import { IBack, ICheck, IChevron, IClose, IEdit, ILab, IReplay, ITree } from '../../ui/icons';
 import { techniqueMeta } from './AddNodeSheet';
 import { EdgeSwatch, KindSwatch, nodeSub } from './Canvas';
@@ -23,7 +23,7 @@ export function PlayScreen({ planId, query }: { planId: string; query: URLSearch
   if (plan === null) {
     return (
       <div className="page">
-        <a className="linkish row" href={href('/game')} data-back><IBack size={16} />Game plans</a>
+        <PageHeader title="Game plan" back={{ label: 'Game plans', to: href('/game') }} />
         <Empty title="Plan not found" action={<a className="btn" href={href('/game')} data-back>All game plans</a>}>This plan is not on this device. It may have been deleted.</Empty>
       </div>
     );
@@ -71,13 +71,7 @@ function Walk({ plan, startId, startMode }: { plan: GamePlan; startId: string | 
   const mark = (m: Mark) => { if (current) setMarks((x) => ({ ...x, [current.id]: m })); };
 
   const head = (
-    <>
-      <a className="linkish row gp-backlink" href={href(`/game/${plan.id}`)} aria-label={`Back to the editor: ${plan.name}`}><IBack size={16} /><span>{plan.name}</span></a>
-      <header className="stack tight">
-        <span className="label red">Walkthrough</span>
-        <h1 className="display d-lg">What happens next?</h1>
-      </header>
-    </>
+    <PageHeader title="What happens next?" eyebrow="Walkthrough" back={{ label: plan.name || 'Untitled plan', to: href(`/game/${plan.id}`) }} />
   );
 
   if (plan.nodes.length === 0) {

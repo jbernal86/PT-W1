@@ -14,7 +14,7 @@ import {
   type EditorPart, type History,
 } from '../../logic/editorState';
 import { IBack, IDownload, IEye, ILayers, IRedo, IUndo } from '../../ui/icons';
-import { Loader, useToast } from '../../ui/kit';
+import { Loader, useToast, arrowKeys, tabPanel } from '../../ui/kit';
 import { DemoPlayer, StageView } from '../../ui/StageView';
 import { ChecksPanel } from './ChecksPanel';
 import { useLatest, useMedia } from './controls';
@@ -409,15 +409,15 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
       </StageView>
       <Timeline ed={ed} showKeyTools={desktop} />
       <div className="ed-insp" data-region="inspector">
-        <div className="ed-tabs seg sm" role="tablist" aria-label="Inspector">
+        <div className="ed-tabs seg sm" role="tablist" aria-label="Inspector" onKeyDown={(e) => arrowKeys(e, 'tab')}>
           {([['pose', 'Pose'], ['steps', 'Steps'], ['demo', 'Demo'], ['checks', 'Checks']] as [InspectorTab, string][]).map(([t, label]) => (
-            <button key={t} role="tab" aria-selected={tab === t} aria-pressed={tab === t} data-tab={t} onClick={() => setTab(t)}>
+            <button key={t} role="tab" id={`ed-insp-tab-${t}`} aria-controls={tab === t ? 'ed-insp-panel' : undefined} aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} data-tab={t} onClick={() => setTab(t)}>
               {label}
               {t === 'checks' && counts.error + counts.warn > 0 && <b className={`ed-badge${counts.error ? ' err' : ''}`} data-readout="check-badge">{counts.error + counts.warn}</b>}
             </button>
           ))}
         </div>
-        <div className="ed-insp-body">
+        <div className="ed-insp-body" {...tabPanel('ed-insp', tab)}>
           {tab === 'pose' && <PoseInspector ed={ed} mobile={!desktop} />}
           {tab === 'steps' && <StepsPanel ed={ed} />}
           {tab === 'demo' && <DemoPanel ed={ed} />}

@@ -61,6 +61,9 @@ is provided by `src/app/App.tsx`. A screen renders only its own content inside `
 Phone first (390 x 800 usable is the reference; check 360 x 640 too):
 
 - One compact header per screen (`PageHeader`). No eyebrow above a title when a back link already says where you are.
+- Red means act, you, or alert. Labels, ticks, tags and notes are neutral.
+- Technique names are shown with `sentenceCase` / `withShownNames` (`src/ui/names.ts`, `shownNames.ts`). Stored names, ids and search do not change.
+- Study plan numbers come from `studyCount` (`src/logic/studyPlan.ts`), never from a second formula.
 - One filled red primary action per screen. The top-bar LOG button is outlined so it never competes with it.
 - Hierarchy comes from surface steps and spacing. Panels have no border by default (`.panel.outline` brings it back);
   lists are flat with hairlines (`.list.boxed` brings the box back).

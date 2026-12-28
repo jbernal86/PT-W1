@@ -3,6 +3,7 @@ import { HAIR_COLORS, HAIR_LABELS, LOOK_VERSION, SKIN_TONES, STYLISED_LABELS, ST
 import { HAIR_STYLES } from '../engine/bodySdf';
 import type { Rank } from '../data/types';
 import { Seg } from './kit';
+import '../styles/flows.css';
 
 export { HAIR_COLORS };
 /** The stylised neutral finishes (graphite, titanium): the face is drawn tone-on-tone, like a sculpture. */
@@ -23,12 +24,12 @@ export function rankToLook(rank: Rank): { belt: BeltRank; stripes: number } {
   return { belt: base, stripes: rank.belt === 'black' ? Math.min(rank.degree ?? 0, 4) : rank.stripes };
 }
 
-/** `fit`: keep all the swatches on one row, shrinking them a little on a narrow screen instead of wrapping one over. */
+/** `fit`: two even rows at full size, instead of one row of small targets or a single swatch wrapped over. */
 function Swatches({ colors, value, onChange, label, names, fit }: { colors: string[]; value: string; onChange: (c: string) => void; label: string; names?: string[]; fit?: boolean }) {
   return (
-    <div className="swatches" role="group" aria-label={label} style={fit ? { display: 'grid', gridTemplateColumns: `repeat(${colors.length}, minmax(0, 40px))` } : undefined}>
+    <div className="swatches" role="group" aria-label={label} style={fit ? { display: 'grid', gridTemplateColumns: `repeat(${Math.ceil(colors.length / 2)}, 44px)` } : undefined}>
       {colors.map((c, i) => (
-        <button key={c} type="button" className="swatch" style={fit ? { background: c, width: '100%', height: 'auto', aspectRatio: '1' } : { background: c }}
+        <button key={c} type="button" className="swatch" style={{ background: c }}
           aria-pressed={value.toLowerCase() === c.toLowerCase()} aria-label={`${label} ${names?.[i] ?? i + 1}`} onClick={() => onChange(c)} />
       ))}
     </div>
@@ -54,7 +55,7 @@ export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { lo
       </div>
       {gi ? (
         <div className="stack tight">
-          <span className="field-l">Gi colour</span>
+          <span className="field-l">Gi color</span>
           <div className="chips">
             {GI_COLORS.map((g) => (
               <button key={g.name} type="button" className="chip" aria-pressed={look.top.toLowerCase() === g.top} onClick={() => set({ top: g.top, bottom: g.top, trim: g.trim })}>
@@ -65,8 +66,8 @@ export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { lo
         </div>
       ) : (
         <>
-          <div className="stack tight"><span className="field-l">Rash guard</span><Swatches label="Rash guard colour" colors={RASH_COLORS} value={look.top} onChange={(top) => set({ top })} /></div>
-          <div className="stack tight"><span className="field-l">Shorts</span><Swatches label="Shorts colour" colors={RASH_COLORS} value={look.bottom} onChange={(bottom) => set({ bottom })} /></div>
+          <div className="stack tight"><span className="field-l">Rash guard</span><Swatches label="Rash guard color" colors={RASH_COLORS} value={look.top} onChange={(top) => set({ top })} /></div>
+          <div className="stack tight"><span className="field-l">Shorts</span><Swatches label="Shorts color" colors={RASH_COLORS} value={look.bottom} onChange={(bottom) => set({ bottom })} /></div>
           {!essentials && (
             <div className="grid-2">
               <div className="stack tight"><span className="field-l">Sleeves</span><Seg small label="Sleeves" value={look.outfit.sleeves} onChange={(sleeves) => set({ outfit: { ...look.outfit, sleeves } })} options={[{ value: 'short', label: 'Short' }, { value: 'long', label: 'Long' }, { value: 'none', label: 'None' }]} /></div>
@@ -75,7 +76,7 @@ export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { lo
           )}
         </>
       )}
-      {!essentials && <div className="stack tight"><span className="field-l">Detail colour</span><Swatches label="Detail colour" colors={TRIM_COLORS} value={look.trim} onChange={(trim) => set({ trim })} /></div>}
+      {!essentials && <div className="stack tight"><span className="field-l">Detail color</span><Swatches label="Detail color" colors={TRIM_COLORS} value={look.trim} onChange={(trim) => set({ trim })} /></div>}
       <div className="stack tight">
         <span className="field-l">Skin</span>
         <Swatches fit label="Skin tone" names={SKIN_NAMES} colors={SKIN_TONES} value={look.skin} onChange={(skin) => set({ skin })} />
@@ -87,7 +88,7 @@ export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { lo
           ))}
         </div>
       </div>
-      <div className="grid-2">
+      <div className="fl-pair top">
         <div className="stack tight"><span className="field-l">Body type</span><Seg small label="Body type" value={look.body.sex} onChange={(sex) => set({ body: { ...look.body, sex } })} options={[{ value: 'm', label: 'Male' }, { value: 'f', label: 'Female' }]} /></div>
         <div className="stack tight"><span className="field-l">Build</span><Seg small label="Build" value={look.body.build < -0.33 ? 'lean' : look.body.build > 0.33 ? 'heavy' : 'athletic'} onChange={(b) => set({ body: { ...look.body, build: b === 'lean' ? -0.7 : b === 'heavy' ? 0.7 : 0 } })} options={[{ value: 'lean', label: 'Lean' }, { value: 'athletic', label: 'Athletic' }, { value: 'heavy', label: 'Heavy' }]} /></div>
       </div>
@@ -104,7 +105,7 @@ export function AthleteCustomizer({ look, onChange, essentials, editBelt }: { lo
               {HAIR_STYLES.map((h) => <button key={h} type="button" className="chip" aria-pressed={look.outfit.hair === h} onClick={() => set({ outfit: { ...look.outfit, hair: h } })}>{HAIR_LABELS[h]}</button>)}
             </div>
           </div>
-          <div className="stack tight"><span className="field-l">Hair colour</span><Swatches fit label="Hair colour" names={HAIR_NAMES} colors={HAIR_COLORS} value={look.hair} onChange={(hair) => set({ hair })} /></div>
+          <div className="stack tight"><span className="field-l">Hair color</span><Swatches fit label="Hair color" names={HAIR_NAMES} colors={HAIR_COLORS} value={look.hair} onChange={(hair) => set({ hair })} /></div>
           <div className="stack tight"><span className="field-l">Facial hair</span><Seg small label="Facial hair" value={look.beard ?? 'none'} onChange={(beard: Beard) => set({ beard })} options={[{ value: 'none', label: 'None' }, { value: 'stubble', label: 'Stubble' }, { value: 'short', label: 'Beard' }]} /></div>
         </>
       )}

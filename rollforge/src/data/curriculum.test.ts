@@ -55,7 +55,7 @@ describe('curriculum structure', () => {
     }
   });
 
-  it('has five stages per coloured adult belt, in stripe order, and one black belt stage', () => {
+  it('has five stages per colored adult belt, in stripe order, and one black belt stage', () => {
     for (const belt of ['white', 'blue', 'purple', 'brown']) {
       expect(stagesOf('adult', belt).map((stage) => stage.stripe)).toEqual([0, 1, 2, 3, 4]);
     }
@@ -280,7 +280,7 @@ describe('youth safety', () => {
     expect(orange.items.some((item) => /throws only when your coach/i.test(item.text ?? ''))).toBe(true);
   });
 
-  it('teaches the rear naked choke defence before the choke', () => {
+  it('teaches the rear naked choke defense before the choke', () => {
     const ids = stagesOf('youth').flatMap(techniqueIdsOf);
     expect(ids.indexOf('rnc-defense')).toBeGreaterThanOrEqual(0);
     expect(ids.indexOf('rnc-defense')).toBeLessThan(ids.indexOf('rear-naked-choke'));

@@ -94,7 +94,7 @@ export const TECHNIQUES_2: Technique[] = [
     commonReactions: ['Posts a hand on the mat behind them (opens the kimura)', 'Drives forward to push you back down (opens the guillotine)', 'Hugs your waist and keeps their head low'],
     counters: ['posture-in-closed-guard'],
     drills: ['Solo: sit up, post and lift the hips, alternating sides', 'Partner: hip bump, kimura and guillotine in rotation according to the reaction they give'],
-    tags: ['fundamental', 'chain', 'self-defence'],
+    tags: ['fundamental', 'chain', 'self-defense'],
     reviewStatus: 'draft',
   },
   {
@@ -337,7 +337,7 @@ export const TECHNIQUES_2: Technique[] = [
       'The far-side underhook stops them coming up on their side to take your back.',
       'Flatten their shoulders before you cut.',
       'Keep your chest heavy and your head low so there is no room for a knee shield.',
-      'Under IBJJF rules the pass scores only after three seconds of stabilised control.',
+      'Under IBJJF rules the pass scores only after three seconds of stabilized control.',
     ],
     commonMistakes: [
       'Cutting the knee through without upper-body control.',
@@ -592,9 +592,9 @@ export const TECHNIQUES_2: Technique[] = [
     ],
     keyDetails: [
       'The posted leg stays out of reach and bent, ready to step.',
-      'Weight goes through the shin and knee into their centre, not onto your posted foot.',
+      'Weight goes through the shin and knee into their center, not onto your posted foot.',
       'Pulling the collar or near arm up as you sink the knee makes it hard for them to turn.',
-      'Under IBJJF rules knee on belly scores only after three seconds of stabilised control.',
+      'Under IBJJF rules knee on belly scores only after three seconds of stabilized control.',
     ],
     commonMistakes: [
       'Posting the outside leg too close, where they can grab it.',
@@ -703,7 +703,7 @@ export const TECHNIQUES_2: Technique[] = [
     difficulty: 2,
     summary:
       'A two-handed pull that sends the opponent’s arm across your body so you can move behind them. Shown here from seated guard; the same drag works from closed guard, butterfly guard and standing.',
-    objective: 'Clear their arm past your centre line and get chest-to-back behind them.',
+    objective: 'Clear their arm past your center line and get chest-to-back behind them.',
     steps: [
       'Catch one of their wrists with the hand directly opposite it.',
       'Reach across with your other hand and cup deep behind that triceps, above the elbow.',
@@ -714,7 +714,7 @@ export const TECHNIQUES_2: Technique[] = [
     ],
     keyDetails: [
       'Move yourself as much as you move them: the drag and the hip scoot happen together.',
-      'Pull the elbow past your centre line, not merely toward you.',
+      'Pull the elbow past your center line, not merely toward you.',
       'Close the distance at once; a drag with a pause lets them turn back to face you.',
     ],
     commonMistakes: [
@@ -798,7 +798,7 @@ export const TECHNIQUES_2: Technique[] = [
     keyDetails: [
       'The over arm is the choking arm; hiding its hand under the other protects it in the hand fight.',
       'Chest-to-back connection matters more than the hooks.',
-      'They usually escape by sliding their shoulders to the mat on your under-arm side; follow and re-centre early.',
+      'They usually escape by sliding their shoulders to the mat on your under-arm side; follow and re-center early.',
     ],
     commonMistakes: [
       'Loose hands low on the belly, which lets them slide down and out.',
@@ -880,7 +880,7 @@ export const TECHNIQUES_2: Technique[] = [
     steps: [
       'Start in back control with both hooks in, a seatbelt grip and your chest tight to their back.',
       'Win the hand fight: use your under-arm hand to pull their defending hand down and away.',
-      'Slide your over-arm under the chin until your elbow is centred below it, hand reaching the far shoulder.',
+      'Slide your over-arm under the chin until your elbow is centered below it, hand reaching the far shoulder.',
       'Place that hand on the biceps of your other arm.',
       'Bring the other hand behind their head.',
       'Squeeze your elbows together and draw your shoulders back, then release as soon as they tap.',
@@ -906,7 +906,7 @@ export const TECHNIQUES_2: Technique[] = [
     commonReactions: ['Tucks the chin and grips your choking arm with both hands', 'Slides down and to the side to escape the back', 'Pulls your top hand off the back of their head'],
     counters: ['rnc-defense', 'back-escape'],
     drills: ['Partner: hand fighting from the back, attacker tries only to get the arm under the chin', 'Partner: slow entries on both sides, stopping at light pressure'],
-    tags: ['fundamental', 'self-defence', 'competition'],
+    tags: ['fundamental', 'self-defense', 'competition'],
     reviewStatus: 'draft',
   },
   {
@@ -1047,7 +1047,7 @@ export const TECHNIQUES_2: Technique[] = [
     counters: ['armbar-defense-stack', 'posture-in-closed-guard'],
     drills: ['Solo: hips-up pivots from side to side on your back', 'Partner: armbar, triangle and omoplata in rotation as they defend each one'],
     legality: [IBJJF_SLAM],
-    tags: ['fundamental', 'chain', 'competition', 'self-defence'],
+    tags: ['fundamental', 'chain', 'competition', 'self-defense'],
     reviewStatus: 'draft',
   },
   {
@@ -1139,7 +1139,7 @@ export const TECHNIQUES_2: Technique[] = [
     counters: ['triangle-defense-posture', 'posture-in-closed-guard'],
     drills: ['Solo: triangle lock-ups from side to side, lifting the hips', 'Partner: lock, adjust the angle and stop before squeezing'],
     legality: [ibjjfUnder16('Triangle (pulling head)'), IBJJF_SLAM],
-    tags: ['fundamental', 'chain', 'competition', 'self-defence'],
+    tags: ['fundamental', 'chain', 'competition', 'self-defense'],
     reviewStatus: 'draft',
   },
   {
@@ -1184,7 +1184,7 @@ export const TECHNIQUES_2: Technique[] = [
     commonReactions: ['Grabs their own belt, trousers or thigh', 'Postures up and pulls the arm out', 'Rolls forward over the shoulder'],
     counters: ['shoulder-lock-defense', 'posture-in-closed-guard', 'forward-roll'],
     drills: ['Partner: sit-up and figure-four entries on both sides, no finish', 'Partner: kimura, hip bump and guillotine in rotation'],
-    tags: ['fundamental', 'chain', 'self-defence'],
+    tags: ['fundamental', 'chain', 'self-defense'],
     reviewStatus: 'draft',
   },
   {
@@ -1274,7 +1274,7 @@ export const TECHNIQUES_2: Technique[] = [
     commonReactions: ['Straightens the arm (opens the armbar)', 'Bridges hard toward the attacked side', 'Grabs their own hand, collar or head to hide the wrist'],
     counters: ['shoulder-lock-defense', 'trap-and-roll-mount-escape', 'elbow-knee-mount-escape'],
     drills: ['Partner: pin, figure-four and paint the mat to light pressure, both sides', 'Partner: americana threat, then armbar as they straighten the arm'],
-    tags: ['fundamental', 'pressure', 'self-defence'],
+    tags: ['fundamental', 'pressure', 'self-defense'],
     reviewStatus: 'draft',
   },
   {
@@ -1324,7 +1324,7 @@ export const TECHNIQUES_2: Technique[] = [
       ibjjfUnder16('Frontal guillotine choke'),
       ibjjf('a spinal lock without a choke (neck cranks fall here) is illegal in every division.'),
     ],
-    tags: ['fundamental', 'self-defence', 'chain'],
+    tags: ['fundamental', 'self-defense', 'chain'],
     reviewStatus: 'draft',
   },
   {
@@ -1571,7 +1571,7 @@ export const TECHNIQUES_2: Technique[] = [
         text: 'ADCC Rules and Regulations (edition dated 19 October 2026) list any leg lock or ankle lock as legal at World Championship and Trials level. At ADCC Opens the straight ankle lock is illegal for ages 12 and under, and for ages 13–17 it is legal only in the 15–17 advanced division.',
         verified: true,
       },
-      { ruleset: 'general', text: 'Other organisations set their own limits by age and experience. Read the rule book of the event you are entering.', verified: false },
+      { ruleset: 'general', text: 'Other organizations set their own limits by age and experience. Read the rule book of the event you are entering.', verified: false },
     ],
     counters: ['straight-ankle-lock-escape'],
     tags: ['leg-lock', 'competition', 'chain'],
@@ -1612,7 +1612,7 @@ export const TECHNIQUES_2: Technique[] = [
     safety: [
       'Knee ligaments give very little warning before they tear; extend slowly and stop at the first sign of a tap.',
       'Never jerk the hips or twist the lower leg.',
-      'Practise only with partners who know the position and tap early, and only where your coach allows it.',
+      'Practice only with partners who know the position and tap early, and only where your coach allows it.',
     ],
     grips: ['Both arms hugging the lower leg, heel beside your head'],
     prerequisites: ['half-guard-position', 'straight-ankle-lock', 'armbar-from-mount'],
@@ -1628,7 +1628,7 @@ export const TECHNIQUES_2: Technique[] = [
         text: 'ADCC Rules and Regulations (edition dated 19 October 2026) list any leg lock as legal at World Championship and Trials level. Knee bars are illegal in every youth division at ADCC Opens.',
         verified: true,
       },
-      { ruleset: 'general', text: 'Many other organisations restrict knee bars for beginners and juniors. Read the rule book of the event you are entering.', verified: false },
+      { ruleset: 'general', text: 'Many other organizations restrict knee bars for beginners and juniors. Read the rule book of the event you are entering.', verified: false },
     ],
     counters: ['leg-entanglement-escape'],
     tags: ['leg-lock', 'advanced', 'competition'],

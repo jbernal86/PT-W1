@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import { ALL_DEMOS } from '../demos';
 import { arm, change, on, pose } from '../demos/author';
@@ -11,6 +11,9 @@ import { newCapsules, updateCapsules } from './collide';
 import { newSolved, solvePair } from './pose';
 import { BONE_INDEX, buildRig, DEFAULT_BODY } from './skeleton';
 import { validateDemo } from './validate';
+
+// each case plans whole clips, which takes seconds on a busy machine; the default limit of 5 s is for quick unit tests
+vi.setConfig({ testTimeout: 60_000 });
 
 const old = (id: string) => (saved as unknown as TechniqueDemo[]).find((d) => d.id === id)!;
 const now = (id: string) => ALL_DEMOS.find((d) => d.id === id)!;

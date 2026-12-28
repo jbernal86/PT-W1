@@ -9,6 +9,7 @@ import {
   OUTCOME_LABEL, POSITION_LABEL, SESSION_LABEL, type PositionId, type PositionOutcome, type Session, type SessionTechnique, type SessionType, type TechniqueOutcome,
 } from '../data/types';
 import { TECHNIQUES, searchTechniques, techniqueById, techniqueName } from '../data/techniques';
+import { sentenceCase } from '../ui/names';
 import { parseLog, unusedSentences, type ParsedLog } from '../logic/voiceParse';
 import {
   EARLIEST_SESSION, MAX_DURATION, MIN_DURATION, DURATION_STEP, effectiveSubs, mergeParsed, newSpeech, parseTags, pendingOutcome, pendingTechnique, resolvePending, sessionDateProblem, sessionToSave,
@@ -18,6 +19,8 @@ import { useUI } from '../app/store';
 import { Chip, Dots, DraftNote, ErrorNote, Field, Loader, Seg, Sheet, Stepper, fmtDate, useSave, useToast } from '../ui/kit';
 import { IBolt, ICheck, IClose, IDown, IEdit, IMic, ISearch } from '../ui/icons';
 import '../styles/flows.css';
+
+const shownName = (id: string) => sentenceCase(techniqueName(id));
 
 const TYPES: SessionType[] = ['class', 'open-mat', 'drilling', 'private', 'competition', 'seminar', 'solo', 'conditioning'];
 const OUTCOMES: TechniqueOutcome[] = ['learned', 'drilled', 'hit', 'attempted', 'got-caught', 'defended'];
@@ -163,7 +166,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
     const times = (n?: number) => (n && n > 1 ? ` ×${n}` : '');
     for (const t of p.techniques ?? []) {
       const have = s.techniques.find((x) => x.techniqueId === t.techniqueId);
-      rows.push({ k: 'Technique', v: `${techniqueName(t.techniqueId)} · ${OUTCOME_LABEL[t.outcome]}${times(t.count)}`, ...(have && have.outcome !== t.outcome ? { was: OUTCOME_LABEL[have.outcome] } : {}) });
+      rows.push({ k: 'Technique', v: `${shownName(t.techniqueId)} · ${OUTCOME_LABEL[t.outcome]}${times(t.count)}`, ...(have && have.outcome !== t.outcome ? { was: OUTCOME_LABEL[have.outcome] } : {}) });
     }
     for (const o of p.positionOutcomes ?? []) rows.push({ k: o.outcome === 'stuck' ? 'Stuck in' : 'Escaped from', v: `${POSITION_LABEL[o.position]}${times(o.count)}` });
     const worked = (p.positions ?? []).filter((x) => !s.positions.includes(x) && !p.positionOutcomes?.some((o) => o.position === x));
@@ -204,7 +207,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
         {isEdit && (
           <div className="fl-editing" role="note">
             <IEdit size={18} style={{ flex: 'none', color: 'var(--red)' }} />
-            <div><b>Editing {fmtDate(s.date)}, {SESSION_LABEL[s.type].toLowerCase()}.</b> Saving replaces this journal entry. Techniques you add count towards your progress; what was already counted is not counted again.</div>
+            <div><b>Editing {fmtDate(s.date)}, {SESSION_LABEL[s.type].toLowerCase()}.</b> Saving replaces this journal entry. Techniques you add count toward your progress; what was already counted is not counted again.</div>
           </div>
         )}
 
@@ -234,10 +237,10 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
           {s.techniques.map((t) => (
             <div key={t.techniqueId} className="fl-tech">
               <div className="fl-tech-h">
-                <span className="item-t grow">{techniqueName(t.techniqueId)}</span>
-                <button className="icon-btn" aria-label={`Remove ${techniqueName(t.techniqueId)}`} onClick={() => dropTech(t.techniqueId)}><IClose size={18} /></button>
+                <span className="item-t grow">{shownName(t.techniqueId)}</span>
+                <button className="icon-btn" aria-label={`Remove ${shownName(t.techniqueId)}`} onClick={() => dropTech(t.techniqueId)}><IClose size={18} /></button>
               </div>
-              <div className="fl-outcomes" role="group" aria-label={`What happened with ${techniqueName(t.techniqueId)}`}>
+              <div className="fl-outcomes" role="group" aria-label={`What happened with ${shownName(t.techniqueId)}`}>
                 {OUTCOMES.map((o) => <button key={o} type="button" className={o === 'got-caught' ? 'caught' : undefined} aria-pressed={t.outcome === o} onClick={() => setTech(t.techniqueId, { outcome: o })}>{OUTCOME_LABEL[o]}</button>)}
               </div>
             </div>
@@ -250,7 +253,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
             <div className="list">
               {results.map((t) => (
                 <button key={t.id} className="item" style={{ minHeight: 48 }} onClick={() => addTech(t.id)} disabled={s.techniques.some((x) => x.techniqueId === t.id)}>
-                  <span className="grow item-t">{t.name}</span><span className="tag">{s.techniques.some((x) => x.techniqueId === t.id) ? 'Added' : POSITION_LABEL[t.position]}</span>
+                  <span className="grow item-t">{sentenceCase(t.name)}</span><span className="tag">{s.techniques.some((x) => x.techniqueId === t.id) ? 'Added' : POSITION_LABEL[t.position]}</span>
                 </button>
               ))}
             </div>
@@ -258,7 +261,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
           {q.trim() && results.length === 0 && <p className="fl-hint">No technique matches “{q.trim()}”. Put it in the notes instead.</p>}
           {recent.length > 0 && (
             <div className="fl-recent" aria-label="Recently logged techniques">
-              {recent.map((id) => <Chip key={id} onClick={() => addTech(id)}><span>+ {techniqueName(id)}</span></Chip>)}
+              {recent.map((id) => <Chip key={id} onClick={() => addTech(id)}><span>+ {shownName(id)}</span></Chip>)}
             </div>
           )}
         </div>
@@ -303,7 +306,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
                 <div className="fl-sum">
                   {proposal.map((r, i) => <div key={i}><span className="k">{r.k}</span><span className="v">{r.was && <s>{r.was}</s>}{r.v}</span></div>)}
                 </div>
-              ) : !parsed.pending.length && !parsed.unknown.length && <p className="small muted">Nothing recognisable yet. Try phrases like “90 minutes no-gi, 5 rounds, drilled knee slice pass, got caught in a triangle choke”.</p>}
+              ) : !parsed.pending.length && !parsed.unknown.length && <p className="small muted">Nothing recognizable yet. Try phrases like “90 minutes no-gi, 5 rounds, drilled knee slice pass, got caught in a triangle choke”.</p>}
               {parsed.pending.map((p) => {
                 const a = answers[p.key];
                 const id = pendingTechnique(p, a);
@@ -316,11 +319,11 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
                     </div>
                     {!a?.skip && p.candidates.length > 1 && <>
                       <span className="fl-hint">Which one was it?</span>
-                      <div className="chips">{p.candidates.map((c) => <Chip key={c} on={id === c} onClick={() => answer(p.key, { techniqueId: c })}>{techniqueName(c)}</Chip>)}</div>
+                      <div className="chips">{p.candidates.map((c) => <Chip key={c} on={id === c} onClick={() => answer(p.key, { techniqueId: c })}>{shownName(c)}</Chip>)}</div>
                     </>}
                     {!a?.skip && (p.candidates.length === 1 || id) && <>
-                      <span className="fl-hint">What happened with {techniqueName(id!)}?</span>
-                      <div className="fl-outcomes" role="group" aria-label={`What happened with ${techniqueName(id!)}`}>
+                      <span className="fl-hint">What happened with {shownName(id!)}?</span>
+                      <div className="fl-outcomes" role="group" aria-label={`What happened with ${shownName(id!)}`}>
                         {OUTCOMES.map((o) => <button key={o} type="button" className={o === 'got-caught' ? 'caught' : undefined} aria-pressed={outcome === o} onClick={() => answer(p.key, { outcome: o })}>{OUTCOME_LABEL[o]}</button>)}
                       </div>
                     </>}
