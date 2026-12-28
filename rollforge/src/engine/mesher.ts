@@ -5,9 +5,11 @@
 // hands, so those small regions are meshed at about twice the linear resolution of the body while the mesh stays one
 // watertight surface. Everything else about surface nets is unchanged: one vertex per sign-changing cell, one quad per
 // sign-changing grid edge.
-import { BONE_INDEX, SKIN_NEIGHBOURS, BONES } from './skeleton';
+import { BONE_INDEX, SKIN_HELPERS, SKIN_NEIGHBOURS, BONES } from './skeleton';
 
 const PELVIS = BONE_INDEX.pelvis, THIGH_L = BONE_INDEX.thighL, THIGH_R = BONE_INDEX.thighR;
+/** elbows and knees: [upper bone, lower bone, the half-turning helper between them] */
+const HINGES = SKIN_HELPERS.flatMap((h, i) => (/^(elbow|knee)/.test(h.name) ? [[BONE_INDEX[h.between[0]], BONE_INDEX[h.between[1]], BONES.length + i]] : []));
 import type { BodyModel, Lens, Prim } from './bodySdf';
 
 export interface BodyMesh {
@@ -151,8 +153,9 @@ export function generateBodyMesh(model: BodyModel, voxel: number): BodyMesh {
   for (const p of prims) {
     if (p.sub) continue;
     for (let i = 0; i < 3; i++) {
-      lo[i] = p.bb ? p.bb[0][i] : p.c[i] - p.br;
-      hi[i] = p.bb ? p.bb[1][i] : p.c[i] + p.br;
+      // several shapes blended together swell past each of their own boxes, so leave the blend width around them
+      lo[i] = (p.bb ? p.bb[0][i] : p.c[i] - p.br) - p.k * 0.5;
+      hi[i] = (p.bb ? p.bb[1][i] : p.c[i] + p.br) + p.k * 0.5;
     }
     if (warped) unwarpBox(lenses, lo, hi);
     for (let i = 0; i < 3; i++) {
@@ -396,6 +399,7 @@ export function generateBodyMesh(model: BodyModel, voxel: number): BodyMesh {
       ws.push([b, wgt]);
     }
     if (best === PELVIS || best === THIGH_L || best === THIGH_R) hipBlend(ws, x, y, model.rig.rest.thighL, model.rig.s);
+    for (const [upper, lower, half] of HINGES) if (best === upper || best === lower) hingeBlend(ws, upper, lower, half);
     ws.sort((p, q) => q[1] - p[1]);
     ws.length = Math.min(ws.length, 4);
     for (const wg of ws) sum += wg[1];
@@ -437,4 +441,19 @@ function hipBlend(ws: [number, number][], x: number, y: number, joint: readonly 
   for (const [b, w] of [[PELVIS, Math.max(0, 1 - 2 * t)], [THIGH_L, full * left], [THIGH_R, full * (1 - left)], [BONES.length, half * left], [BONES.length + 1, half * (1 - left)]]) {
     if (w * total > 0.004) ws.push([b, w * total]);
   }
+}
+
+/**
+ * Across an elbow or a knee, go from the upper bone to the lower one by way of the helper that is turned half as far: two
+ * gentle blends instead of one steep one, which keeps the joint its thickness when it is folded.
+ */
+function hingeBlend(ws: [number, number][], upper: number, lower: number, helper: number) {
+  let u = -1, l = -1;
+  for (let i = 0; i < ws.length; i++) { if (ws[i][0] === upper) u = i; else if (ws[i][0] === lower) l = i; }
+  if (u < 0 || l < 0) return;
+  const total = ws[u][1] + ws[l][1], k = ws[l][1] / total;
+  const half = k < 0.5 ? 2 * k : 2 - 2 * k;
+  ws[u][1] = total * Math.max(0, 1 - 2 * k);
+  ws[l][1] = total * Math.max(0, 2 * k - 1);
+  ws.push([helper, total * half]);
 }

@@ -3,7 +3,7 @@ import { bodyKey, buildBody, HAIR_STYLES, hairline, type OutfitParams } from './
 import { generateBodyMesh, warpPoint } from './mesher';
 import { Quaternion, Vector3 } from 'three';
 import { halfTurn } from './athlete';
-import { BONES, BONE_INDEX } from './skeleton';
+import { BONES, BONE_INDEX, SKIN_HELPERS } from './skeleton';
 
 const GI: OutfitParams = { attire: 'gi', sleeves: 'short', bottoms: 'shorts', hair: 'short' };
 const BODY = { sex: 'm' as const, height: 1.8, build: 0 };
@@ -81,6 +81,15 @@ describe('body mesh', () => {
     for (let i = 1; i < thigh.length; i++) { expect(thigh[i]).toBeGreaterThanOrEqual(thigh[i - 1] - 0.02); expect(thigh[i] - thigh[i - 1]).toBeLessThan(0.6); }
   });
 
+  it('goes round elbows and knees through their half-turning bones', () => {
+    for (const name of ['elbowL', 'elbowR', 'kneeL', 'kneeR']) {
+      const bone = BONES.length + SKIN_HELPERS.findIndex((h) => h.name === name);
+      let most = 0;
+      for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (mesh.skinIndex[i * 4 + k] === bone) most = Math.max(most, mesh.skinWeight[i * 4 + k]);
+      expect(most).toBeGreaterThan(0.6);
+    }
+  });
+
   it('halves a deep hip bend the short way: half a turn never jumps', () => {
     const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), pelvis = new Quaternion().setFromAxisAngle(Z, 0.7), D = Math.PI / 180;
     let last: Quaternion | null = null;
@@ -100,6 +109,22 @@ describe('body mesh', () => {
     expect(hi).toBeGreaterThan(1.76);
     expect(hi).toBeLessThan(1.86);
   });
+});
+
+describe('grid bounds', () => {
+  // shapes blended together swell past each of their own boxes; a grid that stops at the boxes cuts a hole there
+  // (it showed as a hole in the back of the head, at high quality only)
+  it('closes the whole surface at the finest quality', () => {
+    const mesh = generateBodyMesh(buildBody(BODY, { attire: 'nogi', sleeves: 'long', bottoms: 'spats', hair: 'none' }), 0.0065);
+    const n = mesh.position.length / 3, edges = new Map<number, number>();
+    for (let i = 0; i < mesh.index.length; i += 3) for (let e = 0; e < 3; e++) {
+      const a = mesh.index[i + e], b = mesh.index[i + ((e + 1) % 3)], k = a < b ? a * n + b : b * n + a;
+      edges.set(k, (edges.get(k) ?? 0) + 1);
+    }
+    let open = 0;
+    for (const c of edges.values()) if (c !== 2 && c !== 4) open++;
+    expect(open).toBe(0);
+  }, 30000);
 });
 
 describe('grid lenses', () => {

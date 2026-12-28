@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { BONES, BONE_INDEX, SKIN_BONES, SKIN_HELPERS, buildRig, type BodyParams, type Rig } from './skeleton';
 import { bodyKey, buildBody, FACE, HAIR_STYLES, type OutfitParams } from './bodySdf';
+import { SKIN_GLSL } from './skinShader';
 import { generateBodyMesh, type BodyMesh } from './mesher';
 import { newSolved, type SolvedAthlete } from './pose';
 import { BELT_COLORS, isStylisedSkin, type AthleteLook } from './looks';
@@ -122,6 +123,7 @@ uniform vec2 uBendHip;
 uniform float uFootX;
 varying vec4 vG; varying vec4 vX; varying vec3 vRest;
 float rfFoldH, rfCloth, rfSkin, rfGloss, rfHair, rfBump, rfFace;
+float rfSkinRough;
 ${FACE_GLSL}
 float rfHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float rfNoise(vec2 p) {
@@ -193,12 +195,13 @@ float rfHairline(vec3 p, float lift) {
   float ax = abs(p.x);
   float front = (p.y - 1.759 - lift) * 0.508 - (p.z - 0.0775) * 0.861 - 0.01 * smoothstep(0.03, 0.058, ax) * smoothstep(1.7, 1.74, p.y);
   float nape = p.y - 1.616 - 6.5 * ax * ax + max(0.0, p.z + 0.02) * 0.9;
-  float ear = ax > 0.05 ? length(vec2((p.y - 1.672) * 0.82, p.z + 0.007)) - 0.0285 : 1.0;
+  float ear = ax > 0.05 ? length(vec2((p.y - 1.672) * 0.82, p.z + 0.012)) - 0.0315 : 1.0;
   return rfHlMin(front, rfHlMin(nape, ear));
 }
 // 1 while a pattern of this period (meters) is comfortably resolved, 0 before it can alias
 float rfFade(float period, float px) { return clamp(period / px * 0.25 - 0.75, 0.0, 1.0); }
-float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, abs(d))) * clamp(2.6 * w / px, 0.0, 1.0); }`)
+float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, abs(d))) * clamp(2.6 * w / px, 0.0, 1.0); }
+${SKIN_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec3 p = vRest / uScale;                 // rest position on the 1.80 m reference figure
@@ -207,7 +210,7 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
   float aa = clamp(px * uScale, 0.0005, 0.004);
   float cav = vX.z;
   vec3 col = uSkin;
-  rfSkin = 1.0; rfGloss = 0.0; rfHair = 0.0; rfBump = 0.0; rfFace = 0.0; rfFoldH = 0.0;
+  rfSkin = 1.0; rfGloss = 0.0; rfHair = 0.0; rfBump = 0.0; rfFace = 0.0; rfFoldH = 0.0; rfSkinRough = 0.6;
 
   // ---- face: eyes, brows, lips and facial hair painted on the sculpt ------------------------------------
   if (p.y > 1.555 && p.y < 1.74 && p.z > -0.04) {
@@ -273,22 +276,24 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
     float yb = BROW_Y + mix(0.003, 0.0042, uFemale) * 2.0 * bt * (1.0 - bt) + mix(-0.003, -0.0012, uFemale) * (bt - 0.5);
     float bth = mix(0.0031, 0.0022, uFemale) * (0.55 + 0.45 * smoothstep(-0.02, 0.18, bt)) * (1.0 - 0.72 * smoothstep(0.4, 1.0, bt));
     float brow = (1.0 - smoothstep(bth - fpx * 0.5, bth + fpx * 0.5, abs(p.y - yb))) * smoothstep(-0.05, 0.05, bt) * (1.0 - smoothstep(0.92, 1.02, bt)) * faceM;
-    col = mix(col, uBrow, brow * 0.82);
+    float bhair = rfNoise(vec2(ax * 2100.0 + p.y * 900.0, p.y * 2600.0 - ax * 500.0));
+    col = mix(col, uBrow, brow * (0.72 + (bhair - 0.5) * 0.7 * rfFade(0.0014, px)));
+    rfBump += brow * (bhair - 0.3) * 0.00018 * rfFade(0.0014, px);
     // eyes
     vec2 e = vec2(ax - EYE_X, p.y - EYE_Y);
     float eu = e.x / EYE_W;
     float eo = max(0.0, 1.0 - eu * eu);
-    float yU = 0.0071 * pow(eo, 0.8) + 0.0007 * eu;
-    float yL = -0.0047 * eo + 0.0007 * eu;
+    float yU = (0.0052 + 0.0006 * uFemale) * pow(eo, 0.8) + 0.0007 * eu;
+    float yL = -0.004 * eo + 0.0007 * eu;
     float inEye = smoothstep(-fpx * 0.5, fpx * 0.5, min(yU - e.y, e.y - yL)) * step(abs(eu), 1.0) * faceM;
     if (abs(eu) < 1.2 && abs(e.y) < 0.012) {
-      vec3 sclera = mix(vec3(0.6, 0.56, 0.54), vec3(0.93, 0.91, 0.88), smoothstep(0.0, 0.0045, yU - e.y)) * (0.8 + 0.2 * eo);
+      vec3 sclera = mix(vec3(0.42, 0.38, 0.37), vec3(0.8, 0.77, 0.74), smoothstep(0.0, 0.0045, yU - e.y)) * (0.7 + 0.3 * eo);
       float r = length(e - vec2(0.0, 0.0006));
-      float iris = 1.0 - smoothstep(0.0064 - fpx * 0.5, 0.0064 + fpx * 0.5, r);
-      vec3 ic = mix(uIris * 1.5 + 0.03, uIris * 0.5, smoothstep(0.002, 0.0064, r));
+      float iris = 1.0 - smoothstep(0.0059 - fpx * 0.5, 0.0059 + fpx * 0.5, r);
+      vec3 ic = mix(uIris * 1.5 + 0.03, uIris * 0.5, smoothstep(0.002, 0.0059, r));
       ic = mix(vec3(0.015), ic, smoothstep(0.0026, 0.0026 + fpx, r));
       vec3 eyeCol = mix(sclera, ic, iris);
-      float hl = 1.0 - smoothstep(0.0012, 0.0012 + fpx * 0.7, length(e - vec2(0.0022 * sign(p.x), 0.0029)));
+      float hl = 1.0 - smoothstep(0.0008, 0.0008 + fpx * 0.7, length(e - vec2(0.002 * sign(p.x), 0.0022)));
       eyeCol = mix(eyeCol, vec3(1.0), hl * 0.92);
       eyeCol = mix(mix(col * 1.45 + 0.05, col * 0.38, iris), eyeCol, uInk);
       col = mix(col, eyeCol, inEye);
@@ -343,12 +348,8 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
       rfHair = max(rfHair, hairA * op);
     }
   }
-  // ---- toes: the mesh only resolves them as a scalloped edge, so the creases between them are drawn ----------
-  if (p.y < 0.06 && p.z > 0.1) {
-    float tx = ax - uFootX;
-    float toeL = rfLine(tx + 0.0192, 0.0007, px) + rfLine(tx + 0.0038, 0.0006, px) + rfLine(tx - 0.0112, 0.0006, px) + rfLine(tx - 0.0242, 0.0006, px);
-    col = mix(col, col * mix(vec3(0.5), vec3(0.5, 0.34, 0.3), uInk), min(toeL, 1.0) * 0.7 * smoothstep(0.117, 0.129, p.z));
-  }
+  // ---- skin: mottle, warmth over the joints, pores, nails, joint creases, the shadow of a shaved scalp -------
+  rfSkinDetail(p, ax, px, col);
   // creases in skin go warm and dark
   col *= mix(vec3(1.0), vec3(0.56, 0.4, 0.36), cav * 0.7 * (1.0 - rfHair));
   rfSkin = 1.0 - rfHair;
@@ -380,7 +381,10 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
       seam = max(seam, (rfLine(along - 0.474, 0.0006, px) + rfLine(along - 0.488, 0.0006, px)) * onArm);
       // jacket: yoke across the shoulder blades, hem
       seam = max(seam, rfLine(p.y - 1.4, 0.0008, px) * step(p.z, -0.03) * step(ax, uRigA.x - 0.02) * inTop * 0.7);
-      seam = max(seam, rfLine(p.y - uRigA.w - 0.014, 0.0006, px) * inTop * step(p.y, 1.0));
+      seam = max(seam, (rfLine(p.y - uRigA.w - 0.008, 0.0006, px) + rfLine(p.y - uRigA.w - 0.019, 0.0006, px)) * inTop * step(p.y, 1.0));
+      // the thick hem stands off the trousers and shades them, so the skirt of the jacket reads against cloth of one colour
+      float under = (uRigA.w - p.y) / 0.026;
+      cloth *= 1.0 - 0.34 * step(0.0, under) * (1.0 - clamp(under, 0.0, 1.0)) * step(ax, 0.24);
       // trousers: knee reinforcement, outer leg seam, cuff stitching
       float leg = inBottom * (1.0 - inTop);
       seam = max(seam, (rfLine(p.y - 0.66, 0.0007, px) + rfLine(p.y - 0.345, 0.0007, px)) * step(-0.005, p.z) * leg);
@@ -394,6 +398,7 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
       cloth = mix(cloth, uTrim, pipe);
       seam = max(seam, rfLine(vG.x - 0.008 * uScale, 0.0005 * uScale, aa) * inTop * 0.6);
       seam = max(seam, rfLine(vG.y - 0.01 * uScale, 0.0005 * uScale, aa) * inBottom * (1.0 - inTop) * 0.6);
+      rfKit(p, ax, px, aa, inTop, inBottom, cloth, seam);
     }
     // folds: relief for the light, plus a little shade in the valleys so they also read in flat light. Not on the lapel band.
     vec3 aq = vec3(ax - uRigA.x - along * 0.70710678, p.y - uRigA.y + along * 0.70710678, p.z + 0.014);
@@ -421,7 +426,12 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
         }
       }
       rank = mix(rank, bar, inBar);
-    } else if (uGi > 0.5) {
+    } else if (uGi < 0.5) {
+      // the elastic waistband: a stitched channel top and bottom
+      float rows = (rfLine(p.y - 1.0185, 0.0006, px) + rfLine(p.y - 1.0415, 0.0006, px) + rfLine(p.y - 1.0235, 0.0004, px));
+      rank = mix(rank * 0.93, rank * 0.62, min(rows, 1.0));
+      rfBump -= rows * 0.0004;
+    } else {
       // rows of stitching along the belt
       float bl = dot(rank, vec3(0.3, 0.6, 0.1));
       float rows = (rfLine(abs(p.y - 1.036) - 0.0075, 0.0005, px) + rfLine(abs(p.y - 1.036) - 0.015, 0.0005, px)) * step(abs(p.y - 1.036), 0.022) * step(p.z, 0.125);
@@ -443,7 +453,7 @@ float rfLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, a
   diffuseColor.rgb = col;
 }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = mix(mix(0.6, 0.74, rfHair), mix(0.9, 0.94, uGi), rfCloth);
+roughnessFactor = mix(mix(rfSkinRough, 0.74, rfHair), mix(0.64, 0.94, uGi), rfCloth);
 roughnessFactor = mix(roughnessFactor, 0.16, rfGloss);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
@@ -462,7 +472,10 @@ roughnessFactor = mix(roughnessFactor, 0.16, rfGloss);`)
   float wrap = saturate((ndl + 0.5) / 1.5) - saturate(ndl);
   outgoingLight += rfSkin * diffuseColor.rgb * vec3(1.0, 0.44, 0.32) * wrap * uWrap;
   // skin and cloth are matte: keep most of the direct specular for eyes, lips and nothing else
-  outgoingLight -= reflectedLight.directSpecular * max(rfSkin * 0.55, rfCloth * 0.7) * (1.0 - rfGloss);
+  outgoingLight -= reflectedLight.directSpecular * max(rfSkin * 0.5, rfCloth * mix(0.45, 0.75, uGi)) * (1.0 - rfGloss);
+  // lycra has a soft sheen where it turns away from the eye: it is what shows the form of a black rash guard
+  float turn = 1.0 - saturate(dot(rfN, rfV));
+  outgoingLight += rfCloth * (1.0 - uGi) * turn * turn * (diffuseColor.rgb * 0.3 + vec3(0.016, 0.018, 0.023)) * (0.55 + 0.45 * saturate(rfN.y + 0.4));
   vec3 rimCol = mix(uRim, uRim * (diffuseColor.rgb * 1.5 + 0.12), rfSkin * 0.85);
   // cloth is matte: its rim takes the cloth's own color, so black stays black instead of going glossy
   rimCol = mix(rimCol, uRim * (diffuseColor.rgb * 1.1 + 0.05), rfCloth);
@@ -686,7 +699,9 @@ export class Athlete {
     SKIN_HELPERS.forEach((h, i) => {
       const bone = this.bones[BONES.length + i];
       bone.position.copy(s.pos[BONE_INDEX[h.at]]);
-      halfTurn(s.quat[BONE_INDEX[h.between[0]]], s.quat[BONE_INDEX[h.between[1]]], bone.quaternion);
+      // a hip has to be halved the long way round (see halfTurn); a hinge never turns far enough to need it
+      if (h.between[0] === 'pelvis') halfTurn(s.quat[BONE_INDEX.pelvis], s.quat[BONE_INDEX[h.between[1]]], bone.quaternion);
+      else bone.quaternion.copy(s.quat[BONE_INDEX[h.between[0]]]).slerp(s.quat[BONE_INDEX[h.between[1]]], 0.5);
     });
     this.group.updateMatrixWorld(true);
     // 0 for a straight joint, 1 when the two bones are folded together (rest bones: arms along ±45°, legs down)
