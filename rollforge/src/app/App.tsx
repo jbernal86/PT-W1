@@ -22,6 +22,7 @@ const Lab = lazy(() => import('../screens/Lab').then((m) => ({ default: m.Lab })
 const Train = lazy(() => import('../screens/Train').then((m) => ({ default: m.Train })));
 const Progress = lazy(() => import('../screens/Progress').then((m) => ({ default: m.Progress })));
 const Settings = lazy(() => import('../screens/Settings').then((m) => ({ default: m.Settings })));
+const Positions = lazy(() => import('../screens/study/Positions').then((m) => ({ default: m.Positions })));
 const BeforeClass = lazy(() => import('../screens/study/BeforeClass').then((m) => ({ default: m.BeforeClassScreen })));
 const WhatWentWrong = lazy(() => import('../screens/study/WhatWentWrong').then((m) => ({ default: m.WhatWentWrong })));
 // Feature modules. Resolved through a glob so the shell still boots if one of them is absent from a build.
@@ -94,6 +95,7 @@ function Screen({ parts, query }: { parts: string[]; query: URLSearchParams }) {
     case 'learn':
       if (b === 't' && c) return <TechniqueDetail id={c} />;
       if (b === 'curriculum') return <Curriculum />;
+      if (b === 'positions') return <Positions id={c} query={query} />;
       return <Learn query={query} />;
     case 'lab':
       if (b === 'editor') return <Editor parts={parts} query={query} />;

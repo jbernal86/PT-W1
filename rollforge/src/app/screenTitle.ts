@@ -11,7 +11,7 @@ const SUB: Record<string, string> = { '/train/review': 'Review', '/train/quiz': 
 
 /** Pages that have a name of their own, beside the section's. The first match counts. */
 const PAGES: [RegExp, string][] = [
-  [/^\/learn\/t\//, 'Technique'], [/^\/learn\/curriculum/, 'Study plan'], [/^\/lab\/editor/, 'Editor'], [/^\/train\/s\//, 'Session'], [/^\/train\/collections\//, 'Collection'],
+  [/^\/learn\/t\//, 'Technique'], [/^\/learn\/curriculum/, 'Study plan'], [/^\/learn\/positions\/./, 'Position'], [/^\/learn\/positions/, 'Positions'], [/^\/lab\/editor/, 'Editor'], [/^\/train\/s\//, 'Session'], [/^\/train\/collections\//, 'Collection'],
   [/^\/train\/wrong\/./, 'Problem'], [/^\/train\/wrong/, 'What went wrong'], [/^\/train\/next/, 'Before class'],
   [/^\/progress\/coach/, 'Coach'], [/^\/game\/./, 'Game plan'],
   [/^\/compete\/timer/, 'Round timer'], [/^\/compete\/sim/, 'Simulator'], [/^\/compete\/rules/, 'Rulesets'], [/^\/compete\/t\//, 'Tournament'],

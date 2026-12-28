@@ -116,7 +116,7 @@ export function Learn({ query }: { query: URLSearchParams }) {
 
   return (
     <div className={duo ? 'page wide duo' : 'page'}>
-      <PageHeader title="Library" actions={<a className="btn sm" href={href('/learn/curriculum')}>Study plan</a>} />
+      <PageHeader title="Library" actions={<><a className="btn sm" href={href('/learn/positions')}>Positions</a><a className="btn sm" href={href('/learn/curriculum')}>Study plan</a></>} />
 
       <div className="duo-list" ref={listEl}>
       <div className="stack">
