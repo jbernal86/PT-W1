@@ -14,7 +14,8 @@ Written to be read before trusting the app with anything that matters. Nothing h
   mount, the Americana, the rear naked choke (withheld) and the scissor sweep.
 - **Five demos are known to be wrong somewhere** and say so in their data (`beingCorrected`). The rear naked choke (arms
   pass through both athletes and the choking arm leaves the neck) is the worst, so its animation is withheld in the
-  player. The Americana is clean on ten of the eleven body pairs and still passes through with two very big athletes.
+  player. The Americana has no check errors on ten of the eleven body pairs, but the arm going under still overlaps the partner's
+  arm and chest (visible on close looks), and it goes through the chest with two very big athletes.
   The scissor sweep has hands that sink in or snap round on some body pairs, back control has overlapping arms on several,
   and in closed guard one hand sinks into a forearm when the bottom athlete is much more heavily built than the
   top one. Their tests

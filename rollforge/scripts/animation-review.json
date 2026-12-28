@@ -34,8 +34,8 @@
     "views": "eight views and grip close-ups over twelve moments, and the phone player, gi and no-gi",
     "research": "docs/research/americana-from-mount.md",
     "defects": [
-      "The threading arm passes into the partner's chest or upper arm as the lock opens (9.2 s) and, on smaller partners, as it closes (4.4 s)",
-      "On two big builds the pinning forearm comes off the head at 3.6 s",
+      "The threading arm overlaps the partner's arm and chest as it goes under (4.3 to 5.4 s), a warning on the reference pair",
+      "On two big builds the arm goes through the chest (5.5 s), the pinning forearm comes off the head (3.6 s) and the hands sink into each other (9.0 s)",
       "The arm going under the partner's upper arm is hard to see from the chosen views",
       "Thumb position cannot be judged on these hands",
       "The attacker takes the wrist with one hand; some sources add the second hand at the elbow",
@@ -80,7 +80,7 @@
       "The tipped partner's free arm lifts beside the head in a way no one would choose",
       "The scissoring action of the legs is hard to read from the front"
     ],
-    "corrections": ["Refitted over all eleven body pairs: one check error left", "Marked as being corrected"]
+    "corrections": ["Refitted over all eleven body pairs; errors remain on several of them", "Marked as being corrected"]
   },
   "tech-hip-escape": {
     "seen": "2026-12-28",
