@@ -5,6 +5,7 @@ import type { Profile, Rank, Session, StudyNote, TechniqueProgress } from '../da
 import { blankSession } from '../data/actions';
 import { afterClass, beforeClass, forgottenTechniques, suggestedQuestions, todaysFocus, weaknessAnalysis, weeklyObjective, type TrainingInput } from './training';
 import { barredForYouth, suggestGate } from './youth';
+import { recommend } from './coach';
 
 // Wednesday 20 May 2026
 const NOW = new Date(2026, 4, 20, 12);
@@ -49,6 +50,16 @@ describe('today’s focus', () => {
     const { focus } = todaysFocus(input({ sessions: [session('a', 4, stuck('turtle')), session('b', 2, stuck('turtle'))] }), NOW);
     expect([focus.source, focus.position]).toEqual(['position', 'turtle']);
     expect(focus.evidence).toContain('2 of your last 2');
+  });
+
+  it('still has something honest to say when nothing points anywhere', () => {
+    // everything rated reliable and not due, one tidy session: the coach itself has no suggestion
+    const data = input({ sessions: [session('a', 1)], progress: TECHNIQUES.map((t) => rated(t.id, 'reliable', '2027-01-01T00:00:00')), profile: { ...profile(), weeklyTarget: 1 } });
+    expect(recommend(data, NOW)).toEqual([]);
+    const { focus } = todaysFocus(data, NOW);
+    expect(focus.title.length).toBeGreaterThan(5);
+    expect(beforeClass(data, NOW).focus).toEqual(focus);
+    expect(weeklyObjective(data, NOW).title.length).toBeGreaterThan(5);
   });
 
   it('falls back to the coach and makes nothing up with an empty journal', () => {

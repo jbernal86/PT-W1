@@ -61,7 +61,8 @@ export function resurface(input: { notes: StudyNote[]; sessions: Session[]; tech
     if (note.techniqueId) match(c.techniques.get(note.techniqueId), 4);
     if (note.planId) match(c.plans.get(note.planId), 3);
     if (note.problemId) match(c.problems.get(note.problemId), 3);
-    if (note.position) match(c.positions.get(note.position), 5);
+    const at = note.position ? c.positions.get(note.position) : undefined;
+    match(at, at?.includes('where you got stuck') ? 5 : 3);
     if (!score && note.techniqueId) { const t = byId.get(note.techniqueId); if (t) match(c.positions.get(t.position), 2); }
     const age = dayDiff(parseDate(note.createdAt), input.now);
     if (due) { reasons.unshift('the date you set has arrived'); score += 10; }

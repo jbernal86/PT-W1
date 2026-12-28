@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CURRICULUM } from '../data/curriculum';
 import { TECHNIQUES } from '../data/techniques';
 import { loadMyGame, saveMyGame } from '../data/actions';
-import { wipeAll } from '../data/backup';
+import { exportBackup, importBackup, validateBackup, wipeAll, type CheckedBackup } from '../data/backup';
 import type { GameEdge, GameNode, GamePlan, Rank, Session, TechniqueProgress } from '../data/types';
 import { emptyMyGame, gameOptions, myGameView, normalizeMyGame, planGaps, plansFor, type MyGame } from './myGame';
 import { suggestGate } from './youth';
@@ -29,6 +29,12 @@ describe('the stored choices', () => {
   it('round-trips through the device and survives a backup as an ordinary setting', async () => {
     await saveMyGame({ ...emptyMyGame(), guard: 'closed-guard', submissions: ['triangle-choke'] });
     expect(await loadMyGame(TECHNIQUES)).toMatchObject({ guard: 'closed-guard', submissions: ['triangle-choke'], updatedAt: expect.any(String) });
+    const stored = await loadMyGame(TECHNIQUES);
+    const checked = validateBackup(JSON.parse(JSON.stringify(await exportBackup()))) as CheckedBackup;
+    expect([checked.ok, checked.skipped, checked.trimmed]).toEqual([true, [], []]);
+    await wipeAll();
+    await importBackup(checked.file, 'replace');
+    expect(await loadMyGame(TECHNIQUES)).toEqual(stored);
   });
 });
 

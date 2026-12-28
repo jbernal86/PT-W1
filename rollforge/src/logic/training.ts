@@ -115,6 +115,13 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
       });
     }
   }
+  if (!found.length) {
+    // the coach has nothing to say either: say that, rather than invent something
+    found.push({
+      source: 'coach', title: 'Log your next session', why: 'Nothing in your log points to one thing to work on right now.',
+      evidence: `${s_(recent.length, 'mat session')} logged in the last ${ANALYSIS_DAYS} days.`, n: recent.length, confidence: confidenceFromN(recent.length), techniques: [],
+    });
+  }
   return { focus: found[0], also: found.slice(1, 3) };
 }
 

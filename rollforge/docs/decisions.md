@@ -4,6 +4,14 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-28 | Today's focus is one thing: what you said you would work on next (up to 30 days), else what repeats in your last 6 mat sessions, else the coach | The research ranked one focus above a list; your own words beat anything inferred |
+| 2026-12-28 | The weekly aim is chosen from what was known when the week began | An aim that changes after each entry cannot be followed |
+| 2026-12-28 | Positional and mistake quizzes take their wrong answers from other positions, or from the same record's key details and steps | A wrong option that is also true teaches the wrong thing |
+| 2026-12-28 | "What happens next" asks for the recorded reaction and lists follow-ups without pairing them | No record says which follow-up answers which reaction |
+| 2026-12-28 | Asking to review an unrated technique marks it "introduced" | The review queue leaves out "unseen", so the request would otherwise do nothing |
+| 2026-12-28 | My Game is one setting (`kv` key `myGame`), not a new table | One row, already covered by backup and restore |
+| 2026-12-28 | Stored data version 2 adds `notes` and `collections` tables and optional fields; older backups are read with them empty | Bookmarks, questions and review lists have no home in the old tables |
+| 2026-12-28 | Guidance per study level is written apart from the technique list and labelled suggested | It is our own draft text, not a federation's or an academy's syllabus |
 | 2026-12-28 | Back-control hooks are held by name: each ankle and toe against the inner side of the thigh on that side, each knee beside that hip, for the whole clip | Both feet sat on the belly and every check passed: nothing said where a hook goes |
 | 2026-12-28 | The scissor sweep opens with a side camera and each step picks the side that shows its leg | From behind the bottom player their head filled the frame and hid the guard |
 | 2026-12-28 | A locked arm says which of the partner's arms it goes under (`under` on the arm), and both the planner and the checks use it | A figure-four drawn with the forearm over the arm passed every collision check and taught the wrong lock |

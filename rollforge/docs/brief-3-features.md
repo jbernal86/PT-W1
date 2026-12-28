@@ -134,4 +134,142 @@ the functions to call are listed at the end.
 | Belt recommendation | exists (`Technique.level`) |
 | Stripe recommendation | missing as a lookup |
 
-<!-- ADDED -->
+
+## Added on 28 December 2026 (data and logic only, tested; no screen shows it yet)
+
+All new text is draft study text written for ROLLFORGE, not reviewed by an instructor. "Now" below means the data and the
+function exist and have unit tests; it becomes visible only when a screen calls it.
+
+### §12 The questions, and what answers each
+
+| Question | Call |
+|---|---|
+| What should I work on tonight? | `todaysFocus(input, now)` |
+| What did my instructor show me last class? | `beforeClass(input, now).lastSession`, `.questions`; `resurface(...)` |
+| Why do I keep getting stuck here? | `rankProblems(...)`, `problemPlan(id, input)`, `explorePosition(position, side, input)` |
+| What should I do when they counter? | `explorePosition(...).reactions` / `.followUps`, `relatedTechniques(id, input)` |
+| What am I neglecting? | `weaknessAnalysis(input, now)`, `myGameView(input).gaps` |
+| What have I forgotten? | `forgottenTechniques(input, now)`, `dueForReview(...)` (existing) |
+| What should I know at my level? | `levelView(stageId, input)` |
+| What should I review before next class? | `beforeClass(input, now)` |
+| How is my game developing? | `myGameView(input)`, `weaknessAnalysis(input, now).worked` |
+
+### §13 What went wrong
+
+| Bullet | Now | Where |
+|---|---|---|
+| The eight problems of the brief | added | `data/problems.ts` `PROBLEMS` |
+| Defensive concepts, positional understanding | added | each `Problem` (`concepts`, `understanding`) |
+| Techniques, common mistakes, drills, demonstrations | added | `problemPlan()`: from the existing records; `demoIds` only where a demo exists |
+| Questions for the instructor | added | each `Problem.questions` |
+| Personalized review plan | added | `problemPlan().steps` (now, next class, ask, after class, later) |
+| Real history with sample sizes | added | `problemEvidence()`, `sampleLine()`, `rankProblems()` over 90 days |
+| Saving what went wrong | added | `Session.problems` (picked); `problemsInSession()` also reads what the entry already says |
+
+### §14 Position explorer
+
+| Bullet | Now | Where |
+|---|---|---|
+| Every listed position, top and bottom (plus standing and leg entanglement) | added | `data/positionGuide.ts`, `explorerPositions(rank)` |
+| Priorities | added (authored draft text) | `PositionView.priorities` |
+| Transitions, threats, defenses, escapes, sweeps, improvements, submissions, related | added | `explorePosition()`, built from technique records |
+| Opponent reactions and follow-ups | added | `reactions`, `followUps` |
+| Demonstrations | partly | `demoIds`; only the existing 10 demos |
+| Butterfly guard technique of its own | missing | priorities are written; the records have no butterfly-guard technique beyond those listed under it |
+
+### §15 My game
+
+| Bullet | Now | Where |
+|---|---|---|
+| Starting position, guard, passing, controls, escapes, submissions, strongest and weakest | added | `MyGame`, `gameOptions()`, `loadMyGame()`, `saveMyGame()` (kv key `myGame`) |
+| What the log shows beside your own answer | added | `myGameView().strongest.log` / `.weakest.log` with counts |
+| Reliable and developing techniques | added | `myGameView().reliable` / `.developing` |
+| Missing connections, gaps | added | `myGameView().gaps`, `planGaps(plan, techniques)` |
+| Separate plans for gi, no-gi, competition, open mat, objectives | added | `GamePlan.context`, `.objective`; `plansFor()`, `PLAN_CONTEXT_LABEL` |
+| Visual game tree | existed | `screens/gameplan/` |
+
+### §16 Curriculum
+
+| Bullet | Before | Now |
+|---|---|---|
+| Adult white to black, stripes 0–4 (black 0); youth separate | exists | unchanged |
+| Fundamental concepts, positional understanding, defensive and offensive development, movement, priorities | missing (only `focus` lines) | added: `data/curriculumGuide.ts`, `levelView().sections` |
+| Suggested techniques, suggested milestones | exists | `levelView().techniques` / `.milestones`; one milestone added to `adult:white:2` and `youth:yellow:0` |
+| Common mistakes, review material | missing per level | added: `levelView().mistakes` / `.review` (youth review only from youth levels) |
+| Academy customisation | partly (add a text item) | added: `addOwnItem()` (text or technique, filed under a part), `setItemHidden()` |
+| Official and suggested kept apart; never award rank | exists | `levelView().official` / `.legality` are separate from suggestions; tests forbid promotion wording |
+
+### §17 Journal
+
+| Bullet | Before | Now |
+|---|---|---|
+| Quick log fields: gi/no-gi, duration, rounds, techniques, what worked, what went wrong | exists | `Session.problems` added for "what went wrong" |
+| What to work on next | missing | added: `Session.next`, `.nextTechniqueIds`; `nextFocusFromText()` offers it from typed or dictated notes |
+| Under 30 seconds, details optional | exists | `screens/QuickLog.tsx` (not re-timed here) |
+| Voice entry | exists | `logic/voiceParse.ts` |
+| Links to techniques, animation steps, positions, plans, sessions, review queue | missing | added: `StudyNote`, `addNote()`, `Session.planId` / `.previousSessionId`, `previousSessions()`, `queueForReview()` |
+| Bookmark a moment with a question | missing | added: `addNote({kind: 'bookmark', moment: {demoId, step, time}})`, `bookmarksFor()` |
+| Resurface before the next relevant session | missing | added: `resurface()` |
+
+### §18 Recommendations (`logic/training.ts`)
+
+| Bullet | Before | Now |
+|---|---|---|
+| Today's focus | partly | added: `todaysFocus()`: your own "next" first, then what repeats in your last 6 mat sessions, then the coach |
+| Before-class review | missing | added: `beforeClass()` |
+| After-class reflection | missing | added: `afterClass()` |
+| Weekly objective | missing | added: `weeklyObjective()` (fixed for the week) |
+| Forgotten techniques | partly | added: `forgottenTechniques()` (45 days) |
+| Weakness analysis | partly | added: `weaknessAnalysis()` (90 days, says when under 5 sessions) |
+| Questions for the instructor | missing | added: `suggestedQuestions()` |
+| Grounded, with counts, no filler | exists | every result carries `evidence`, `why` or `n` |
+
+### §19 Learning features
+
+| Bullet | Before | Now |
+|---|---|---|
+| Step-by-step, slow motion, looping, arrows, transparent athlete | exists | unchanged |
+| Freeze-frame explanations | partly | unchanged (player) |
+| Personal bookmarks | missing | added (§17) |
+| Grip identification | partly | added: `gripGuide(demoId)`, quiz kind `grips` |
+| Common mistake comparisons | partly | added: `mistakeComparison()`, quiz kind `spot-the-mistake`. No animation of a mistake exists |
+| Positional quizzes | partly | added: quiz kind `position-answer` |
+| Technique recognition | partly | unchanged (`identify`) |
+| What happens next | exists (game plans) | added: quiz kind `what-happens-next` |
+| Spaced repetition | exists | unchanged |
+| Review collections | missing | added: `createCollection()` and the rest of `data/notes.ts` |
+| Related techniques | partly | added: `relatedTechniques()` |
+
+### §7 fields used here
+
+`recommendedStages(techniqueId, curriculum)` gives the first adult and youth stage that suggests studying a technique.
+
+## For the screens
+
+Read the rows with the tables of `data/db.ts` (`sessions`, `progress`, `reviews`, `notes`, `collections`, `curriculumMarks`,
+`gamePlans`, `profile`), write through `data/actions.ts` and `data/notes.ts`.
+
+| Screen need | Call |
+|---|---|
+| Home / before class | `beforeClass(input, now)`, `weeklyObjective(input, now)`; `TrainingInput` = the coach's `CoachInput` plus `notes` |
+| After saving a session | `afterClass(input, savedSession, now)` |
+| Progress | `weaknessAnalysis`, `forgottenTechniques`, `suggestedQuestions` |
+| Log form | save `problems` (ids from `PROBLEMS`), `next`, `nextTechniqueIds`, `planId`, `previousSessionId` with `saveSession()`; `nextFocusFromText(notes, TECHNIQUES)` |
+| What went wrong | `rankProblems()` for the order, `sampleLine()`, `problemPlan(id, {rank, sessions, progress, techniques, curriculum, now})` |
+| Positions | `explorerPositions(rank)`, `explorePosition(id, 'top' \| 'bottom', {rank, techniques, curriculum, progress})` |
+| My game | `loadMyGame`, `saveMyGame`, `gameOptions`, `myGameView({game, progress, sessions, techniques, curriculum, rank, now})` |
+| Game plans | `plansFor(plans, {attire, context})`, `planGaps(plan, techniques)` |
+| Study plan | `levelView(stageId, {curriculum, techniques, marks, progress, now})`, `addOwnItem`, `setItemHidden` |
+| Technique page | `relatedTechniques`, `mistakeComparison`, `recommendedStages`, `queueForReview` |
+| Player | `addNote` (bookmark), `bookmarksFor(notes, demoId)`, `gripGuide(demoId)` |
+| Notes | `resurface`, `notesFor`, `instructorQuestions`, `editNote`, `resolveNote`, `reopenNote`, `snoozeNote`, `deleteNote`/`restoreNote`; collections likewise |
+| Quiz | `learnQuiz({techniques, rank, curriculum, count, rng: seededRng(seed), kinds?, position?})`, `LEARN_KIND_LABEL` |
+
+Show the notices that come with the results (`PROBLEM_NOTICE`, `EXPLORER_NOTICE`, `GUIDE_NOTICE`, `STUDY_NOTICE`, `youthNote`,
+`disclaimers`).
+
+## Stored data
+
+Version 2 (from 1). New tables `notes` and `collections`; new optional fields on sessions (`problems`, `next`,
+`nextTechniqueIds`, `planId`, `previousSessionId`), game plans (`context`, `objective`) and curriculum items (`section`). A
+version 1 database and a version 1 backup are read unchanged (`src/data/schema2.test.ts`).
