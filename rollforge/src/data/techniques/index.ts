@@ -38,6 +38,29 @@ const haystack = new Map<string, string>(
   TECHNIQUES.map((t) => [t.id, norm([t.name, ...(t.aka ?? []), t.category, t.position, t.summary, ...t.tags].join(' '))]),
 );
 
+/** Words only, so "Hip escape (shrimp)" and "North-south" compare as they are said. */
+const plain = (s: string) => norm(s).replace(/[^a-z0-9]+/g, ' ').trim();
+const names = new Map(TECHNIQUES.map((t) => [t.id, { name: plain(t.name), aka: (t.aka ?? []).map(plain) }]));
+
+/** How well one text answers the query: 0 exact, 1 starts with it, 2 whole words, 3 a word starts with it, 4 contains it, 5 no. */
+const fit = (text: string, q: string): number =>
+  text === q ? 0
+  : text.startsWith(q) ? (text[q.length] === ' ' ? 1 : 1.5)
+  : ` ${text} `.includes(` ${q} `) ? 2
+  : ` ${text}`.includes(` ${q}`) ? 3
+  : text.includes(q) ? 4 : 5;
+
+/** The name counts before another name for it, and both before a mention in the text. Lower is better. */
+export function searchRank(t: Technique, query: string): number {
+  const q = plain(query);
+  const n = names.get(t.id) ?? { name: plain(t.name), aka: (t.aka ?? []).map(plain) };
+  const byName = fit(n.name, q);
+  if (byName < 5) return byName;
+  if (q.split(' ').every((w) => n.name.includes(w))) return 5; // "mount armbar": all the words, in another order
+  return 6 + Math.min(5, ...n.aka.map((a) => fit(a, q)));
+}
+
+/** The one search behind the library, the log sheet and every technique picker: filters, then the best match first. */
 export function searchTechniques(f: TechniqueFilter, list: Technique[] = TECHNIQUES): Technique[] {
   const words = f.q ? norm(f.q).split(/\s+/).filter(Boolean) : [];
   const out = list.filter((t) => {
@@ -53,9 +76,9 @@ export function searchTechniques(f: TechniqueFilter, list: Technique[] = TECHNIQ
     return true;
   });
   if (words.length) {
-    // name matches first
-    const q = norm(f.q!);
-    out.sort((a, b) => Number(norm(b.name).includes(q)) - Number(norm(a.name).includes(q)) || a.name.localeCompare(b.name));
+    const rank = new Map(out.map((t) => [t.id, searchRank(t, f.q!)]));
+    // equal matches: the position itself before what is done from it, then by name
+    out.sort((a, b) => rank.get(a.id)! - rank.get(b.id)! || Number(b.category === 'position') - Number(a.category === 'position') || a.name.localeCompare(b.name));
   }
   return out;
 }

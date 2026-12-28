@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TECHNIQUES, contentStatus, isChoke, isResearchChecked, prerequisiteCycles, searchTechniques, techniqueById, validateTechniques } from './index';
+import { TECHNIQUES, contentStatus, isChoke, isResearchChecked, prerequisiteCycles, searchRank, searchTechniques, techniqueById, validateTechniques } from './index';
 import { CURRICULUM, MOVED_ITEMS, RETIRED_ITEMS } from '../curriculum';
 import idLedger from '../idLedger.json';
 import type { CurriculumStage, Technique } from '../types';
@@ -37,6 +37,28 @@ describe('technique encyclopedia', () => {
     expect(searchTechniques({ position: 'mount', category: 'escape' }).length).toBeGreaterThan(0);
     expect(searchTechniques({ q: 'zzzz-not-a-technique' })).toEqual([]);
     expect(searchTechniques({ attire: 'nogi' }).every((t) => t.attire !== 'gi')).toBe(true);
+  });
+
+  it('puts the best name match first, not the first name in the alphabet', () => {
+    const top = (q: string, n = 1) => searchTechniques({ q }).slice(0, n).map((t) => t.name);
+    for (const t of TECHNIQUES) expect(top(t.name)[0], t.name).toBe(t.name);
+    expect(top('mount', 2)).toEqual(['Mount', 'Mount to Back Take']);
+    expect(top('side control')[0]).toBe('Side control');
+    expect(top('Turtle')[0]).toBe('Turtle');
+    expect(top('half guard')[0]).toBe('Half guard');
+    expect(top('triangle')[0]).toBe('Triangle Choke'); // "Triangle defense" also starts with it, and comes second
+    expect(top('back')[0]).toBe('Back control');
+    expect(top('north south')[0]).toBe('North-south');
+    expect(top('rear naked')[0]).toBe('Rear Naked Choke');
+    expect(top('mount armbar')[0]).toBe('Armbar from Mount');
+    expect(top('  MOUNT ')[0]).toBe('Mount');
+  });
+
+  it('ranks exact, then starts with, whole word, word start, inside a word, other names, the text', () => {
+    const t = (name: string, aka: string[] = []) => ({ ...TECHNIQUES[0], id: `x-${name}`, name, aka }) as Technique;
+    const ranks = [t('Arm'), t('Arm Drag'), t('Armbar'), t('Long Arm Drag'), t('Flying Armbar'), t('Forearm Choke'), t('Kimura', ['Arm']), t('Kimura', ['Double arm lock']), t('Kimura')].map((x) => searchRank(x, 'arm'));
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    expect(new Set(ranks).size).toBe(ranks.length);
   });
 
   it('is referenced correctly by the curriculum', () => {
