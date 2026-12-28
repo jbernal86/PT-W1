@@ -255,7 +255,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   // a phone with a 3D demo opens on the title and the whole player; the tags come under it
   const first = !!demo && !wide && !pane;
   const tags = (
-    <div className={`row${first ? ' tech-tags' : ' wrap'}`} style={{ gap: 6 }}>
+    <div className={`row${first ? ' tech-tags' : ' wrap'}`} style={{ gap: 6 }} {...(first ? { role: 'group', 'aria-label': 'Type, position, attire and status', tabIndex: 0 } : {})}>
       <span className="tag">{CATEGORY_LABEL[t.category]}</span>
       <span className="tag">{POSITION_LABEL[t.position]}</span>
       <span className="tag">{t.attire === 'both' ? 'Gi + No-gi' : t.attire === 'gi' ? 'Gi' : 'No-gi'}</span>

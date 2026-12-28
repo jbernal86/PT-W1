@@ -487,6 +487,7 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 .page.has-actionbar { padding-bottom: 0; }
 .actionbar { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: var(--s-2); margin: var(--s-3) calc(var(--s-4) * -1) 0; padding: var(--s-2) var(--s-4); background: var(--ob-1); border-top: 1px solid var(--line-2); }
 .actionbar .btn { min-height: 44px; padding: 0 var(--s-4); }
+.app-main:has(.actionbar) { scroll-padding-bottom: 72px; } /* what takes keyboard focus stops above the bar, not under it */
 @media (min-width: 960px) { .actionbar { margin-left: calc(var(--s-8) * -1); margin-right: calc(var(--s-8) * -1); padding-left: var(--s-8); padding-right: var(--s-8); } }
 
 /* ---------- sticky group label inside a scrolling list ---------- */
