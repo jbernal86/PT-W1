@@ -1,8 +1,8 @@
-// One line about backing up, only when enough would be lost (logic/backupReminder.ts). "Not now" puts it off until the same
+// One line about backing up, only when enough would be lost (app/backupReminder.ts). "Not now" puts it off until the same
 // number of sessions has been logged again.
 import { href } from '../app/router';
 import { db, kvGet, kvSet, restoredFrom, useLive } from '../data/db';
-import { backupReminder, backupState, type BackupSnooze } from '../logic/backupReminder';
+import { backupReminder, backupState, type BackupSnooze } from '../app/backupReminder';
 import { useSave } from './kit';
 import { IDownload } from './icons';
 import '../styles/study.css';
