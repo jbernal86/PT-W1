@@ -85,7 +85,7 @@ export const restoreSession = (s: Session) => db.sessions.put(s);
 export function blankSession(defaults: Partial<Session> = {}): Session {
   const now = localIso();
   return {
-    id: uid(), date: now, type: 'class', attire: 'gi', durationMin: 60, rounds: 0, intensity: 3, feel: 3, techniques: [], positions: [], subsFor: 0, subsAgainst: 0,
+    id: uid(), date: now, type: 'class', attire: 'gi', durationMin: 60, rounds: 0, intensity: 0, feel: 0, techniques: [], positions: [], subsFor: 0, subsAgainst: 0,
     notes: '', tags: [], createdAt: now, updatedAt: now, ...defaults,
   };
 }

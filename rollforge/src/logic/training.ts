@@ -73,7 +73,7 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
     if (words) {
       found.push({
         source: 'stated', title: 'What you said you would work on', why: words,
-        evidence: `From your own entry, ${dayLabel(parseDate(last.date), now).toLowerCase()}.`, n: 1, confidence: 'high', techniques,
+        evidence: `From your own entry, ${dayLabel(parseDate(last.date), now)}.`, n: 1, confidence: 'high', techniques,
       });
     }
   }
@@ -131,11 +131,10 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
 // Before class
 
 /**
- * The technique the main button opens. A focus that lives elsewhere in the app (Compete, the curriculum, logging) keeps that
- * button for itself: a due technique that has nothing to do with it stays in its own list further down.
+ * The technique the main button opens. Only ever one that belongs to today's focus: a due technique that has nothing to do
+ * with it stays in its own list further down.
  */
-export function techniqueToOpen(focus: Pick<Focus, 'techniques' | 'route'>, others: TechniqueRef[]): TechniqueRef | undefined {
-  if (!focus.techniques.length) return focus.route ? undefined : others.find((t) => t.demoId) ?? others[0];
+export function techniqueToOpen(focus: Pick<Focus, 'techniques'>): TechniqueRef | undefined {
   return focus.techniques.find((t) => t.demoId) ?? focus.techniques[0];
 }
 
@@ -167,8 +166,7 @@ export function beforeClass(input: TrainingInput, now: Date): BeforeClass {
       ...(focus.problemId ? { problemIds: [focus.problemId] } : {}), ...(last?.planId ? { planId: last.planId } : {}),
     },
   });
-  const candidates = [...focus.techniques, ...dueRefs, ...refs(last?.techniques.map((t) => t.techniqueId) ?? [])];
-  const technique = techniqueToOpen(focus, candidates);
+  const technique = techniqueToOpen(focus);
   return {
     focus,
     daysSinceLast: last ? Math.max(0, dayDiff(parseDate(last.date), now)) : null,

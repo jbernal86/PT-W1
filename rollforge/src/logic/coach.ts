@@ -991,7 +991,7 @@ export function ruleConsistency(ctx: RuleContext): Recommendation[] {
 // Rule 9 — recovery (training load, not medicine)
 
 export function ruleRecovery(ctx: RuleContext): Recommendation[] {
-  const week = sessionsInLastDays(ctx.sessions, ctx.now, T.recoveryWindowDays).filter((s) => Number.isFinite(s.intensity));
+  const week = sessionsInLastDays(ctx.sessions, ctx.now, T.recoveryWindowDays).filter((s) => s.intensity > 0);
   if (week.length < T.recoveryMinSessions) return [];
   const meanIntensity = week.reduce((sum, s) => sum + s.intensity, 0) / week.length;
   if (meanIntensity < T.recoveryMinMeanIntensity) return [];

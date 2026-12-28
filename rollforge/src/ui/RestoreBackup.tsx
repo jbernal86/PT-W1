@@ -11,6 +11,7 @@ export const fmtInstant = (iso: string) => (iso ? new Date(iso).toLocaleString(u
 export const DATA_ROWS = [
   ['sessions', 'Sessions'], ['progress', 'Technique states'], ['reviews', 'Reviews'], ['curriculumMarks', 'Study plan marks'],
   ['gamePlans', 'Game plans'], ['tournaments', 'Tournaments'], ['matches', 'Matches'], ['customDemos', 'Custom demos'],
+  ['notes', 'Notes, questions and bookmarks'], ['collections', 'Collections'],
 ] as const;
 
 export function RestoreBackup({ firstRun, onRestored }: {

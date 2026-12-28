@@ -183,8 +183,8 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
     if (p.attire) add('Attire', p.attire === 'gi' ? 'Gi' : 'No-gi', s.attire === 'gi' ? 'Gi' : 'No-gi');
     if (p.durationMin !== undefined) add('Duration', `${p.durationMin} min`, `${s.durationMin} min`);
     if (p.rounds !== undefined) add('Live rounds', String(p.rounds), String(s.rounds));
-    if (p.intensity !== undefined) add('Intensity', `${p.intensity} of 5`, `${s.intensity} of 5`);
-    if (p.feel !== undefined) add('How it felt', `${p.feel} of 5`, `${s.feel} of 5`);
+    if (p.intensity !== undefined) add('Intensity', `${p.intensity} of 5`, s.intensity ? `${s.intensity} of 5` : 'not rated');
+    if (p.feel !== undefined) add('How it felt', `${p.feel} of 5`, s.feel ? `${s.feel} of 5` : 'not rated');
     if (p.subsFor !== undefined) add('Subs for', String(p.subsFor), String(subs.subsFor));
     if (p.subsAgainst !== undefined) add('Subs against', String(p.subsAgainst), String(subs.subsAgainst));
     const times = (n?: number) => (n && n > 1 ? ` ×${n}` : '');
@@ -314,11 +314,11 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
 
         <div className="field">
           <div className="fl-sec"><span className="field-l">Intensity</span><span className="fl-hint">1 easy · 5 all out</span></div>
-          <Dots label="Intensity, 1 easy to 5 all out" value={s.intensity} onChange={(v) => set({ intensity: v })} />
+          <Dots label="Intensity, 1 easy to 5 all out" value={s.intensity} onChange={(v) => set({ intensity: v === s.intensity ? 0 : v })} />
         </div>
         <div className="field">
           <div className="fl-sec"><span className="field-l">How it felt</span><span className="fl-hint">1 rough · 5 great</span></div>
-          <Dots label="How it felt, 1 rough to 5 great" value={s.feel} onChange={(v) => set({ feel: v })} />
+          <Dots label="How it felt, 1 rough to 5 great" value={s.feel} onChange={(v) => set({ feel: v === s.feel ? 0 : v })} />
         </div>
 
         <div className="fl-log-sec">

@@ -656,10 +656,10 @@ function trend(sessions: Session[], pick: (s: Session) => number, lastN: number,
 
 /** Rolling mean of session intensity (1–5) over the last `lastN` sessions (default 10, rolling window 3). */
 export function intensityTrend(sessions: Session[], lastN = 10, window = 3): Trend {
-  return trend(sessions, (s) => s.intensity, lastN, window);
+  return trend(sessions, (s) => s.intensity || NaN, lastN, window);
 }
 
 /** Rolling mean of how sessions felt (1–5) over the last `lastN` sessions (default 10, rolling window 3). */
 export function feelTrend(sessions: Session[], lastN = 10, window = 3): Trend {
-  return trend(sessions, (s) => s.feel, lastN, window);
+  return trend(sessions, (s) => s.feel || NaN, lastN, window);
 }

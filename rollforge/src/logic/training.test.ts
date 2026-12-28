@@ -102,10 +102,10 @@ describe('before class', () => {
   });
 
   it('does not put an unrelated review technique beside a focus that is somewhere else', () => {
-    const due = [{ id: 'hip-escape', name: 'Hip escape (shrimp)', demoId: 'tech-hip-escape' }];
-    expect(techniqueToOpen({ techniques: [], route: '/compete/plans' }, due)).toBeUndefined();
-    expect(techniqueToOpen({ techniques: [] }, due)?.id).toBe('hip-escape');
-    expect(techniqueToOpen({ techniques: [{ id: 'x', name: 'X' }], route: '/learn/t/x' }, due)?.id).toBe('x');
+    const own = { id: 'x', name: 'X' };
+    expect(techniqueToOpen({ techniques: [own, { id: 'y', name: 'Y', demoId: 'd' }] })?.id).toBe('y');
+    expect(techniqueToOpen({ techniques: [own] })?.id).toBe('x');
+    expect(techniqueToOpen({ techniques: [] })).toBeUndefined();
     // the same rule on the whole screen: an empty journal asks for a first session, not for a due technique
     const fresh = beforeClass(input({ progress: [rated('hip-escape', 'drilling', at(1))] }), NOW);
     expect([fresh.focus.route, fresh.technique, fresh.due.total]).toEqual(['/train/log', undefined, 1]);

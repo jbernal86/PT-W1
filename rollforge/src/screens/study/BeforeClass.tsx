@@ -50,7 +50,8 @@ export function BeforeClassScreen() {
   const since = b.daysSinceLast;
   const next = b.technique
     ? { to: '/learn/t/' + b.technique.id, label: `${b.technique.demoId ? 'Watch' : 'Read'} ${sentenceCase(b.technique.name)}` }
-    : focus.route && focus.route !== '/train/log' ? { to: focus.route, label: withShownNames(focus.routeLabel ?? focus.title) } : null;
+    : focus.route && focus.route !== '/train/log' ? { to: focus.route, label: withShownNames(focus.routeLabel ?? focus.title) }
+    : focus.problemId ? { to: '/train/wrong/' + focus.problemId, label: 'Open the plan for this' } : null;
 
   return (
     <div className="page has-actionbar">

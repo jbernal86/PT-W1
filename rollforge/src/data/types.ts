@@ -226,6 +226,7 @@ export interface Session {
   /** live rounds sparred */
   rounds: number;
   /** 1–5 */
+  /** 1 to 5; 0 means not rated (the app never fills a rating in) */
   intensity: number;
   /** 1–5 how it felt */
   feel: number;

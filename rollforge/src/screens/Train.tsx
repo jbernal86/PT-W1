@@ -74,7 +74,7 @@ const SessionRow = memo(function SessionRow({ s }: { s: Session }) {
       </div>
       <div className="grow">
         <div className="item-t">{SESSION_LABEL[s.type]} · {s.attire === 'gi' ? 'Gi' : 'No-gi'}</div>
-        <div className="item-s">{s.durationMin} min{s.rounds ? ` · ${plural(s.rounds, 'round')}` : ''} · intensity {s.intensity}/5</div>
+        <div className="item-s">{s.durationMin} min{s.rounds ? ` · ${plural(s.rounds, 'round')}` : ''}{s.intensity ? ` · intensity ${s.intensity}/5` : ''}</div>
         {s.techniques.length > 0 && <div className="item-s clamp-2">{s.techniques.map((t) => shownName(t.techniqueId)).join(', ')}</div>}
         {stuck.length > 0 && <div className="item-s clamp-2">Stuck in {stuck.join(', ')}</div>}
         {s.notes && <div className="small clamp-2" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>{s.notes.slice(0, 240)}</div>}
@@ -191,8 +191,8 @@ function SessionDetail({ id }: { id: string }) {
       <div className="fl-strip" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
         <div><span className="k">Duration</span><span className="num">{s.durationMin}<small>MIN</small></span></div>
         <div><span className="k">Rounds</span><span className="num">{s.rounds}</span></div>
-        <div><span className="k">Intensity</span><span className="num">{s.intensity}<small>/ 5</small></span></div>
-        <div><span className="k">Felt</span><span className="num">{s.feel}<small>/ 5</small></span></div>
+        <div><span className="k">Intensity</span><span className="num">{s.intensity || '–'}<small>/ 5</small></span></div>
+        <div><span className="k">Felt</span><span className="num">{s.feel || '–'}<small>/ 5</small></span></div>
       </div>
       {(s.subsFor > 0 || s.subsAgainst > 0) && <p className="small muted">Submissions: {s.subsFor} for, {s.subsAgainst} against.</p>}
       {s.techniques.length > 0 && (
