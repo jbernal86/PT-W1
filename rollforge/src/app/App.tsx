@@ -7,6 +7,7 @@ import { skipToContent, useScreenTitle } from './screenTitle';
 import { IGear, IHome, ILab, ILearn, IPlus, IProgress, ITrain, Mark } from '../ui/icons';
 import { Collapsible, Loader, PageHeader, PageSkeleton, ToastHost, ToastSlot, useMedia } from '../ui/kit';
 import { StorageProblem } from '../ui/StorageProblem';
+import { AfterLogBar } from '../ui/AfterLogBar';
 import { applyUpdate, isChunkError, reloadForNewVersion, usePwa } from './pwa';
 
 // The log sheet brings every technique record and the note reader with it, so it loads when first wanted, not with the app.
@@ -234,6 +235,7 @@ export function App() {
               </Suspense>
             </Boundary>
           </main>
+          {!immersive && <AfterLogBar />}
           <ToastSlot />
         </div>
         {!rail && !immersive && tabs}

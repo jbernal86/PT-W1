@@ -19,6 +19,7 @@ import { useUI } from '../app/store';
 import { useStudy } from '../app/study';
 import { offerUndo } from '../app/undo';
 import { UndoNote } from '../ui/UndoNote';
+import { SessionStudy } from '../ui/SessionStudy';
 import { useNow } from '../app/useNow';
 import { useStoredProgress, useStoredReviews, useStoredSessions } from '../app/useCoach';
 import { ActionBar, Chip, Confirm, Empty, PageHeader, PageSkeleton, Pip, Seg, Tabs, arrowKeys, fmtDate, relDay, tabPanel, useSave, useToast } from '../ui/kit';
@@ -212,7 +213,8 @@ function SessionDetail({ id }: { id: string }) {
       {s.notes && <section className="stack tight"><div className="section-h"><h2>Notes</h2></div><p style={WRAP}>{s.notes}</p></section>}
       {s.wins && <section className="stack tight"><div className="section-h"><h2>Went well</h2></div><p style={WRAP}>{s.wins}</p></section>}
       {s.struggles && <section className="stack tight"><div className="section-h"><h2>Struggled with</h2></div><p style={WRAP}>{s.struggles}</p></section>}
-      {s.techniques.length === 0 && !s.positionOutcomes?.length && !s.notes && !s.wins && !s.struggles && <p className="fl-hint">No techniques or notes on this one yet. Edit the session to add them.</p>}
+      {s.techniques.length === 0 && !s.positionOutcomes?.length && !s.notes && !s.wins && !s.struggles && !s.problems?.length && !s.next && <p className="fl-hint">No techniques or notes on this one yet. Edit the session to add them.</p>}
+      <SessionStudy s={s} />
       <ActionBar label="Session actions">
         <button className="btn ghost danger" onClick={() => setDel(true)} aria-label="Delete session"><ITrash size={18} />Delete</button>
         <button className="btn grow" onClick={() => openLog(undefined, s.id)}><IEdit size={18} />Edit session</button>

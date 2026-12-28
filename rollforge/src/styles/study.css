@@ -22,3 +22,6 @@
 .st-two { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .st-two > .btn { flex: 1 1 130px; white-space: normal; text-align: center; padding: 0 var(--s-3); font-size: 0.875rem; letter-spacing: 0.08em; }
 .btn.st-wrap { white-space: normal; text-align: center; min-width: 0; }
+/* the line offered after logging: it takes its own space above the tabs, like the toast dock */
+.st-after { flex: none; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); padding: 6px var(--s-3); background: var(--ob-2); border-top: 1px solid var(--line-2); position: relative; z-index: 6; }
+.st-after > .btn:first-child { margin-right: auto; border-color: var(--text); }

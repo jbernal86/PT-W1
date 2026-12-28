@@ -9,6 +9,8 @@ import {
   OUTCOME_LABEL, POSITION_LABEL, SESSION_LABEL, type PositionId, type PositionOutcome, type Session, type SessionTechnique, type SessionType, type TechniqueOutcome,
 } from '../data/types';
 import { TECHNIQUES, searchTechniques, techniqueById, techniqueName } from '../data/techniques';
+import { PROBLEMS } from '../data/problems';
+import { nextFocusFromText, previousSessions } from '../logic/studyNotes';
 import { sentenceCase } from '../ui/names';
 import { parseLog, unusedSentences, type ParsedLog } from '../logic/voiceParse';
 import {
@@ -29,6 +31,17 @@ const POSITIONS: PositionId[] = ['standing', 'closed-guard', 'open-guard', 'half
 const HELD_IN: PositionId[] = ['side-control', 'mount', 'back-control', 'half-guard', 'closed-guard', 'turtle', 'knee-on-belly', 'north-south', 'front-headlock', 'leg-entanglement', 'open-guard', 'standing'];
 const HELD: { outcome: PositionOutcome; label: string }[] = [{ outcome: 'stuck', label: 'Stuck in' }, { outcome: 'escaped', label: 'Escaped from' }];
 const categoryOf = (id: string) => techniqueById(id)?.category;
+
+/** The optional links and next-time fields are left off the entry when nothing was put in them. */
+function withoutEmpty(s: Session): Session {
+  const out = { ...s };
+  if (out.next?.trim()) out.next = out.next.trim(); else delete out.next;
+  if (!out.problems?.length) delete out.problems;
+  if (!out.nextTechniqueIds?.length) delete out.nextTechniqueIds;
+  if (!out.planId) delete out.planId;
+  if (!out.previousSessionId) delete out.previousSessionId;
+  return out;
+}
 
 type Rec = { start: () => void; stop: () => void; onresult: ((e: SpeechResults) => void) | null; onend: (() => void) | null; onerror: (() => void) | null; continuous: boolean; interimResults: boolean; lang: string };
 const speechCtor = (): (new () => Rec) | null => {
@@ -75,6 +88,8 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
     for (const x of ss) for (const t of x.techniques) if (!seen.includes(t.techniqueId)) seen.push(t.techniqueId);
     return seen.slice(0, 8);
   }, [], [] as string[]);
+  const plans = useLive(() => db.gamePlans.orderBy('updatedAt').reverse().toArray(), [], []);
+  const earlier = useLive(() => db.sessions.orderBy('date').reverse().limit(40).toArray(), [], []);
 
   // everything typed or tapped is kept on this device until it is saved or discarded
   const d = useDraftState<SessionForm>(isEdit ? `log:${opened.id}` : 'log:new', start);
@@ -122,13 +137,22 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
   const dayIs = (offset: number) => s.date.slice(0, 10) === dayOf(offset).slice(0, 10);
   const dateProblem = sessionDateProblem(s.date, new Date());
 
+  const toggle = <T extends string>(list: T[] | undefined, x: T): T[] => (list?.includes(x) ? list.filter((y) => y !== x) : [...(list ?? []), x]);
+  const fromNotes = useMemo(() => nextFocusFromText(s.notes, TECHNIQUES), [s.notes]);
+  const nextChoices = [...new Set([...(s.nextTechniqueIds ?? []), ...s.techniques.map((t) => t.techniqueId)])];
+  const carriesOn = previousSessions(s, earlier, TECHNIQUES, 5);
+  // an entry already linked stays in the list even when nothing is shared any more
+  const linked = earlier.find((x) => x.id === s.previousSessionId);
+  if (linked && !carriesOn.some((x) => x.session.id === linked.id)) carriesOn.push({ session: linked, shared: [] });
+
   const save = async () => {
     if (busy.current) return; // a second tap while the first is still writing
     if (dateProblem) { toast(dateProblem); topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     busy.current = true;
     setSaving(true);
-    const ok = await write(() => saveSession(sessionToSave(d.value, new Date(), categoryOf), !isEdit, opened), isEdit ? 'Session updated' : 'Session logged');
-    if (ok) { d.done(); onClose(); return; }
+    const entry = withoutEmpty(sessionToSave(d.value, new Date(), categoryOf));
+    const ok = await write(() => saveSession(entry, !isEdit, opened), isEdit ? 'Session updated' : 'Session logged');
+    if (ok) { d.done(); if (!isEdit) useUI.setState({ afterLog: entry.id }); onClose(); return; }
     busy.current = false;
     setSaving(false);
   };
@@ -281,6 +305,13 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
           ))}
         </div>
 
+        <div className="fl-log-sec">
+          <div className="fl-sec"><span className="field-l">What went wrong</span><span className="fl-hint">Optional</span></div>
+          <div className="chips scroll" role="group" aria-label="What went wrong">
+            {PROBLEMS.map((p) => <Chip key={p.id} red on={s.problems?.includes(p.id)} onClick={() => set({ problems: toggle(s.problems, p.id) })}>{p.short}</Chip>)}
+          </div>
+        </div>
+
         <div className="field">
           <div className="fl-sec"><span className="field-l">Intensity</span><span className="fl-hint">1 easy · 5 all out</span></div>
           <Dots label="Intensity, 1 easy to 5 all out" value={s.intensity} onChange={(v) => set({ intensity: v })} />
@@ -341,6 +372,24 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
           )}
         </div>
 
+        <div className="fl-log-sec">
+          <Field label="Next time"><input className="input" placeholder="One thing to work on" value={s.next ?? ''} onChange={(e) => set({ next: e.target.value })} /></Field>
+          {fromNotes && !s.next?.trim() && (
+            <button type="button" className="btn sm st-wrap" style={{ alignSelf: 'flex-start', textTransform: 'none', letterSpacing: 0 }}
+              onClick={() => set({ next: fromNotes.text, nextTechniqueIds: [...new Set([...(s.nextTechniqueIds ?? []), ...fromNotes.techniqueIds])] })}>
+              Use from your notes: “{fromNotes.text.length > 80 ? fromNotes.text.slice(0, 79) + '…' : fromNotes.text}”
+            </button>
+          )}
+          {nextChoices.length > 0 && (
+            <div className="stack tight">
+              <span className="fl-hint">Work on again</span>
+              <div className="chips scroll" role="group" aria-label="Techniques to work on next">
+                {nextChoices.map((id) => <Chip key={id} on={s.nextTechniqueIds?.includes(id)} onClick={() => set({ nextTechniqueIds: toggle(s.nextTechniqueIds, id) })}>{shownName(id)}</Chip>)}
+              </div>
+            </div>
+          )}
+        </div>
+
         <button type="button" className="hr-label label" onClick={() => setMore(!more)} aria-expanded={more} style={{ minHeight: 44, width: '100%' }}>
           <span className="row" style={{ gap: 6 }}>{more ? 'Fewer fields' : 'More fields'}<IDown size={16} style={{ transform: more ? 'rotate(180deg)' : undefined }} /></span>
         </button>
@@ -361,6 +410,23 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
               <Field label="Instructor"><input className="input" value={s.instructor ?? ''} onChange={(e) => set({ instructor: e.target.value })} /></Field>
               <Field label="Time"><input className="input" type="time" value={s.date.slice(11, 16)} onChange={(e) => e.target.value && set({ date: s.date.slice(0, 11) + e.target.value + ':00' })} style={{ colorScheme: 'dark' }} /></Field>
             </div>
+            {(plans.length > 0 || s.planId) && (
+              <Field label="Game plan used">
+                <select className="select" value={s.planId ?? ''} onChange={(e) => set({ planId: e.target.value })}>
+                  <option value="">None</option>
+                  {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {s.planId && !plans.some((p) => p.id === s.planId) && <option value={s.planId}>A plan that is no longer there</option>}
+                </select>
+              </Field>
+            )}
+            {(carriesOn.length > 0 || s.previousSessionId) && (
+              <Field label="Carries on from" hint="An earlier session on the same thing">
+                <select className="select" value={s.previousSessionId ?? ''} onChange={(e) => set({ previousSessionId: e.target.value })}>
+                  <option value="">Nothing</option>
+                  {carriesOn.map(({ session, shared }) => <option key={session.id} value={session.id}>{`${fmtDate(session.date)} · ${shared.slice(0, 2).join(', ') || SESSION_LABEL[session.type]}`}</option>)}
+                </select>
+              </Field>
+            )}
             <Field label="Tags" hint="Comma separated"><input className="input" value={tags} onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, tags: v })); }} onBlur={() => setForm((f) => ({ ...f, tags: parseTags(f.tags).join(', ') }))} /></Field>
           </div>
         )}
