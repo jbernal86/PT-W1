@@ -840,7 +840,7 @@ export const TECHNIQUES_1: Technique[] = [
     keyDetails: [
       'Frame with the bones of the forearm and keep the elbows bent. You are holding space, not pressing.',
       'Bridge and shrimp are one movement. The knee goes into the space as it appears.',
-      'Expect to repeat it: escapes are usually won a few centimetres at a time.',
+      'Expect to repeat it: escapes are usually won a few centimeters at a time.',
       'Frames set before they settle are far easier than frames built under full weight.',
     ],
     commonMistakes: [

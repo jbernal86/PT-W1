@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { href } from '../../app/router';
 import { RULESETS, RULES_ACCESSED_ON, rulesetById, type Ruleset, type WeightClass } from '../../data/rulesets';
 import { IChevron } from '../../ui/icons';
-import { Empty, fmtDate, PageHeader } from '../../ui/kit';
+import { Empty, fmtDate, PageHeader, readableDates } from '../../ui/kit';
 import { AuthorityNote, IExternal, IScoreboard, Provenance, VerifiedTag, shortName, verificationText } from './shared';
 
 export function RulesScreen({ id }: { id?: string }) {
@@ -38,7 +38,7 @@ function RulesIndex() {
             <a className="item" key={r.id} href={href(`/compete/rules/${r.id}`)} data-testid="ruleset-item" data-verified={r.verified}>
               <div className="grow">
                 <div className="item-t">{r.name}</div>
-                <div className="item-s clamp-2">{r.edition}</div>
+                <div className="item-s clamp-2">{readableDates(r.edition)}</div>
               </div>
               <VerifiedTag ruleset={r} />
               <IChevron className="chev" size={18} />
@@ -65,7 +65,7 @@ function RulesetDetail({ r }: { r: Ruleset }) {
   const jump = (id: string) => document.getElementById(`cp-${id}`)?.scrollIntoView({ block: 'start' });
   return (
     <div className="page">
-      <PageHeader title={r.name} eyebrow="Ruleset" back={{ label: 'Rulesets', to: href('/compete/rules') }} sub={r.edition} />
+      <PageHeader title={r.name} eyebrow="Ruleset" back={{ label: 'Rulesets', to: href('/compete/rules') }} sub={readableDates(r.edition)} />
 
       <div className={`note ${r.verified ? '' : 'warn'}`} data-testid="ruleset-verification" data-verified={r.verified}>
         <div className="stack tight" style={{ minWidth: 0 }}>
@@ -89,7 +89,7 @@ function RulesetDetail({ r }: { r: Ruleset }) {
             <tbody>
               {r.scoring.map((s) => (
                 <tr key={s.id}>
-                  <td>{s.action}{s.note && <span className="sub">{s.note}</span>}</td>
+                  <td>{s.action}{s.note && <span className="sub">{readableDates(s.note)}</span>}</td>
                   <td className="n">{s.points > 0 ? `+${s.points}` : s.points}</td>
                 </tr>
               ))}
@@ -103,7 +103,7 @@ function RulesetDetail({ r }: { r: Ruleset }) {
       </RuleSection>
 
       <RuleSection id="penalties" title="Penalties" r={r}>
-        <p style={{ overflowWrap: 'anywhere' }}>{r.penalties.description}</p>
+        <p style={{ overflowWrap: 'anywhere' }}>{readableDates(r.penalties.description)}</p>
       </RuleSection>
 
       <RuleSection id="durations" title="Match length" r={r}>
@@ -136,7 +136,7 @@ function RulesetDetail({ r }: { r: Ruleset }) {
       {r.notes && (
         <section className="stack tight">
           <div className="section-h"><h2>Research notes</h2></div>
-          <p className="muted small" style={{ overflowWrap: 'anywhere' }}>{r.notes}</p>
+          <p className="muted small" style={{ overflowWrap: 'anywhere' }}>{readableDates(r.notes)}</p>
         </section>
       )}
 
@@ -176,7 +176,7 @@ function IllegalList({ r }: { r: Ruleset }) {
           {rows.map((x, i) => (
             <div className="cp-ill" key={i}>
               {x.technique}
-              {x.note && <span className="item-s" style={{ display: 'block' }}>{x.note}</span>}
+              {x.note && <span className="item-s" style={{ display: 'block' }}>{readableDates(x.note)}</span>}
             </div>
           ))}
         </div>

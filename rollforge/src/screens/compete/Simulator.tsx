@@ -9,7 +9,7 @@ import { RULESETS, matchDuration, rulesetById, type Ruleset, type ScoringAction 
 import { applyEvent, createMatch, matchRules, summary, undo, type LogEntry, type MatchEvent, type MatchState, type MatchSummary, type Side } from '../../logic/scoring';
 import { createTimer, elapsedAt, formatClock, pause, reopen, reset, resume, start, tick, type TimerState } from '../../logic/timer';
 import { IFull, IPause, IPlay, IReplay, ITrash, IUndo } from '../../ui/icons';
-import { Chip, Empty, ErrorNote, Field, Loader, Stepper, fmtDate, useToast, PageHeader } from '../../ui/kit';
+import { Chip, Empty, ErrorNote, Field, Loader, Stepper, fmtDate, useToast, PageHeader, readableDates } from '../../ui/kit';
 import { AuthorityNote, KV, Provenance, shortName, useLoad } from './shared';
 
 interface SimSetup {
@@ -350,14 +350,14 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
       {started ? (
         <div className="row between wrap panel" style={{ padding: '10px 12px' }} data-testid="sim-setup-summary">
           <div style={{ minWidth: 0 }}>
-            <div className="cond" style={{ textTransform: 'uppercase' }}>{shortName(ruleset.name)} · {formatClock(durationSec * 1000)}{setup.final ? ' · final' : ''}{setup.under15 ? ' · under 15' : ''}</div>
+            <div className="cond" style={{ textTransform: 'uppercase' }}>{shortName(ruleset.name)} · {formatClock(durationSec * 1000)}{setup.final ? ' · final' : ''}{setup.under15 ? ' · under-15 penalties' : ''}</div>
             <div className="tiny dim">{lengthLabel}</div>
           </div>
           <button className={`btn sm cp-tap${armNew ? ' danger' : ''}`} onClick={onNewMatch} data-testid="sim-new">{armNew ? 'Clear the score?' : 'New match'}</button>
         </div>
       ) : (
         <section className="panel stack" data-testid="sim-setup">
-          <div className="cp-two">
+          <div className="cp-setup">
             <Field label="Ruleset">
               <select className="select" value={setup.rulesetId} onChange={(e) => changeSetup({ rulesetId: e.target.value })} data-testid="sim-ruleset">
                 {RULESETS.map((r) => <option key={r.id} value={r.id}>{shortName(r.name)}{r.verified ? '' : ' — unverified'}</option>)}
@@ -370,6 +370,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
                 ))}
                 <option value="custom">Custom length</option>
               </select>
+              {lengthLabel.length > 30 && typeof setup.length === 'number' && <small className="tiny dim">{lengthLabel}</small>}
             </Field>
           </div>
           {setup.length === 'custom' && (
@@ -381,10 +382,11 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
           )}
           {(options.final || options.under15) && (
             <div className="chips" role="group" aria-label="Options">
-              {options.under15 && <Chip on={setup.under15} onClick={() => changeSetup({ under15: !setup.under15 })}>Under 15</Chip>}
+              {options.under15 && <Chip on={setup.under15} onClick={() => changeSetup({ under15: !setup.under15 })}>Under-15 penalties</Chip>}
               {options.final && <Chip on={setup.final} onClick={() => changeSetup({ final: !setup.final })}>Final</Chip>}
             </div>
           )}
+          {options.under15 && <p className="tiny dim" data-testid="sim-under15-note">Under-15 divisions have their own last penalty steps in this rule book. That is the age of the match division, not the youth belt system, which covers everyone under 16.</p>}
           <Provenance ruleset={ruleset} />
         </section>
       )}
@@ -452,7 +454,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
         <div className="stack">
           {sum.caveat && (
             <div className="note warn" data-testid="sim-caveat">
-              <div className="prose"><b>Not fully modeled.</b> {sum.caveats.length > 1 ? <ul style={{ marginTop: 6 }}>{sum.caveats.map((c, i) => <li key={i}>{c}</li>)}</ul> : sum.caveat}</div>
+              <div className="prose"><b>Not fully modeled.</b> {sum.caveats.length > 1 ? <ul style={{ marginTop: 6 }}>{sum.caveats.map((c, i) => <li key={i}>{readableDates(c)}</li>)}</ul> : readableDates(sum.caveat)}</div>
             </div>
           )}
           <div className="note">

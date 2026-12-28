@@ -12,43 +12,43 @@
           "action": "Takedown",
           "id": "takedown",
           "points": 2,
-          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2)."
         },
         {
           "action": "Sweep",
           "id": "sweep",
           "points": 2,
-          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2)."
         },
         {
           "action": "Knee on belly",
           "id": "knee-on-belly",
           "points": 2,
-          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2)."
         },
         {
           "action": "Guard pass",
           "id": "guard-pass",
           "points": 3,
-          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2)."
         },
         {
           "action": "Mount",
           "id": "mount",
           "points": 4,
-          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2)."
         },
         {
           "action": "Back mount",
           "id": "back-mount",
           "points": 4,
-          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2)."
+          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2)."
         },
         {
           "action": "Back control",
           "id": "back-control",
           "points": 4,
-          "note": "Position must be stabilised for 3 seconds (Rules Book art. 3.1, 2.5.2). Both heels must be between the thighs with the legs not crossed. A body triangle, crossed feet or a trapped arm earns an advantage at most (art. 4.5, 5.6.5)."
+          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2). Both heels must be between the thighs with the legs not crossed. A body triangle, crossed feet or a trapped arm earns an advantage at most (art. 4.5, 5.6.5)."
         },
         {
           "action": "Submission defense exits the match area",
@@ -594,7 +594,7 @@
           "note": "Art. 6.2.3 J. Severe foul."
         }
       ],
-      "notes": "Read from the official PDF (cover: VERSION 7.0, NOV 2026). IBJJF states the changes take effect on 2027-01-01 (https://ibjjf.com/rule-changes-2027), so v6.1 applied on the access date. Adult weight limits are not in the Rules Book; they are the division labels on official IBJJF event pages: gi lb https://ibjjf.com/events/3452/athletes-list-by-divisions, gi kg https://ibjjf.com/events/2926/results, no-gi lb https://ibjjf.com/events/3033/results, no-gi kg https://ibjjf.com/events/3313/results. Athletes weigh in once wearing the match uniform (art. 8.3.1, 8.3.3), so gi limits include the gi. null weight = no upper limit. The illegal-technique table was read visually from the page-29 graphic."
+      "notes": "Read from the official PDF (cover: VERSION 7.0, NOV 2026). IBJJF states the changes take effect on 2027-01-01 (https://ibjjf.com/rule-changes-2027), so v6.1 applied on the access date. Adult weight limits are not in the Rules Book; they are the division labels on official IBJJF event pages: gi lb https://ibjjf.com/events/3452/athletes-list-by-divisions, gi kg https://ibjjf.com/events/2926/results, no-gi lb https://ibjjf.com/events/3033/results, no-gi kg https://ibjjf.com/events/3313/results. Athletes weigh in once wearing the match uniform (art. 8.3.1, 8.3.3), so gi limits include the gi. A class without a weight has no upper limit. The illegal-technique table was read visually from the page-29 graphic."
     },
     {
       "id": "adcc",
@@ -956,7 +956,7 @@
           "note": ""
         }
       ],
-      "notes": "Official page: https://adcc-official.com/rules.html. Techniques chart: https://cdn.shopify.com/s/files/1/0679/7950/9959/files/ADCC_LEGAL_ILLEGAL_TECHNIQUES.pdf?v=1796840594. Weight classes document: https://cdn.shopify.com/s/files/1/0679/7950/9959/files/ADCC_WEIGHT_CLASSES_DIVISIONS_CATEGORIES_and_ADAVANCEMENT_RULES_11.14.26.pdf?v=1794706540. Base rules allow any leg lock including heel hooks. weightClasses lists the ADCC Open adult and masters classes (official). World Championship classes are NOT in the official PDFs: a secondary source (FloGrappling, 2024-08-16) gives men -66/-77/-88/-99/+99 kg and women -55/-65/+65 kg; treat as UNVERIFIED. ADCC Open skill levels: beginner = white belt or 0-2 years; intermediate = blue and purple or 2-4 years; advanced = brown and black or 4+ years."
+      "notes": "Official page: https://adcc-official.com/rules.html. Techniques chart: https://cdn.shopify.com/s/files/1/0679/7950/9959/files/ADCC_LEGAL_ILLEGAL_TECHNIQUES.pdf?v=1796840594. Weight classes document: https://cdn.shopify.com/s/files/1/0679/7950/9959/files/ADCC_WEIGHT_CLASSES_DIVISIONS_CATEGORIES_and_ADAVANCEMENT_RULES_11.14.26.pdf?v=1794706540. Base rules allow any leg lock including heel hooks. The weight classes listed here are the ADCC Open adult and masters classes (official). World Championship classes are NOT in the official PDFs: a secondary source (FloGrappling, 2024-08-16) gives men -66/-77/-88/-99/+99 kg and women -55/-65/+65 kg; treat as UNVERIFIED. ADCC Open skill levels: beginner = white belt or 0-2 years; intermediate = blue and purple or 2-4 years; advanced = brown and black or 4+ years."
     },
     {
       "id": "grappling-industries",
@@ -1062,7 +1062,7 @@
           "note": "Controlled suplex-style takedowns are not slams; head/neck spiking is not allowed."
         }
       ],
-      "notes": "Round-robin format (rules page https://grapplingindustries.com/rules/). Weight classes not researched (empty array = not collected, not 'none'). The technique chart's columns 2-4 are labeled with belt-color icons rather than text; the belt mapping given here is a reading of those icons. Under-18 referees may stop a match at any time, including during legal submissions."
+      "notes": "Round-robin format (rules page https://grapplingindustries.com/rules/). Weight classes not researched (an empty list means not collected, not 'none'). The technique chart's columns 2-4 are labeled with belt-color icons rather than text; the belt mapping given here is a reading of those icons. Under-18 referees may stop a match at any time, including during legal submissions."
     },
     {
       "id": "agf",
@@ -1244,7 +1244,7 @@
           "note": ""
         }
       ],
-      "notes": "Rules page https://www.americangrapplingfederation.com/rules. Weight classes not researched (empty array = not collected). Age ranges for the named youth divisions were not captured."
+      "notes": "Rules page https://www.americangrapplingfederation.com/rules. Weight classes not researched (an empty list means not collected). Age ranges for the named youth divisions were not captured."
     },
     {
       "id": "jjwl",
@@ -1400,7 +1400,7 @@
           "note": ""
         }
       ],
-      "notes": "This is the document served at the canonical rulebook URL on the access date; its title is '2023 Rules - Revised 02/01/24'. No newer edition was found. Weight classes not researched (empty array = not collected)."
+      "notes": "This is the document served at the canonical rulebook URL on the access date; its title is '2023 Rules - Revised 02/01/24'. No newer edition was found. Weight classes not researched (an empty list means not collected)."
     },
     {
       "id": "naga-nogi",
@@ -1548,7 +1548,7 @@
           "note": ""
         }
       ],
-      "notes": "Numbers were read from the rules PDF on NAGA's own site (copyright 2023, file modified 2024-07). verified is false only because the NAGA rules web pages and the 'NAGA updates for 2025' page returned HTTP 403, so it could not be confirmed that this PDF is the current edition. Weight classes not researched (empty array = not collected)."
+      "notes": "Numbers were read from the rules PDF on NAGA's own site (copyright 2023, file modified 2024-07). It is marked unverified only because the NAGA rules web pages and the 'NAGA updates for 2025' page could not be opened (HTTP 403), so it could not be confirmed that this PDF is the current edition. Weight classes not researched (an empty list means not collected)."
     },
     {
       "id": "naga-gi",
@@ -1642,7 +1642,7 @@
       ],
       "weightClasses": [],
       "illegal": [],
-      "notes": "Numbers were read from the rules PDF on NAGA's own site (copyright 2023, file modified 2024-07). verified is false only because the NAGA rules web pages and the 'NAGA updates for 2025' page returned HTTP 403, so it could not be confirmed that this PDF is the current edition. Weight classes not researched (empty array = not collected). Gi illegal-technique list not extracted (empty array = not collected)."
+      "notes": "Numbers were read from the rules PDF on NAGA's own site (copyright 2023, file modified 2024-07). It is marked unverified only because the NAGA rules web pages and the 'NAGA updates for 2025' page could not be opened (HTTP 403), so it could not be confirmed that this PDF is the current edition. Weight classes not researched (an empty list means not collected). Gi illegal-technique list not extracted (an empty list means not collected)."
     },
     {
       "id": "sjjif",
@@ -1798,7 +1798,7 @@
       ],
       "weightClasses": [],
       "illegal": [],
-      "notes": "Numbers were read from the rulebook on SJJIF's file server, which states it was last updated 2017-11-01. The current rule-book page (sjjif.com/rule-book) returned HTTP 403, so the current edition could not be confirmed: verified is false. Illegal techniques and weight classes not extracted (empty arrays = not collected)."
+      "notes": "Numbers were read from the rulebook on SJJIF's file server, which states it was last updated 2017-11-01. The current rule-book page (sjjif.com/rule-book) could not be opened (HTTP 403), so the current edition could not be confirmed and this is marked unverified. Illegal techniques and weight classes not extracted (an empty list means not collected)."
     },
     {
       "id": "sub-only-ebi",
@@ -1825,7 +1825,7 @@
       ],
       "weightClasses": [],
       "illegal": [],
-      "notes": "UNVERIFIED: all details are from secondary sources (https://digitsu.com/rulesets/ebi; https://www.sherdog.com/news/news/Eddie-Bravo-Invitational-3-Takes-Place-March-22-in-LA-Features-170Pound-Tournament-81999). Reported format: regulation is submission-only with no points. Overtime: the attacker chooses back control (seat belt with hooks) or the armbar/'spider web' position; athletes alternate attacking; up to 3 rounds; if only one athlete submits the other in a round, that athlete wins; if still level after the rounds, the faster combined escape time wins. Local sub-only events set their own values, so the app should treat this as a user-configurable template."
+      "notes": "UNVERIFIED: all details are from secondary sources (https://digitsu.com/rulesets/ebi; https://www.sherdog.com/news/news/Eddie-Bravo-Invitational-3-Takes-Place-March-22-in-LA-Features-170Pound-Tournament-81999). Reported format: regulation is submission-only with no points. Overtime: the attacker chooses back control (seat belt with hooks) or the armbar/'spider web' position; athletes alternate attacking; up to 3 rounds; if only one athlete submits the other in a round, that athlete wins; if still level after the rounds, the faster combined escape time wins. Local sub-only events set their own values, so take these values as a starting point and change them to fit the event."
     }
   ],
   "graduation": {
