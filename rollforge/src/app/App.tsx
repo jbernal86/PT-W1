@@ -7,9 +7,11 @@ import { skipToContent, useScreenTitle } from './screenTitle';
 import { IGear, IHome, ILab, ILearn, IPlus, IProgress, ITrain, Mark } from '../ui/icons';
 import { Collapsible, Loader, PageHeader, PageSkeleton, ToastHost, ToastSlot, useMedia } from '../ui/kit';
 import { StorageProblem } from '../ui/StorageProblem';
-import { QuickLog } from '../screens/QuickLog';
 import { applyUpdate, isChunkError, reloadForNewVersion, usePwa } from './pwa';
 
+// The log sheet brings every technique record and the note reader with it, so it loads when first wanted, not with the app.
+const loadQuickLog = () => import('../screens/QuickLog');
+const QuickLog = lazy(() => loadQuickLog().then((m) => ({ default: m.QuickLog })));
 const Onboarding = lazy(() => import('../screens/Onboarding').then((m) => ({ default: m.Onboarding })));
 const Home = lazy(() => import('../screens/Home').then((m) => ({ default: m.Home })));
 const Learn = lazy(() => import('../screens/Learn').then((m) => ({ default: m.Learn })));
@@ -209,7 +211,7 @@ export function App() {
               <Mark size={26} />
               {section ? <span className="title">{section}</span> : <span className="brand-word">ROLL<b>FORGE</b></span>}
             </a>
-            <button className="log-btn" onClick={() => openLog()} aria-label="Log a training session"><IPlus size={18} />LOG</button>
+            <button className="log-btn" onPointerDown={() => void loadQuickLog()} onClick={() => openLog()} aria-label="Log a training session"><IPlus size={18} />LOG</button>
             <a className="icon-btn" href={href('/settings')} aria-label="Settings"><IGear /></a>
           </header>
           {(pwa.updateReady || pwa.reloadNeeded) && (
@@ -228,7 +230,7 @@ export function App() {
           <ToastSlot />
         </div>
         {!rail && tabs}
-        {logOpen && <QuickLog />}
+        {logOpen && <Boundary resetKey="log"><Suspense fallback={null}><QuickLog /></Suspense></Boundary>}
       </div>
     </ToastHost>
   );

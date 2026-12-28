@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { RULESETS, rulesetShortName } from '../data/rulesets';
-import { varied } from './home';
+import { LIBRARY_COUNTS, varied } from './home';
+import { TECHNIQUES } from '../data/techniques';
+import { DEMO_TECHNIQUE_IDS } from '../demos';
 
 describe('varied', () => {
   const r = (id: string, kind: string) => ({ id, kind });
@@ -19,5 +21,11 @@ describe('varied', () => {
 describe('ruleset names inside a sentence', () => {
   it('every ruleset has a short name that is not its id', () => {
     for (const x of RULESETS) { expect(rulesetShortName(x.id)).not.toBe(x.id); expect(rulesetShortName(x.id).length).toBeLessThan(24); }
+  });
+});
+
+describe('the counts shown on the welcome screen', () => {
+  it('match the library and the authored demos', () => {
+    expect(LIBRARY_COUNTS).toEqual({ techniques: TECHNIQUES.length, in3D: TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length });
   });
 });

@@ -3,11 +3,9 @@
 import { useMemo, useState } from 'react';
 import { useDraftState } from '../app/useDraft';
 import { defaultProfile, saveProfile } from '../data/db';
-import { TECHNIQUES } from '../data/techniques';
-import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { upgradeProfileLooks } from '../engine/looks';
 import { GOALS, goalLabel } from '../logic/coach';
-import { libraryLine } from '../logic/home';
+import { LIBRARY_COUNTS, libraryLine } from '../logic/home';
 import { ADULT_BELTS, type Attire, type Profile, type Rank, type YouthBelt } from '../data/types';
 import { nav } from '../app/router';
 import { useUI } from '../app/store';
@@ -19,7 +17,6 @@ import { RestoreBackup } from '../ui/RestoreBackup';
 import '../styles/flows.css';
 
 const YOUTH_GROUPS: YouthBelt[] = ['white', 'grey-white', 'grey', 'grey-black', 'yellow-white', 'yellow', 'yellow-black', 'orange-white', 'orange', 'orange-black', 'green-white', 'green', 'green-black'];
-const IN_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length;
 const STEPS = ['Rank', 'Training', 'Athlete'];
 export const ATTIRE_LABEL: Record<Attire, string> = { gi: 'Gi', nogi: 'No-gi', both: 'Gi and no-gi' };
 
@@ -126,7 +123,7 @@ export function Onboarding() {
             <span className="label">Brazilian Jiu-Jitsu, in three dimensions</span>
             <h1 className="display"><span>Study it. </span><span>Drill it. </span><span>Own it.</span></h1>
           </div>
-          <p className="muted">{libraryLine(TECHNIQUES.length, IN_3D)}. Follow a belt-by-belt study plan, log training in seconds and see what to work on next.</p>
+          <p className="muted">{libraryLine(LIBRARY_COUNTS.techniques, LIBRARY_COUNTS.in3D)}. Follow a belt-by-belt study plan, log training in seconds and see what to work on next.</p>
           <div className="note"><IShield size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>Private by design.</b> No account. What you enter stays on this device unless you export a backup yourself.</div></div>
           <button className="btn primary block" onClick={() => go(1)}>Set up my profile<IArrow size={20} /></button>
           <RestoreBackup firstRun />

@@ -13,6 +13,9 @@ export function msToNextHour(d: Date): number {
 }
 
 /** One honest sentence about the library, from the real counts. */
+/** Written here so the welcome screen need not download every record to count them. A test keeps both figures true. */
+export const LIBRARY_COUNTS = { techniques: 96, in3D: 9 };
+
 export function libraryLine(total: number, in3D: number): string {
   if (in3D <= 0) return `Study ${total} written techniques`;
   if (in3D >= total) return `Rotate all ${total} techniques in 3D`;
