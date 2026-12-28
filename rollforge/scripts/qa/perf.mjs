@@ -55,7 +55,7 @@ async function stage() {
   const settle = async () => { for (let i = 0; i < 12 && (await frames(500)) > 0; i++); };
   await page.waitForTimeout(1500); await settle();
   check('frames drawn while paused', await frames(1500), 0, '');
-  await page.evaluate(() => { const s = window.__stage; s.seek(0); s.play(); for (const e of [document.scrollingElement, document.querySelector('#main')]) if (e) e.scrollTop = 1e6; document.querySelector('.viewport').style.transform = 'translateY(-4000px)'; // moves it off screen without stretching a flexible scene });
+  await page.evaluate(() => { const s = window.__stage; s.seek(0); s.play(); for (const e of [document.scrollingElement, document.querySelector('#main')]) if (e) e.scrollTop = 1e6; document.querySelector('.viewport').style.transform = 'translateY(-4000px)'; /* off screen without stretching a flexible scene */ });
   await settle();
   check('frames drawn while scrolled away', await frames(1500), 0, '');
   await c.send('Emulation.setCPUThrottlingRate', { rate: 1 });
