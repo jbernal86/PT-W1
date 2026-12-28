@@ -21,6 +21,8 @@ const Lab = lazy(() => import('../screens/Lab').then((m) => ({ default: m.Lab })
 const Train = lazy(() => import('../screens/Train').then((m) => ({ default: m.Train })));
 const Progress = lazy(() => import('../screens/Progress').then((m) => ({ default: m.Progress })));
 const Settings = lazy(() => import('../screens/Settings').then((m) => ({ default: m.Settings })));
+const BeforeClass = lazy(() => import('../screens/study/BeforeClass').then((m) => ({ default: m.BeforeClassScreen })));
+const WhatWentWrong = lazy(() => import('../screens/study/WhatWentWrong').then((m) => ({ default: m.WhatWentWrong })));
 // Feature modules. Resolved through a glob so the shell still boots if one of them is absent from a build.
 type FeatureScreen = ComponentType<{ parts: string[]; query: URLSearchParams }>;
 const FEATURES = import.meta.glob<Record<string, FeatureScreen>>('../screens/{gameplan/GamePlans,compete/Compete,editor/Editor}.tsx');
@@ -95,7 +97,10 @@ function Screen({ parts, query }: { parts: string[]; query: URLSearchParams }) {
     case 'lab':
       if (b === 'editor') return <Editor parts={parts} query={query} />;
       return <Lab demoId={b === 'd' ? c : undefined} />;
-    case 'train': return <Train parts={parts} query={query} />;
+    case 'train':
+      if (b === 'wrong') return <WhatWentWrong id={c} />;
+      if (b === 'next') return <BeforeClass />;
+      return <Train parts={parts} query={query} />;
     case 'progress': return <Progress parts={parts} />;
     case 'game': return <GamePlans parts={parts} query={query} />;
     case 'compete':

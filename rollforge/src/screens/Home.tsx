@@ -1,5 +1,6 @@
 // HOME. The first screen answers three things without scrolling: who am I and what rank, how is this week going against
-// my target, and what should I do right now. Everything else (suggestions, study plan, shortcuts, journal) follows.
+// my target, and what is the one thing to work on today. "Before class" and "What went wrong" are one tap away. Everything
+// else (other suggestions, study plan, shortcuts, journal) follows.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useProfile } from '../data/db';
 import { SESSION_LABEL } from '../data/types';
@@ -9,6 +10,7 @@ import { AVATAR_IDLE, DEMO_TECHNIQUE_IDS } from '../demos';
 import type { Stage } from '../engine/stage';
 import { streaks } from '../logic/analytics';
 import { greeting, varied } from '../logic/home';
+import { todaysFocus } from '../logic/training';
 import { studyCount } from '../logic/studyPlan';
 import { href, nav } from '../app/router';
 import { useUI } from '../app/store';
@@ -18,12 +20,15 @@ import { StageView } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
 import { withShownNames } from '../ui/shownNames';
-import { Belt, Meter, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
+import { Belt, Collapsible, Meter, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
+import { BackupReminder } from '../ui/BackupReminder';
+import '../styles/study.css';
 import { IArrow, IChevron, IFlag, ILab, ILearn, IPlus, IQuiz, ITimer, ITree } from '../ui/icons';
 import { goalLabel, type Recommendation } from '../logic/coach';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const LOG_ROUTE = '/train/log';
+const FOCUS_FROM = { stated: 'Your words', problem: 'From your log', position: 'From your log', coach: 'Suggestion' } as const;
 
 const IN_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length;
 
@@ -79,6 +84,7 @@ export function Home() {
 
   const now = useMemo(() => new Date(), [clock, input]); // eslint-disable-line react-hooks/exhaustive-deps
   const { sessions, progress } = useMemo(() => ({ sessions: input?.sessions ?? [], progress: input?.progress ?? [] }), [input]);
+  const focus = useMemo(() => (input && input.sessions.length ? todaysFocus({ ...input, notes: [] }, now).focus : null), [input, now]);
   const look = useMemo(() => (profile ? { ...profile.look, ...rankToLook(profile.rank) } : undefined), [profile]);
   const st = useMemo(() => streaks(sessions, now, profile?.weeklyTarget ?? 3), [sessions, now, profile?.weeklyTarget]);
   const week = useMemo(() => {
@@ -115,16 +121,7 @@ export function Home() {
   const studied = stage ? studyCount(stage, input.marks, new Map(progress.map((p) => [p.techniqueId, p]))) : { done: 0, total: 0 };
   const last = sessions[0];
 
-  // One next action: whatever the coach puts first that can be acted on. Home adds no order of its own, so this card and the
-  // coach page never disagree. With nothing to suggest, log.
-  const topRec = recs.find((r) => r.action);
-  type Next = { tag: string; title: string; sub: string; cta: string; go: () => void; rec?: Recommendation };
-  const next: Next = sessions.length === 0
-    ? { tag: 'Start here', title: 'Log your first session', sub: 'It takes two taps. Suggestions, reviews and progress all build from what you log.', cta: 'Log a session', go: () => openLog() }
-    : topRec
-      ? { tag: KIND_LABEL[topRec.kind], title: topRec.title, sub: topRec.evidence, cta: topRec.action!.label, go: () => (topRec.action!.route === LOG_ROUTE ? openLog() : nav(topRec.action!.route)), rec: topRec }
-      : { tag: 'Today', title: 'Trained today? Log it while it is fresh', sub: 'Nothing else is waiting. Keep logging and the suggestions sharpen.', cta: 'Log a session', go: () => openLog() };
-  const more = varied(recs.filter((r) => r !== next.rec && !(sessions.length === 0 && r.action?.route === LOG_ROUTE)), 3, next.rec ? [next.rec.kind] : []);
+  const more = varied(recs.filter((r) => !(sessions.length === 0 && r.action?.route === LOG_ROUTE)), 3, []);
   const weekNote = st.thisWeek >= st.target ? 'Target met' : `${st.target - st.thisWeek} to go`;
 
   const hero = (
@@ -162,25 +159,40 @@ export function Home() {
   );
 
   const nextCard = (
-    <section className="next" aria-label="Next action">
+    <section className="next" aria-label="Today’s focus">
       <div className="row wrap" style={{ gap: 6 }}>
-        <span className="label">Next</span>
-        <span className="tag">{next.tag}</span>
-        {next.rec && <><EvidenceTag r={next.rec} /><GoalTag r={next.rec} /></>}
+        <span className="label">Today’s focus</span>
+        {focus && <span className="tag">{FOCUS_FROM[focus.source]}</span>}
       </div>
-      <div>
-        <h2 className="next-t">{withShownNames(next.title)}</h2>
-        <p className="next-s clamp-2">{withShownNames(next.sub)}</p>
+      {focus ? (
+        <div>
+          <h2 className="next-t">{withShownNames(focus.title)}</h2>
+          <p className="next-s clamp-2">{withShownNames(focus.why)}</p>
+          <p className="tiny dim" style={{ marginTop: 4 }}>{withShownNames(focus.evidence)}</p>
+        </div>
+      ) : (
+        <div>
+          <h2 className="next-t">Log your first session</h2>
+          <p className="next-s">It takes two taps. Your focus, reviews and progress all build from what you log.</p>
+        </div>
+      )}
+      <div className="st-two">
+        {focus
+          ? <button className="btn primary" onClick={() => nav('/train/next')}>Before class</button>
+          : <button className="btn primary" onClick={() => openLog()}><IPlus size={20} />Log a session</button>}
+        <a className="btn" href={href('/train/wrong')}>What went wrong</a>
       </div>
-      <button className="btn primary block" onClick={next.go}>{next.cta === 'Log a session' ? <IPlus size={20} /> : null}{next.cta}{next.cta !== 'Log a session' ? <IArrow size={18} /> : null}</button>
     </section>
   );
 
-  const work = (
-    <Section title="Work on next" action={<a href={href('/progress/coach')}>All suggestions</a>}>
-      {more.length ? <div className="list">{more.map((r) => <RecItem key={r.id} r={r} />)}</div> : <p className="muted small">Nothing else is urgent. Keep logging and the suggestions sharpen.</p>}
-      <p className="tiny dim">Suggestions use only what you have logged on this device. Your instructor comes first.</p>
-    </Section>
+  const work = more.length > 0 && (
+    <div className="folds">
+      <Collapsible title="Work on next" meta={more.length} defaultOpen={wide}>
+        <div className="list">{more.map((r) => <RecItem key={r.id} r={r} />)}</div>
+        <a className="linkish" style={{ alignSelf: 'flex-start', minHeight: 44, display: 'inline-flex', alignItems: 'center' }} href={href('/progress/coach')}>All suggestions</a>
+        <p className="tiny dim">Suggestions use only what you have logged on this device. Your instructor comes first.</p>
+      </Collapsible>
+    </div>
   );
 
   const tiles = (
@@ -235,7 +247,7 @@ export function Home() {
     <div className="page wide">
       <div className="split stack loose">
         <div className="stack loose">{hero}{wide && tiles}{wide && study}</div>
-        <div className="stack loose">{nextCard}{work}{wide && lastSession}</div>
+        <div className="stack loose">{nextCard}<BackupReminder />{work}{wide && lastSession}</div>
       </div>
       {!wide && tiles}
       {!wide && study}

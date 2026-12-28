@@ -1,0 +1,24 @@
+/* Study screens (what went wrong, before class, positions, my game, notes). Built from the tokens in app.css. */
+.st-plan { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.st-plan > li { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 12px 14px; border-bottom: 1px solid var(--line); border-left: 2px solid var(--line-2); }
+.st-plan > li:first-child { border-left-color: var(--red); }
+.st-plan > li > .label { color: var(--text-2); }
+.st-questions { display: flex; flex-direction: column; }
+.st-questions > li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.st-questions > li:last-child { border-bottom: 0; }
+.st-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.st-note { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
+.st-note + .st-note { border-top: 1px solid var(--line); }
+.st-note > p { overflow-wrap: anywhere; }
+.st-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.st-pos { display: flex; align-items: center; gap: var(--s-2); padding: 6px 0; min-height: 56px; }
+.st-pos > .grow { font-weight: 600; }
+.st-pos > a { min-width: 76px; }
+.st-actions .st-link { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; min-width: 44px; }
+.st-backup { flex-wrap: wrap; align-items: center; }
+.st-backup > .grow { flex: 1 1 200px; }
+.st-backup .st-actions { margin-left: auto; }
+/* two actions side by side that stack when the text or the screen leaves no room */
+.st-two { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.st-two > .btn { flex: 1 1 130px; white-space: normal; text-align: center; padding: 0 var(--s-3); font-size: 0.875rem; letter-spacing: 0.08em; }
+.btn.st-wrap { white-space: normal; text-align: center; min-width: 0; }

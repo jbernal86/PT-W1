@@ -4,6 +4,7 @@ import type { CurriculumMark, Profile, ReviewLog, Session, TechniqueProgress, To
 import { TECHNIQUES } from '../data/techniques';
 import { CURRICULUM, withMovedMarks } from '../data/curriculum';
 import { recommend, type CoachInput, type Recommendation } from '../logic/coach';
+import type { TrainingInput } from '../logic/training';
 
 // Stored rows, or undefined while they are still being read. "Not read yet" must never look like "nothing logged":
 // screens show a skeleton for undefined and an empty state only for [].
@@ -33,6 +34,13 @@ export function useCoachInput(profile: Profile | null | undefined): CoachInput |
   const marks = useLive(() => db.curriculumMarks.toArray(), []);
   const tournaments = useLive(() => db.tournaments.toArray(), []);
   return useMemo(() => coachInputOf(profile, { sessions, progress, reviews, marks, tournaments }), [profile, sessions, progress, reviews, marks, tournaments]);
+}
+
+/** The coach's input with your notes and questions: what the before and after class screens read. */
+export function useTrainingInput(profile: Profile | null | undefined): TrainingInput | null {
+  const coach = useCoachInput(profile);
+  const notes = useLive(() => db.notes.toArray(), []);
+  return useMemo(() => (coach && notes ? { ...coach, notes } : null), [coach, notes]);
 }
 
 /**
