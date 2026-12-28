@@ -9,7 +9,7 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 | 2026-12-28 | Elbows and knees get half-turning skin bones | A bent joint collapsed to a thin tube |
 | 2026-12-28 | Loose shorts are pushed out after meshing, not built into the body shape | The planner places hands on the body shape; a kit choice must not move grips |
 | 2026-12-28 | The two athletes are built in two workers when the device has four or more cores | The finer bodies cost about half as much again to build; side by side the wait stayed the same |
-| 2026-12-28 | Palms stay at their old thickness although they look thin | 1 mm more made planned hand contacts fail |
+| 2026-12-28 | Palms are about 24 mm deep, a little slimmer than before, although thicker would look better | Deeper palms made planned hand contacts fail; the planner settles hands on this shape |
 | 2026-12-28 | Today's focus is one thing: what you said you would work on next (up to 30 days), else what repeats in your last 6 mat sessions, else the coach | The research ranked one focus above a list; your own words beat anything inferred |
 | 2026-12-28 | The weekly aim is chosen from what was known when the week began | An aim that changes after each entry cannot be followed |
 | 2026-12-28 | Positional and mistake quizzes take their wrong answers from other positions, or from the same record's key details and steps | A wrong option that is also true teaches the wrong thing |
