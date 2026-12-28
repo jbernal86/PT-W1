@@ -103,7 +103,7 @@ export class Anatomy {
   private rings: InstancedMesh;
   private material = new MeshLambertMaterial({ color: 0xffffff, fog: false });
   /** the ribs and pelvis are many lines: thin and faint, so they do not bury a hand or a grip behind them */
-  private faint = new MeshLambertMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: 0.55, depthWrite: false });
+  private faint = new MeshLambertMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: 0.36, depthWrite: false });
 
   constructor(private rig: Rig, color: string) {
     this.parts = anatomyParts(rig);

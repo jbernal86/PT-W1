@@ -878,14 +878,14 @@ export class Stage {
     }
     for (const who of ['A', 'B'] as const) {
       if (who === 'B' && !this.B.group.visible) continue;
-      const material = new MeshBasicMaterial({ color: new Color(IDENTITY[who]).lerp(new Color('#ffffff'), 0.35), transparent: true, opacity: 0.62, depthTest: false, toneMapped: false, fog: false });
+      const material = new MeshBasicMaterial({ color: new Color(IDENTITY[who]).lerp(new Color('#ffffff'), 0.35), transparent: true, opacity: 0.52, depthTest: false, toneMapped: false, fog: false });
       for (const path of paths[who]) {
         // leave out what stays about where it was, and the jitter of a point at rest
         if (Math.max(...path.map((p) => p.distanceTo(path[0]))) < 0.18) continue;
         const even = path.filter((p, i) => i === 0 || p.distanceTo(path[i - 1]) > 0.006);
         if (even.length < 3) continue;
         const curve = new CatmullRomCurve3(even, false, 'centripetal');
-        const tube = new Mesh(new TubeGeometry(curve, 40, 0.004, 5, false), material);
+        const tube = new Mesh(new TubeGeometry(curve, 40, 0.003, 5, false), material);
         const head = new Mesh(new ConeGeometry(0.016, 0.042, 10), material);
         head.position.copy(curve.getPointAt(1));
         head.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), curve.getTangentAt(1));
