@@ -2,6 +2,8 @@
 // synchronous: the text survives a refresh, a stray tap or the app being killed a moment after the last key.
 // Nothing here throws. A blocked or full localStorage only means there is no draft to come back to.
 
+import { VIEW_PREFS_KEY } from './viewPrefs';
+
 const PREFIX = 'rollforge:draft:';
 const VERSION = 1;
 /** Drafts older than this are ignored and removed. */
@@ -42,11 +44,11 @@ export function clearDraft(key: string): void {
   try { localStorage.removeItem(PREFIX + key); } catch { /* blocked */ }
 }
 
-/** Remove every draft. Part of "erase all data". Leaves other localStorage keys alone. */
+/** Remove every draft, and the player's view choices. Part of "erase all data". Leaves other localStorage keys alone. */
 export function clearAllDrafts(): void {
   try {
     const keys: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(PREFIX)) keys.push(k); }
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(PREFIX) || k === VIEW_PREFS_KEY) keys.push(k); }
     for (const k of keys) localStorage.removeItem(k);
   } catch { /* blocked */ }
 }

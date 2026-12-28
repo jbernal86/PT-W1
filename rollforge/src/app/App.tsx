@@ -117,6 +117,7 @@ export function App() {
   const { path, parts, query } = useRoute();
   const openLog = useUI((s) => s.openLog);
   const logOpen = useUI((s) => s.logOpen);
+  const immersive = useUI((s) => s.immersive > 0);
   const pwa = usePwa();
   const storage = useStorageStatus();
 
@@ -202,18 +203,19 @@ export function App() {
   );
   return (
     <ToastHost>
-      <div className="app">
+      <div className={`app${immersive ? ' immersive' : ''}`}>
         <button type="button" className="skip-link" onClick={skipToContent}>Skip to content</button>
-        {rail && tabs}
+        {rail && !immersive && tabs}
         <div className="app-col" key="col">
-          <header className="topbar">
+          {/* a study screen takes the whole phone and brings its own way back */}
+          {!immersive && <header className="topbar">
             <a className="brand" href={href('/home')} aria-label={section ? `${section}. ROLLFORGE home` : 'ROLLFORGE home'}>
               <Mark size={26} />
               {section ? <span className="title">{section}</span> : <span className="brand-word">ROLL<b>FORGE</b></span>}
             </a>
             <button className="log-btn" onPointerDown={() => void loadQuickLog()} onClick={() => openLog()} aria-label="Log a training session"><IPlus size={18} />LOG</button>
             <a className="icon-btn" href={href('/settings')} aria-label="Settings"><IGear /></a>
-          </header>
+          </header>}
           {(pwa.updateReady || pwa.reloadNeeded) && (
             <div className="note red update-note" role="status">
               <div className="grow">{pwa.reloadNeeded ? 'ROLLFORGE was updated in another tab. Reload this one when you are ready.' : 'A new version is ready.'}</div>
@@ -229,7 +231,7 @@ export function App() {
           </main>
           <ToastSlot />
         </div>
-        {!rail && tabs}
+        {!rail && !immersive && tabs}
         {logOpen && <Boundary resetKey="log"><Suspense fallback={null}><QuickLog /></Suspense></Boundary>}
       </div>
     </ToastHost>

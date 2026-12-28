@@ -1,5 +1,6 @@
-// TECHNIQUE. Phone order: title, 3D player (or the honest "no animation" notice), my proficiency, overview, safety, then
-// collapsible sections, with Add to my game / Log pinned at the bottom. Desktop: content on the left, my progress on the right.
+// TECHNIQUE. Phone, with a 3D demo: immersive study (a compact header that stays, and the player on the whole first screen),
+// then the tags, my proficiency, overview, safety and collapsible sections, with Add to my game / Log pinned at the bottom.
+// Without one: title, the honest "no animation" notice, the same order. Desktop: content on the left, my progress on the right.
 // `pane` shows the same record beside the library list on a laptop.
 import { useEffect, useMemo, useRef } from 'react';
 import { useDraftState } from '../app/useDraft';
@@ -9,10 +10,11 @@ import { CATEGORY_LABEL, OUTCOME_LABEL, POSITION_LABEL, PROFICIENCY_HELP, PROFIC
 import { contentStatus, isResearchChecked, techniqueById } from '../data/techniques';
 import { demoForTechnique } from '../demos';
 import { back, href } from '../app/router';
-import { useUI } from '../app/store';
+import { useImmersive, useUI } from '../app/store';
 import { CURRICULUM } from '../data/curriculum';
 import { isYouth, suggestGate } from '../logic/youth';
-import { DemoPlayer } from '../ui/StageView';
+import { DemoPlayer, webglAvailable } from '../ui/StageView';
+import { SceneControls } from '../ui/SceneControls';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
 import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, arrowKeys, fmtDate, relDay, reviewDue, useMedia, useSave } from '../ui/kit';
@@ -75,6 +77,10 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const loaded = useLive(async () => ({ id, row: await db.progress.get(id) }), [id]);
   const progress = loaded?.row;
   const demo = useMemo(() => demoForTechnique(id), [id]);
+  // a phone with a 3D demo opens on the demonstration: the app's bars step aside and the header below is the way back
+  const first = !!demo && !wide && !pane;
+  const study = first && !!t && webglAvailable();
+  useImmersive(study);
   // the row of states is wider than a phone: bring the chosen one into it once it is known
   const stateRow = useRef<HTMLDivElement>(null);
   const known = loaded?.id === id;
@@ -109,12 +115,26 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const note = progress?.note ?? '';
   const nLinked = (t.prerequisites?.length ?? 0) + (t.followUps?.length ?? 0) + (t.counters?.length ?? 0);
 
+  const favourite = (
+    <button type="button" className="icon-btn" aria-pressed={!!progress?.favourite} aria-label={progress?.favourite ? 'Remove from favorites' : 'Add to favorites'} onClick={() => save(() => patchProgress(id, { favourite: !progress?.favourite }))}>
+      <IStar style={{ color: progress?.favourite ? 'var(--text)' : undefined, fill: progress?.favourite ? 'currentColor' : 'none' }} />
+    </button>
+  );
+  const kitNote = attireMismatch && <p className="tiny dim">Made for {attireForDemo === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default {attireForDemo === 'gi' ? 'gi' : 'no-gi'} kit.</p>;
   const player = demo ? (
     <>
     <DemoPlayer demo={demo} compact={pane}
+      mistakes={t.commonMistakes}
+      header={study ? (options) => <PageHeader compact title={sentenceCase(t.name)} back={{ label: 'Library', onClick: () => back('/learn') }} actions={<>{favourite}{options}</>} /> : undefined}
+      scene={(close) => (
+        <div className="stack">
+          <span className="label">Scene</span>
+          <SceneControls><div className="row wrap"><a className="btn sm ghost" href={href('/settings/athlete')} onClick={close}>Customize athletes</a></div></SceneControls>
+        </div>
+      )}
       fit={!wide && !pane} /* phone: the scene takes what .tech-first leaves it */
       height={wide ? 'clamp(300px, calc(100dvh - 440px), 560px)' : pane ? 'clamp(240px, 44dvh, 460px)' : '176px'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
-    {attireMismatch && <p className="tiny dim">Made for {attireForDemo === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default {attireForDemo === 'gi' ? 'gi' : 'no-gi'} kit.</p>}
+    {!study && kitNote}
     </>
   ) : (
     <div className="note" role="note">
@@ -256,8 +276,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
     ? <div className="note red" role="note"><IWarn size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>{status.label}.</b> {status.explanation}</div></div>
     : <p className="tiny dim">{checked ? `Text compared with public sources on ${fmtDate(t.researchChecked!, { day: 'numeric', month: 'short', year: 'numeric' })}. No instructor has reviewed it yet.` : 'Draft content. No instructor has reviewed it yet.'} Your coach’s version wins.</p>);
 
-  // a phone with a 3D demo opens on the title and the whole player; the tags come under it
-  const first = !!demo && !wide && !pane;
+  // under a study player the tags are one line, so the first screen stays the demonstration
   const tags = (
     <div className={`row${first ? ' tech-tags' : ' wrap'}`} style={{ gap: 6 }} {...(first ? { role: 'group', 'aria-label': 'Type, position, attire and status', tabIndex: 0 } : {})}>
       <span className="tag">{CATEGORY_LABEL[t.category]}</span>
@@ -272,11 +291,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
         title={sentenceCase(t.name)}
         level={pane ? 2 : 1}
         back={pane ? undefined : { label: 'Library', onClick: () => back('/learn') }}
-        {...{ [pane ? 'actions' : 'top']: (
-          <button className="icon-btn" aria-pressed={!!progress?.favourite} aria-label={progress?.favourite ? 'Remove from favorites' : 'Add to favorites'} onClick={() => save(() => patchProgress(id, { favourite: !progress?.favourite }))}>
-            <IStar style={{ color: progress?.favourite ? 'var(--text)' : undefined, fill: progress?.favourite ? 'currentColor' : 'none' }} />
-          </button>
-        ) }}
+        {...{ [pane ? 'actions' : 'top']: favourite }}
       />
       {!first && tags}
     </div>
@@ -316,11 +331,12 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   }
 
   return (
-    <div className="page wide has-actionbar">
-      {first ? <div className="tech-first">{header}{player}</div> : <>{header}{player}</>}
+    <div className={`page wide has-actionbar${study ? ' study' : ''}`}>
+      {study ? player : first ? <div className="tech-first">{header}{player}</div> : <>{header}{player}</>}
       {/* The action bar sticks within this block only, so however short the screen is it can never cover the player above it */}
       <div className="after-player">
         {first && tags}
+        {study && kitNote}
         {youthNote}
         {mine}
         {overview}

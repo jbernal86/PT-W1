@@ -67,6 +67,32 @@ export const LOOK_B: AthleteLook = {
   skin: '#875736', top: '#1f4a9c', bottom: '#1f4a9c', trim: '#0f2a5e', hair: '#0c0c0e', belt: 'purple', stripes: 1, beard: 'stubble', v: LOOK_VERSION,
 };
 
+// ---- the colour that says "look here" -----------------------------------------------------------------------
+// Athletes keep their own colours; what a step is about is marked around them in a colour neither of them wears.
+
+/** Signal yellow first; cyan and then lime when somebody is already in yellow. */
+export const ATTENTION_COLORS = ['#ffd21f', '#2ee6f2', '#a6ff3d'] as const;
+
+/** Lightness and the two colour axes of a `#rrggbb` colour (OKLab), where equal distances look about equally different. */
+export function okLab(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const r = lin((n >> 16) & 255), g = lin((n >> 8) & 255), b = lin(n & 255);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+const apart = (x: string, y: string) => { const a = okLab(x), b = okLab(y); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+/** how different from every garment a marking colour has to be to count as not worn */
+export const ATTENTION_DISTANCE = 0.13;
+
+export function attentionColor(...looks: (AthleteLook | undefined)[]): string {
+  const worn = looks.flatMap((l) => (l ? [l.top, l.bottom, BELT_COLORS[l.belt]] : [])).filter((c) => /^#[0-9a-f]{6}$/i.test(c ?? ''));
+  const nearest = (c: string) => (worn.length ? Math.min(...worn.map((w) => apart(c, w))) : 1);
+  return ATTENTION_COLORS.find((c) => nearest(c) >= ATTENTION_DISTANCE) ?? [...ATTENTION_COLORS].sort((x, y) => nearest(y) - nearest(x))[0];
+}
+
 // ---- upgrade of looks stored by the first release ---------------------------------------------------------
 // The first release shipped faceless graphite mannequins. A stored look that still has exactly those default
 // colours (and no hair) was never customised, so it is moved to the new defaults. Anything the user changed is kept.

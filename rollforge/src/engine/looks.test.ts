@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HAIR_COLORS, LOOK_A, LOOK_B, LOOK_VERSION, SKIN_TONES, STYLISED_TONES, isStylisedSkin, matchBodies, upgradeLook, upgradeProfileLooks, type AthleteLook } from './looks';
+import { ATTENTION_COLORS, ATTENTION_DISTANCE, BELT_COLORS, HAIR_COLORS, LOOK_A, LOOK_B, LOOK_VERSION, SKIN_TONES, STYLISED_TONES, isStylisedSkin, matchBodies, attentionColor, okLab, upgradeLook, upgradeProfileLooks, type AthleteLook } from './looks';
 
 // the default looks exactly as the first release stored them
 const OLD_A = {
@@ -127,5 +127,22 @@ describe('matchBodies', () => {
   it('gives the same answer when applied twice', () => {
     const once = matchBodies(at(1.5), at(2.05));
     expect(matchBodies(...once)).toEqual(once);
+  });
+});
+
+describe('the colour that marks what a step is about', () => {
+  const dressed = (top: string, bottom: string) => ({ ...LOOK_A, top, bottom });
+  const apart = (x: string, y: string) => Math.hypot(...okLab(x).map((v, i) => v - okLab(y)[i]));
+  it('is not worn by either athlete', () => {
+    for (const looks of [[LOOK_A, LOOK_B], [dressed('#16171a', '#c4202c'), LOOK_B], [dressed('#f2c200', '#f2c200'), LOOK_B], [dressed('#2ee6f2', '#ffd21f'), LOOK_B]]) {
+      const mark = attentionColor(...looks);
+      expect(ATTENTION_COLORS).toContain(mark);
+      for (const l of looks) for (const c of [l.top, l.bottom, BELT_COLORS[l.belt]]) expect(apart(mark, c)).toBeGreaterThanOrEqual(ATTENTION_DISTANCE);
+    }
+  });
+  it('is yellow unless someone wears yellow', () => {
+    expect(attentionColor(LOOK_A, LOOK_B)).toBe('#ffd21f');
+    expect(attentionColor(dressed('#f2c200', '#16171a'), LOOK_B)).not.toBe('#ffd21f');
+    expect(attentionColor(undefined)).toBe('#ffd21f');
   });
 });
