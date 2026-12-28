@@ -23,6 +23,7 @@ import { Belt, Collapsible, Empty, PageHeader, PageSkeleton, rankLabel } from '.
 import { IChevron, IFlag, IInfo, IPlus, ITree } from '../ui/icons';
 import { Notice } from '../ui/flows/parts';
 import '../styles/flows.css';
+import { ProgressStudy } from '../ui/ProgressStudy';
 
 function WeekBars({ weeks, target }: { weeks: { weekStart: string; sessions: number }[]; target: number }) {
   const { ref, width: W, text } = useWidth();
@@ -247,6 +248,8 @@ export function Progress({ parts }: { parts: string[] }) {
             {recs.length ? <div className="list">{recs.slice(0, 3).map((r) => <RecItem key={r.id} r={r} />)}</div> : <p className="small muted">No suggestions right now. The coach reads only what you log.</p>}
             <p className="fl-hint">Made on this device by fixed rules. Not an AI, not an instructor.</p>
           </section>
+
+          <ProgressStudy />
 
           <section aria-label="Detail">
             <div className="section-h" style={{ marginBottom: 8 }}><h2>The detail</h2></div>
