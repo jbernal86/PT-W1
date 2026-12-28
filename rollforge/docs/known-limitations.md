@@ -76,14 +76,21 @@ Written to be read before trusting the app with anything that matters. Nothing h
 
 ## Athletes
 
-- **Stylised, not realistic.** Faces are smooth and similar to each other. Seen straight-on the nose is the weakest
-  feature; male and female faces differ mainly in jaw, lips and brows; the beard is a flat painted area.
-- **Cloth does not drape.** The gi is a shell around the body: shoulders are rounded, there are no folds, and the collar
-  edge at the neck is slightly stepped. The belt knot is a simplified shape with two tails.
-- **Toes are only a scalloped edge with painted creases.** Hair clumps and braid ends are simple shapes up close.
-- **Heavier meshes.** Each athlete has about 40% more vertices than build 1 (roughly 35 k at low, 64 k at medium, 110 k at
-  high quality) and takes longer to build in the worker. This was measured only on the build machine. If a phone
-  struggles, set graphics to Low in Settings.
+Judged only in software WebGL on the build machine, never on a phone.
+
+- **Still clearly computer figures, not people.** Eyes, brows and lips look painted on, faces are alike, the bald scalp
+  stays very smooth, and braids and longer hair have no strands.
+- **Body shape.** The seat juts in side view and bulges at a deep hip bend; fingers look thin and beaded from the side;
+  heels are round from behind; the female shins are slender.
+- **Cloth does not drape.** The gi is a shell round the body with sculpted folds that do not change as the body moves:
+  shoulders look padded and square, lapels are thin, sleeves and trousers stay rather tubular and the jacket skirt reads
+  as a flat panel. The side stripe on spats hooks into a J at a deeply bent hip.
+- **Anatomy view is a diagram, not anatomy.** It shows bones between joints, joint angles, the shoulder and hip lines and
+  movement trails. There are no muscles or ligaments, and in a close grip the two skeletons are busy to read.
+- **The athletes cost more to build.** A mesh takes about 40–50 % more processor time than before (about 1.0 s for a gi at
+  medium quality on the build machine). On devices with four or more cores the two are built side by side, so the wait for
+  both did not grow there; a phone with two or three cores will wait longer. Planning a movement the first time takes about
+  10 % longer. If a phone struggles, set graphics to Low in Settings.
 - **One old-look case is not upgraded.** A profile that kept the old grey mannequin but had switched to no-gi counts as
   customised and stays grey until a skin tone is chosen.
 
