@@ -567,7 +567,7 @@ export function strengthsAndWeaknesses(
       kind: 'position',
       id: r.position,
       label: POSITION_LABEL[r.position],
-      evidence: `${r.for} hits or successful defenses against ${r.against} times caught, from ${r.n} logged outcomes in ${span}.`,
+      evidence: `${r.for} hits or successful defenses against ${times(r.against)} caught, from ${r.n} logged outcomes in ${span}.`,
       n: r.n,
     });
   }

@@ -230,6 +230,12 @@ describe('proficiency', () => {
 describe('strengthsAndWeaknesses', () => {
   const progress = [prog('hip-escape', 'drilling'), prog('closed-guard-posture', 'drilling')];
 
+  it('writes one time caught as "1 time", not "1 times"', () => {
+    const sessions = [1, 2, 3, 4, 5].map((i) => session(daysAgo(i), { techniques: [st('armbar', i === 5 ? 'got-caught' : 'hit')] }));
+    const position = strengthsAndWeaknesses(sessions, [], TECHNIQUES, NOW).strengths.find((x) => x.kind === 'position')!;
+    expect(position.evidence).toContain('4 hits or successful defenses against 1 time caught,');
+  });
+
   it('refuses to rank on thin evidence', () => {
     const few = Array.from({ length: LOW_DATA_MIN_SESSIONS - 1 }, (_, i) => session(daysAgo(i + 1), { techniques: [st('armbar', 'hit', 5), st('triangle', 'got-caught', 5)] }));
     expect(strengthsAndWeaknesses(few, progress, TECHNIQUES, NOW)).toEqual({ lowData: true, n: 4, windowDays: 180, strengths: [], weaknesses: [] });
