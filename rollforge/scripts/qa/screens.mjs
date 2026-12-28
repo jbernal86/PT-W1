@@ -1,6 +1,6 @@
 // Every main screen at every width: overflow, clipped text, small targets, unnamed controls, page errors, axe rules,
 // and (optional) comparison with the approved pictures in tests/visual.
-//   npx tsx scripts/qa/screens.mjs [--sizes 320,390,1440] [--axe] [--compare | --approve] [--only home,learn]
+//   npx tsx scripts/qa/screens.mjs [--sizes 320,390,1440] [--axe] [--compare | --approve] [--only home,learn] [--no-behaviour | --only-behaviour]
 // Synthetic data, frozen clock, 3D switched off (its look is checked by `npm run qa:motion`), so runs are repeatable.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -190,8 +190,115 @@ async function behaviour() {
     }
     await ctx.close();
   }
+  // ---------- the second screen review (2026-12-28), one block per fault it found ----------
+  for (const [w, h] of [[360, 640], [375, 667], [412, 740], [412, 785], [412, 830], [412, 915]]) { // the player and what follows it: whole or out of sight
+    const { ctx, page, go } = await start(w, h);
+    await go('#/learn/t/scissor-sweep'); await page.waitForSelector('.actionbar');
+    const cut = await page.evaluate(() => {
+      const nav = document.querySelector('.nav').getBoundingClientRect().top, bar = document.querySelector('.actionbar').getBoundingClientRect();
+      const out = [];
+      if (bar.top < nav - 1 && bar.bottom > nav + 1) out.push('the action bar');
+      const end = bar.top < nav - 1 ? bar.top : nav;
+      for (const e of document.querySelectorAll('.player .transport, .player .tools')) { const r = e.getBoundingClientRect(); if (r.top < end - 1 && r.bottom > end + 1) out.push(`.${e.className}`); }
+      return out;
+    });
+    if (cut.length) bad(`technique page: ${cut.join(' and ')} cut off at ${w}x${h}`);
+    await ctx.close();
+  }
+  { // phone: chosen chip in sight, notes open, Back, paired fields, titles, names in full
+    const { ctx, page, go, log } = await start(412, 915);
+    await page.evaluate(async () => {
+      const db = await new Promise((r) => { const q = indexedDB.open('rollforge'); q.onsuccess = () => r(q.result); });
+      await new Promise((r) => { const t = db.transaction(['progress', 'sessions'], 'readwrite');
+        t.objectStore('progress').put({ techniqueId: 'half-guard-position', state: 'needs-review', inGame: false, favourite: false, updatedAt: '2026-06-10T10:00:00', reps: 1, lapses: 0, intervalDays: 1, ease: 2.5, due: '2026-06-12' });
+        t.objectStore('sessions').put({ id: 'bow', date: '2026-06-14T19:00', type: 'class', attire: 'gi', durationMin: 60, rounds: 3, intensity: 3, feel: 3, techniques: [{ techniqueId: 'bow-and-arrow-choke', outcome: 'drilled', note: '' }], positions: [], subsFor: 0, subsAgainst: 0, notes: '', tags: [], createdAt: '2026-06-14T19:00', updatedAt: '2026-06-14T19:00' }); t.oncomplete = r; }); db.close();
+    });
+    await go('#/home'); await go('#/learn/t/half-guard-position');
+    const chip = await page.evaluate(() => { const r = document.querySelector('[role=radio][aria-checked=true]')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.right <= innerWidth; });
+    if (!chip) bad('technique page: the chosen state is off the screen at 412');
+    if (!/Review was due/.test(await page.locator('#main').innerText())) bad('technique page: a review date in the past is not called past');
+    await go('#/learn/t/bow-and-arrow-choke');
+    const shut = await page.evaluate(() => { const d = [...document.querySelectorAll('details')].find((e) => /notes and history/i.test(e.querySelector('summary')?.innerText ?? '')); return !d ? 'missing' : d.open ? '' : 'shut although there are logs'; });
+    if (shut) bad(`technique page: "My notes and history" is ${shut}`);
+    for (const [from, name] of [['#/train', 'Train'], ['#/home', 'Home']]) {
+      await go(from); await page.locator('a[href="#/compete/timer"]').first().click({ timeout: 2000 }).catch(async () => { await go('#/compete/timer'); });
+      await page.waitForTimeout(500);
+      const label = (await page.locator('.ph-back').innerText()).trim();
+      if (!new RegExp(name, 'i').test(label)) bad(`round timer: Back says "${label}" after coming from ${name}`);
+      await page.locator('.ph-back').click(); await page.waitForTimeout(500);
+      const at = await page.evaluate(() => location.hash);
+      if (at !== from) bad(`round timer: Back goes to ${at}, not to ${from}`);
+    }
+    const tops = {};
+    for (const hash of ['#/learn', '#/train', '#/progress', '#/lab/editor']) { await go(hash); if (hash !== '#/lab/editor') tops[hash] = await page.evaluate(() => Math.round(document.querySelector('.page h1').getBoundingClientRect().top)); }
+    if (Math.max(...Object.values(tops)) - Math.min(...Object.values(tops)) > 1) bad(`page titles start at different heights: ${JSON.stringify(tops)}`);
+    for (const hash of ['#/settings/profile', '#/settings/training', '#/settings/athlete', '#/train/log', '#/compete/t/new']) {
+      await go(hash);
+      const off = await page.evaluate(() => [...document.querySelectorAll('.fl-pair, .cp-two')].flatMap((p) => { const c = [...p.children].map((x) => x.querySelector(':scope > .seg, :scope > .stepper, :scope > .input, :scope > .select')).filter(Boolean).map((x) => x.getBoundingClientRect()); return c.length === 2 && c[0].left !== c[1].left && (Math.abs(c[0].top - c[1].top) > 1 || Math.abs(c[0].height - c[1].height) > 1) ? [p.innerText.replace(/\s+/g, ' ').slice(0, 30)] : []; }));
+      if (off.length) bad(`two fields in a row do not line up on ${hash}: ${off.join(' | ')}`);
+    }
+    const nesting = log.errors.filter((e) => /descendant|hydrat|nest/i.test(e));
+    if (nesting.length) bad(`invalid HTML: ${nesting[0].slice(0, 160)}`);
+    await ctx.close();
+  }
+  { // review with nothing tracked: no paragraph inside a paragraph
+    const { ctx, page, go, log } = await start(390, 844);
+    await page.evaluate(async () => { const db = await new Promise((r) => { const q = indexedDB.open('rollforge'); q.onsuccess = () => r(q.result); }); await new Promise((r) => { const t = db.transaction('progress', 'readwrite'); t.objectStore('progress').clear(); t.oncomplete = r; }); db.close(); });
+    await go('#/home'); await go('#/train/review');
+    if (await page.evaluate(() => !!document.querySelector('p p, p div'))) bad('review: a block inside a paragraph');
+    const nesting = log.errors.filter((e) => /descendant|nest/i.test(e));
+    if (nesting.length) bad(`review: ${nesting[0].slice(0, 160)}`);
+    await ctx.close();
+  }
+  for (const [w, h] of [[320, 640], [360, 640], [412, 915]]) { // choices that belong together stay in view
+    const { ctx, page, go } = await start(w, h);
+    await go('#/compete/sim');
+    const cut = await page.evaluate(() => [...document.querySelectorAll('[data-testid=sim-setup] select')].filter((s) => { const c = new OffscreenCanvas(9, 9).getContext('2d'), st = getComputedStyle(s); c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; return c.measureText(s.selectedOptions[0].text).width > s.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); }).map((s) => s.selectedOptions[0].text));
+    if (cut.length) bad(`simulator: "${cut.join('", "')}" is cut at ${w}`);
+    await go('#/settings/athlete');
+    const rows = await page.evaluate(() => { const m = {}; for (const e of document.querySelectorAll('.swatches.fit > *')) { const k = Math.round(e.getBoundingClientRect().top); m[k] = (m[k] ?? 0) + 1; } return { n: Object.values(m), sets: document.querySelectorAll('.swatches.fit').length }; });
+    if (!rows.sets || (w >= 360 ? rows.n.length !== rows.sets : rows.n.some((n) => n < 3))) bad(`athlete: swatches wrap unevenly at ${w}: ${rows.n}`);
+    await ctx.close();
+  }
+  { // laptop library: typing does not swap the open record, a linked one is in view, no filter is cut
+    const { ctx, page, go } = await start(1440, 900);
+    await go('#/learn?sel=scissor-sweep');
+    const seen = await page.evaluate(() => { const r = document.querySelector('.item[aria-current]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; });
+    if (!seen) bad('library: the linked technique is not in view in the list at 1440');
+    if (await page.evaluate(() => [...document.querySelectorAll('.duo-pane .chips')].some((c) => c.scrollWidth > c.clientWidth + 1))) bad('library: the filter row is cut at 1440');
+    const title = () => page.locator('.duo h1, .duo h2.display, .duo .ph-title').last().innerText();
+    const was = await title();
+    await page.locator('.search input').first().fill('mount'); await page.waitForTimeout(600);
+    if ((await title()) !== was) bad(`library: the open record changes from "${was}" to "${await title()}" while searching`);
+    const first = (await page.locator('.item .item-t').first().innerText()).trim();
+    if (!/^mount$/i.test(first)) bad(`library: "mount" lists "${first}" first`);
+    await ctx.close();
+  }
+  { // delete and undo: a tournament with its matches, a game plan, a demo of your own
+    const { ctx, page, go } = await start(390, 844);
+    const count = () => page.evaluate(async () => { const db = await new Promise((r) => { const q = indexedDB.open('rollforge'); q.onsuccess = () => r(q.result); }); const n = {}; for (const t of ['tournaments', 'matches', 'gamePlans', 'customDemos', 'kv']) n[t] = await new Promise((r) => { const q = db.transaction(t).objectStore(t).count(); q.onsuccess = () => r(q.result); }); db.close(); return n; });
+    const undo = async (what, remove, lost) => {
+      const before = await count(); await remove(); await page.waitForTimeout(700); const mid = await count();
+      if (!(mid[lost] < before[lost])) bad(`${what}: nothing was deleted`);
+      const btn = page.getByRole('button', { name: 'Undo' });
+      if (!(await btn.count())) { bad(`${what}: no Undo after deleting`); return; }
+      await btn.first().click(); await page.waitForTimeout(600);
+      const after = await count();
+      if (JSON.stringify(after) !== JSON.stringify(before)) bad(`${what}: Undo gives ${JSON.stringify(after)}, it was ${JSON.stringify(before)}`);
+      if (await btn.count()) bad(`${what}: the Undo note stays after it was used`);
+    };
+    const confirm = () => page.locator('.sheet .btn.danger').click();
+    await go('#/compete/t/t-1');
+    await undo('tournament', async () => { await page.locator('[data-testid=tournament-delete]').click(); await confirm(); }, 'tournaments');
+    await go('#/game');
+    await undo('game plan', async () => { await page.locator('.gp-plan button').first().click(); await page.locator('.gp-menu .danger').click(); await page.waitForTimeout(300); await confirm(); }, 'gamePlans');
+    await go('#/lab/editor'); await page.locator('[data-builtin]').first().click(); await page.waitForTimeout(1200); await go('#/lab/editor');
+    await undo('demo', async () => { await page.locator('[data-demo] [aria-label^="Delete"]').first().click(); await confirm(); }, 'customDemos');
+    await ctx.close();
+  }
 }
-if (!only && !has('no-behaviour')) await behaviour();
+if ((!only && !has('no-behaviour')) || has('only-behaviour')) await behaviour();
+if (has('only-behaviour')) sizes.length = 0;
 const queue = [...sizes];
 await Promise.all([0, 1, 2].map(async () => { while (queue.length) await run(queue.shift()); }));
 await b.close();

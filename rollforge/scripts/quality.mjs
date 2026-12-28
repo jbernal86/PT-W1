@@ -20,7 +20,7 @@ const S = {
   curriculum: step('curriculum', 'npx tsx scripts/check-curriculum.ts'),
   contrast: step('color contrast', 'node scripts/contrast.mjs'),
   demos: ['pos-', 'hip', 'rnc', 'side-to', 'americana', 'scissor'].map((d) => step(`demo ${d}`, `npx tsx scripts/check-demos.ts ${d} --bodies`)),
-  player: step('3D player', 'node scripts/qa/player.mjs', { web: true }),
+  player: step('3D player', 'npx tsx scripts/qa/player.mjs', { web: true }),
   training: step('journal, reviews, coach', 'npx tsx scripts/qa/training.mjs', { web: true }),
   platform: step('back, drafts, storage', 'npx tsx scripts/qa-platform.mjs', { web: true, file: 'scripts/qa-platform.mjs' }),
   flow: step('core flows', 'node scripts/qa-flow.mjs', { web: true }),

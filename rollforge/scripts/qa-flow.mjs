@@ -100,7 +100,7 @@ check('9 strengths and weaknesses refuse to guess on 1 session', prog.includes('
 check('12 progress shows totals with sample size', /n\s*=\s*1/.test(prog) && prog.includes('mat time'));
 await go('#/progress/coach');
 const coach = await text();
-check('10 coach gives recommendations with its disclaimer', (await page.locator('.item, .panel').count()) > 1 && coach.includes('Fixed rules, not an AI and not an instructor'));
+check('10 coach gives recommendations with its disclaimer', (await page.locator('.item, .panel').count()) > 1 && coach.includes('fixed rules, not an ai and not an instructor'));
 await page.screenshot({ path: out + 'flow-coach.png' });
 
 // review queue + quiz
