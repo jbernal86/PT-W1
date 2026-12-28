@@ -65,6 +65,12 @@ export function isoDate(d: Date): string {
   return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** A date to read in a sentence: "Dec 21", with the year when it is not the year of `now`. */
+export function dayLabel(d: Date, now: Date): string {
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}${d.getFullYear() === now.getFullYear() ? '' : `, ${d.getFullYear()}`}`;
+}
+
 /** Local date-time as "YYYY-MM-DDTHH:mm:ss" (no zone suffix, so `parseDate` / `new Date` read it back as local). */
 export function toLocalIso(d: Date): string {
   return `${isoDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;

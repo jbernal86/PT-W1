@@ -157,6 +157,14 @@ describe('rule 1 — getting started', () => {
     expect(recs.some((x) => x.ruleId === 'curriculum-next' || x.ruleId === 'category-gap')).toBe(false);
   });
 
+  it('does not send someone with a log back to the beginner list ahead of what the log shows', () => {
+    const stuck = Array.from({ length: 6 }, (_, i) => session(daysAgo(i * 2 + 1), { positions: ['mount'], positionOutcomes: [{ position: 'mount', outcome: 'stuck', count: 2 }] }));
+    const recs = recommend(quiet({ progress: [], sessions: stuck }), NOW);
+    expect(recs.some((r) => r.id === 'getting-started:first-techniques')).toBe(false);
+    expect(recs[0].ruleId).toBe('defensive-gap');
+    expect(byId(recs, 'getting-started:rate-known').priority).toBeLessThan(recs[0].priority);
+  });
+
   it('falls back to the simplest white-belt-level records when there is no curriculum', () => {
     const r = byId(recommend(quiet({ progress: [], curriculum: [] }), NOW), 'getting-started:first-techniques');
     expect(r.techniqueIds).toEqual(['bridge', 'closed-guard-posture', 'double-leg']);
@@ -185,7 +193,7 @@ describe('rule 2 — review due', () => {
     expect(r).toMatchObject({ kind: 'review', n: 3, confidence: 'high', basis: 'record', title: 'Review 3 techniques that are due' });
     expect(r.techniqueIds).toEqual(['bridge', 'hip-escape', 'upa-escape']);
     expect(r.evidence).toBe(
-      '3 techniques are due as of 2026-12-17; the most overdue is Bridge, 9 days past due. Recall over the last 30 days: 1 of 2 reviews graded good or easy (50%).',
+      '3 techniques are due as of Dec 17; the most overdue is Bridge, 9 days past due. Recall over the last 30 days: 1 of 2 reviews graded good or easy (50%).',
     );
     expect(r.action?.route).toBe('/train/review');
   });
@@ -584,7 +592,7 @@ describe('rule 8 — consistency', () => {
     const recs = recommend(quiet({ sessions: [session(daysAgo(30)), session(daysAgo(12))] }), NOW);
     const r = byId(recs, 'consistency:return');
     expect(r).toMatchObject({ kind: 'consistency', n: 2, confidence: 'high', title: 'Ease back in with a light session' });
-    expect(r.evidence).toBe('Last logged session: 2026-12-05, 12 days ago (2 sessions in the log).');
+    expect(r.evidence).toBe('Last logged session: Dec 5, 12 days ago (2 sessions in the log).');
     expect(r.why).toMatch(/not medical advice/);
     expect(ids(recs)).not.toContain('consistency:weekly-target');
   });
@@ -592,7 +600,7 @@ describe('rule 8 — consistency', () => {
   it('compares this week with the weekly target', () => {
     const r = byId(recommend(quiet({ sessions: [session(daysAgo(9)), session(daysAgo(8)), session(daysAgo(1))] }), NOW), 'consistency:weekly-target');
     expect(r).toMatchObject({ n: 1, title: 'Train once more this week to hit your target', priority: 35 });
-    expect(r.evidence).toBe('1 of 2 logged this week (week starting 2026-12-14), 4 days left including today. Current run of weeks at target: 1; best: 1.');
+    expect(r.evidence).toBe('1 of 2 logged this week (week starting Dec 14), 4 days left including today. Current run of weeks at target: 1; best: 1.');
   });
 
   it('raises the priority when the remaining days are only just enough', () => {
@@ -644,7 +652,7 @@ describe('rule 10 — competition', () => {
     expect(ids(recs)).toEqual(['competition:tour-1:game-plan', 'competition:tour-1:simulator', 'competition:tour-1:ruleset']);
     for (const r of recs) {
       expect(r).toMatchObject({ n: 1, confidence: 'high', basis: 'record' });
-      expect(r.evidence).toContain('Winter Open is in 20 days (2027-01-06), under IBJJF rules, gi.');
+      expect(r.evidence).toContain('Winter Open is in 20 days (Jan 6, 2027), under IBJJF rules, gi.');
     }
     expect(byId(recs, 'competition:tour-1:game-plan').title).toBe('Build a game plan for Winter Open');
     expect(byId(recs, 'competition:tour-1:game-plan').evidence).toContain('No game plan is linked.');

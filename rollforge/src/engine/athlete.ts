@@ -474,7 +474,7 @@ roughnessFactor = mix(roughnessFactor, 0.16, rfGloss);`)
   rimCol = mix(rimCol, uRim * (diffuseColor.rgb * 1.1 + 0.05), rfCloth);
   // the rim belongs on silhouettes: keep it off the nose and the middle of the face
   outgoingLight += rimCol * fres * uRimPower * (1.0 - 0.55 * rfHair) * (1.0 - 0.9 * rfFace);
-  outgoingLight = mix(outgoingLight, uHiColor * (0.5 + 1.1 * fres), clamp(vHi, 0.0, 1.0) * (0.3 + 0.5 * fres) * (1.0 - rfRank));
+  outgoingLight = mix(outgoingLight, uHiColor * (0.6 + 0.45 * fres), clamp(vHi, 0.0, 1.0) * (0.3 + 0.24 * fres) * (1.0 - rfRank));
 }
 #include <opaque_fragment>`);
   };

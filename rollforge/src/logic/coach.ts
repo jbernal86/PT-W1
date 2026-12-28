@@ -49,7 +49,7 @@ import {
   streaks,
   submissionBalance,
 } from './analytics';
-import { dayDiff, isValidDate, isoDate, parseDate, startOfWeek } from './dates';
+import { dayDiff, dayLabel, isValidDate, isoDate, parseDate, startOfWeek } from './dates';
 import { daysOverdue, dueQueue, isAtLeast, proficiencyRank, retention, reviewBatch } from './srs';
 import { isYouth, suggestGate, YOUTH_NOTE, type SuggestGate } from './youth';
 
@@ -130,6 +130,8 @@ export function confidenceFromN(n: number): Confidence {
 export const COACH_THRESHOLDS = {
   /** fewer techniques than this at 'introduced' or better → getting-started */
   gettingStartedMinIntroduced: 3,
+  /** from this many logged sessions on, someone is not a beginner to the app: real findings come before the starter list */
+  settledMinSessions: 5,
   /** how many curriculum items / follow-ups / counters one recommendation lists */
   listSize: 3,
   defensiveGapWindowDays: 60,
@@ -370,7 +372,25 @@ export function ruleGettingStarted(ctx: RuleContext): Recommendation[] {
         .slice(0, T.listSize)
         .map((t) => t.id);
     }
-    if (ids.length > 0) {
+    if (ids.length > 0 && input.sessions.length >= T.settledMinSessions) {
+      out.push(
+        finish({
+          id: 'getting-started:rate-known',
+          ruleId: 'getting-started',
+          kind: 'curriculum',
+          priority: 34,
+          title: 'Rate the techniques you already know',
+          why:
+            `You have logged ${plural(input.sessions.length, 'session')}, but fewer than ${T.gettingStartedMinIntroduced} techniques have a rating, so reviews and the study plan cannot tell what you know. ` +
+            `Open items in your stage include ${listNames(ids.map((id) => nameOf(ctx, id)))}.`,
+          evidence: `${plural(ctx.introducedCount, 'technique is', 'techniques are')} marked introduced or better.`,
+          n: ctx.introducedCount,
+          basis: 'record',
+          techniqueIds: ids,
+          action: fromCurriculum ? { label: 'Open the study plan', route: COACH_ROUTES.curriculum } : { label: `Open ${nameOf(ctx, ids[0])}`, route: COACH_ROUTES.technique(ids[0]) },
+        }),
+      );
+    } else if (ids.length > 0) {
       out.push(
         finish({
           id: 'getting-started:first-techniques',
@@ -435,7 +455,7 @@ function reviewsDue(ctx: RuleContext): Recommendation[] {
   const batch = reviewBatch(due.length, daysAway(ctx.sessions, ctx.input.reviews, ctx.now));
   const kept = retention(ctx.input.reviews, ctx.now, 30);
   let evidence =
-    `${plural(due.length, 'technique is', 'techniques are')} due as of ${isoDate(ctx.now)}; ` +
+    `${plural(due.length, 'technique is', 'techniques are')} due as of ${dayLabel(ctx.now, ctx.now)}; ` +
     (overdue > 0 ? `the most overdue is ${nameOf(ctx, worst.techniqueId)}, ${plural(overdue, 'day')} past due.` : `none is more than a day late.`);
   if (kept.rate !== null) evidence += ` Recall over the last 30 days: ${kept.good} of ${plural(kept.n, 'review')} graded good or easy (${pct(kept.rate)}).`;
   return [
@@ -485,7 +505,7 @@ function goneQuiet(ctx: RuleContext): Recommendation[] {
       why:
         `Part of your game that has not appeared in your log for ${T.quietDays} days or more: ${listNames(ids.map((id) => nameOf(ctx, id)))}. ` +
         'If you still use it and just did not write it down, there is nothing to do.',
-      evidence: `Last logged ${isoDate(first.at)}. It is in 0 of your ${plural(recent.length, 'mat session')} of the last ${T.quietDays} days.`,
+      evidence: `Last logged ${dayLabel(first.at, ctx.now)}. It is in 0 of your ${plural(recent.length, 'mat session')} of the last ${T.quietDays} days.`,
       n: recent.length,
       basis: 'record',
       techniqueIds: ids,
@@ -913,7 +933,7 @@ export function ruleConsistency(ctx: RuleContext): Recommendation[] {
         why:
           `It has been ${T.returnGapDays} or more days since your last logged session. A lighter first session back (drilling or easy flow rounds) ` +
           'is a common way to restart. This is a general training-load observation, not medical advice.',
-        evidence: `Last logged session: ${isoDate(sessionDate(last))}, ${plural(gap, 'day')} ago (${plural(ctx.sessions.length, 'session')} in the log).`,
+        evidence: `Last logged session: ${dayLabel(sessionDate(last), ctx.now)}, ${plural(gap, 'day')} ago (${plural(ctx.sessions.length, 'session')} in the log).`,
         n: ctx.sessions.length,
         basis: 'record',
         action: { label: 'Log a session', route: COACH_ROUTES.log },
@@ -940,7 +960,7 @@ export function ruleConsistency(ctx: RuleContext): Recommendation[] {
         why:
           `Your own weekly target is ${plural(target, 'session')}, and there are not enough days left this week to reach it at one a day. ` +
           'Nothing to catch up on: weeks run Monday to Sunday, so the next one starts fresh.',
-        evidence: `${run.thisWeek} of ${target} logged this week (week starting ${isoDate(startOfWeek(ctx.now))}), ${plural(daysLeft, 'day')} left including today.`,
+        evidence: `${run.thisWeek} of ${target} logged this week (week starting ${dayLabel(startOfWeek(ctx.now), ctx.now)}), ${plural(daysLeft, 'day')} left including today.`,
         n: run.thisWeek,
         basis: 'record',
       }),
@@ -956,7 +976,7 @@ export function ruleConsistency(ctx: RuleContext): Recommendation[] {
       title: `Train ${needed === 1 ? 'once more' : `${needed} more times`} this week to hit your target`,
       why: `Your own weekly target is ${plural(target, 'session')}. Weeks run Monday to Sunday.`,
       evidence:
-        `${run.thisWeek} of ${target} logged this week (week starting ${isoDate(startOfWeek(ctx.now))}), ${plural(daysLeft, 'day')} left including today. ` +
+        `${run.thisWeek} of ${target} logged this week (week starting ${dayLabel(startOfWeek(ctx.now), ctx.now)}), ${plural(daysLeft, 'day')} left including today. ` +
         `Current run of weeks at target: ${run.current}; best: ${run.best}.`,
       n: run.thisWeek,
       basis: 'record',
@@ -1025,7 +1045,7 @@ export function ruleCompetition(ctx: RuleContext): Recommendation[] {
     const base = 60 + Math.round(((T.competitionWindowDays - days) / T.competitionWindowDays) * 30);
     const phase = days <= 7 ? 'final' : days <= 14 ? 'late' : days <= 28 ? 'mid' : 'early';
     const when = days === 0 ? 'is today' : `is in ${plural(days, 'day')}`;
-    const facts = `${t.name} ${when} (${isoDate(parseDate(t.date))}), under ${rulesetShortName(t.rulesetId)} rules, ${t.attire === 'gi' ? 'gi' : 'no-gi'}${t.division ? `, division: ${t.division}` : ''}.`;
+    const facts = `${t.name} ${when} (${dayLabel(parseDate(t.date), ctx.now)}), under ${rulesetShortName(t.rulesetId)} rules, ${t.attire === 'gi' ? 'gi' : 'no-gi'}${t.division ? `, division: ${t.division}` : ''}.`;
     const hasPlan = Boolean(t.gamePlanId);
     // Far out, knowing the rules comes first; from four weeks in, the plan and scoring practice lead.
     const order = phase === 'early' ? { ruleset: 2, plan: 1, simulator: 0 } : phase === 'final' ? { plan: 2, ruleset: 1, simulator: 0 } : { plan: 2, simulator: 1, ruleset: 0 };
@@ -1096,7 +1116,7 @@ export const RULES: CoachRule[] = [
     kind: 'getting-started',
     description:
       `If no session is logged, suggest logging the first one. If fewer than ${T.gettingStartedMinIntroduced} techniques are marked introduced or better, ` +
-      'point at the first open items of your curriculum stage.',
+      `point at the first open items of your curriculum stage. From ${T.settledMinSessions} logged sessions on, that becomes a low-priority reminder to rate what you already know.`,
     run: ruleGettingStarted,
   },
   {
