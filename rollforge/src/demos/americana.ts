@@ -14,6 +14,7 @@ const START = pose(change(MOUNT, { legL: { ...MOUNT.A.legL, pinned: true }, legR
 export const AMERICANA: TechniqueDemo = {
   id: 'tech-americana-mount', name: 'Americana from mount', techniqueId: 'americana-from-mount', kind: 'technique', attire: 'both',
   roles: { A: 'Top — attacking', B: 'Bottom' }, review: 'draft', camera: 'iso',
+  beingCorrected: 'The top athlete’s threading arm passes into the partner’s chest or upper arm for a moment as the lock closes and opens.',
   keys: [
     // wait, then take the wrist to the mat
     { t: 0, pose: START }, { t: 0.8, pose: START }, { t: 1.15, pose: K.over }, { t: 1.5, pose: K.drift }, { t: 1.95, pose: K.reach }, { t: 2.25, pose: K.grip }, { t: 2.6, pose: K.pin }, { t: 3, pose: K.pin },
@@ -23,7 +24,7 @@ export const AMERICANA: TechniqueDemo = {
     { t: 5.9, pose: K.slide }, { t: 6.9, pose: K.lift }, { t: 7.2, pose: K.lift },
     { t: 7.45, pose: K.tap }, { t: 7.65, pose: K.tapOff }, { t: 7.85, pose: K.tap }, { t: 8.05, pose: K.tapOff }, { t: 8.25, pose: K.tap },
     // everything comes undone in the order it was made
-    { t: 8.85, pose: K.slide }, { t: 9.15, pose: K.lock }, { t: 9.5, pose: K.unclose }, { t: 9.9, pose: K.thread }, { t: 10.2, pose: K.round }, { t: 10.32, pose: K.mid }, { t: 10.5, pose: K.side }, { t: 10.7, pose: K.pin },
+    { t: 8.85, pose: K.slide }, { t: 9.15, pose: K.lock }, { t: 9.33, pose: K.close }, { t: 9.5, pose: K.unclose }, { t: 9.9, pose: K.thread }, { t: 10.2, pose: K.round }, { t: 10.32, pose: K.mid }, { t: 10.5, pose: K.side }, { t: 10.7, pose: K.pin },
     { t: 11, pose: K.grip }, { t: 11.2, pose: K.reach }, { t: 11.52, pose: K.drift }, { t: 11.7, pose: K.over }, { t: 12, pose: START }, { t: 12.2, pose: START },
   ],
   steps: [

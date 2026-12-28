@@ -143,9 +143,10 @@ export const POSITION_DEMOS: TechniqueDemo[] = [
   still('pos-mount', 'Mount', MOUNT, { A: 'Top', B: 'Bottom' }, 'Hips low, knees tight, hands light on the chest and ready to post wide.',
     ['Top: feet tucked close to the hips', 'Bottom: elbows tight, hands framing on the hips', 'Top: weight drops through the hips, not the hands'],
     { highlight: { A: ['hips'] } }),
-  still('pos-back-control', 'Back control', BACK_CONTROL, { A: 'On the back', B: 'Defending' }, 'Seatbelt grip — one arm over the shoulder, one under the arm — with both hooks in.',
+  // on builds unlike the reference pair the defender's hands on the choking arm overlap the attacker's arms
+  { ...still('pos-back-control', 'Back control', BACK_CONTROL, { A: 'On the back', B: 'Defending' }, 'Seatbelt grip — one arm over the shoulder, one under the arm — with both hooks in.',
     ['Chest glued to the back, head beside the head', 'Hooks inside the thighs, never crossed at the ankles', 'Defender: two hands on the choking arm, chin down'],
-    { grips: [{ who: 'A', hand: 'R', label: 'Seatbelt — over' }, { who: 'A', hand: 'L', label: 'Seatbelt — under' }], highlight: { A: ['legL', 'legR'] } }),
+    { grips: [{ who: 'A', hand: 'R', label: 'Seatbelt — over' }, { who: 'A', hand: 'L', label: 'Seatbelt — under' }], highlight: { A: ['legL', 'legR'] } }), beingCorrected: 'On some body shapes the defender’s hands overlap the attacker’s arms.' },
 ];
 
 // ---------------------------------------------------------------------------------------------
