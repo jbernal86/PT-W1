@@ -124,7 +124,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
 
   const save = async () => {
     if (busy.current) return; // a second tap while the first is still writing
-    if (dateProblem) { topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (dateProblem) { toast(dateProblem); topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     busy.current = true;
     setSaving(true);
     const ok = await write(() => saveSession(sessionToSave(d.value, new Date(), categoryOf), !isEdit, opened), isEdit ? 'Session updated' : 'Session logged');
