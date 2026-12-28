@@ -17,6 +17,9 @@ describe('keys of the 3D player', () => {
     for (const tag of ['BODY', 'MAIN', 'H1']) expect(playerHasKeys(el(tag), player(false)), tag).toBe(true);
     for (const tag of ['BUTTON', 'A', 'SUMMARY']) expect(playerHasKeys(el(tag), player(false)), tag).toBe(false);
   });
+  it('answers from the header of the study layout, which is its own', () => {
+    expect(playerHasKeys(el('BUTTON', { closest: (s) => (s === '.ph-compact' ? {} : null) }), player(false))).toBe(true);
+  });
   it('never takes keys from a field', () => {
     for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) expect(playerHasKeys(el(tag), player(false)), tag).toBe(false);
     expect(playerHasKeys(el('DIV', { isContentEditable: true }), player(false))).toBe(false);

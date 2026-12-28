@@ -165,6 +165,17 @@ for (const [w, h] of [[360, 740], [384, 673], [390, 844], [412, 915]]) {
   const full = await fades();
   ok('the skeleton view looks through both bodies and gives them back', thin.every((x) => x < 0.5) && full.every((x) => x === 1), [thin, full]);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  // with "Auto camera" off a new step must leave the camera alone
+  const still = () => p.waitForFunction(() => !window.__stage.camAnim, null, { timeout: 60000 });
+  const where = () => p.evaluate(() => window.__stage.camera.position.toArray().map((x) => x.toFixed(2)).join());
+  const auto = async () => { await p.getByRole('button', { name: 'Camera angles' }).click(); await p.getByRole('button', { name: 'Auto camera' }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(400); await still(); };
+  await p.evaluate(() => window.__stage.seek(0));
+  await auto();
+  const before = await where();
+  await p.getByRole('button', { name: 'Next step' }).click(); await p.waitForTimeout(800); await still();
+  ok('with the automatic camera off, a new step does not move it', (await where()) === before, [before, await where()]);
+  await auto();
+  ok('and switched on again it goes to the step', (await where()) !== before, [before, await where()]);
   await p.locator('[data-back], .ph-compact [aria-label^="Back"]').first().click(); await p.waitForTimeout(700);
   ok('leaving brings the tabs back', await p.evaluate(() => !!document.querySelector('.nav') && !!document.querySelector('.topbar')), await p.evaluate(() => location.hash));
   await ctx.close();
