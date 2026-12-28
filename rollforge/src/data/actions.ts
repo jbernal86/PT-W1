@@ -1,8 +1,9 @@
 // Write operations that touch more than one table. Keeps screens thin and the rules in one place.
-import { db, localIso, putIfUnchanged, uid } from './db';
-import type { Proficiency, ReviewGrade, Session, TechniqueProgress } from './types';
+import { db, kvGet, kvSet, localIso, putIfUnchanged, uid } from './db';
+import type { Proficiency, ReviewGrade, Session, Technique, TechniqueProgress } from './types';
 import { applyMatEvidence, matEvidenceGrade, newProgress, raiseFromMat, review } from '../logic/srs';
 import { isValidDate, parseDate } from '../logic/dates';
+import { MY_GAME_KEY, normalizeMyGame, type MyGame } from '../logic/myGame';
 
 export async function getProgress(techniqueId: string): Promise<TechniqueProgress> {
   return (await db.progress.get(techniqueId)) ?? newProgress(techniqueId, new Date());
@@ -88,4 +89,12 @@ export function blankSession(defaults: Partial<Session> = {}): Session {
     id: uid(), date: now, type: 'class', attire: 'gi', durationMin: 60, rounds: 0, intensity: 3, feel: 3, techniques: [], positions: [], subsFor: 0, subsAgainst: 0,
     notes: '', tags: [], createdAt: now, updatedAt: now, ...defaults,
   };
+}
+
+/** The user's own choices about their game. Kept as one setting, so it travels with backups. */
+export async function loadMyGame(techniques: Technique[]): Promise<MyGame> {
+  return normalizeMyGame(await kvGet<unknown>(MY_GAME_KEY, null), techniques);
+}
+export async function saveMyGame(game: MyGame): Promise<void> {
+  await kvSet(MY_GAME_KEY, { ...game, updatedAt: localIso() });
 }
