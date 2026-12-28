@@ -8,15 +8,20 @@ import {
   EDGE_KINDS, EDGE_KIND_LABEL, NODE_KINDS, NODE_KIND_HELP, NODE_KIND_LABEL, applyPositions, autoLayout, boundsOf, buildIndex, collapseBelow, collapsedAbove, descendants, findOverlaps,
   fitViewport, freeSpot, hiddenCounts, layoutVisible, lineage, placeChild, repairPlan, visibleNodeIds, type LayoutDirection, type LayoutOpts, type Point,
 } from '../../logic/gametree';
-import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, useSave, useToast, PageHeader } from '../../ui/kit';
+import { Confirm, Empty, ErrorNote, Loader, Seg, Sheet, useMedia, useSave, useToast, PageHeader } from '../../ui/kit';
 import { IBack, ICheck, IClose, ICopy, IDownload, IEdit, IMore, IPlay, IPlus, IRedo, ISearch, ITarget, ITrash, ITree, IUndo } from '../../ui/icons';
 import { AddNodeSheet, EdgeKindPicker, NodeKindPicker, TechniquePicker, defaultEdgeKind, techniqueMeta, type Attach, type NewNodeSpec } from './AddNodeSheet';
 import { Canvas, EdgeSwatch, KindSwatch, nodeSub, type CanvasHandle } from './Canvas';
-import { IConnect, IFit, IFold, IMinus, ISwap, IUnfold } from './icons';
+import { IConnect, IFit, IFold, IList, IMap, IMinus, ISwap, IUnfold } from './icons';
+import { Outline } from './Outline';
 import { copyPlan, docOf, exportPlan, loadView, removePlan, saveView, useHistory, type Doc, type PlanView } from './store';
 
 /** above this many nodes on screen the editor offers the folded overview */
 const BIG_PLAN = 48;
+
+/** how a narrow screen shows a plan: the outline unless the map was chosen */
+const VIEW_KEY = 'rollforge:gameplan-mode';
+const chosenMap = () => { try { return localStorage.getItem(VIEW_KEY) === 'map'; } catch { return false; } };
 
 type Selection = { type: 'node' | 'edge'; id: string } | null;
 type SheetName = null | 'add' | 'find' | 'plan' | 'node' | 'edge' | 'link' | 'delete';
@@ -81,6 +86,13 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const [sheet, setSheet] = useState<SheetName>(null);
   const [hintDismissed, setHintDismissed] = useState(false);
   const canvas = useRef<CanvasHandle>(null);
+  const narrow = useMedia('(max-width: 959px)');
+  const [wantsMap, setWantsMap] = useState(chosenMap);
+  const outline = narrow && !wantsMap;
+  const showAs = (map: boolean) => {
+    setWantsMap(map); setFocus(false);
+    try { localStorage.setItem(VIEW_KEY, map ? 'map' : 'list'); } catch { /* storage unavailable */ }
+  };
 
   // ---------------------------------------------------------------- derived graph state
   const ix = useMemo(() => buildIndex(doc.nodes, doc.edges), [doc.nodes, doc.edges]);
@@ -168,7 +180,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   // ---------------------------------------------------------------- actions
   const { set } = hist;
   /** layout options: the flow direction and the size of the canvas, so separate trees wrap to suit this screen */
-  const lopts = useCallback((dir?: LayoutDirection): LayoutOpts => ({ direction: dir ?? cur.current.direction, view: canvas.current?.viewSize() }), []);
+  const lopts = useCallback((dir?: LayoutDirection): LayoutOpts => ({ direction: dir ?? cur.current.direction, view: canvas.current?.viewSize() ?? { w: window.innerWidth, h: Math.max(200, window.innerHeight - 110) } }), []);
   const shownOf = (d: Doc) => { const vis = visibleNodeIds(d.nodes, d.edges, d.collapsed); return d.nodes.filter((n) => vis.has(n.id)); };
 
   /**
@@ -464,8 +476,11 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
         </div>
         <div className="gp-tools" role="toolbar" aria-label="Plan tools">
           <button type="button" className="gp-tool add" onClick={() => setSheet('add')} aria-label="Add node"><IPlus size={20} />Add</button>
-          <button type="button" className="gp-tool" aria-pressed={doc.auto} onClick={toggleAuto} aria-label="Layout: arrange automatically" title="Auto layout: arrange the tree and keep it tidy as you edit"><ITree size={20} />Layout</button>
-          <button type="button" className="gp-tool" aria-pressed={focus} onClick={toggleFocus} aria-label="Focus mode" title="Focus: show only the selected node's branch"><ITarget size={20} />Focus</button>
+          {narrow && (outline
+            ? <button type="button" className="gp-tool" onClick={() => showAs(true)} aria-label="Map: show the plan as a diagram" title="Map: the plan as a diagram you can drag and zoom"><IMap size={20} />Map</button>
+            : <button type="button" className="gp-tool" onClick={() => showAs(false)} aria-label="List: show the plan as an outline" title="List: the plan as an outline you can read"><IList size={20} />List</button>)}
+          {!outline && <button type="button" className="gp-tool" aria-pressed={doc.auto} onClick={toggleAuto} aria-label="Layout: arrange automatically" title="Auto layout: arrange the tree and keep it tidy as you edit"><ITree size={20} />Layout</button>}
+          {!outline && <button type="button" className="gp-tool" aria-pressed={focus} onClick={toggleFocus} aria-label="Focus mode" title="Focus: show only the selected node's branch"><ITarget size={20} />Focus</button>}
           <button type="button" className="gp-tool" onClick={() => setSheet('find')} aria-label="Find a node"><ISearch size={20} />Find</button>
           <a className="gp-tool" href={href(`/game/${plan.id}/play`)} aria-disabled={doc.nodes.length === 0} aria-label="Play: what happens next?" onClick={() => { void flush(); }}><IPlay size={20} />Play</a>
         </div>
@@ -474,10 +489,14 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
       <div className="gp-body">
         <div className="gp-main">
           <div className="gp-stage">
-            <Canvas
-              ref={canvas} nodes={visNodes} edges={visEdges} direction={direction} selectedNode={selNodeId} selectedEdge={selEdge?.id ?? null} lit={lit} connectFrom={sourceNode?.id ?? null}
-              hidden={hidden} parents={parents} minimap={minimap} onNodeTap={onNodeTap} onEdgeTap={onEdgeTap} onBackgroundTap={onBackgroundTap} onMove={onMove} onToggleFold={toggleFold}
-            />
+            {outline ? (
+              <Outline nodes={doc.nodes} edges={doc.edges} ix={ix} collapsed={collapsed} hidden={hidden} selNode={selNodeId} selEdge={selEdge?.id ?? null} onNode={onNodeTap} onEdge={onEdgeTap} />
+            ) : (
+              <Canvas
+                ref={canvas} nodes={visNodes} edges={visEdges} direction={direction} selectedNode={selNodeId} selectedEdge={selEdge?.id ?? null} lit={lit} connectFrom={sourceNode?.id ?? null}
+                hidden={hidden} parents={parents} minimap={minimap} onNodeTap={onNodeTap} onEdgeTap={onEdgeTap} onBackgroundTap={onBackgroundTap} onMove={onMove} onToggleFold={toggleFold}
+              />
+            )}
             {sourceNode ? (
               <div className="gp-banner" role="status">
                 <div className="grow">Tap the node that follows <b>{sourceNode.label || 'Untitled'}</b></div>
@@ -485,7 +504,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
               </div>
             ) : focus ? (
               <div className="gp-focus-tag"><i />{selNode ? 'Focus: this branch only' : 'Focus: select a node'}</div>
-            ) : visNodes.length > BIG_PLAN && !hintDismissed ? (
+            ) : !outline && visNodes.length > BIG_PLAN && !hintDismissed ? (
               <div className="gp-banner quiet" role="status">
                 <div className="grow">
                   <b>{visNodes.length} nodes on screen.</b> Overview folds every branch so you can open one line at a time.
@@ -507,17 +526,21 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
                   <ol className="gp-steps">
                     <li><span className="n">01</span><div><b>Add</b><span>Start with a position you reach often, then add what you do from it.</span></div></li>
                     <li><span className="n">02</span><div><b>Connect</b><span>Select a node, press Connect and tap what follows: if it works, if they defend, their counter.</span></div></li>
-                    <li><span className="n">03</span><div><b>Auto layout</b><span>Layout keeps the tree tidy while you build. Drag a node to take over and place things by hand.</span></div></li>
+                    {outline
+                      ? <li><span className="n">03</span><div><b>Read</b><span>The plan is written here as a list. Map shows the same plan as a diagram you can drag and zoom.</span></div></li>
+                      : <li><span className="n">03</span><div><b>Auto layout</b><span>Layout keeps the tree tidy while you build. Drag a node to take over and place things by hand.</span></div></li>}
                   </ol>
                   <button type="button" className="btn primary block" onClick={() => setSheet('add')}><IPlus size={18} />Add first node</button>
                 </div>
               </div>
             )}
-            <div className="gp-zoom" role="group" aria-label="Zoom">
-              <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => canvas.current?.zoomBy(1.3)}><IPlus size={20} /></button>
-              <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => canvas.current?.zoomBy(1 / 1.3)}><IMinus size={20} /></button>
-              <button type="button" aria-label="Fit to screen" title="Fit to screen" onClick={() => canvas.current?.fitAll()}><IFit size={20} /></button>
-            </div>
+            {!outline && (
+              <div className="gp-zoom" role="group" aria-label="Zoom">
+                <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => canvas.current?.zoomBy(1.3)}><IPlus size={20} /></button>
+                <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => canvas.current?.zoomBy(1 / 1.3)}><IMinus size={20} /></button>
+                <button type="button" aria-label="Fit to screen" title="Fit to screen" onClick={() => canvas.current?.fitAll()}><IFit size={20} /></button>
+              </div>
+            )}
           </div>
 
           {selNode && !sourceNode && (

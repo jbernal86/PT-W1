@@ -1,6 +1,6 @@
 // /lab/editor — every demo that can be edited: stored custom demos, and built-ins (always opened as a copy).
 import { useRef, useState } from 'react';
-import { href, nav } from '../../app/router';
+import { cameFrom, href, nav } from '../../app/router';
 import { offerUndo } from '../../app/undo';
 import { deleteDemo, putBack, type Removed } from '../../data/remove';
 import { UndoNote } from '../../ui/UndoNote';
@@ -23,6 +23,8 @@ const summary = (d: TechniqueDemo) => `${d.keys.length} keys · ${d.steps.length
 export function EditorList({ editorPath }: { editorPath: (id: string) => string }) {
   const toast = useToast();
   const write = useSave();
+  // the editor is opened from Settings; a link to it from elsewhere goes back where it came from
+  const [from] = useState(() => cameFrom('/lab/editor', '/settings'));
   const customs = useLive(() => db.customDemos.toArray().then((rows) => rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))), [], undefined as CustomDemo[] | undefined);
   const [position, setPosition] = useState(POSITION_DEMOS[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
@@ -85,7 +87,7 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
 
   return (
     <div className="page wide ed-listpage" data-screen="editor-list">
-      <PageHeader title="Technique editor" back={{ label: '3D Lab', to: href('/lab') }}
+      <PageHeader title="Technique editor" back={{ label: from.label, to: from.to }}
         sub="Pose two athletes, set the movement between poses and write the steps. What you make stays on this device as a draft that no instructor has checked." />
 
       <section className="stack">

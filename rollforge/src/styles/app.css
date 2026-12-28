@@ -541,6 +541,7 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 .hero-stage { height: 208px; touch-action: pan-y; }
 .hero-over { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 14px var(--s-4) 12px; pointer-events: none; }
 .hero-over > * { pointer-events: auto; }
+.hero-over > .hero-rank:only-child { margin-top: auto; }
 .hero-id { max-width: 62%; display: flex; flex-direction: column; gap: 4px; }
 .hero-name { font-family: var(--f-display); font-weight: 900; font-size: 1.875rem; line-height: 0.95; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hero-rank { align-self: flex-start; max-width: 65%; display: flex; flex-direction: column; gap: 6px; }
@@ -579,33 +580,55 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 .player .tag.lead { color: var(--text); border-color: var(--ti-2); background: rgba(7, 8, 10, 0.78); } /* a name, not a button: never filled */
 .player-roles .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 20px; }
 .player-roles .id-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+/* what each athlete is wearing, top to bottom: jacket or top, belt, trousers; skin too when the clothes match */
+.kit-key { display: inline-flex; flex-direction: column; width: 10px; height: 12px; margin-right: 6px; margin-top: 3px; vertical-align: top; box-sizing: content-box; border: 1px solid var(--ti-2); }
+.kit-key i { display: block; flex: 3 1 0; }
+.kit-key i.kit-belt { flex: 1.2 1 0; }
+.kit-key i.kit-skin { flex: 2 1 0; }
 .player-draft { right: 8px; top: 8px; }
 .player-low { left: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .player-fabs { right: 8px; bottom: 8px; display: flex; gap: 8px; }
 .player-fab { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); background: rgba(7, 8, 10, 0.72); border: 1px solid var(--line-ctl); border-radius: var(--r-1); }
 .player-fab:hover { background: var(--ob-3); }
+.player-more { width: auto; gap: 6px; padding: 0 10px; font-family: var(--f-label); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
 .player-reset { min-height: 44px; background: rgba(7, 8, 10, 0.72); color: var(--text); }
 .player-pop { left: 0; right: 0; bottom: 0; max-height: 78%; overflow-y: auto; background: rgba(12, 13, 16, 0.96); border-top: 1px solid var(--line-2); padding: 6px 12px 12px; display: flex; flex-direction: column; gap: var(--s-2); touch-action: pan-y; animation: fade var(--t-fast) var(--ease); }
 .player-pop > * { flex-shrink: 0; }
-.player-pop .chips.scroll { margin: 0 -12px; padding: 2px 28px 2px 12px; flex: none; }
 .player-pop-h { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -6px; background: var(--ob-1); margin: -6px -12px 0; padding: 0 2px 0 12px; z-index: 1; }
+/* every camera choice at once, in rows: nothing is off to the side */
+.cam-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.cam-grid .chip { min-width: 0; min-height: 44px; height: auto; padding: 2px 4px; justify-content: center; text-align: center; white-space: normal; line-height: 1.1; letter-spacing: 0.06em; font-size: 0.8125rem; }
+/* docked: over the caption and timeline, ending where the transport begins (the timeline row is 44px) */
+.player-pop.docked { position: absolute; top: auto; bottom: calc(100% - 44px); max-height: 70vh; z-index: 3; padding: 8px; gap: 4px; background: var(--ob-1); }
 .player-cap { padding: 8px 12px 6px; background: var(--ob-1); border-top: 1px solid var(--line); }
 .cap-step { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: -6px 0; text-align: left; color: var(--text); }
 .cap-step .cap-title { font-family: var(--f-label); font-weight: 700; font-size: 0.9375rem; letter-spacing: 0.08em; text-transform: uppercase; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cap-step svg { color: var(--text-3); flex: none; }
 .player-cap .cue { font-size: 1rem; font-weight: 500; line-height: 1.35; padding-left: 10px; border-left: 2px solid var(--red); }
-.player-bar { padding: 0 8px 6px; background: var(--ob-1); display: flex; flex-direction: column; }
+.player-bar { position: relative; padding: 0 8px 6px; background: var(--ob-1); display: flex; flex-direction: column; }
 .player-scrubrow { display: flex; align-items: center; gap: 6px; }
 .player-scrubrow .scrub { flex: 1; min-width: 0; height: 44px; }
 .player-scrubrow .icon-btn { flex: none; }
 .player-bar .transport { position: relative; z-index: 1; }
+/* frame and step look alike, so each says which it is, inside the same 44px */
+.player-bar .icon-btn.worded { flex-direction: column; gap: 0; min-height: 44px; padding: 0; }
+.player-bar .icon-btn.worded span { font-family: var(--f-label); font-weight: 700; font-size: clamp(12px, 3.6vw, 0.75rem); line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; }
 .transport .icon-btn[aria-pressed='true'] { color: var(--text); background: var(--ob-3); box-shadow: inset 0 -2px 0 var(--red); }
 .transport .speed { min-width: 52px; height: 44px; padding: 0 6px; flex: none; font-family: var(--f-label); font-weight: 700; font-size: 0.9375rem; letter-spacing: 0.04em; color: var(--text); border: 1px solid var(--line-ctl); border-radius: var(--r-1); }
 .transport .speed:hover, .transport .speed[aria-expanded='true'] { background: var(--ob-3); }
 .player-speed button { min-height: 48px; }
 .player-opts { display: flex; flex-direction: column; gap: var(--s-4); }
 .player-steps { padding: 4px 16px 12px; background: var(--ob-1); display: none; }
+.player-screen { display: contents; }
 .player:fullscreen { width: 100vw; height: 100vh; }
+/* full screen is the scene and its controls: the title and the step list stay on the page */
+.player:fullscreen .player-above, .player:fullscreen .player-steps { display: none; }
+@media (min-width: 960px) and (min-height: 521px) {
+  /* title, scene, caption and controls share the window, whatever its height; the step list follows below */
+  .player.framed:not(:fullscreen) > .player-screen { display: flex; flex-direction: column; height: calc(100dvh - var(--top-h) - var(--safe-t) - var(--s-6) - var(--s-2)); min-height: 440px; max-height: 880px; }
+  .player.framed:not(:fullscreen) .player-vp { flex: 1 1 0; height: auto; min-height: 160px; }
+  .player-above { flex: none; padding-bottom: var(--s-2); }
+}
 .player:fullscreen .player-vp { flex: 1 1 0; height: auto; }
 @media (max-width: 959px) {
   /* edge to edge on phones when the player sits directly in a padded page */

@@ -71,26 +71,43 @@ Phone first (390 x 800 usable is the reference; check 360 x 640 too):
 - Long content goes in `Collapsible` sections with the useful ones open by default.
 - An action the user must always reach goes in `ActionBar` (sticky above the nav). Multi-step flows use the full-height
   flow layout in `src/styles/flows.css` (`fl-` classes) with a fixed Back / Continue bar.
-- Toasts dock in a strip above the nav and never cover content. They are announced through an `aria-live` region.
-- The 3D player must fit between the top bar and the nav without scrolling (`<DemoPlayer fit />`).
+- Toasts dock in a strip above the nav and never cover content. They are announced through an `aria-live` region. A
+  strip that already shows the same words (`data-says`, as the line after logging does) is not given a toast on top.
+- The 3D player must fit between the top bar and the nav without scrolling (`<DemoPlayer fit />`). On a laptop the
+  screen's title goes in `above`, so title, scene and controls share one window height at 768 and at 650 pixels alike.
+- Today's focus is the first thing on Home; on a phone the athlete and the week come after it.
 
 ## Watching a technique (the player)
 
 The athletes are the screen; everything else waits to be asked for.
 
-- A phone on the Lab or a technique page is in the study layout (`useImmersive`): no top bar, no tab bar, a compact
+- A phone opens the 3D Lab on its list of demonstrations; nothing plays until one is chosen.
+- A phone on a demonstration or a technique page is in the study layout (`useImmersive`): no top bar, no tab bar, a compact
   `PageHeader` with Back, the name, the star and the options. Leaving the screen brings the tabs back. A wide screen keeps
   the usual shell.
-- On the scene: who is who, the draft label, the camera and full-screen buttons. Nothing else unless it is asked for.
+- On the scene: who is who, the draft label, the camera button and, where it gains room, full screen (not offered on a
+  phone held upright). A technique page in the study layout adds "Steps & safety", because a swipe on the scene turns
+  the camera and does not scroll. Nothing else unless it is asked for.
+- Each name has a key to the athlete it means: what that athlete is wearing (jacket or top, belt, trousers; skin as
+  well when both are dressed alike), or in the technical and anatomy views the athlete's own colour.
 - Under it: step number and title (opens the step list), the cue, the scrubber with frame steps, then Previous, Play,
-  Next, speed and Loop.
-- Camera views and speed open as a panel over the foot of the scene. Mirror, overlays, see-through, replay and the room
+  Next, speed and Loop. The frame, step and loop buttons carry those words, since their icons alone look alike.
+- Camera views lie over the cue and timeline in a grid, so the athletes stay whole and every choice shows at once (a
+  phone on its side shows them over the scene). Speed opens over the foot of the scene. Mirror, overlays, see-through, replay and the room
   are in the "Player options" sheet. A new player control goes there unless it is used on every visit.
 - Framing is worked out per step (`src/engine/viewFraming.ts`). A view the user drags stays put until they choose a
   view, reset, or double-tap. Camera glides are cut for people who ask for less motion, and "Auto camera" stops the
   camera following the steps.
 - What a step is about is marked with an outline in a colour neither athlete wears (`attentionColor`), never by painting
   the limb. These marking colours belong to the 3D scene only; the interface keeps its one accent.
+
+## Game plans on a narrow screen
+
+Under 960 pixels a plan opens as an outline: the same nodes and connections written top to bottom, each node once, with
+the connection that leads to it named above it. "Map" shows the diagram and "List" returns; the choice is kept. A wide
+screen shows the map.
+
+The pose and technique editor is a developer tool: Settings is the way in.
 
 ## Common classes
 

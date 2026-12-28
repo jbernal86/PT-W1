@@ -22,6 +22,22 @@ await step('template plan', async () => {
   await shot(page, 'm-03-template-editor');
   const c = await counts(page);
   check('m create: starter template opens in the editor', c.nodes === 16 && c.edges === 15, JSON.stringify(c));
+  // a narrow screen opens on the readable outline; the map is one tap away and the choice is kept
+  const out = await page.evaluate(() => ({
+    listed: document.querySelectorAll('.gp-outline [data-node]').length, map: !!document.querySelector('.gp-canvas'),
+    small: [...document.querySelectorAll('.gp-outline .gp-o-t, .gp-outline .gp-o-s, .gp-outline .gp-o-kind')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 11.99).length,
+    sx: document.documentElement.scrollWidth,
+  }));
+  check('m outline: every node is written out at reading size', out.listed === 16 && !out.map && out.small === 0 && out.sx === 390, JSON.stringify(out));
+  check('m outline: no control under 44 px', (await smallTargets(page, '.gp-editor')).length === 0, (await smallTargets(page, '.gp-editor')).join(' | '));
+  await page.locator('.gp-outline [data-node]').nth(1).tap();
+  await settle(page, 300);
+  check('m outline: tapping a line opens the bottom panel', await dock.isVisible());
+  await dock.getByRole('button', { name: 'Deselect' }).tap().catch(() => page.getByRole('button', { name: 'Deselect' }).tap());
+  await shot(page, 'm-03a-outline');
+  await page.getByRole('button', { name: /^Map:/ }).tap();
+  await page.waitForSelector('.gp-canvas');
+  await settle(page, 500);
   const size = await page.evaluate(() => { const r = document.querySelector('.gp-canvas').getBoundingClientRect(); const h = document.querySelector('.gp-head').getBoundingClientRect(); return { cw: r.width, ch: r.height, head: h.height, sx: document.documentElement.scrollWidth }; });
   check('m layout: canvas fills the screen under a compact toolbar, no horizontal scroll', size.cw === 390 && size.head <= 104 && size.ch >= 700 && size.sx === 390, JSON.stringify(size));
 });
@@ -138,12 +154,12 @@ await step('delete + auto layout', async () => {
   await settle(page, 200);
   const c = await counts(page);
   check('m delete: node and its two connections removed', c.nodes === 16 && c.edges === 15, JSON.stringify(c));
-  check('m auto layout: off after the drag', (await page.getByRole('button', { name: 'Auto layout' }).getAttribute('aria-pressed')) === 'false');
-  await page.getByRole('button', { name: 'Auto layout' }).tap();
+  check('m auto layout: off after the drag', (await page.getByRole('button', { name: 'Layout: arrange automatically' }).getAttribute('aria-pressed')) === 'false');
+  await page.getByRole('button', { name: 'Layout: arrange automatically' }).tap();
   await settle(page, 300);
   await saved(page);
   const plan = await readPlans(page, id);
-  check('m auto layout: on again, no overlapping boxes', (await page.getByRole('button', { name: 'Auto layout' }).getAttribute('aria-pressed')) === 'true' && overlaps(plan.nodes) === 0);
+  check('m auto layout: on again, no overlapping boxes', (await page.getByRole('button', { name: 'Layout: arrange automatically' }).getAttribute('aria-pressed')) === 'true' && overlaps(plan.nodes) === 0);
   await shot(page, 'm-12-auto-layout');
 });
 

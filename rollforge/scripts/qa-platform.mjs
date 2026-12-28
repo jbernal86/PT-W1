@@ -201,7 +201,7 @@ if (!only || only.includes('landscape')) {
     const box = (sel) => p.locator(sel).first().boundingBox();
     for (const [w, h] of [[740, 360], [915, 412]]) {
       await p.setViewportSize({ width: w, height: h });
-      for (const r of ['#/lab', '#/learn/t/scissor-sweep']) {
+      for (const r of ['#/lab/d/tech-scissor-sweep', '#/learn/t/scissor-sweep']) {
         await go(p, r, 0); await p.waitForSelector('.player .play', { timeout: 25000 }); await p.waitForTimeout(400);
         const [vp, play, scrub] = [await box('.player-vp'), await box('.player .play'), await box('.player .scrub')];
         const inside = (b) => b && b.x >= 0 && b.y >= 0 && b.x + b.width <= w + 1 && b.y + b.height <= h + 1;

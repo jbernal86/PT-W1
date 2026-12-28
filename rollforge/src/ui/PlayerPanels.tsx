@@ -1,6 +1,6 @@
 // What the 3D player discloses on request: the camera views, the speed, the steps with their detail, and the options.
 // Presentation only; DemoPlayer (StageView.tsx) holds the state and talks to the stage.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ViewId } from '../engine/stage';
 import type { TechniqueDemo } from '../engine/demo';
 import { VISUAL_HINTS, VISUAL_LABELS, VISUAL_MODES, type VisualMode } from '../engine/looks';
@@ -12,14 +12,19 @@ export const speedLabel = (s: number) => (s === 1 ? '1×' : `${s}×`);
 
 export interface Shown { arrows: boolean; grips: boolean; highlights: boolean; skeleton: boolean; fadeA: boolean; fadeB: boolean }
 
-/** A panel over the bottom of the 3D view, so the scene stays in sight while something is chosen. */
-export function Pop({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/**
+ * A panel over the bottom of the 3D view, so the scene stays in sight while something is chosen. `docked`: over the
+ * caption and timeline instead, without a title row (its own contents carry the close button), so the scene stays whole.
+ */
+export function Pop({ title, onClose, docked, children }: { title: string; onClose: () => void; docked?: boolean; children: ReactNode }) {
   return (
-    <div className="hud player-pop" role="group" aria-label={title}>
-      <div className="player-pop-h">
-        <span className="label">{title}</span>
-        <button type="button" className="icon-btn" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}><IClose size={20} /></button>
-      </div>
+    <div className={`hud player-pop${docked ? ' docked' : ''}`} role="group" aria-label={title}>
+      {!docked && (
+        <div className="player-pop-h">
+          <span className="label">{title}</span>
+          <button type="button" className="icon-btn" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}><IClose size={20} /></button>
+        </div>
+      )}
       {children}
     </div>
   );
@@ -38,27 +43,29 @@ export function views(demo: TechniqueDemo): { main: { id: ViewId; label: string 
   };
 }
 
-export function CameraPanel({ demo, view, free, follow, onView, onFree, onFollow, onReset }: {
+export function CameraPanel({ demo, view, free, follow, onView, onFree, onFollow, onReset, onClose }: {
   demo: TechniqueDemo; view: ViewId; free: boolean; follow: boolean;
   onView: (v: ViewId) => void; onFree: () => void; onFollow: (on: boolean) => void; onReset: () => void;
+  /** given when the panel has no title row of its own */
+  onClose?: () => void;
 }) {
   const v = views(demo);
+  const [more, setMore] = useState(() => v.more.some((c) => c.id === view));
   const chip = (c: { id: ViewId; label: string }) => (
     <button key={c.id} type="button" className="chip" aria-pressed={!free && view === c.id} onClick={() => onView(c.id)}>{c.label}</button>
   );
   return (
     <>
-      <div className="chips scroll" role="group" aria-label="Camera angle">
+      <div className="cam-grid" role="group" aria-label="Camera angle">
         {v.main.map(chip)}
         <button type="button" className="chip" aria-pressed={free} onClick={onFree} title="The camera stays where you put it">Free</button>
-      </div>
-      <div className="chips scroll" role="group" aria-label="More camera angles">
-        {v.more.map(chip)}
-        <i className="sep" aria-hidden="true" />
         <button type="button" className="chip" aria-pressed={follow} onClick={() => onFollow(!follow)} title="Move the camera with each step">Auto camera</button>
         <button type="button" className="chip" onClick={onReset}>Reset view</button>
+        <button type="button" className="chip" aria-expanded={more} onClick={() => setMore(!more)} title="Three-quarter, front, back and mat level">{more ? 'Fewer' : 'More'}</button>
+        {onClose && <button type="button" className="chip cam-close" aria-label="Close camera" onClick={onClose}><IClose size={20} /></button>}
       </div>
-      <span className="tiny dim">Drag to turn · pinch to zoom · double-tap to reset</span>
+      {more && <div className="cam-grid" role="group" aria-label="More camera angles">{v.more.map(chip)}</div>}
+      {!onClose && <span className="tiny dim">Drag to turn · pinch to zoom · double-tap to reset</span>}
     </>
   );
 }
