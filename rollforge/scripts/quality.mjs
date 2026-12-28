@@ -30,6 +30,7 @@ const S = {
   perf: step('time budgets', 'npx tsx scripts/qa/perf.mjs', { web: true, alone: true }),
   data: ['integrity', 'import-fuzz', 'failure', 'network'].map((d) => step(`data: ${d}`, `npx tsx scripts/qa/${d}.mjs`, { web: true, file: `scripts/qa/${d}.mjs` })),
   build: step('production build', 'npm run build', { alone: true }),
+  people: step('ten synthetic users', 'npx tsx scripts/qa/personas.mjs', { web: true, file: 'scripts/qa/personas.mjs' }),
   update: step('app update with two tabs', 'npx tsx scripts/qa/sw-update.mjs', { alone: true, file: 'scripts/qa/sw-update.mjs' }),
   offline: step('offline and update', 'node scripts/qa-offline.mjs', { preview: true, alone: true }),
 };
@@ -38,7 +39,7 @@ const SUITES = {
   motion: [...S.demos, S.player],
   visual: [S.visual], mobile: [S.mobile], perf: [S.perf], data: S.data, curriculum: [S.curriculum],
 };
-SUITES.release = [S.types, S.unit, S.curriculum, S.contrast, ...S.demos, S.player, S.training, S.platform, S.flow, S.mobile, S.visual, ...S.data, S.perf, S.build, S.update, S.offline];
+SUITES.release = [S.types, S.unit, S.curriculum, S.contrast, ...S.demos, S.player, S.training, S.people, S.platform, S.flow, S.mobile, S.visual, ...S.data, S.perf, S.build, S.update, S.offline];
 const list = SUITES[suite];
 if (!list) { console.error(`Unknown suite "${suite}". Use one of: ${Object.keys(SUITES).join(', ')}`); process.exit(2); }
 mkdirSync('qa-out', { recursive: true });
