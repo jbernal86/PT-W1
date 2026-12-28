@@ -4,6 +4,8 @@ const browser = await chromium.launch();
 for (const mobile of [true, false]) {
   const t = mobile ? 'm' : 'd';
   const { ctx, page } = await open(browser, `${t}-shell`, mobile);
+  // these checks are about the map; a narrow screen opens on the outline, so choose the map as a user would
+  if (mobile) await ctx.addInitScript(() => localStorage.setItem('rollforge:gameplan-mode', 'map'));
   const tap = (loc) => (mobile ? loc.tap() : loc.click());
   await step(`${t} shell`, async () => {
     await page.goto(`${APP}#/game`);

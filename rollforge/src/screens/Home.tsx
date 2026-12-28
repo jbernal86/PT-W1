@@ -20,7 +20,7 @@ import { StageView } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
 import { withShownNames } from '../ui/shownNames';
-import { Belt, Collapsible, Meter, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
+import { PageHeader, Belt, Collapsible, Meter, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
 import { BackupReminder } from '../ui/BackupReminder';
 import '../styles/study.css';
 import { IArrow, IChevron, IFlag, ILab, ILearn, IPlus, IQuiz, ITimer, ITree } from '../ui/icons';
@@ -128,10 +128,12 @@ export function Home() {
     <section className="hero" aria-label="Your athlete, rank and week">
       <StageView demo={AVATAR_IDLE} solo interactive={false} lookA={look} environment={profile.environment} quality={profile.quality} labels={false} className="hero-stage" onStage={onStage} fallback={<p className="hero-no3d tiny muted">This device cannot show your athlete in 3D</p>}>
         <div className="hero-over" style={{ background: 'linear-gradient(90deg, rgba(7,8,10,.94) 0%, rgba(7,8,10,.82) 38%, rgba(7,8,10,0) 72%)' }}>
-          <div className="hero-id">
-            <span className="label">{greeting(now)}</span>
-            <h1 className="hero-name">{profile.name || 'Athlete'}</h1>
-          </div>
+          {wide && (
+            <div className="hero-id">
+              <span className="label">{greeting(now)}</span>
+              <h1 className="hero-name">{profile.name || 'Athlete'}</h1>
+            </div>
+          )}
           <div className="hero-rank">
             <Belt rank={profile.rank} small />
             <div className="row"><span className="cond">{rankLabel(profile.rank)}</span><a className="linkish hero-custom" href={href('/settings/athlete')}>Customize</a></div>
@@ -242,12 +244,17 @@ export function Home() {
     </Section>
   );
 
-  // The hero stays the first child of the first column at every width, so resizing never rebuilds the 3D stage.
+  // On a phone the name is a plain heading and today's focus comes straight after it; the athlete follows. On a laptop
+  // the two sit side by side. The hero stays the same child of the first column, so resizing never rebuilds the 3D stage.
   return (
     <div className="page wide">
       <div className="split stack loose">
-        <div className="stack loose">{hero}{wide && tiles}{wide && study}</div>
-        <div className="stack loose">{nextCard}<BackupReminder />{work}{wide && lastSession}</div>
+        <div className="stack loose">
+          {!wide && <PageHeader title={profile.name || 'Athlete'} eyebrow={greeting(now)} />}
+          {!wide && nextCard}
+          {hero}{wide && tiles}{wide && study}
+        </div>
+        <div className="stack loose">{wide && nextCard}<BackupReminder />{work}{wide && lastSession}</div>
       </div>
       {!wide && tiles}
       {!wide && study}

@@ -24,3 +24,5 @@ export const ISwap = base(<><path d="M4 8h14l-3.5-3.5" /><path d="M20 16H6l3.5 3
 export const ILink = base(<><path d="M10 14 14 10" /><path d="M8.5 11.5 6 14a3.5 3.5 0 0 0 5 5l2.5-2.5" /><path d="M15.5 12.5 18 10a3.5 3.5 0 0 0-5-5l-2.5 2.5" /></>);
 export const IRight = base(<><path d="M4 12h15" /><path d="m13.5 6.5 5.5 5.5-5.5 5.5" /></>);
 export const IDownArrow = base(<><path d="M12 4v15" /><path d="m6.5 13.5 5.5 5.5 5.5-5.5" /></>);
+/** lines of text, indented: the plan as an outline */
+export const IList = base(<><path d="M4 6h16M8 12h12M8 18h12" /><path d="M4 12h.5M4 18h.5" /></>);

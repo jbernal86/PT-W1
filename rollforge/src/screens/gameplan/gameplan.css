@@ -10,7 +10,7 @@
 .gp-saved { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; font-family: var(--f-label); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
 .gp-saved.err { color: var(--red-hi); }
 .gp-bar .icon-btn[disabled] { opacity: 0.3; pointer-events: none; }
-.gp-tools { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); }
+.gp-tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid var(--line); }
 .gp-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 52px; color: var(--ti-2); font-family: var(--f-label); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; position: relative; transition: color var(--t-fast), background var(--t-fast); }
 .gp-tool + .gp-tool { border-left: 1px solid var(--line); }
 .gp-tool:hover { color: var(--text); background: var(--ob-2); }
@@ -101,6 +101,26 @@
 .gp-svg[data-lod='wide'] .gp-far, .gp-svg[data-lod='far'] .gp-far { display: block; }
 .gp-svg[data-lod='far'] .gp-edge .gp-line { stroke-width: 1; }
 .gp-svg[data-lod='far'] .gp-edge.k-if-success .gp-line, .gp-svg[data-lod='far'] .gp-edge.is-selected .gp-line { stroke-width: 1.75; }
+
+/* ---------- the outline (narrow screens) ---------- */
+.gp-outline { flex: 1; min-width: 0; overflow-y: auto; padding: var(--s-2) var(--s-3) var(--s-6); }
+.gp-stage:has(.gp-banner) .gp-outline { padding-top: 76px; }
+.gp-outline ul { display: flex; flex-direction: column; }
+/* each level steps in along a rule; past the fourth the steps stop, so the words keep their room */
+.gp-outline ul ul { margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--line-2); }
+.gp-outline ul ul ul ul ul ul { margin-left: 0; padding-left: 0; border-left: 0; }
+.gp-o-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.gp-o-node { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 8px; padding: 6px 4px; text-align: left; }
+.gp-o-node > .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.gp-o-node .gp-swatch { flex: none; cursor: pointer; }
+.gp-o-kind { font-family: var(--f-label); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); }
+.gp-o-t { font-weight: 600; font-size: 1rem; line-height: 1.25; }
+.gp-o-s { font-size: 0.8125rem; color: var(--text-3); }
+.gp-o-node.ref .gp-o-t { font-weight: 400; color: var(--text-2); }
+.gp-o-link { flex: none; width: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-3); }
+.gp-o-node:hover, .gp-o-link:hover { background: var(--ob-2); }
+.gp-o-node[aria-current], .gp-o-link[aria-current] { background: var(--ob-3); box-shadow: inset 3px 0 0 var(--red); }
+.gp-o-link[aria-current] { color: var(--text); box-shadow: none; }
 
 /* ---------- canvas overlays ---------- */
 .gp-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; background: var(--ob-1); border: 1px solid var(--line-ctl); border-radius: var(--r-1); z-index: 2; }

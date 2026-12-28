@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 export const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
 export const OUT = `${process.env.QA_OUT || 'qa-out'}/gameplan/shots`;
-export const BASE = 'http://localhost:5173/dev/gameplan.html';
+export const BASE = `${process.env.BASE || 'http://localhost:5173'}/dev/gameplan.html`;
 
 export const results = [];
 export const consoleErrors = [];

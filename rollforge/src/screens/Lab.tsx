@@ -1,14 +1,14 @@
 // 3D LAB: every authored demonstration, with environment / quality / athlete controls.
-// Phone: immersive. A compact header (Back, the name, which switches demo, and the player's options) and the player on the
-// rest of the screen; scene settings are in the options, the list of demos under the name. Desktop: player on the left,
-// settings and lists on the right.
+// Phone: the list of demos first. A chosen one is immersive: a compact header (Back, the name, which switches demo, and
+// the player's options) and the player on the rest of the screen; scene settings are in the options. Desktop: player on
+// the left, settings and lists on the right.
 import { useEffect, useMemo, useState } from 'react';
 import { db, useLive, useProfile } from '../data/db';
 import type { CustomDemo } from '../data/types';
 import { ALL_DEMOS, POSITION_DEMOS, TECHNIQUE_DEMOS, demoById } from '../demos';
 import type { TechniqueDemo } from '../engine/demo';
 import { techniqueById } from '../data/techniques';
-import { cameFrom, href, nav } from '../app/router';
+import { cameFrom, href, nav, useRoute } from '../app/router';
 import { useImmersive } from '../app/store';
 import { FavoriteButton } from '../ui/FavoriteButton';
 import { SceneControls } from '../ui/SceneControls';
@@ -16,7 +16,7 @@ import { DemoPlayer, webglAvailable } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
 import { Empty, ErrorNote, PageHeader, PageSkeleton, Section, Sheet, useMedia } from '../ui/kit';
-import { IChevron, IDown, IEdit, ILearn, ISwap } from '../ui/icons';
+import { IChevron, IDown, ILearn, ISwap } from '../ui/icons';
 
 function DemoCard({ d, on, custom, onPick }: { d: TechniqueDemo; on: boolean; custom?: boolean; onPick?: () => void }) {
   return (
@@ -40,7 +40,7 @@ function DemoLists({ current, customDemos, onPick }: { current: string; customDe
         <div className="list">{POSITION_DEMOS.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} onPick={onPick} />)}</div>
       </Section>
       {customDemos.length > 0 && (
-        <Section tight title="My demos" count={customDemos.length} action={<a href={href('/lab/editor')}>Edit</a>}>
+        <Section tight title="My demos" count={customDemos.length}>
           <div className="list">{customDemos.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} custom onPick={onPick} />)}</div>
         </Section>
       )}
@@ -56,14 +56,20 @@ export function Lab({ demoId }: { demoId?: string }) {
   const [picking, setPicking] = useState(false);
   const customDemos = useMemo(() => custom.map((c) => c.demo as TechniqueDemo).filter((d) => d && Array.isArray(d.keys) && d.keys.length > 0), [custom]);
   const asked = demoId ? demoById(demoId) ?? customDemos.find((d) => d.id === demoId) : undefined;
-  const demo = asked || TECHNIQUE_DEMOS.find((d) => !d.solo) || ALL_DEMOS[0];
+  // `?demo=` names one as well, by its id or its technique's
+  const wanted = useRoute().query.get('demo');
+  const named = wanted ? demoById(wanted) ?? TECHNIQUE_DEMOS.find((d) => d.techniqueId === wanted) : undefined;
+  const demo = asked || named || TECHNIQUE_DEMOS.find((d) => !d.solo) || ALL_DEMOS[0];
   useEffect(() => { setPicking(false); }, [demo.id]);
   // a phone, either way up, studies with the whole screen; a laptop keeps the lists beside the player
   const phone = !useMedia('(min-width: 960px) and (min-height: 521px)');
   const ready = !(profile === undefined || (demoId && !asked && stored === undefined));
-  const study = phone && ready && webglAvailable() && !(demoId && !asked);
+  // on a phone the Lab opens on its list: nothing plays until a demonstration is chosen
+  const list = phone && !demoId && !wanted;
+  const study = phone && !list && ready && webglAvailable() && !(demoId && !asked);
   useImmersive(study);
-  const [from] = useState(() => cameFrom('/lab', '/home'));
+  // back from a demonstration: to the screen that asked for it, else to the list (never to another demonstration)
+  const from = useMemo(() => cameFrom('/lab/d', '/lab'), [demoId]);
 
   if (profile === undefined || (demoId && !asked && stored === undefined)) return <PageSkeleton rows={3} label="Opening the lab" />;
   if (!webglAvailable()) {
@@ -84,6 +90,17 @@ export function Lab({ demoId }: { demoId?: string }) {
         <Empty title="No such 3D demo" action={<a className="btn" href={href('/lab')} data-back>See every 3D demo</a>}>
           Nothing in the Lab matches this link. It may be a demo of your own that was deleted, or one made on another device.
         </Empty>
+      </div>
+    );
+  }
+
+  if (list) {
+    return (
+      <div className="page">
+        <PageHeader title="3D Lab" sub="Choose a demonstration" />
+        <p className="tiny dim">Every animation here was made by hand and is a draft: no qualified instructor has reviewed it yet.</p>
+        <DemoLists current="" customDemos={customDemos} />
+        <button type="button" className="btn ghost" onClick={() => nav('/learn?quick=3d')}>Find these in the library</button>
       </div>
     );
   }
@@ -109,9 +126,21 @@ export function Lab({ demoId }: { demoId?: string }) {
       {attireMismatch && ` Authored for ${demo.attire === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default ${demo.attire === 'gi' ? 'gi' : 'no-gi'} kit.`}
     </p>
   );
+  const labHeader = (
+    <header className="lab-h">
+      <h1 className="sr-only">{name}</h1>
+      <button className="lab-pick" aria-haspopup="dialog" aria-label={`3D Lab: ${name}. Choose another demonstration`} onClick={() => setPicking(true)}>
+        <span className="label">3D Lab</span>
+        <span className="lab-name">{name}</span>
+        <IDown size={18} />
+      </button>
+      {t && <a className="lab-act" href={href('/learn/t/' + t.id)} aria-label="Technique notes"><ILearn size={20} /><span>Technique notes</span></a>}
+    </header>
+  );
   const player = (
     <DemoPlayer key={demo.id + (swap ? ':s' : '')} fit demo={demo} lookA={a} lookB={b} environment={profile?.environment} quality={profile?.quality} autoplay={demo.kind !== 'position' && !profile?.reduceMotion} mirror={profile?.dominantSide === 'left'}
       mistakes={t?.commonMistakes}
+      above={phone ? undefined : labHeader}
       header={study ? (options) => (
         <PageHeader compact title={name} back={{ label: from.label, to: from.to }} actions={<>{t && <FavoriteButton id={t.id} />}{options}</>}
           pick={{ label: `3D Lab: ${name}. Choose another demonstration`, onClick: () => setPicking(true) }} />
@@ -120,10 +149,7 @@ export function Lab({ demoId }: { demoId?: string }) {
         <div className="stack">
           <span className="label">Scene</span>
           <SceneControls>{links(close)}</SceneControls>
-          <div className="row wrap">
-            {t && <a className="btn sm ghost" href={href('/learn/t/' + t.id)} onClick={close}><ILearn size={16} />Technique notes</a>}
-            <a className="btn sm ghost" href={href('/lab/editor')} onClick={close}><IEdit size={16} />Editor</a>
-          </div>
+          {t && <div className="row wrap"><a className="btn sm ghost" href={href('/learn/t/' + t.id)} onClick={close}><ILearn size={16} />Technique notes</a></div>}
           {draftNote}
         </div>
       ) : undefined} />
@@ -141,16 +167,6 @@ export function Lab({ demoId }: { demoId?: string }) {
   return (
     <div className="lab">
       <div className="lab-fold">
-        <header className="lab-h">
-          <h1 className="sr-only">{name}</h1>
-          <button className="lab-pick" aria-haspopup="dialog" aria-label={`3D Lab: ${name}. Choose another demonstration`} onClick={() => setPicking(true)}>
-            <span className="label">3D Lab</span>
-            <span className="lab-name">{name}</span>
-            <IDown size={18} />
-          </button>
-          {t && <a className="lab-act" href={href('/learn/t/' + t.id)} aria-label="Technique notes"><ILearn size={20} /><span>Technique notes</span></a>}
-          <a className="lab-act" href={href('/lab/editor')} aria-label="Editor: change poses and steps"><IEdit size={20} /><span>Editor</span></a>
-        </header>
         {player}
       </div>
 

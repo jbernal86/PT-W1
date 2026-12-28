@@ -130,6 +130,9 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   useImmersive(study);
   // the row of states is wider than a phone: bring the chosen one into it once it is known
   const stateRow = useRef<HTMLDivElement>(null);
+  // under a study player the written part is out of sight, and a swipe on the scene turns the camera instead of scrolling
+  const text = useRef<HTMLDivElement>(null);
+  const showText = () => { text.current?.scrollIntoView({ block: 'start' }); text.current?.focus({ preventScroll: true }); };
   const known = loaded?.id === id;
   useEffect(() => {
     const row = stateRow.current, chosen = row?.querySelector('[aria-checked=true]');
@@ -167,6 +170,26 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
 
   const favourite = <FavoriteButton id={id} />;
   const kitNote = attireMismatch && <p className="tiny dim">Made for {attireForDemo === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default {attireForDemo === 'gi' ? 'gi' : 'no-gi'} kit.</p>;
+  // under a study player the tags are one line, so the first screen stays the demonstration
+  const tags = (
+    <div className={`row${first ? ' tech-tags' : ' wrap'}`} style={{ gap: 6 }} {...(first ? { role: 'group', 'aria-label': 'Type, position, attire and status', tabIndex: 0 } : {})}>
+      <span className="tag">{CATEGORY_LABEL[t.category]}</span>
+      <span className="tag">{POSITION_LABEL[t.position]}</span>
+      <span className="tag">{t.attire === 'both' ? 'Gi + No-gi' : t.attire === 'gi' ? 'Gi' : 'No-gi'}</span>
+      <ReviewTag status={status} />
+    </div>
+  );
+  const header = (
+    <div className="stack tight">
+      <PageHeader
+        title={sentenceCase(t.name)}
+        level={pane ? 2 : 1}
+        back={pane ? undefined : { label: 'Library', onClick: () => back('/learn') }}
+        {...{ [pane ? 'actions' : 'top']: favourite }}
+      />
+      {!first && tags}
+    </div>
+  );
   const player = demo ? (
     <>
     <DemoPlayer demo={demo} compact={pane}
@@ -179,7 +202,9 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
         </div>
       )}
       fit={!wide && !pane} /* phone: the scene takes what .tech-first leaves it */
-      height={wide ? 'clamp(300px, calc(100dvh - 440px), 560px)' : pane ? 'clamp(240px, 44dvh, 460px)' : '176px'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
+      above={wide && !pane ? header : undefined} /* laptop: title, scene and controls fit the window together */
+      more={study ? { label: t.safety?.length ? 'Steps & safety' : 'Written steps', onClick: showText } : undefined}
+      height={wide ? undefined : pane ? 'clamp(240px, 44dvh, 460px)' : '176px'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
     {!study && kitNote}
     </>
   ) : (
@@ -187,7 +212,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
       <IInfo size={18} style={{ flex: 'none', marginTop: 1 }} />
       <div>
         <b>No 3D animation yet.</b> This one is written only. Animations are made by hand, one at a time.
-        <div className="row wrap" style={{ gap: 16, marginTop: 4 }}><a className="linkish" href={href('/lab')}>See available 3D demos</a><a className="linkish" href={href('/lab/editor')}>Open the editor</a></div>
+        <div className="row wrap" style={{ gap: 16, marginTop: 4 }}><a className="linkish" href={href('/lab')}>See available 3D demos</a></div>
       </div>
     </div>
   );
@@ -342,26 +367,6 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
     ? <div className="note red" role="note"><IWarn size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>{status.label}.</b> {status.explanation}</div></div>
     : <p className="tiny dim">{checked ? `Text compared with public sources on ${fmtDate(t.researchChecked!, { day: 'numeric', month: 'short', year: 'numeric' })}. No instructor has reviewed it yet.` : 'Draft content. No instructor has reviewed it yet.'} Your coach’s version wins.</p>);
 
-  // under a study player the tags are one line, so the first screen stays the demonstration
-  const tags = (
-    <div className={`row${first ? ' tech-tags' : ' wrap'}`} style={{ gap: 6 }} {...(first ? { role: 'group', 'aria-label': 'Type, position, attire and status', tabIndex: 0 } : {})}>
-      <span className="tag">{CATEGORY_LABEL[t.category]}</span>
-      <span className="tag">{POSITION_LABEL[t.position]}</span>
-      <span className="tag">{t.attire === 'both' ? 'Gi + No-gi' : t.attire === 'gi' ? 'Gi' : 'No-gi'}</span>
-      <ReviewTag status={status} />
-    </div>
-  );
-  const header = (
-    <div className="stack tight">
-      <PageHeader
-        title={sentenceCase(t.name)}
-        level={pane ? 2 : 1}
-        back={pane ? undefined : { label: 'Library', onClick: () => back('/learn') }}
-        {...{ [pane ? 'actions' : 'top']: favourite }}
-      />
-      {!first && tags}
-    </div>
-  );
   if (pane) {
     return (
       <>
@@ -383,7 +388,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   if (wide) {
     return (
       <div className="page wide">
-        {header}
+        {!demo && header}
         <div className="split">
           <div className="stack loose">{player}{youthNote}{overview}{t.needsInstructor && statusLine}{safety}{content}{!t.needsInstructor && statusLine}</div>
           <aside className="stack loose">
@@ -407,8 +412,10 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
         {mine}
         {overview}
         {t.needsInstructor && statusLine}
-        {safety}
-        {content}
+        <div ref={text} className="stack loose" tabIndex={-1} role="group" aria-label={t.safety?.length ? 'Steps and safety' : 'Written steps'}>
+          {safety}
+          {content}
+        </div>
         {context}
         {!t.needsInstructor && statusLine}
         <ActionBar label="Technique actions">{actions}</ActionBar>

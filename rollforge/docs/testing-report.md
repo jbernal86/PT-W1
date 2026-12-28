@@ -470,6 +470,15 @@ the other demos on contact sheets. What was seen is in `scripts/animation-review
 
 Headless Chromium at 390 and 320 px on the build machine. **No phone, no instructor, no new users.**
 
+
+## 14. Layout findings from the release review (28 December 2026)
+
+Eleven findings: laptop controls cut off, no key to who is who, written steps hidden under the phone player, an
+unreadable game plan on a phone, unlabelled frame and step buttons, the camera panel shrinking the scene, the Lab opening
+inside a demo, the after-logging strip, Home burying today's focus, the editor link on technique pages, and full screen
+doing nothing when held upright. Headless Chromium with software WebGL on a shared build machine. **No physical phone or
+laptop, no screen reader, no instructor.**
+
 | Check | Result |
 |---|---|
 | `tsc --noEmit` | clean |
@@ -483,3 +492,25 @@ Headless Chromium at 390 and 320 px on the build machine. **No phone, no instruc
 
 Found and fixed on the way: the study plan crashed ("This screen could not be shown") when opened at another stage while
 already on screen.
+
+| `vitest run`, without the demo and motion tests (engine untouched) | 962 of 962 pass, 55 files |
+| `contrast.mjs` | pass |
+| `npm run build` | succeeds |
+| `qa/screens.mjs`, 37 screens at 7 sizes | no problems |
+| `qa/player.mjs` | 42 of 42 pass. One of three runs failed one check ("a new step does not move the camera"): the camera's x sits near 0.015 m and rounded differently; read to four places in a separate probe it did not move |
+| `qa-flow.mjs`, `qa-platform.mjs` | 28 of 28, 83 of 83 |
+| `qa/study-flow.mjs`, `qa/training.mjs` | pass |
+| `qa/network.mjs` and `qa-offline.mjs`, on the built app | 7 of 7, 20 of 20 |
+| `qa/gameplan/desktop.mjs`, `big.mjs` | 56 of 56, 32 of 32 |
+| `qa/gameplan/mobile.mjs` | 30 of 30 with a profile added by a throwaway copy of `lib.mjs`; as committed it stops at the starter template, which is offered only once a profile exists (it did before this change) |
+| `qa/gameplan/shell.mjs` | 6 of 8, as before: it looks for a link name the app no longer uses |
+| `qa/gameplan/play.mjs`, `smoke.mjs` | do not finish, for the same two reasons; `play.mjs` did not finish before either |
+| `qa/screens.mjs --axe --compare`, `qa/perf.mjs` | **not run**; the approved pictures predate these layouts |
+
+Changes to checks: `qa-flow.mjs` and `qa-platform.mjs` open a demonstration by its address, since a phone's `#/lab` is now
+the list (and `qa-flow.mjs` checks that); the game plan checks that are about the map choose the map, `mobile.mjs` also
+checks the outline, and it uses the Layout button's present name.
+
+Looked at in pictures at 384x673, 390x800, 1366x768 and 1366x650: Home, after logging, a technique page, its camera panel
+and full screen, the Lab, a technique without 3D, a game plan, and the technical and anatomy views. The last change, the
+vertical position of the clothing key inside its label, came after the suite runs; its position was measured and pictured.

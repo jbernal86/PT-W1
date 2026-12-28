@@ -11,6 +11,8 @@ const inCanvas = (page) => page.evaluate(() => {
 for (const mobile of [false, true]) {
   const t = mobile ? 'm' : 'd';
   const { ctx, page } = await open(browser, `${t}-big`, mobile);
+  // these checks are about the map; a narrow screen opens on the outline, so choose the map as a user would
+  if (mobile) await ctx.addInitScript(() => localStorage.setItem('rollforge:gameplan-mode', 'map'));
   const panel = page.locator(mobile ? '.gp-dock' : '.gp-side');
   const tap = (loc) => (mobile ? loc.tap() : loc.click());
 

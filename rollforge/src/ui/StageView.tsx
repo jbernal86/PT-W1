@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Stage, detectQuality, type PlaybackState, type Quality, type ViewId } from '../engine/stage';
 import { loadViewPrefs, saveViewPrefs, type ViewPrefs } from '../app/viewPrefs';
-import { IDENTITY, type VisualMode } from '../engine/looks';
+import { BELT_COLORS, IDENTITY, LOOK_A, LOOK_B, okLab, type VisualMode } from '../engine/looks';
 import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
 import { prepareClips } from '../engine/clips';
@@ -184,6 +184,25 @@ const SIDEWAYS = '(orientation: landscape) and (max-height: 520px)';
 /** pixels of the scene that the role and draft tags (top) and the round buttons (bottom) sit on; framing keeps clear */
 const TAG_BAND = 32, BUTTON_BAND = 36;
 
+/** True when two athletes are dressed so alike that their clothes cannot tell them apart. */
+function dressedAlike(a: AthleteLook, b: AthleteLook) {
+  const near = (x: string, y: string) => { const p = okLab(x), q = okLab(y); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.13; };
+  const gi = a.outfit.attire === 'gi';
+  return a.outfit.attire === b.outfit.attire && near(a.top, b.top) && near(a.bottom, b.bottom) && (!gi || a.belt === b.belt);
+}
+
+/** The colour key beside an athlete's name: jacket or top, belt (in a gi), trousers or shorts, exactly as worn. */
+function KitKey({ look, skin }: { look: AthleteLook; skin: boolean }) {
+  return (
+    <span className="kit-key" aria-hidden="true">
+      {skin && <i className="kit-skin" style={{ background: look.skin }} />}
+      <i style={{ background: look.top }} />
+      {look.outfit.attire === 'gi' && <i className="kit-belt" style={{ background: BELT_COLORS[look.belt] }} />}
+      <i style={{ background: look.bottom }} />
+    </span>
+  );
+}
+
 export interface DemoPlayerProps {
   demo: TechniqueDemo;
   lookA?: AthleteLook;
@@ -206,6 +225,10 @@ export interface DemoPlayerProps {
   scene?: (close: () => void) => ReactNode;
   /** the technique's common mistakes, offered with the step detail */
   mistakes?: string[];
+  /** laptop: the screen's title, drawn above the scene; title, scene and controls then fit the window together */
+  above?: ReactNode;
+  /** study layout: a way to the written text under the player, which a swipe on the scene cannot reach */
+  more?: { label: string; onClick: () => void };
 }
 
 /**
@@ -213,7 +236,7 @@ export interface DemoPlayerProps {
  * screen. Below: the current step and its cue, the timeline, and previous / play / next / speed / loop. Camera, speed
  * and step panels open over the bottom of the scene; everything else is in the options.
  */
-export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, autoplay, onStage, compact, mirror = false, fit, header, scene, mistakes }: DemoPlayerProps) {
+export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, autoplay, onStage, compact, mirror = false, fit, header, scene, mistakes, above, more: written }: DemoPlayerProps) {
   const [stage, setStage] = useState<Stage | null>(null);
   const [st, setSt] = useState<PlaybackState>({ time: 0, duration: 1, playing: false, speed: 1, step: 0, loopStep: false, mirror: false, planning: false, view: 'best', free: false });
   const [panel, setPanel] = useState<Panel>('none');
@@ -290,9 +313,11 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
   // the camera panel stays open while angles are tried, so the athletes move up out of its way
   useEffect(() => {
     if (!stage) return;
-    const pop = panel === 'camera' ? wrap.current?.querySelector<HTMLElement>('.player-pop')?.offsetHeight : undefined;
-    stage.setInsets(TAG_BAND, pop ?? BUTTON_BAND, !stage.calm);
-  }, [panel, stage]);
+    const pop = panel === 'camera' ? wrap.current?.querySelector<HTMLElement>('.player-pop') : undefined;
+    const vp = wrap.current?.querySelector<HTMLElement>('.player-vp');
+    const over = pop && vp ? vp.getBoundingClientRect().bottom - pop.getBoundingClientRect().top : 0;
+    stage.setInsets(TAG_BAND, Math.max(BUTTON_BAND, over), !stage.calm);
+  }, [panel, stage, sideways]);
 
   // once this movement is ready, get the other techniques ready in the background
   useEffect(() => {
@@ -307,7 +332,9 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
     document.addEventListener('fullscreenchange', on);
     return () => document.removeEventListener('fullscreenchange', on);
   }, []);
-  const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  // held upright, a phone's player already has the screen's width and all but the header, so full screen is not offered
+  const upright = useMedia('(orientation: portrait) and (max-width: 959px)');
+  const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled && (!upright || full);
 
   const toggle = (p: Panel) => setPanel(panel === p ? 'none' : p);
   const closePanel = useCallback(() => setPanel((p) => { if (p !== 'none') returnTo.current = p; return 'none'; }), []);
@@ -374,23 +401,48 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
     <button type="button" className={className} aria-label="Player options" aria-haspopup="dialog" onClick={() => { setPanel('none'); setOptions(true); }}><IMore /></button>
   );
   const head = header?.(optionsButton('icon-btn'));
+  // The camera choices lie over the caption and timeline, so the athletes stay in full view and Play stays in reach.
+  // A phone on its side has those beside the scene, so there they lie over the scene as the other panels do.
+  const docked = panel === 'camera' && !sideways;
+  const panels = panel !== 'none' && (
+    <Pop title={PANEL_TITLE[panel]} onClose={closePanel} docked={docked}>
+      {panel === 'camera' && (
+        <CameraPanel demo={demo} view={st.view} free={st.free} follow={prefs.follow}
+          onView={(v: ViewId) => stage?.setView(v, !calm())} onFree={() => stage?.letGo()} onReset={() => stage?.resetView(!calm())}
+          onClose={docked ? closePanel : undefined}
+          onFollow={(follow) => { keep({ follow }); if (stage) { stage.autoCamera = follow; if (follow) stage.followStep(!stage.calm); } }} />
+      )}
+      {panel === 'speed' && <SpeedPanel speed={st.speed} onSpeed={(v) => { stage?.setSpeed(v); closePanel(); }} />}
+      {panel === 'steps' && <StepsPanel demo={demo} step={st.step} mistakes={mistakes} onStep={(i) => { stage?.gotoStep(i, true); closePanel(); }} />}
+    </Pop>
+  );
+  // who is who: in the technical and anatomy views the athlete's own colour, otherwise what they are wearing
+  const wornA = lookA ?? LOOK_A, wornB = lookB ?? LOOK_B;
+  const alike = !demo.solo && dressedAlike(wornA, wornB);
+  const key = (who: 'A' | 'B') => (prefs.visual === 'performance'
+    ? <KitKey look={who === 'A' ? wornA : wornB} skin={alike} />
+    : <i className="id-dot" style={{ background: IDENTITY[who] }} aria-hidden="true" />);
 
   return (
     <>
     {!sideways && head}
-    <div ref={wrap} className={`player${fit ? ' fit' : ''}${head ? ' study' : ''}`} tabIndex={-1}>{/* a click on the scene puts focus here, so its keys work */}
+    <div ref={wrap} className={`player${fit ? ' fit' : ''}${head ? ' study' : ''}${above ? ' framed' : ''}`} tabIndex={-1}>{/* a click on the scene puts focus here, so its keys work */}
       {sideways && head}
+      {/* title, scene and controls: one window's height on a laptop, part of the player's own layout elsewhere */}
+      <div className="player-screen">
+      {above && <div className="player-above">{above}</div>}
       <StageView demo={demo} lookA={lookA} lookB={lookB} environment={environment} quality={quality} visual={prefs.visual} autoplay={autoplay} onStage={handleStage} onState={setSt} className="player-vp" style={vpStyle}>
         <div className="hud player-roles" aria-label="Athletes">
-          {/* in the technical and anatomy views each name carries its athlete's colour */}
-          <span className="tag lead">{prefs.visual !== 'performance' && <i className="id-dot" style={{ background: IDENTITY.A }} aria-hidden="true" />}{demo.roles.A || 'Athlete one'}</span>
-          {!demo.solo && <span className="tag">{prefs.visual !== 'performance' && <i className="id-dot" style={{ background: IDENTITY.B }} aria-hidden="true" />}{demo.roles.B || 'Athlete two'}</span>}
+          {/* each name carries its athlete's colour */}
+          <span className="tag lead">{key('A')}{demo.roles.A || 'Athlete one'}</span>
+          {!demo.solo && <span className="tag">{key('B')}{demo.roles.B || 'Athlete two'}</span>}
         </div>
         <Withheld demo={demo} />
         {(demo.review === 'draft' || demo.beingCorrected) && <div className="hud player-draft"><CorrectionTag demo={demo} /></div>}
         <div className="hud player-low">
           {st.planning && <div className="player-plan" role="status"><span className="tag lead">Working out the movement</span></div>}
           {st.free && <button type="button" className="chip player-reset" onClick={() => stage?.resetView(!calm())}>Reset view</button>}
+          {written && panel === 'none' && !full && <button type="button" className="player-fab player-more" onClick={written.onClick}>{written.label}<IDown size={16} /></button>}
         </div>
         {panel === 'none' && webglAvailable() && (
           <div className="hud player-fabs">
@@ -399,17 +451,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
             {canFull && <button type="button" className="player-fab" aria-label={full ? 'Leave full screen' : 'Full screen'} aria-pressed={full} onClick={fullscreen}><IFull size={22} /></button>}
           </div>
         )}
-        {panel !== 'none' && (
-          <Pop title={PANEL_TITLE[panel]} onClose={closePanel}>
-            {panel === 'camera' && (
-              <CameraPanel demo={demo} view={st.view} free={st.free} follow={prefs.follow}
-                onView={(v: ViewId) => stage?.setView(v, !calm())} onFree={() => stage?.letGo()} onReset={() => stage?.resetView(!calm())}
-                onFollow={(follow) => { keep({ follow }); if (stage) { stage.autoCamera = follow; if (follow) stage.followStep(!stage.calm); } }} />
-            )}
-            {panel === 'speed' && <SpeedPanel speed={st.speed} onSpeed={(v) => { stage?.setSpeed(v); closePanel(); }} />}
-            {panel === 'steps' && <StepsPanel demo={demo} step={st.step} mistakes={mistakes} onStep={(i) => { stage?.gotoStep(i, true); closePanel(); }} />}
-          </Pop>
-        )}
+        {!docked && panels}
       </StageView>
 
       {step && (
@@ -428,7 +470,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
 
       <div className="player-bar">
         <div className="player-scrubrow">
-          <button type="button" className="icon-btn" aria-label="Previous frame" onClick={() => stage?.frame(-1)}><IFrameB /></button>
+          <button type="button" className="icon-btn worded" aria-label="Previous frame" title="Back one frame (left arrow)" onClick={() => stage?.frame(-1)}><IFrameB size={20} /><span aria-hidden="true">Frame</span></button>
           <div className="scrub" ref={scrub} onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); onScrub(e); }} onPointerMove={(e) => e.buttons && onScrub(e)} onKeyDown={onScrubKey}
             role="slider" aria-label="Timeline" aria-valuemin={0} aria-valuemax={Math.round(st.duration * 10) / 10} aria-valuenow={Math.round(st.time * 10) / 10} aria-valuetext={`${st.time.toFixed(1)} of ${st.duration.toFixed(1)} seconds`} tabIndex={0}>
             {segs.map((s, i) => (
@@ -437,16 +479,18 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
               </div>
             ))}
           </div>
-          <button type="button" className="icon-btn" aria-label="Next frame" onClick={() => stage?.frame(1)}><IFrameF /></button>
+          <button type="button" className="icon-btn worded" aria-label="Next frame" title="Forward one frame (right arrow)" onClick={() => stage?.frame(1)}><IFrameF size={20} /><span aria-hidden="true">Frame</span></button>
         </div>
         <div className="transport" role="group" aria-label="Playback">
-          <button type="button" className="icon-btn" aria-label="Previous step" disabled={nSteps < 2} onClick={() => stage?.gotoStep(Math.max(0, st.step - 1))}><IStepB /></button>
+          <button type="button" className="icon-btn worded" aria-label="Previous step" title="Previous step ([)" disabled={nSteps < 2} onClick={() => stage?.gotoStep(Math.max(0, st.step - 1))}><IStepB size={20} /><span aria-hidden="true">Step</span></button>
           <button type="button" className="play" aria-label={st.playing ? 'Pause' : 'Play'} onClick={() => stage?.toggle()}>{st.playing ? <IPause /> : <IPlay />}</button>
-          <button type="button" className="icon-btn" aria-label="Next step" disabled={nSteps < 2} onClick={() => stage?.gotoStep(Math.min(nSteps - 1, st.step + 1))}><IStepF /></button>
+          <button type="button" className="icon-btn worded" aria-label="Next step" title="Next step (])" disabled={nSteps < 2} onClick={() => stage?.gotoStep(Math.min(nSteps - 1, st.step + 1))}><IStepF size={20} /><span aria-hidden="true">Step</span></button>
           <button type="button" className="speed" aria-label={`Playback speed: ${speedLabel(st.speed)}`} aria-expanded={panel === 'speed'} data-opens="speed" onClick={() => toggle('speed')}>{speedLabel(st.speed)}</button>
-          <button type="button" className="icon-btn" aria-label="Loop this step" title="Loop this step (R)" aria-pressed={st.loopStep} onClick={() => stage?.setLoopStep(!st.loopStep)}><ILoop /></button>
+          <button type="button" className="icon-btn worded" aria-label="Loop this step" title="Loop this step (R)" aria-pressed={st.loopStep} onClick={() => stage?.setLoopStep(!st.loopStep)}><ILoop size={20} /><span aria-hidden="true">Loop</span></button>
           {!head && optionsButton('icon-btn')}
         </div>
+        {docked && panels}
+      </div>
       </div>
 
       {!compact && nSteps > 1 && (

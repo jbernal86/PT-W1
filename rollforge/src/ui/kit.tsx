@@ -412,7 +412,9 @@ export function ToastHost({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('unhandledrejection', onRejection);
   }, [show]);
   const err = toast?.error ? ' error' : '';
-  const visual = toast && (toast.slot && toast.slot.isConnected
+  // a strip that already shows these words (the one after logging) is the message: it is still announced, not stacked
+  const shown = !!toast && !toast.error && [...document.querySelectorAll<HTMLElement>('[data-says]')].some((e) => e.dataset.says === toast.msg);
+  const visual = toast && !shown && (toast.slot && toast.slot.isConnected
     ? createPortal(<div className={`toast docked${err}`} aria-hidden="true">{toast.msg}</div>, toast.slot)
     : <div className={`toast top${err}`} aria-hidden="true">{toast.msg}</div>);
   return (
