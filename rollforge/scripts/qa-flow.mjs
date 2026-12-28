@@ -62,9 +62,12 @@ const vp = await page.locator('.viewport canvas').boundingBox();
 await page.mouse.move(vp.x + vp.width / 2, vp.y + vp.height / 2); await page.mouse.down(); await page.mouse.move(vp.x + vp.width / 2 + 90, vp.y + vp.height / 2 + 20, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(400);
 const cam1 = await page.evaluate(() => window.__stage.camera.position.toArray());
 check('6 dragging rotates the camera', Math.hypot(cam1[0] - cam0[0], cam1[2] - cam0[2]) > 0.2);
-await page.locator('.seg button, button', { hasText: /^0\.5$/ }).first().click(); await page.waitForTimeout(200);
+await page.locator('.transport .speed').click(); await page.locator('.player-speed button', { hasText: /^0\.5×$/ }).click(); await page.waitForTimeout(200);
 check('6 speed can be set to 0.5x', (await page.evaluate(() => window.__stage.speed)) === 0.5);
-await page.click('[aria-label="Mirror left and right"]'); await page.waitForTimeout(300);
+// on a phone the less used controls are in the options sheet
+const options = async () => { const b = page.locator('[aria-label="Player options"]').first(); if (await b.isVisible().catch(() => false)) await b.click(); await page.waitForTimeout(300); };
+const shut = async () => { if (await page.locator('.sheet').count()) await page.keyboard.press('Escape'); await page.waitForTimeout(400); };
+await options(); await page.click('[aria-label="Mirror left and right"]'); await shut();
 check('6 mirror toggles', (await page.evaluate(() => window.__stage.mirror)) === true);
 const s0 = await page.evaluate(() => window.__stage.state.step); await page.keyboard.press(']'); await page.waitForTimeout(300);
 check('6 step forward works', (await page.evaluate(() => window.__stage.state.step)) === s0 + 1);
@@ -114,7 +117,7 @@ check('quiz presents a question with options', (await page.locator('.page button
 
 // lab
 await go('#/lab'); check('3D lab loads a demo', await stageReady());
-await page.selectOption('select', 'arena').catch(() => {}); await page.waitForTimeout(600);
+await options(); await page.selectOption('select:has(option[value=arena])', 'arena').catch(() => {}); await page.waitForTimeout(600); await shut();
 check('environment can be changed', (await idb('profile', 'me'))?.environment === 'arena');
 
 // settings: rank edit never automatic

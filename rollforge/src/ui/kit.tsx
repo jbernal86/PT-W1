@@ -169,7 +169,7 @@ export function PageSkeleton({ rows = 5, label = 'Loading' }: { rows?: number; l
  * Compact page header. On a phone: an optional back link, the title (one line where it fits, two at most), an optional
  * one-line sub and an optional action on the right. Use it instead of a hand-rolled h1 so every screen starts the same way.
  */
-export function PageHeader({ title, sub, eyebrow, back, actions, top, level = 1 }: {
+export function PageHeader({ title, sub, eyebrow, back, actions, top, level = 1, compact, pick }: {
   title: ReactNode; sub?: ReactNode; eyebrow?: ReactNode;
   /** back link to the logical parent: `to` is an href (use href('/x')); it never adds a history step. Or pass onClick. */
   back?: { label: string; to?: string; onClick?: () => void };
@@ -179,8 +179,32 @@ export function PageHeader({ title, sub, eyebrow, back, actions, top, level = 1 
   top?: ReactNode;
   /** 2 when the header names a pane beside a list: the page keeps one h1 */
   level?: 1 | 2;
+  /** one row for a study screen: Back as an arrow, the title, the actions */
+  compact?: boolean;
+  /** compact only: the title is also a button that chooses something else to show */
+  pick?: { label: string; onClick: () => void };
 }) {
   const H = `h${level}` as const;
+  if (compact) {
+    const name = back ? `Back to ${back.label}` : '';
+    return (
+      <header className="ph-compact">
+        {back && (back.to
+          ? <a className="icon-btn" href={back.to} data-back aria-label={name} title={name}><IBack /></a>
+          : <button type="button" className="icon-btn" aria-label={name} title={name} onClick={back.onClick}><IBack /></button>)}
+        {pick ? (
+          <>
+            <H className="sr-only">{title}</H>
+            <button type="button" className="ph-pick" aria-haspopup="dialog" aria-label={pick.label} onClick={pick.onClick}>
+              <span className="ph-c-title lab-name">{title}</span>
+              <IDown size={18} />
+            </button>
+          </>
+        ) : <H className="ph-c-title">{title}</H>}
+        {actions && <div className="ph-c-actions">{actions}</div>}
+      </header>
+    );
+  }
   const backEl = back && (back.to
     ? <a className="ph-back" href={back.to} data-back><IBack size={16} />{back.label}</a>
     : <button type="button" className="ph-back" onClick={back.onClick}><IBack size={16} />{back.label}</button>);

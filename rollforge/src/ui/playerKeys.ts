@@ -18,6 +18,7 @@ export function playerHasKeys(target: KeyTarget | null, player: { contains(t: ne
   if (!target) return false;
   if (isTyping(target)) return false;
   if (player.contains(target as never)) return true;
+  if (target.closest('.ph-compact')) return true; // the header of the study layout belongs to the player under it
   if (player.closest('.duo-pane')) return false;
   return /^(HTML|BODY|MAIN|H1)$/.test(target.tagName);
 }

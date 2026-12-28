@@ -74,6 +74,24 @@ Phone first (390 x 800 usable is the reference; check 360 x 640 too):
 - Toasts dock in a strip above the nav and never cover content. They are announced through an `aria-live` region.
 - The 3D player must fit between the top bar and the nav without scrolling (`<DemoPlayer fit />`).
 
+## Watching a technique (the player)
+
+The athletes are the screen; everything else waits to be asked for.
+
+- A phone on the Lab or a technique page is in the study layout (`useImmersive`): no top bar, no tab bar, a compact
+  `PageHeader` with Back, the name, the star and the options. Leaving the screen brings the tabs back. A wide screen keeps
+  the usual shell.
+- On the scene: who is who, the draft label, the camera and full-screen buttons. Nothing else unless it is asked for.
+- Under it: step number and title (opens the step list), the cue, the scrubber with frame steps, then Previous, Play,
+  Next, speed and Loop.
+- Camera views and speed open as a panel over the foot of the scene. Mirror, overlays, see-through, replay and the room
+  are in the "Player options" sheet. A new player control goes there unless it is used on every visit.
+- Framing is worked out per step (`src/engine/viewFraming.ts`). A view the user drags stays put until they choose a
+  view, reset, or double-tap. Camera glides are cut for people who ask for less motion, and "Auto camera" stops the
+  camera following the steps.
+- What a step is about is marked with an outline in a colour neither athlete wears (`attentionColor`), never by painting
+  the limb. These marking colours belong to the 3D scene only; the interface keeps its one accent.
+
 ## Common classes
 
 `panel` (+ `raised`, `tick`, `cut`), `list` + `item`, `stat` + `num`, `btn` (+ `primary`, `ghost`, `quiet`, `sm`,

@@ -1,18 +1,20 @@
 // The 3D stage: renderer, lights, environment, two athletes, overlays, camera and playback.
 // Rendering is on-demand (only while something changes) to stay battery-friendly on phones.
 import {
-  BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, QuadraticBezierCurve3, RingGeometry, Scene, SRGBColorSpace,
-  TubeGeometry, Vector3, WebGLRenderer,
+  BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, ConeGeometry, DirectionalLight, Group, HemisphereLight, LineBasicMaterial, LineSegments, Mesh,
+  MeshBasicMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, Points, PointsMaterial, QuadraticBezierCurve3, RingGeometry, Scene, Spherical, SRGBColorSpace,
+  TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { Athlete, LOOK_A, LOOK_B, type AthleteLook } from './athlete';
-import { matchBodies } from './looks';
+import { Athlete, CUT_AWAY, LIMB_GROUPS, LOOK_A, LOOK_B, SEE_THROUGH, type AthleteLook } from './athlete';
+import { attentionColor, matchBodies } from './looks';
 import { applyEnvAtmosphere, buildEnvironment, ENVIRONMENTS, type EnvironmentId } from './environments';
 import { newSolved, solvePair, targetWorld, type AthleteId, type PairPose, type SolveIssue, type SolvedAthlete } from './pose';
 import { demoDuration, mirrorParts, mirrorTargetSpec, samplePose, stepAt, type CameraPreset, type DemoStep, type TechniqueDemo } from './demo';
-import { BONE_INDEX } from './skeleton';
+import { BONES, BONE_INDEX, PARENT } from './skeleton';
+import { newCapsules, updateCapsules, type Capsule } from './collide';
+import { ALL_ROUND, NEAR_AUTHORED, bestDirection, blocker, frameView, turned, type Framing, type Lens } from './viewFraming';
 import { ContactShadows } from './contactShadow';
 import { clipKey, requestClip } from './clips';
 import { sampleClip, type BakeOptions, type MotionClip } from './motion';
@@ -54,9 +56,43 @@ export interface PlaybackState {
   mirror: boolean;
   /** the movement is still being worked out; play starts by itself when it is ready */
   planning: boolean;
+  /** the chosen view, and whether the user has taken the camera away from it */
+  view: ViewId;
+  free: boolean;
 }
 
-const ACCENT = '#ff2a3c';
+/** The authored camera presets, plus the player's own two: the best angle for the step, and close on the grips. */
+export type ViewId = CameraPreset | 'best' | 'grip';
+
+/** Where the camera looks from for each preset, seen from the subject. */
+const DIRECTION: Record<Exclude<CameraPreset, 'povA' | 'povB'>, [number, number, number]> = {
+  front: [0, 0.2, 1], back: [0, 0.2, -1], left: [1, 0.2, 0], right: [-1, 0.2, 0], top: [0.001, 1, 0.02], low: [0.73, 0.03, 0.68], iso: [0.62, 0.45, 0.68],
+};
+/** a filled circle, so a joint's point is not a square */
+function roundDot() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 32;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.arc(16, 16, 15, 0, Math.PI * 2);
+  c.fill();
+  return new CanvasTexture(cv);
+}
+/** Free a room's geometry, materials and textures. */
+function disposeRoom(room: Group) {
+  room.traverse((o) => {
+    const m = o as Mesh;
+    m.geometry?.dispose();
+    const mat = m.material as MeshBasicMaterial | undefined;
+    mat?.map?.dispose();
+    mat?.dispose();
+  });
+}
+/** what a step is about when it names no part, grip or contact: the two chests and heads */
+const CORE = ['head', 'spine2', 'pelvis'];
+/** an athlete's own side: little turning, so it stays their side */
+const FROM_THEIR_SIDE = { yaws: [0, -20, 20], pitches: [0, 12], top: 55 };
 
 export class Stage {
   readonly renderer: WebGLRenderer;
@@ -97,6 +133,26 @@ export class Stage {
   showHighlights = true;
   private pose: PairPose | null = null;
   private camAnim: { from: Vector3; to: Vector3; tFrom: Vector3; tTo: Vector3; t: number } | null = null;
+  view: ViewId = 'iso';
+  /** the view a newly loaded demo opens with; the authored camera of its first step when not set */
+  preferred: ViewId | null = null;
+  /** the user has moved the camera: it stays where they put it until they ask for a view again */
+  free = false;
+  /** follow the movement from step to step */
+  autoCamera = true;
+  /** pixels at the top and bottom of the view that tags and buttons sit on */
+  insets = { top: 0, bottom: 0 };
+  /** fade whichever athlete stands in front of what the step is about */
+  cutaway = false;
+  /** athletes the user chose to look through */
+  seeThrough = { A: false, B: false };
+  showSkeleton = false;
+  /** a double tap or double click on the scene puts the camera back */
+  doubleTapReset = false;
+  /** the stage of the player, where the athletes are watched. Elsewhere (the editor) they are being worked on. */
+  watching = false;
+  /** the colour that marks limbs, arrows and contacts: one neither athlete wears */
+  attention = attentionColor(LOOK_A, LOOK_B);
   private lastStep = -1;
   issues: SolveIssue[] = [];
   onChange: ((s: PlaybackState) => void) | null = null;
@@ -135,7 +191,7 @@ export class Stage {
     this.key.shadow.radius = 6;
     this.key.position.copy(this.keyOffset);
     this.rim.position.set(-3.5, 3.2, -4.5);
-    this.scene.add(this.key, this.key.target, this.rim, this.rim.target, this.fill, this.fill.target, this.hemi, this.env, this.overlay, this.contact.mesh);
+    this.scene.add(this.key, this.key.target, this.rim, this.rim.target, this.fill, this.fill.target, this.hemi, this.env, this.overlay, this.skeleton, this.contact.mesh);
 
     this.soloStage = !!opts.solo;
     this.wanted = [opts.lookA ?? LOOK_A, opts.lookB ?? LOOK_B];
@@ -154,8 +210,16 @@ export class Stage {
     this.controls.maxPolarAngle = Math.PI * 0.497;
     this.controls.target.set(0, 0.8, 0);
     this.controls.enabled = opts.interactive !== false;
-    this.controls.addEventListener('change', () => this.invalidate());
-    this.controls.addEventListener('start', () => { this.camAnim = null; this.framed = null; });
+    this.controls.addEventListener('change', () => { this.invalidate(); this.noteTaken(); });
+    this.controls.addEventListener('start', () => {
+      this.camAnim = null;
+      // Where athletes are being posed, any touch of the scene holds the camera still: an edit must not move it.
+      if (!this.watching) this.framed = null;
+      this.held = { pos: this.camera.position.clone(), target: this.controls.target.clone() };
+    });
+    this.controls.addEventListener('end', () => { this.held = null; });
+    el.addEventListener('pointerdown', this.onPointerDown);
+    el.addEventListener('pointerup', this.onPointerUp);
     this.camera.position.set(3.2, 1.9, 3.6);
 
     this.setEnvironment(this.envId);
@@ -188,10 +252,19 @@ export class Stage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // keep the pair framed on tall phone viewports
-    this.camera.fov = w / h < 0.8 ? 46 : 36;
+    this.camera.fov = w / h < 0.8 ? 42 : 36;
     this.camera.updateProjectionMatrix();
-    if (this.framed) this.setCamera(this.framed, false);
+    this.mark();
+    this.reframe();
     this.invalidate();
+  }
+
+  /** hand the marking colour and the size of the drawing to the athletes' outlines */
+  private mark() {
+    if (!this.A) return; // the first resize can come before the athletes
+    this.attention = attentionColor(this.wanted[0], this.soloStage ? undefined : this.wanted[1]);
+    const size = this.renderer.getDrawingBufferSize(new Vector2());
+    for (const a of [this.A, this.B]) a.setMarking(this.attention, size.x, size.y, this.renderer.getPixelRatio());
   }
 
   setQuality(q: Quality) {
@@ -211,10 +284,7 @@ export class Stage {
     this.envId = id;
     const spec = ENVIRONMENTS.find((e) => e.id === id) ?? ENVIRONMENTS[0];
     this.scene.remove(this.env);
-    this.env.traverse((o) => {
-      const m = o as Mesh;
-      if (m.geometry) m.geometry.dispose();
-    });
+    disposeRoom(this.env);
     this.env = buildEnvironment(spec.id);
     this.scene.add(this.env);
     applyEnvAtmosphere(this.scene, spec);
@@ -252,7 +322,8 @@ export class Stage {
     this.wanted = [a ?? LOOK_A, b ?? LOOK_B];
     const [la, lb] = this.matched();
     await Promise.all([this.A.setLook(la), this.B.setLook(lb)]);
-    if (this.demo) { this.seek(this.time); void this.plan(); }
+    this.mark();
+    if (this.demo) { this.seek(this.time); this.refreshVisuals(); void this.plan(); }
     else if (this.pose) this.applyPose(this.pose);
     this.invalidate();
   }
@@ -297,7 +368,7 @@ export class Stage {
           this.seek(this.time);
           this.emit(true);
           // the planned movement may take more room than the first pose did
-          if (this.framed && demo.keys.length > 1) this.setCamera(this.framed, false);
+          if (demo.keys.length > 1) this.reframe();
           if (this.wantPlay) { this.wantPlay = false; this.play(); }
           this.emit(true);
         });
@@ -329,73 +400,124 @@ export class Stage {
   }
 
   // ---- camera ---------------------------------------------------------------------------------
-  /** Every joint of the visible athletes over the current step, so the camera does not have to move during it. */
-  private stepPoints(): Vector3[] {
-    const out: Vector3[] = [];
-    const take = (a: SolvedAthlete, b: SolvedAthlete) => { for (const s of this.B.group.visible ? [a, b] : [a]) for (const p of s.pos) out.push(p.clone()); };
+  /** Moments of the current step (the pose on show when nothing is planned), so the camera need not move during it. */
+  private stepMoments(): { A: SolvedAthlete; B: SolvedAthlete }[] {
     const step = this.demo?.steps[stepAt(this.demo, this.time)];
-    if (this.demo && step && this.hasClip()) {
-      const a = newSolved(this.A.solved.rig), b = newSolved(this.B.solved.rig), n = Math.max(2, Math.ceil((step.to - step.from) / 0.3));
-      for (let i = 0; i <= n; i++) { sampleClip(this.clip!.clip, step.from + ((step.to - step.from) * i) / n, a, b); take(a, b); }
-    } else take(this.A.solved, this.B.solved);
-    return out;
+    if (!this.demo || !step || !this.hasClip()) return [{ A: this.A.solved, B: this.B.solved }];
+    const n = Math.max(2, Math.ceil((step.to - step.from) / 0.3));
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const A = newSolved(this.A.solved.rig), B = newSolved(this.B.solved.rig);
+      sampleClip(this.clip!.clip, step.from + ((step.to - step.from) * i) / n, A, B);
+      return { A, B };
+    });
   }
 
-  /** The closest view along `dir` (from the target to the camera) that keeps all the points in the frame. */
-  private frameAlong(dir: Vector3, points: Vector3[]): { pos: Vector3; target: Vector3 } {
-    const back = dir.clone().normalize(), right = new Vector3().crossVectors(new Vector3(0, 1, 0), back);
-    if (right.lengthSq() < 1e-4) right.set(1, 0, 0);
-    right.normalize();
-    const up = new Vector3().crossVectors(back, right);
-    const tanV = Math.tan((this.camera.fov * Math.PI) / 360), tanH = tanV * this.camera.aspect;
-    // flesh around the joints, plus room for the tags along the top edge
-    const pad = 0.15, fillV = 0.86, fillH = 0.92;
-    const q = points.map((p) => [p.dot(right), p.dot(up), p.dot(back)] as const);
-    let cx = 0, cy = 0, d = 0;
-    const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
-    for (const p of q) for (const k of [0, 1] as const) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
-    cx = (lo[0] + hi[0]) / 2; cy = (lo[1] + hi[1]) / 2;
-    let depth = 0;
-    for (const p of q) depth += p[2] / q.length;
-    // nearer parts look bigger, so the middle of the picture is not the middle of the box: settle in a few rounds
-    for (let it = 0; it < 4; it++) {
-      d = 0;
-      for (const p of q) d = Math.max(d, p[2] + (Math.abs(p[0] - cx) + pad) / (tanH * fillH), p[2] + (Math.abs(p[1] - cy) + pad) / (tanV * fillV));
-      let l = Infinity, r = -Infinity, b = Infinity, t = -Infinity;
-      for (const p of q) { const z = d - p[2]; const x = (p[0] - cx) / z, y = (p[1] - cy) / z; l = Math.min(l, x); r = Math.max(r, x); b = Math.min(b, y); t = Math.max(t, y); }
-      cx += ((l + r) / 2) * (d - depth);
-      cy += ((b + t) / 2) * (d - depth);
+  /**
+   * What a step is about, at one moment: the grips' hands and the contacts, and the marked parts. `grips` alone is what
+   * the close view goes to; `focus` is what every view tries to keep large and unhidden.
+   */
+  private subjectAt(m: { A: SolvedAthlete; B: SolvedAthlete }, step: DemoStep | undefined) {
+    const hands: Vector3[] = [], focus: Vector3[] = [];
+    const who = (w: AthleteId) => (w === 'A' ? m.A : m.B), other = (w: AthleteId) => (w === 'A' ? m.B : m.A);
+    const hand = (w: AthleteId, h: 'L' | 'R') => who(w).pos[BONE_INDEX['fingerA' + h]].clone().lerp(who(w).pos[BONE_INDEX['hand' + h]], 0.45);
+    for (const g of step?.grips ?? []) hands.push(hand(g.who, this.mirror ? (g.hand === 'L' ? 'R' : 'L') : g.hand));
+    for (const c of step?.contacts ?? []) hands.push(targetWorld(this.mirror ? mirrorTargetSpec(c.at) : c.at, who(c.who), other(c.who), new Vector3()));
+    focus.push(...hands.map((v) => v.clone()));
+    for (const w of ['A', 'B'] as const) {
+      if (w === 'B' && !this.B.group.visible) continue;
+      const parts = step?.highlight?.[w];
+      for (const p of (this.mirror ? mirrorParts(parts) : parts) ?? []) for (const b of LIMB_GROUPS[p] ?? [p]) {
+        // one point per bone is plenty: the fingers ride on the hand
+        if (BONE_INDEX[b] !== undefined && !/finger|thumb/.test(b)) focus.push(who(w).pos[BONE_INDEX[b]].clone());
+      }
     }
-    d = Math.min(depth + 7.5, Math.max(depth + 1.5, d));
-    const at = (z: number) => new Vector3().addScaledVector(right, cx).addScaledVector(up, cy).addScaledVector(back, z);
-    const pos = at(d);
-    pos.y = Math.max(0.12, pos.y);
-    return { pos, target: at(depth) };
+    return { hands, focus };
   }
 
-  cameraFor(preset: CameraPreset): { pos: Vector3; target: Vector3 } {
-    if (preset === 'povA' || preset === 'povB') {
-      const who = preset === 'povA' ? this.A : this.B;
-      const other = preset === 'povA' ? this.B : this.A;
-      const head = who.bonePos('head');
-      const look = other.bonePos('spine2');
-      const dir = look.clone().sub(head).normalize();
-      const pos = head.clone().addScaledVector(dir, -0.55).add(new Vector3(0, 0.28, 0));
-      return { pos, target: look };
-    }
-    const DIR: Record<Exclude<CameraPreset, 'povA' | 'povB'>, [number, number, number]> = {
-      front: [0, 0.2, 1], back: [0, 0.2, -1], left: [1, 0.2, 0], right: [-1, 0.2, 0], top: [0.001, 1, 0.02], low: [0.73, 0.03, 0.68], iso: [0.62, 0.45, 0.68],
-    };
-    const [x, y, z] = DIR[preset];
+  private capsules = { A: newCapsules(), B: newCapsules() };
+  private capsulesAt(m: { A: SolvedAthlete; B: SolvedAthlete }): { A: Capsule[]; B: Capsule[] | null } {
+    updateCapsules(m.A, this.capsules.A);
+    updateCapsules(m.B, this.capsules.B);
+    return { A: this.capsules.A, B: this.B.group.visible ? this.capsules.B : null };
+  }
+
+  private lens(): Lens {
+    // a wide picture has its labels and buttons out in the corners, so much less of its height is taken
+    const insets = this.camera.aspect > 1.2 && this.insets.bottom < 60 ? { top: this.insets.top / 2, bottom: this.insets.bottom / 4 } : this.insets;
+    return { fov: this.camera.fov, aspect: this.camera.aspect, height: this.container.clientHeight || 1, insets };
+  }
+
+  private direction(preset: CameraPreset): Vector3 {
+    const [x, y, z] = DIRECTION[preset === 'povA' || preset === 'povB' ? 'iso' : preset];
     // a mirrored exchange is seen from the mirrored side, so the view that shows the point still shows it
-    return this.frameAlong(new Vector3(this.mirror ? -x : x, y, z), this.stepPoints());
+    return new Vector3(this.mirror ? -x : x, y, z).normalize();
   }
 
-  /** the preset on show, until the user takes the camera */
-  private framed: CameraPreset | null = null;
-  setCamera(preset: CameraPreset, animate = true) {
-    this.framed = preset;
-    const { pos, target } = this.cameraFor(preset);
+  cameraFor(view: ViewId): Framing {
+    const solo = !this.B.group.visible;
+    const moments = this.stepMoments(), step = this.demo?.steps[stepAt(this.demo, this.time)];
+    const all: Vector3[] = [], core: Vector3[] = [], focus: Vector3[] = [], hands: Vector3[] = [];
+    for (const m of moments) {
+      for (const a of solo ? [m.A] : [m.A, m.B]) {
+        for (const p of a.pos) all.push(p);
+        // the head is drawn well above its joint
+        all.push(new Vector3(0, 0.16, 0).applyQuaternion(a.quat[BONE_INDEX.head]).add(a.pos[BONE_INDEX.head]));
+        for (const b of CORE) core.push(a.pos[BONE_INDEX[b]]);
+      }
+      const at = this.subjectAt(m, step);
+      focus.push(...at.focus);
+      hands.push(...at.hands);
+    }
+    const lens = this.lens();
+    // what is hidden is judged half way through the step
+    const mid = moments[Math.floor(moments.length / 2)], caps = this.capsulesAt(mid), now = this.subjectAt(mid, step);
+    const solid = [...caps.A, ...(caps.B ?? [])];
+    const authored = this.direction(step?.camera ?? this.demo?.camera ?? 'iso');
+    if (view === 'grip') {
+      const close = hands.length ? hands : focus.length ? focus : [mid.A.pos[BONE_INDEX.handL], mid.A.pos[BONE_INDEX.handR]];
+      const o = { pad: 0.2, near: 0.7, slack: 1 };
+      const at = now.hands.length ? now.hands : now.focus.length ? now.focus : close;
+      return frameView(bestDirection(authored, close, close, at, solid, lens, ALL_ROUND, o), close, close, lens, o);
+    }
+    const required = [...core, ...focus];
+    if (view === 'best') {
+      // a tall view has height to spare, and looking down a little more fills it with the positions on the mat
+      const from = lens.aspect < 1 ? turned(authored, 0, 0.22) : authored;
+      // a step that marks nothing is about the position: keep both bodies' middles in sight
+      const seen = now.focus.length ? now.focus : CORE.flatMap((b) => [mid.A.pos[BONE_INDEX[b]], mid.B.pos[BONE_INDEX[b]]]);
+      // and both athletes whole, since no part is singled out
+      const o = now.focus.length ? {} : { slack: 2.2 };
+      return frameView(bestDirection(from, required, all, seen, solid, lens, NEAR_AUTHORED, o), required, all, lens, o);
+    }
+    if (view === 'povA' || view === 'povB') {
+      // From that athlete's side: behind their back and above (behind their head when they are on their back), framed
+      // like any view. Through their own eyes the picture would be one face at arm's length.
+      const me = view === 'povA' || solo ? mid.A : mid.B;
+      const behind = new Vector3(0, 0, 1).applyQuaternion(me.quat[BONE_INDEX.spine2]);
+      if (behind.y > 0.6) behind.subVectors(me.pos[BONE_INDEX.head], me.pos[BONE_INDEX.pelvis]); else behind.negate();
+      behind.y = 0;
+      if (behind.lengthSq() < 1e-4) behind.set(0, 0, 1);
+      behind.normalize().y = 0.8;
+      return frameView(bestDirection(behind, required, all, now.focus, solid, lens, FROM_THEIR_SIDE), required, all, lens);
+    }
+    // a named side shows both athletes whole; where they are being posed, with room around them to drag into
+    return this.watching ? frameView(this.direction(view), required, all, lens, { slack: 2.5 }) : frameView(this.direction(view), all, all, lens, { pad: 0.15 });
+  }
+
+  /** the view on show, until the user takes the camera */
+  private framed: ViewId | null = null;
+  private held: { pos: Vector3; target: Vector3 } | null = null;
+
+  /** While a finger or the mouse is on the scene: once the camera has really moved, it is the user's. */
+  private noteTaken() {
+    if (!this.held || this.free) return;
+    if (this.camera.position.distanceTo(this.held.pos) < 0.02 && this.controls.target.distanceTo(this.held.target) < 0.01) return;
+    this.free = true;
+    this.framed = null;
+    this.emit(true);
+  }
+
+  private go({ pos, target }: { pos: Vector3; target: Vector3 }, animate: boolean) {
     if (!animate) {
       this.camera.position.copy(pos);
       this.controls.target.copy(target);
@@ -405,8 +527,63 @@ export class Stage {
     this.invalidate();
   }
 
+  setView(view: ViewId, animate = true) {
+    this.view = view;
+    this.free = false;
+    this.framed = view;
+    this.go(this.cameraFor(view), animate);
+    this.emit(true);
+  }
+  setCamera(preset: ViewId, animate = true) { this.setView(preset, animate); }
+  /** back to the chosen view, however far the user has wandered */
+  resetView(animate = true) { this.setView(this.view, animate); }
+  /** The step changed: move on with it, unless the user holds the camera or has turned that off. */
+  followStep(animate = true) {
+    if (this.autoCamera && !this.free && this.framed) this.setView(this.framed, animate);
+  }
+  /** the same view again, without a glide: the room changed (size, bodies, planned movement) */
+  private reframe(animate = false) {
+    if (this.framed) this.go(this.cameraFor(this.framed), animate);
+  }
+
+  /** Frame again with other margins (the player's tags, buttons and panels). */
+  setInsets(top: number, bottom: number, animate = false) {
+    if (top === this.insets.top && bottom === this.insets.bottom) return;
+    this.insets = { top, bottom };
+    this.reframe(animate);
+  }
+
+  /** keep the camera exactly where it is until a view is asked for again */
+  letGo() {
+    this.camAnim = null;
+    this.framed = null;
+    this.free = true;
+    this.emit(true);
+  }
+
+  private tap: { x: number; y: number; t: number; id: number } | null = null;
+  private lastTap: { x: number; y: number; t: number } | null = null;
+  private onPointerDown = (e: PointerEvent) => {
+    // a second finger makes it a pinch, not a tap
+    this.tap = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId } : null;
+    if (!e.isPrimary) this.lastTap = null;
+  };
+  private onPointerUp = (e: PointerEvent) => {
+    const d = this.tap;
+    this.tap = null;
+    if (!this.doubleTapReset || !d || d.id !== e.pointerId || e.timeStamp - d.t > 300 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
+    const last = this.lastTap;
+    if (last && e.timeStamp - last.t < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 32) {
+      this.lastTap = null;
+      this.resetView(!this.calm);
+    } else this.lastTap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+  };
+  /** no gliding between views, for people who ask for less motion */
+  calm = false;
+
   setCameraPose(pos: [number, number, number], target: [number, number, number]) {
     this.framed = null;
+    this.free = false;
     this.camera.position.set(...pos);
     this.controls.target.set(...target);
     this.controls.update();
@@ -425,12 +602,12 @@ export class Stage {
     this.seek(0);
     void this.plan();
     if (this.hasClip() && this.wantPlay) { this.wantPlay = false; this.playing = true; }
-    if (opts.camera !== false) this.setCamera(demo.steps[0]?.camera ?? demo.camera ?? 'iso', false);
+    if (opts.camera !== false) this.setView(this.preferred ?? demo.steps[0]?.camera ?? demo.camera ?? 'iso', false);
     this.emit(true);
   }
 
   get state(): PlaybackState {
-    return { time: this.time, duration: this.demo ? demoDuration(this.demo) : 0, playing: this.playing, speed: this.speed, step: this.demo ? stepAt(this.demo, this.time) : 0, loopStep: this.loopStep, mirror: this.mirror, planning: this.planning && !this.hasClip() };
+    return { time: this.time, duration: this.demo ? demoDuration(this.demo) : 0, playing: this.playing, speed: this.speed, step: this.demo ? stepAt(this.demo, this.time) : 0, loopStep: this.loopStep, mirror: this.mirror, planning: this.planning && !this.hasClip(), view: this.view, free: this.free };
   }
 
   private emit(force = false) {
@@ -473,6 +650,7 @@ export class Stage {
     if (this.hasClip() && this.wantPlay) { this.wantPlay = false; this.playing = true; }
     this.lastStep = -1;
     this.refreshStep();
+    if (this.demo) this.reframe();
     this.emit(true);
   }
   setLoopStep(l: boolean) {
@@ -565,7 +743,7 @@ export class Stage {
     this.clearOverlay();
     if (!s) return;
     // hidden where a body covers it: drawn over everything it looked like a line painted on somebody's back
-    const arrowMat = new MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.94 });
+    const arrowMat = new MeshBasicMaterial({ color: this.attention, transparent: true, opacity: 0.94, toneMapped: false, fog: false });
     if (this.showArrows) for (const spec of s.arrows ?? []) {
       const tube = new Mesh(new BufferGeometry(), arrowMat);
       const head = new Mesh(new ConeGeometry(0.035, 0.09, 14), arrowMat);
@@ -574,7 +752,7 @@ export class Stage {
       this.arrowMeshes.push({ spec, tube, head });
     }
     const ring = (color: string) => {
-      const m = new Mesh(new RingGeometry(0.042, 0.056, 28), new MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthTest: false }));
+      const m = new Mesh(new RingGeometry(0.042, 0.056, 28), new MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false, fog: false }));
       m.renderOrder = 21;
       this.overlay.add(m);
       return m;
@@ -592,7 +770,7 @@ export class Stage {
         const self = c.who === 'A' ? this.A : this.B, opp = c.who === 'A' ? this.B : this.A;
         const at = this.mirror ? mirrorTargetSpec(c.at) : c.at;
         const get = () => targetWorld(at, self.solved, opp.solved, new Vector3());
-        const mesh = ring('#ffb020');
+        const mesh = ring(this.attention);
         this.markers.push({ get, mesh });
         this.labels.push({ text: c.label, kind: 'contact', pos: get() });
       }
@@ -652,6 +830,69 @@ export class Stage {
       m.mesh.quaternion.copy(this.camera.quaternion);
       this.labels[i].pos.copy(p);
     }
+    this.updateSkeleton();
+  }
+
+  // ---- the joints drawn through the bodies ---------------------------------------------------------
+  private skeleton = new Group();
+  private sticks: LineSegments[] = [];
+  private joints: Points[] = [];
+  private updateSkeleton() {
+    this.skeleton.visible = this.showSkeleton;
+    if (!this.showSkeleton) return;
+    // the fingers would be a tangle of lines: hands end at the wrist and knuckles
+    const bones = BONES.filter((b) => PARENT[b] && !/finger|thumb/.test(b));
+    const marked = bones.filter((b) => !/toe/.test(b));
+    [this.A, this.B].forEach((a, i) => {
+      let line = this.sticks[i], dots = this.joints[i];
+      if (!line) {
+        const make = (n: number) => { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); return g; };
+        const over = { depthTest: false, transparent: true, toneMapped: false, fog: false };
+        line = new LineSegments(make(bones.length * 2), new LineBasicMaterial(over));
+        dots = new Points(make(marked.length), new PointsMaterial({ ...over, size: 6, sizeAttenuation: false, map: roundDot(), alphaTest: 0.5 }));
+        line.renderOrder = dots.renderOrder = 15;
+        line.frustumCulled = dots.frustumCulled = false;
+        this.sticks[i] = line;
+        this.joints[i] = dots;
+        this.skeleton.add(line, dots);
+      }
+      // each athlete's lines keep a pale shade of what they wear
+      const shade = new Color(a.look.top).lerp(new Color('#ffffff'), 0.6);
+      (line.material as LineBasicMaterial).color.copy(shade);
+      (dots.material as PointsMaterial).color.copy(shade);
+      (dots.material as PointsMaterial).size = 6 * this.renderer.getPixelRatio();
+      line.visible = dots.visible = a.group.visible;
+      const at = line.geometry.getAttribute('position') as BufferAttribute;
+      bones.forEach((b, k) => {
+        const p = a.solved.pos[BONE_INDEX[PARENT[b]!]], q = a.solved.pos[BONE_INDEX[b]];
+        at.setXYZ(k * 2, p.x, p.y, p.z);
+        at.setXYZ(k * 2 + 1, q.x, q.y, q.z);
+      });
+      at.needsUpdate = true;
+      const dot = dots.geometry.getAttribute('position') as BufferAttribute;
+      marked.forEach((b, k) => { const q = a.solved.pos[BONE_INDEX[b]]; dot.setXYZ(k, q.x, q.y, q.z); });
+      dot.needsUpdate = true;
+    });
+  }
+
+  // ---- what is looked through ------------------------------------------------------------------------
+  private cut: { who: 'A' | 'B' | null; since: number } = { who: null, since: 0 };
+  /** Set each athlete's opacity from the choices: looked through by hand, cut away, or under the drawn joints. */
+  applyFades(now = performance.now()) {
+    let cut: 'A' | 'B' | null = null;
+    if (this.cutaway && this.B.group.visible && this.demo) {
+      const m = { A: this.A.solved, B: this.B.solved }, caps = this.capsulesAt(m);
+      const focus = this.subjectAt(m, this.demo.steps[stepAt(this.demo, this.time)]).focus;
+      const who = blocker(this.camera.position, focus, caps.A, caps.B);
+      // no flicker: the choice holds for a moment before it changes
+      if (who !== this.cut.who && now - this.cut.since > 350) this.cut = { who, since: now };
+      cut = this.cut.who;
+    } else this.cut = { who: null, since: 0 };
+    for (const id of ['A', 'B'] as const) {
+      const a = id === 'A' ? this.A : this.B;
+      a.fadeTo(this.seeThrough[id] ? SEE_THROUGH : cut === id ? CUT_AWAY : this.showSkeleton ? 0.34 : 1);
+    }
+    this.invalidate();
   }
 
   /** project a world point to container pixels (for HTML labels) */
@@ -684,11 +925,17 @@ export class Stage {
       const a = this.camAnim;
       a.t = Math.min(1, a.t + dt * 1.6);
       const e = a.t * a.t * (3 - 2 * a.t);
-      this.camera.position.lerpVectors(a.from, a.to, e);
+      // round the subject, not through it: angle and distance move, so a change of side is an arc
+      const s0 = this.s0.setFromVector3(this.v0.subVectors(a.from, a.tFrom)), s1 = this.s1.setFromVector3(this.v0.subVectors(a.to, a.tTo));
+      const turn = Math.atan2(Math.sin(s1.theta - s0.theta), Math.cos(s1.theta - s0.theta));
+      s0.set(s0.radius + (s1.radius - s0.radius) * e, s0.phi + (s1.phi - s0.phi) * e, s0.theta + turn * e);
       this.controls.target.lerpVectors(a.tFrom, a.tTo, e);
+      this.camera.position.setFromSpherical(s0).add(this.controls.target);
       if (a.t >= 1) this.camAnim = null;
       this.dirty = true;
     }
+    // what stands in the way changes with the movement and with the camera; looked at again while either moves
+    if (this.cutaway && this.dirty) { const was = this.dirty; this.applyFades(now); this.dirty = was; }
     // both, always: `||` would freeze B's fade for as long as A is still fading
     const a = this.A.tick(dt), b = this.B.tick(dt);
     if (a || b) this.dirty = true;
@@ -730,6 +977,9 @@ export class Stage {
       [this.A.solved.rig.s, this.B.solved.rig.s],
     );
   }
+  private s0 = new Spherical();
+  private s1 = new Spherical();
+  private v0 = new Vector3();
   private tmpC = new Vector3();
   private tmpD = new Vector3();
   private tmpK = new Vector3();
@@ -753,6 +1003,9 @@ export class Stage {
     this.ro?.disconnect();
     this.io?.disconnect();
     this.controls.dispose();
+    this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
+    this.renderer.domElement.removeEventListener('pointerup', this.onPointerUp);
+    for (const l of [...this.sticks, ...this.joints]) { l.geometry.dispose(); (l.material as PointsMaterial).map?.dispose(); (l.material as LineBasicMaterial).dispose(); }
     this.clearOverlay();
     this.A.dispose();
     this.B.dispose();

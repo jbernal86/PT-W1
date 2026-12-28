@@ -112,7 +112,7 @@ function TrainingPage({ p }: { p: Profile }) {
     <div className="page">
       <PageHeader title="Training" back={{ label: 'Settings', onClick: toSettings }} sub="Paces your week. Saves as you go." />
       <TrainingFields p={p} set={(patch) => { void save(() => saveProfile(patch)); }} />
-      <p className="fl-hint">3D demonstrations are made right-sided. Choosing Left starts them mirrored; the mirror button in the player switches at any time.</p>
+      <p className="fl-hint">3D demonstrations are made right-sided. Choosing Left starts them mirrored; “Mirror” in the player’s options switches at any time.</p>
     </div>
   );
 }
@@ -184,7 +184,7 @@ function GraphicsPage({ p }: { p: Profile }) {
               <div className="fl-envs" role="radiogroup" aria-label="Environment" onKeyDown={(e) => arrowKeys(e, 'radio')}>
                 {ENVIRONMENTS.map((e) => (
                   <button key={e.id} type="button" className="fl-env" role="radio" aria-checked={p.environment === e.id} tabIndex={p.environment === e.id ? 0 : -1} onClick={() => save(() => saveProfile({ environment: e.id }))}>
-                    <span className="fl-env-sw" style={{ background: e.background }} aria-hidden="true"><b style={{ background: e.rim[0], opacity: 0.55 }} /><i style={{ background: e.hemi[1] }} /></span>
+                    <span className="fl-env-sw" style={{ background: e.background }} aria-hidden="true"><b style={e.mark ? { background: e.mark } : { background: e.rim[0], opacity: 0.55 }} /><i style={{ background: e.floor }} /></span>
                     <span className="fl-env-t"><span className="item-t" style={{ display: 'block', fontSize: '0.9375rem' }}>{e.name}</span><span className="item-s" style={{ display: 'block' }}>{e.blurb}</span></span>
                   </button>
                 ))}

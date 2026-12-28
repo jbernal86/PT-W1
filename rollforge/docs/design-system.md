@@ -114,6 +114,15 @@ Icons: 49 original 24 px line icons, 1.75 px stroke, square caps, drawn in code.
 - **No WebGL:** the viewport explains that 3D is unavailable and that written records still work.
 - **No animation for a technique:** a dashed panel says so plainly. A placeholder animation is never shown.
 
+## 5a. The 3D scene
+
+- **Rooms.** Six, drawn in code (`src/engine/environments.ts`): Dark Academy, Competition Mat, Charcoal Mat, Traditional
+  Dojo, Instructional Studio, Day Academy. Thin mat seams, light that falls off from the middle, round walls so every
+  camera side sees the same room, and nothing behind the athletes that competes with them. The stored ids are the old
+  ones (`washitsu` is the dojo, `contrast` the studio).
+- **Athletes keep their colors.** Attention is an outline with a dark edge: yellow, or cyan or green when a kit is close
+  to yellow. Grip rings are white.
+
 ## 6. Accessibility
 
 - Contrast as tabled above; checked by script.

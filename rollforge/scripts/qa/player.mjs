@@ -1,6 +1,8 @@
 // The 3D player as the user meets it: no blended ghost poses before the movement is planned, a planned movement after,
 // frame stepping, mirror, off-screen sleep, tab hide and show. In the library beside a list: keys only for the player in use.
-// On a narrow phone: contact labels clear of each other, and the lab's title in full.   npx tsx scripts/qa/player.mjs
+// On a narrow phone: contact labels clear of each other, and the lab's title in full. On phones the study layout: the scene
+// gets most of the screen, the tabs give way to Back, the camera and options are reached and left by touch and keys.
+//   npx tsx scripts/qa/player.mjs
 import { createRequire } from 'node:module';
 import { seedPage } from './lib.mjs';
 import { makeHistory } from './seed.mjs';
@@ -62,10 +64,12 @@ await Promise.all([
 const app = async (width, height, hash) => {
   const ctx = await b.newContext({ viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000 });
   const p = await ctx.newPage();
+  const lost = [];
+  p.on('console', (m) => { if (/WebGL context/i.test(m.text())) lost.push(m.text()); });
   await p.goto(BASE + '/'); await seedPage(p, makeHistory(5));
   await p.evaluate((h) => { location.hash = h; }, hash);
   await p.waitForFunction(() => window.__stage?.demo && window.__stage.A.mesh && window.__stage.B.mesh && !window.__stage.state.planning, null, { timeout: 90000 });
-  return { ctx, p };
+  return { ctx, p, lost };
 };
 { // laptop library: the list and the player are on one screen, and each keeps its own keys
   const { ctx, p } = await app(1440, 900, '#/learn?sel=scissor-sweep');
@@ -103,6 +107,77 @@ const app = async (width, height, hash) => {
   const names = await p.evaluate(() => { const e = document.querySelector('.lab-name'), keep = e.textContent; const out = []; for (const n of ['Bow and arrow choke', 'Double leg takedown', 'Side control underhook escape', 'Cross collar choke from closed guard']) { e.textContent = n; if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) out.push(n); } e.textContent = keep; return out; });
   cut.push(...names);
   ok('the lab shows the whole name at 360', !cut.length, cut);
+  await ctx.close();
+}
+// ---------- the study layout on the phones it was drawn for ----------
+for (const [w, h] of [[360, 740], [384, 673], [390, 844], [412, 915]]) {
+  for (const hash of ['#/lab/d/tech-americana-mount', '#/learn/t/americana-from-mount']) {
+    const { ctx, p } = await app(w, h, hash);
+    const r = await p.evaluate(() => {
+      const vp = document.querySelector('.player-vp').getBoundingClientRect();
+      const on = (e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 0.5 && b.left >= 0 && b.right <= innerWidth + 0.5; };
+      return {
+        share: +((Math.min(vp.bottom, innerHeight) - Math.max(vp.top, 0)) / innerHeight).toFixed(3),
+        chrome: !!document.querySelector('.topbar, .nav'),
+        back: !!document.querySelector('[data-back], .ph-compact [aria-label^="Back"]'),
+        off: [...document.querySelectorAll('.player .transport button, .player-scrubrow button, .player-fabs button, .ph-compact button, .ph-compact a')].filter((e) => !on(e)).map((e) => e.getAttribute('aria-label') || e.innerText),
+        small: [...document.querySelectorAll('.player button, .ph-compact button, .ph-compact a')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.width < 43.5 || b.height < 43.5); }).map((e) => e.getAttribute('aria-label') || e.innerText),
+        wide: document.getElementById('main').scrollWidth - document.getElementById('main').clientWidth,
+      };
+    });
+    ok(`${hash} at ${w}x${h}: the scene gets at least 55% of the screen and every control is on it`, r.share >= 0.55 && !r.off.length && !r.small.length && r.wide <= 0, r);
+    ok(`${hash} at ${w}x${h}: no header or tab bar, and a way back`, !r.chrome && r.back, r);
+    await ctx.close();
+  }
+}
+{ // camera panel, taking and resetting the camera, the options sheet, and the tabs coming back on leaving
+  const { ctx, p, lost } = await app(390, 844, '#/learn/t/americana-from-mount');
+  // the page redraws many times a second while it plays; none of that may cost another WebGL context
+  await p.evaluate(() => window.__stage.play()); await p.waitForTimeout(6000);
+  ok('playing does not use up WebGL contexts', !lost.length, lost.slice(0, 2));
+  await p.evaluate(() => window.__stage.pause());
+  await p.getByRole('button', { name: 'Camera angles' }).click(); await p.waitForTimeout(300);
+  const inside = await p.evaluate(() => !!document.activeElement?.closest('.player-pop'));
+  const views = await p.evaluate(() => [...document.querySelectorAll('.player-pop button')].map((e) => e.innerText.trim().toLowerCase()));
+  const want = ['best angle', 'overhead', 'side', 'opposite side', 'attacker', 'defender', 'grip close-up', 'free', 'auto camera', 'reset view'];
+  ok('the camera panel takes focus and offers every view', inside && want.every((v) => views.includes(v)), want.filter((v) => !views.includes(v)));
+  const seen = [];
+  for (const name of ['Overhead', 'Side', 'Opposite side', 'Attacker', 'Defender', 'Grip close-up', 'Best angle']) {
+    await p.locator('.player-pop').getByRole('button', { name, exact: true }).click(); await p.waitForTimeout(900);
+    seen.push(await p.evaluate(() => window.__stage.camera.position.toArray().map((x) => x.toFixed(1)).join()));
+  }
+  ok('the views are different places', new Set(seen).size >= 6, seen);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  ok('Escape closes it and focus goes back to its button', await p.evaluate(() => !document.querySelector('.player-pop') && document.activeElement?.getAttribute('aria-label') === 'Camera angles'));
+  const box = await p.locator('.viewport canvas').boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 90, cy + 10, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(500);
+  ok('dragging the scene makes the camera the user\'s own', await p.evaluate(() => window.__stage.state.free));
+  await p.evaluate(() => window.__stage.pause()); await p.mouse.dblclick(cx, cy); await p.waitForTimeout(500);
+  ok('a double tap resets the view', !(await p.evaluate(() => window.__stage.state.free)));
+  await p.getByRole('button', { name: 'Player options' }).first().click(); await p.waitForTimeout(400);
+  const sheet = p.getByRole('dialog');
+  const offered = (await sheet.innerText()).toLowerCase();
+  ok('the options sheet keeps every other control', ['mirror', 'highlights', 'grips', 'arrows', 'skeleton', 'see through', 'replay from the start', 'environment', 'graphics'].every((t) => offered.includes(t)), offered.slice(0, 200));
+  const fades = () => p.evaluate(() => [window.__stage.A.fade, window.__stage.B.fade]);
+  await sheet.getByRole('button', { name: 'Skeleton' }).click(); await p.waitForTimeout(400);
+  const thin = await fades();
+  await sheet.getByRole('button', { name: 'Skeleton' }).click(); await p.waitForTimeout(400);
+  const full = await fades();
+  ok('the skeleton view looks through both bodies and gives them back', thin.every((x) => x < 0.5) && full.every((x) => x === 1), [thin, full]);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  // with "Auto camera" off a new step must leave the camera alone
+  const still = () => p.waitForFunction(() => !window.__stage.camAnim, null, { timeout: 60000 });
+  const where = () => p.evaluate(() => window.__stage.camera.position.toArray().map((x) => x.toFixed(2)).join());
+  const auto = async () => { await p.getByRole('button', { name: 'Camera angles' }).click(); await p.getByRole('button', { name: 'Auto camera' }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(400); await still(); };
+  await p.evaluate(() => window.__stage.seek(0));
+  await auto();
+  const before = await where();
+  await p.getByRole('button', { name: 'Next step' }).click(); await p.waitForTimeout(800); await still();
+  ok('with the automatic camera off, a new step does not move it', (await where()) === before, [before, await where()]);
+  await auto();
+  ok('and switched on again it goes to the step', (await where()) !== before, [before, await where()]);
+  await p.locator('[data-back], .ph-compact [aria-label^="Back"]').first().click(); await p.waitForTimeout(700);
+  ok('leaving brings the tabs back', await p.evaluate(() => !!document.querySelector('.nav') && !!document.querySelector('.topbar')), await p.evaluate(() => location.hash));
   await ctx.close();
 }
 await b.close();

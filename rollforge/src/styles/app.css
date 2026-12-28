@@ -412,8 +412,6 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 .scrub .segm.on { background: var(--ti-1); }
 .scrub .segm.on i { background: var(--red); }
 .transport { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
-/* seven controls in 320 px: every one keeps 44 px because the row runs to the edges of the player */
-@media (max-width: 359px) { .player-bar .transport { margin: 0 -10px; gap: 0; } .transport .icon-btn { flex: 1 1 44px; } .player-bar .transport .play { width: 50px; } }
 .transport .play { width: 56px; height: 48px; background: var(--text); color: var(--ob-0); display: inline-flex; align-items: center; justify-content: center; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); flex: none; }
 .transport .play:active { background: var(--ti-3); }
 .step-card { border-left: 2px solid var(--red); padding: 2px 0 2px 12px; }
@@ -572,37 +570,39 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 }
 
 /* ---------- 3D player ---------- */
-/* viewport, caption, scrubber, transport, tools. With .fit the player fills its parent on phones so everything is on one screen. */
+/* scene first, then the step, the timeline and the playback row. With .fit the player fills its parent on phones so
+   everything is on one screen; .study is the immersive form with its own header (PageHeader compact). */
 .player { background: var(--ob-0); display: flex; flex-direction: column; min-width: 0; outline: none; }
 .player-vp { height: var(--vp-h, min(46dvh, 420px)); min-height: 176px; flex: none; }
-.player-roles { left: 8px; top: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: calc(100% - 132px); }
+.player-roles { left: 8px; top: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; max-width: calc(100% - 132px); }
 .player-roles .tag, .player-draft .tag { background: rgba(7, 8, 10, 0.78); }
 .player .tag.lead { color: var(--text); border-color: var(--ti-2); background: rgba(7, 8, 10, 0.78); } /* a name, not a button: never filled */
 .player-roles .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 20px; }
 .player-draft { right: 8px; top: 8px; }
-.player-plan { left: 8px; bottom: 8px; }
+.player-low { left: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.player-fabs { right: 8px; bottom: 8px; display: flex; gap: 8px; }
+.player-fab { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); background: rgba(7, 8, 10, 0.72); border: 1px solid var(--line-ctl); border-radius: var(--r-1); }
+.player-fab:hover { background: var(--ob-3); }
+.player-reset { min-height: 44px; background: rgba(7, 8, 10, 0.72); color: var(--text); }
 .player-pop { left: 0; right: 0; bottom: 0; max-height: 78%; overflow-y: auto; background: rgba(12, 13, 16, 0.96); border-top: 1px solid var(--line-2); padding: 6px 12px 12px; display: flex; flex-direction: column; gap: var(--s-2); touch-action: pan-y; animation: fade var(--t-fast) var(--ease); }
+.player-pop > * { flex-shrink: 0; }
 .player-pop .chips.scroll { margin: 0 -12px; padding: 2px 28px 2px 12px; flex: none; }
-.player-pop-h { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -6px; background: inherit; margin: -6px -12px 0; padding: 0 2px 0 12px; z-index: 1; }
+.player-pop-h { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -6px; background: var(--ob-1); margin: -6px -12px 0; padding: 0 2px 0 12px; z-index: 1; }
 .player-cap { padding: 8px 12px 6px; background: var(--ob-1); border-top: 1px solid var(--line); }
 .cap-step { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: -6px 0; text-align: left; color: var(--text); }
 .cap-step .cap-title { font-family: var(--f-label); font-weight: 700; font-size: 0.9375rem; letter-spacing: 0.08em; text-transform: uppercase; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cap-step svg { color: var(--text-3); flex: none; }
 .player-cap .cue { font-size: 1rem; font-weight: 500; line-height: 1.35; padding-left: 10px; border-left: 2px solid var(--red); }
-.player-bar { padding: 0 10px 6px; background: var(--ob-1); display: flex; flex-direction: column; }
-.player-bar .scrub { height: 44px; margin: -13px 0 -7px; } /* 44 px to hit, 24 px of the layout */
+.player-bar { padding: 0 8px 6px; background: var(--ob-1); display: flex; flex-direction: column; }
+.player-scrubrow { display: flex; align-items: center; gap: 6px; }
+.player-scrubrow .scrub { flex: 1; min-width: 0; height: 44px; }
+.player-scrubrow .icon-btn { flex: none; }
 .player-bar .transport { position: relative; z-index: 1; }
-.tools { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 4px -10px 0; padding: 4px 2px 0; border-top: 1px solid var(--line); }
-.tools .seg { flex: 0 1 auto; min-width: 0; }
-.tools .seg button { min-width: 0; width: 44px; min-height: 44px; padding: 0 2px; font-size: 0.8438rem; letter-spacing: 0.04em; }
-.tools-r { display: flex; align-items: center; }
-@media (max-width: 359px) { .tools { flex-wrap: wrap; } .tools .seg { flex: 1 0 100%; } .tools .seg button { width: auto; } .tools-r { flex: 1; justify-content: space-between; } }
-.tool { width: 44px; height: 44px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ti-2); position: relative; flex: none; border-radius: var(--r-1); transition: color var(--t-fast), background var(--t-fast); }
-.tool span { font-family: var(--f-label); font-weight: 600; font-size: min(0.75rem, 14px); letter-spacing: 0.04em; text-transform: uppercase; line-height: 1; }
-.tool:hover { color: var(--text); background: var(--ob-3); }
-.tool[aria-pressed='true'], .tool[aria-expanded='true'] { color: var(--text); background: var(--ob-3); }
-.tool[aria-pressed='true']::after, .tool[aria-expanded='true']::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; background: var(--red); }
 .transport .icon-btn[aria-pressed='true'] { color: var(--text); background: var(--ob-3); box-shadow: inset 0 -2px 0 var(--red); }
+.transport .speed { min-width: 52px; height: 44px; padding: 0 6px; flex: none; font-family: var(--f-label); font-weight: 700; font-size: 0.9375rem; letter-spacing: 0.04em; color: var(--text); border: 1px solid var(--line-ctl); border-radius: var(--r-1); }
+.transport .speed:hover, .transport .speed[aria-expanded='true'] { background: var(--ob-3); }
+.player-speed button { min-height: 48px; }
+.player-opts { display: flex; flex-direction: column; gap: var(--s-4); }
 .player-steps { padding: 4px 16px 12px; background: var(--ob-1); display: none; }
 .player:fullscreen { width: 100vw; height: 100vh; }
 .player:fullscreen .player-vp { flex: 1 1 0; height: auto; }
@@ -612,18 +612,42 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
   .player.fit { height: 100%; }
   .player.fit .player-vp { flex: 1 1 0; height: auto; min-height: 180px; }
   .player.fit .player-cap { flex: none; }
-  .player.fit .player-cap .cue { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(1.35em * 2); }
+  /* always three lines: the scene keeps its size, and the camera its glide, from one step to the next.
+     A longer cue is read in full in the step panel. */
+  .player.fit .player-cap .cue { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; height: calc(1.35em * 3); }
 }
 @media (max-width: 959px) and (max-height: 700px) {
-  .player.fit .player-cap .cue { font-size: 0.9375rem; -webkit-line-clamp: 2; }
+  .player.fit .player-cap .cue { font-size: 0.9375rem; }
 }
 @media (min-width: 960px) {
   .player-vp { height: var(--vp-h, min(56dvh, 560px)); }
   .player-cap { padding: 12px 16px 8px; }
   .player-bar { padding: 0 14px 10px; }
   .player-steps { display: block; }
-  .tools .seg button { width: 48px; }
 }
+
+/* ---------- immersive study ---------- */
+/* The app's bars are gone (App adds .immersive), so the screen keeps clear of the notch and home indicator itself. */
+.app.immersive { padding: var(--safe-t) env(safe-area-inset-right, 0px) var(--safe-b) env(safe-area-inset-left, 0px); }
+.ph-compact { display: flex; align-items: center; gap: 2px; min-height: 48px; padding: 0 4px; background: var(--ob-0); border-bottom: 1px solid var(--line); flex: none; }
+.ph-compact > .icon-btn { flex: none; }
+.ph-c-title { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 900; font-size: 1.1875rem; line-height: 1.05; text-transform: uppercase; letter-spacing: 0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.ph-pick { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 6px; text-align: left; color: var(--text); }
+.ph-pick .ph-c-title { flex: 0 1 auto; }
+.ph-pick svg { flex: none; color: var(--red); }
+.ph-c-actions { display: flex; align-items: center; flex: none; }
+.lab.study { height: 100%; display: flex; flex-direction: column; min-height: 440px; }
+.lab.study > .player { flex: 1; min-height: 0; height: auto; }
+.page.study { padding-top: 0; gap: var(--s-3); }
+.page.study > .ph-compact { position: sticky; top: 0; z-index: 5; margin: 0 calc(var(--s-4) * -1) calc(var(--s-3) * -1); }
+.page.study > .player { margin-left: calc(var(--s-4) * -1); margin-right: calc(var(--s-4) * -1); }
+/* the first screen is the header and the player; a tall phone also shows the tags and the actions, whole */
+.page.study > .player.fit { flex: none; height: calc(100dvh - var(--safe-t) - var(--safe-b) - 48px - var(--rest, 0px)); min-height: 392px; }
+@media (min-height: 820px) and (orientation: portrait) { .page.study { --rest: 117px; } }
+/* the sticky header above and the action bar below keep focused things clear of themselves; the player is on the first
+   screen by construction, so reaching its controls must not scroll the page */
+.app-main:has(.page.study) { scroll-padding-top: 52px; }
+.page.study > .player button, .page.study > .player [tabindex] { scroll-margin-block: -52px -72px; }
 
 /* The first screen of a technique on a phone: title and player, with the scene as tall as the rest allows. What follows is
    either below the fold or whole: no control rests half under the tab bar. 81 px = gap + action bar. */
@@ -687,21 +711,15 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
   .actionbar { position: static; }
 
   .player { display: grid; grid-template-columns: minmax(0, 1fr) 288px; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'vp cap' 'vp bar'; height: calc(100dvh - var(--top-h) - var(--safe-t) - 12px); }
+  .player:not(.study) { grid-template-columns: minmax(0, 1fr) 312px; } /* the options button joins the transport there */
+  .player.study { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'vp head' 'vp cap' 'vp bar'; }
+  .player .ph-compact { grid-area: head; border-left: 1px solid var(--line); }
   .player.fit { height: auto; flex: 1; min-height: 0; }
   .player .player-vp, .player.fit .player-vp { grid-area: vp; height: auto; min-height: 0; }
   .player .player-cap { grid-area: cap; overflow-y: auto; border-top: 0; border-left: 1px solid var(--line); }
-  .player.fit .player-cap .cue, .player .player-cap .cue { font-size: 0.9375rem; display: block; min-height: 0; overflow: visible; }
+  .player.fit .player-cap .cue, .player .player-cap .cue { font-size: 0.9375rem; display: block; height: auto; min-height: 0; overflow: visible; }
   .player .player-bar { grid-area: bar; padding: 0 8px 4px; border-left: 1px solid var(--line); }
   .player .player-steps { display: none; }
-  /* four rows: timeline / steps, frames and play / speed / replay, loop, mirror, camera, view, full screen */
-  .player .player-bar { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); align-items: center; row-gap: 2px; }
-  .player .player-bar > :not(.transport, .tools) { grid-column: 1 / -1; }
-  .player .transport, .player .tools, .player .tools-r { display: contents; }
-  .player .transport > * { grid-column: span 6; width: auto; min-width: 0; }
-  .player .transport > :nth-child(n + 6) { grid-column: span 5; order: 1; }
-  .player .tools .seg { grid-column: 1 / -1; }
-  .player .tools .seg button { min-width: 0; width: auto; }
-  .player .tool { grid-column: span 5; width: auto; order: 1; }
   .page > .player, .tech-first > .player { order: -1; margin-top: calc(var(--s-3) * -1); }
   .tech-first { min-height: 0; }
   .tech-first > .player.fit { flex: none; height: calc(100dvh - var(--top-h) - var(--safe-t) - 12px); }
@@ -711,6 +729,11 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
   .lab-h { min-height: 44px; margin: 0; padding: 0 4px 0 var(--s-4); align-items: center; }
   .lab-pick { flex-direction: row; align-items: center; min-height: 44px; }
   .lab-side { padding: var(--s-4) var(--s-4) var(--s-10); }
+  /* immersive: the scene is as tall as the screen */
+  .lab.study { display: flex; min-height: 0; }
+  .page.study { padding: 0 var(--s-4) var(--s-10); }
+  .page.study > .player { order: 0; margin-top: 0; }
+  .page.study > .player.fit, .lab.study > .player.fit { flex: none; height: calc(100dvh - var(--safe-t) - var(--safe-b)); min-height: 0; }
 }
 
 /* ---------- large text ----------
@@ -722,8 +745,8 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
   .tag { height: auto; }
   .viewport .tag, .vp-label { font-size: 13px; }
   .grid-2, .grid-3, .tiles { grid-template-columns: 1fr !important; }
-  .seg:not(.tools .seg) { grid-auto-flow: row; }
-  .seg:not(.tools .seg) button, .seg:not(.tools .seg) a { border-right: 0; }
+  .seg:not(.player-speed) { grid-auto-flow: row; }
+  .seg:not(.player-speed) button, .seg:not(.player-speed) a { border-right: 0; }
   .section-h, .panel-h, .ph, .row { flex-wrap: wrap; }
   .actionbar, .item, .transport { flex-wrap: nowrap; }
   .ph-title { -webkit-line-clamp: none; display: block; overflow-wrap: break-word; font-size: min(1.75rem, 13vw); }
