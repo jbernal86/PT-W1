@@ -357,6 +357,8 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
     }
     for (let i = 0; i < n; i++) {
       const s = t.s[i], kept = done.get(i);
+      // a pinned arm is an authored hold: its hand stays exactly where the author put it, only the fingers close
+      if (poses[i][t.id][('arm' + side) as 'armL'].pinned) { solved.push([0, 0, 0, 0, 0, 0, 1]); continue; }
       if (kept) { W.copy(kept[0]); Q.copy(kept[1]); }
       else { load(hand, k, i); const curl = hand.read(s, W, Q); settle(job, hand, i, W, Q, round ? curl : asked.get(t.id + side)![i], round > 0, 4); }
       _q.copy(Q).multiply(_q2.copy(s.quat[H]).invert());
