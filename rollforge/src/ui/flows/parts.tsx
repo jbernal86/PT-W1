@@ -1,16 +1,20 @@
 // Pieces shared by the setup, settings, training and progress flows that the kit does not have: the step indicator, an
 // expandable notice and the framed athlete preview. Page header, action bar and collapsible sections come from ui/kit.
 // Styling: src/styles/flows.css (fl- classes).
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import type { Stage } from '../../engine/stage';
 import type { AthleteLook } from '../../engine/athlete';
 import type { EnvironmentId } from '../../engine/environments';
 import type { TechniqueDemo } from '../../engine/demo';
-import { AVATAR_IDLE } from '../../demos';
-import { StageView, webglAvailable } from '../StageView';
+import { AVATAR_IDLE } from '../../demos/idle';
+import { webglAvailable } from '../webgl';
+import { Loader } from '../kit';
 import type { VisualMode } from '../../engine/looks';
 import { IDown } from '../icons';
 import '../../styles/flows.css';
+
+// the 3D engine is the largest thing the app downloads: the words around the athlete must not wait for it
+const StageView = lazy(() => import('../StageView').then((m) => ({ default: m.StageView })));
 
 export function StepDots({ step, total, label }: { step: number; total: number; label: string }) {
   return (
@@ -92,9 +96,11 @@ export function AthletePreview({ look, lookB, pair, environment, quality, visual
   const hint = webglAvailable() ? children : null;
   return (
     <div ref={host} style={{ position: 'absolute', inset: 0 }}>
+      <Suspense fallback={<div className="viewport"><Loader /></div>}>
       {pair
         ? <StageView key="pair" demo={pair} lookA={look} lookB={lookB} environment={environment} quality={quality} visual={visual} labels={false} orbit={orbit} interactive={interactive} onStage={onStage}>{hint}</StageView>
         : <StageView key="solo" demo={AVATAR_IDLE} solo orbit={orbit} lookA={look} environment={environment} quality={quality} visual={visual} labels={false} interactive={interactive} onStage={onStage}>{hint}</StageView>}
+      </Suspense>
     </div>
   );
 }

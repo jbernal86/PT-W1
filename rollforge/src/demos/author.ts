@@ -17,6 +17,19 @@ export interface Pair { A: Body; B: Body }
 export const arm = (t: Target, elbow?: Target, hand: HandShape = 'relaxed', extra: Partial<ArmPose> = {}): Arm => ({ t, joint: elbow, hand, ...extra });
 export const leg = (t: Target, knee?: Target, foot?: FootMode, extra: Partial<LegPose> = {}): Leg => ({ t, joint: knee, foot, ...extra });
 
+/** Supine athlete, head toward -Z, feet toward +Z, knees up, feet planted. */
+export const supine = (over: Partial<Body> = {}): Body => ({
+  root: { p: [0, 0.165, 0], r: [0, -90, 0] },
+  // back and head rest on the mat: a flexed spine leaves both hovering
+  spine: [-4, 0, 0],
+  head: [-6, 0, 0],
+  armL: arm(on('self:pelvis', 0.3, 0.2, 0.12)),
+  armR: arm(on('self:pelvis', -0.3, 0.2, 0.12)),
+  legL: leg(w(0.2, 0.085, 0.66)),
+  legR: leg(w(-0.2, 0.085, 0.66)),
+  ...over,
+});
+
 export const change = (base: Pair, A: Change = {}, B: Change = {}): Pair => ({
   A: { ...base.A, ...A, root: { ...base.A.root, ...A.root } },
   B: { ...base.B, ...B, root: { ...base.B.root, ...B.root } },

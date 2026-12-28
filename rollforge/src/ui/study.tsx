@@ -6,12 +6,12 @@ import { addNote, type NewNote } from '../data/notes';
 import type { DemoMoment, ReviewCollection, StudyNote } from '../data/types';
 import { demoById } from '../demos';
 import { sentenceCase } from './names';
+import { useStoredNotes } from './storedNotes';
 import { Field, Seg, Sheet, useSave } from './kit';
 import { ICheck, IChevron, IPlus } from './icons';
 import '../styles/study.css';
 
-/** undefined while still being read, so that "no notes" is only said once it is true */
-export const useStoredNotes = (): StudyNote[] | undefined => useLive(() => db.notes.toArray(), []);
+export { useStoredNotes };
 export const useStoredCollections = (): ReviewCollection[] | undefined => useLive(() => db.collections.orderBy('id').toArray(), []);
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

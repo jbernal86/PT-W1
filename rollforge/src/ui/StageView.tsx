@@ -1,17 +1,17 @@
 // React bindings for the 3D stage: a bare viewport (StageView) and the full instructional player (DemoPlayer).
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Stage, detectQuality, type PlaybackState, type Quality, type ViewId } from '../engine/stage';
 import { loadViewPrefs, saveViewPrefs, type ViewPrefs } from '../app/viewPrefs';
 import { BELT_COLORS, IDENTITY, LOOK_A, LOOK_B, okLab, type VisualMode } from '../engine/looks';
 import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
 import { prepareClips } from '../engine/clips';
-import { ALL_DEMOS, demoById } from '../demos';
 import { CorrectionTag, Withheld } from './CorrectionNotice';
 import { useRoute } from '../app/router';
 import type { DemoMoment } from '../data/types';
 import { bookmarksFor } from '../logic/studyNotes';
-import { AddNoteSheet, useStoredNotes } from './study';
+import { useStoredNotes } from './storedNotes';
+import { webglAvailable } from './webgl';
 import type { CameraPreset, TechniqueDemo } from '../engine/demo';
 import type { PairPose } from '../engine/pose';
 import { IBookmark, ICamera, IDown, IFrameB, IFrameF, IFull, ILoop, IMore, IPause, IPlay, IStepB, IStepF } from './icons';
@@ -20,18 +20,9 @@ import { CameraPanel, OptionsSheet, Pop, SpeedPanel, StepsPanel, speedLabel, typ
 import { layoutLabels, type Box } from './labelLayout';
 import { playerHasKeys, playerKey } from './playerKeys';
 
-/** Asked once: every probe makes a WebGL context, and a browser allows only a few before it drops the oldest. */
-let webgl: boolean | undefined;
-export function webglAvailable(): boolean {
-  if (webgl === undefined) {
-    try {
-      const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
-      webgl = !!gl;
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    } catch { webgl = false; }
-  }
-  return webgl;
-}
+export { webglAvailable };
+
+const AddNoteSheet = lazy(() => import('./study').then((m) => ({ default: m.AddNoteSheet })));
 
 /** True when the device asks for less motion, or the user chose "Reduced" in Settings (App puts that on the root element). */
 export const reducedMotion = () => typeof matchMedia !== 'undefined' && (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion'));
@@ -253,7 +244,15 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
   const startPrefs = useRef(prefs);
   // notes can be tied to an exact moment of a library movement, and a link can open the player on that moment
   const [moment, setMoment] = useState<DemoMoment | null>(null);
-  const known = !!demoById(demo.id);
+  // the demo library is fetched only when a player needs it, never by the resting athlete of the first screen
+  const [library, setLibrary] = useState<typeof import('../demos') | null>(null);
+  useEffect(() => {
+    if (demo.solo) return;
+    let live = true;
+    void import('../demos').then((m) => { if (live) setLibrary(m); });
+    return () => { live = false; };
+  }, [demo.solo]);
+  const known = !!library?.demoById(demo.id);
   const notes = useStoredNotes();
   const marks = useMemo(() => bookmarksFor(notes ?? [], demo.id), [notes, demo.id]);
   const { query } = useRoute();
@@ -322,9 +321,11 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
   // once this movement is ready, get the other techniques ready in the background
   useEffect(() => {
     if (!stage || st.planning) return;
-    let stop = () => {};
-    const t = window.setTimeout(() => { stop = prepareClips(ALL_DEMOS.filter((d) => d !== demo && d.keys.length > 1), { bodyA: stage.A.look.body, bodyB: stage.B.look.body }); }, 2500);
-    return () => { window.clearTimeout(t); stop(); };
+    let stop = () => {}, live = true;
+    const t = window.setTimeout(() => {
+      void import('../demos').then(({ ALL_DEMOS }) => { if (live) stop = prepareClips(ALL_DEMOS.filter((d) => d !== demo && d.keys.length > 1), { bodyA: stage.A.look.body, bodyB: stage.B.look.body }); });
+    }, 2500);
+    return () => { live = false; window.clearTimeout(t); stop(); };
   }, [stage, st.planning, demo, lookA, lookB]);
 
   useEffect(() => {
@@ -534,7 +535,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           onFullScreen={() => { setOptions(false); fullscreen(); }}
           scene={scene?.(() => setOptions(false))} />
       )}
-      {moment && <AddNoteSheet kind="bookmark" context={{ moment }} onClose={() => setMoment(null)} />}
+      {moment && <Suspense fallback={null}><AddNoteSheet kind="bookmark" context={{ moment }} onClose={() => setMoment(null)} /></Suspense>}
     </div>
     </>
   );

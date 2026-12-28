@@ -1,20 +1,8 @@
 // Core positions. Authored by the dev team from widely taught fundamentals — NOT yet reviewed by a qualified instructor.
 // World: metres, Y up. A supine athlete lies with the head toward −Z and the feet toward +Z; their right side is −X.
 import type { TechniqueDemo } from '../engine/demo';
-import { arm, leg, on, pose, w, type Body, type Pair } from './author';
-
-/** Supine athlete, head toward -Z, feet toward +Z, knees up, feet planted. */
-export const supine = (over: Partial<Body> = {}): Body => ({
-  root: { p: [0, 0.165, 0], r: [0, -90, 0] },
-  // back and head rest on the mat: a flexed spine leaves both hovering
-  spine: [-4, 0, 0],
-  head: [-6, 0, 0],
-  armL: arm(on('self:pelvis', 0.3, 0.2, 0.12)),
-  armR: arm(on('self:pelvis', -0.3, 0.2, 0.12)),
-  legL: leg(w(0.2, 0.085, 0.66)),
-  legR: leg(w(-0.2, 0.085, 0.66)),
-  ...over,
-});
+import { arm, leg, on, pose, supine, w, type Pair } from './author';
+export { supine };
 
 // ---------------------------------------------------------------------------------------------
 /** Same-side collar tie and elbow control, mirrored for both. */
@@ -149,24 +137,4 @@ export const POSITION_DEMOS: TechniqueDemo[] = [
     { grips: [{ who: 'A', hand: 'R', label: 'Seatbelt — over' }, { who: 'A', hand: 'L', label: 'Seatbelt — under' }], highlight: { A: ['legL', 'legR'] } }), beingCorrected: 'On some body shapes the defender’s hands overlap the attacker’s arms.' },
 ];
 
-// ---------------------------------------------------------------------------------------------
-// Solo idle used for the profile avatar (dashboard, onboarding, customisation preview). Not a technique.
-const PARKED = supine({ root: { p: [3, 0.165, 3], r: [0, -90, 0] }, legL: { t: on('self:pelvis', 0.2, -0.5, 0.3) }, legR: { t: on('self:pelvis', -0.2, -0.5, 0.3) } });
-const idle = (sink: number, sway: number) => pose({
-  A: {
-    // standing easy, holding the belt either side of the knot with the elbows down; the weight drifts from one leg to the other and the chest breathes
-    root: { p: [sway, 0.962 - sink, 0], r: [1 + sink * 60, 7 + sway * 120, sway * -60] },
-    spine: [2 - sink * 90, -2, sway * 50],
-    head: [2 + sink * 60, -4 - sway * 90, 0],
-    armL: { t: on('self:pelvis', 0.075, 0.06, 0.17), hand: 'fist', pole: [0.5, -0.8, -0.6] },
-    armR: { t: on('self:pelvis', -0.075, 0.06, 0.17), hand: 'fist', pole: [-0.5, -0.8, -0.6] },
-    legL: { t: w(0.15, 0.085, 0.045), footRot: [0, 16] },
-    legR: { t: w(-0.15, 0.085, -0.045), footRot: [0, 18] },
-  },
-  B: PARKED,
-});
-export const AVATAR_IDLE: TechniqueDemo = {
-  id: 'avatar-idle', name: 'Standing easy', kind: 'position', attire: 'both', solo: true, roles: { A: '', B: '' }, review: 'draft', camera: 'front',
-  keys: [{ t: 0, pose: idle(0, 0) }, { t: 1.7, pose: idle(0.025, 0.012) }, { t: 3.4, pose: idle(0, 0) }],
-  steps: [{ title: 'Standing easy', from: 0, to: 3.4, cue: 'Standing easy, hands on the belt.' }],
-};
+export { AVATAR_IDLE } from './idle';
