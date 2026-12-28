@@ -15,32 +15,44 @@ export type { AthleteLook, Beard, BeltRank } from './looks';
 
 // ---- body mesh generation (worker + cache) -------------------------------------------------
 const cache = new Map<string, Promise<BodyMesh>>();
-let worker: Worker | null | undefined;
+/** null when there are no workers to be had: the bodies are then built on the main thread */
+let pool: { w: Worker; busy: number }[] | null | undefined;
 let seq = 0;
 interface Job { params: BodyParams; outfit: OutfitParams; voxel: number; done: (m: BodyMesh) => void }
 const pending = new Map<number, Job>();
 const build = (j: Pick<Job, 'params' | 'outfit' | 'voxel'>) => generateBodyMesh(buildBody(j.params, j.outfit), j.voxel);
 
-function getWorker(): Worker | null {
-  if (worker !== undefined) return worker;
-  if (typeof Worker === 'undefined') return (worker = null);
-  // a browser that refuses or loses the worker still gets its athletes, just built on the main thread
+/** Two athletes are asked for together, so a device with cores to spare builds them side by side. */
+export const workerCount = (cores: number | undefined) => ((cores ?? 2) >= 4 ? 2 : 1);
+
+/** The least busy worker, started when first needed. */
+function getWorker(): { w: Worker; busy: number } | null {
+  if (pool === null || typeof Worker === 'undefined') return (pool = null);
+  pool ??= [];
+  const idle = pool.find((x) => x.busy === 0);
+  if (idle) return idle;
+  if (pool.length >= workerCount(typeof navigator === 'undefined' ? undefined : navigator.hardwareConcurrency)) return pool.reduce((a, x) => (x.busy < a.busy ? x : a));
+  // a browser that refuses or loses a worker still gets its athletes, just built on the main thread
   const giveUp = () => {
-    worker = null;
+    for (const x of pool ?? []) x.w.terminate();
+    pool = null;
     const jobs = [...pending.values()];
     pending.clear();
     for (const j of jobs) setTimeout(() => j.done(build(j)), 0);
   };
   try {
-    const w = new Worker(new URL('./bodyWorker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<{ id: number; mesh: BodyMesh }>) => {
+    const slot = { w: new Worker(new URL('./bodyWorker.ts', import.meta.url), { type: 'module' }), busy: 0 };
+    slot.w.onmessage = (e: MessageEvent<{ id: number; mesh: BodyMesh }>) => {
+      slot.busy--;
       pending.get(e.data.id)?.done(e.data.mesh);
       pending.delete(e.data.id);
     };
-    w.onerror = w.onmessageerror = giveUp;
-    return (worker = w);
+    slot.w.onerror = slot.w.onmessageerror = giveUp;
+    pool.push(slot);
+    return slot;
   } catch {
-    return (worker = null);
+    giveUp();
+    return null;
   }
 }
 
@@ -48,12 +60,13 @@ export function requestBodyMesh(params: BodyParams, outfit: OutfitParams, voxel:
   const key = bodyKey(params, outfit, voxel);
   let p = cache.get(key);
   if (!p) {
-    const w = getWorker();
-    p = w
+    const slot = getWorker();
+    p = slot
       ? new Promise<BodyMesh>((res) => {
           const id = ++seq;
           pending.set(id, { params, outfit, voxel, done: res });
-          w.postMessage({ id, params, outfit, voxel });
+          slot.busy++;
+          slot.w.postMessage({ id, params, outfit, voxel });
         })
       : Promise.resolve().then(() => build({ params, outfit, voxel }));
     cache.set(key, p);
