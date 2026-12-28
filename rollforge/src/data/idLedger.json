@@ -439,6 +439,8 @@
   "youth:yellow:0:s11": "standing-base-and-grips",
   "youth:orange:0:s10": "shoulder-lock-defense",
   "youth:orange:0:s9": "(suggested text)",
-  "youth:orange:0:l4": "(legality text)"
+  "youth:orange:0:l4": "(legality text)",
+  "adult:white:2:m1": "(suggested text)",
+  "youth:yellow:0:m1": "(suggested text)"
  }
 }

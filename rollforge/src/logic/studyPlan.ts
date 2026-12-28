@@ -12,10 +12,12 @@ export function studyItemDone(stageId: string, item: CurriculumItem, marks: read
   return !!s && s !== 'unseen' && s !== 'introduced';
 }
 
-/** Items that can be ticked: suggested, academy and personal ones, with those the user added. Rules are facts, not tasks. */
+/** Items that can be ticked: suggested, academy and personal ones, with those the user added, without those set aside. Rules are facts, not tasks. */
 export function studyItems(stage: CurriculumStage, marks: readonly CurriculumMark[]): CurriculumItem[] {
-  const own = marks.filter((m) => m.stageId === stage.id && m.custom).map((m) => m.custom!);
-  return [...stage.items, ...own].filter((i) => i.origin !== 'official' && i.origin !== 'legality');
+  const mine = marks.filter((m) => m.stageId === stage.id);
+  const own = mine.filter((m) => m.custom).map((m) => m.custom!);
+  const aside = new Set(mine.filter((m) => m.hidden).map((m) => m.itemId));
+  return [...stage.items, ...own].filter((i) => i.origin !== 'official' && i.origin !== 'legality' && !aside.has(i.id));
 }
 
 /** `marks` must already have been through withMovedMarks(). */
