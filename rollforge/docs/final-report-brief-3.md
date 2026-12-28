@@ -49,7 +49,7 @@ partner's arm and chest, and on two very big athletes it goes through the chest.
   as they expect. No test was weakened. `npm run check` therefore does not pass.
 - Release suite: see `testing-report.md`, section 16. Offline 20/20 run alone. Four accessibility warnings (tap target
   size); one is a row partly under the bottom bar, three are unexplained.
-- Speed: first screen on throttled slow 4G 3.7 s before, 2.4 s now. Download 541 KB before, 525 KB now (budget 480).
+- Speed: first screen on throttled slow 4G 3.7 s before the last fix, 2.4 s now. Download 541 KB then, 525 KB now (budget 480).
   Journal with 1,000 sessions 183 ms. Posing 0.5 ms a frame. 0 frames drawn when paused or off screen.
 - Not measured: frame rate, frame pacing, GPU, battery, touch feel.
 
