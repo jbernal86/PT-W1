@@ -64,10 +64,12 @@ await Promise.all([
 const app = async (width, height, hash) => {
   const ctx = await b.newContext({ viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000 });
   const p = await ctx.newPage();
+  const lost = [];
+  p.on('console', (m) => { if (/WebGL context/i.test(m.text())) lost.push(m.text()); });
   await p.goto(BASE + '/'); await seedPage(p, makeHistory(5));
   await p.evaluate((h) => { location.hash = h; }, hash);
   await p.waitForFunction(() => window.__stage?.demo && window.__stage.A.mesh && window.__stage.B.mesh && !window.__stage.state.planning, null, { timeout: 90000 });
-  return { ctx, p };
+  return { ctx, p, lost };
 };
 { // laptop library: the list and the player are on one screen, and each keeps its own keys
   const { ctx, p } = await app(1440, 900, '#/learn?sel=scissor-sweep');
@@ -129,7 +131,10 @@ for (const [w, h] of [[360, 740], [384, 673], [390, 844], [412, 915]]) {
   }
 }
 { // camera panel, taking and resetting the camera, the options sheet, and the tabs coming back on leaving
-  const { ctx, p } = await app(390, 844, '#/learn/t/americana-from-mount');
+  const { ctx, p, lost } = await app(390, 844, '#/learn/t/americana-from-mount');
+  // the page redraws many times a second while it plays; none of that may cost another WebGL context
+  await p.evaluate(() => window.__stage.play()); await p.waitForTimeout(6000);
+  ok('playing does not use up WebGL contexts', !lost.length, lost.slice(0, 2));
   await p.evaluate(() => window.__stage.pause());
   await p.getByRole('button', { name: 'Camera angles' }).click(); await p.waitForTimeout(300);
   const inside = await p.evaluate(() => !!document.activeElement?.closest('.player-pop'));

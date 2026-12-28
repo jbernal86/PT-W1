@@ -112,7 +112,7 @@ function TrainingPage({ p }: { p: Profile }) {
     <div className="page">
       <PageHeader title="Training" back={{ label: 'Settings', onClick: toSettings }} sub="Paces your week. Saves as you go." />
       <TrainingFields p={p} set={(patch) => { void save(() => saveProfile(patch)); }} />
-      <p className="fl-hint">3D demonstrations are made right-sided. Choosing Left starts them mirrored; the mirror button in the player switches at any time.</p>
+      <p className="fl-hint">3D demonstrations are made right-sided. Choosing Left starts them mirrored; “Mirror” in the player’s options switches at any time.</p>
     </div>
   );
 }

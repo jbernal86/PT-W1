@@ -14,11 +14,17 @@ import { CameraPanel, OptionsSheet, Pop, SpeedPanel, StepsPanel, speedLabel, typ
 import { layoutLabels, type Box } from './labelLayout';
 import { playerHasKeys, playerKey } from './playerKeys';
 
+/** Asked once: every probe makes a WebGL context, and a browser allows only a few before it drops the oldest. */
+let webgl: boolean | undefined;
 export function webglAvailable(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch { return false; }
+  if (webgl === undefined) {
+    try {
+      const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+      webgl = !!gl;
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch { webgl = false; }
+  }
+  return webgl;
 }
 
 /** True when the device asks for less motion, or the user chose "Reduced" in Settings (App puts that on the root element). */
