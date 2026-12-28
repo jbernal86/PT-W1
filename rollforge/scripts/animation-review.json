@@ -1,0 +1,92 @@
+{
+  "pos-stance": {
+    "seen": "2026-12-28",
+    "views": "nine views, still position, reference bodies",
+    "defects": ["Head, hands and feet are simple shapes: fingers do not wrap a neck or elbow closely"],
+    "corrections": ["Elbows and wrists held inside joint ranges"]
+  },
+  "pos-closed-guard": {
+    "seen": "2026-12-28",
+    "views": "nine views, still position, reference bodies",
+    "defects": ["The crossed ankles behind the partner's back are hard to see from most angles"],
+    "corrections": ["Arms and legs held inside joint ranges"]
+  },
+  "pos-side-control": {
+    "seen": "2026-12-28",
+    "views": "nine views, still position, reference bodies",
+    "defects": ["The arm under the head is hidden from every view but the far side"],
+    "corrections": ["Arms posed so no elbow or shoulder leaves its range"]
+  },
+  "pos-mount": {
+    "seen": "2026-12-28",
+    "views": "nine views, still position, reference bodies",
+    "defects": ["Hands rest on the chest with little visible pressure"],
+    "corrections": ["Base position reused, unchanged, by the Americana"]
+  },
+  "pos-back-control": {
+    "seen": "2026-12-28",
+    "views": "nine views, still position, reference bodies",
+    "defects": ["On seven of the eleven body pairs the defender's arms overlap the attacker's arms"],
+    "corrections": ["Arms posed inside joint ranges on the reference pair", "Marked as being corrected"]
+  },
+  "tech-americana-mount": {
+    "seen": "2026-12-28",
+    "views": "eight views and grip close-ups over twelve moments, and the phone player, gi and no-gi",
+    "research": "docs/research/americana-from-mount.md",
+    "defects": [
+      "The threading arm passes into the partner's chest or upper arm as the lock opens (9.2 s) and, on smaller partners, as it closes (4.4 s)",
+      "On two big builds the pinning forearm comes off the head at 3.6 s",
+      "The arm going under the partner's upper arm is hard to see from the chosen views",
+      "Thumb position cannot be judged on these hands",
+      "The attacker takes the wrist with one hand; some sources add the second hand at the elbow",
+      "The wrist rises about 3 cm during the lift instead of staying flat on the mat"
+    ],
+    "corrections": [
+      "Key poses rebuilt: wrist pin, palm up, elbow near a right angle, figure-four on the own wrist, slide before lift, two taps, ordered release",
+      "Own-wrist grip closed at the moment of the lock",
+      "Viewing direction chosen per step",
+      "Marked as being corrected"
+    ]
+  },
+  "tech-side-to-mount": {
+    "seen": "2026-12-28",
+    "views": "six views over thirteen moments, reference bodies",
+    "research": "docs/research/technique-mechanics.md",
+    "defects": [
+      "At about 1.15 s the posting hand swings high above the partner's back before it reaches the hip",
+      "No far-arm trap is shown, which two sources treat as central",
+      "The knee crosses at the belt line; many coaches take it higher, and the step text says so"
+    ],
+    "corrections": ["Refitted over all eleven body pairs", "Posting hand relaxed and its mat contact checked", "Step text says this is the simple version"]
+  },
+  "tech-rnc": {
+    "seen": "2026-12-28",
+    "views": "four views over nine moments, reference bodies",
+    "research": "docs/research/technique-mechanics.md",
+    "defects": [
+      "Arms pass through the partner and through their own arms between about 1 and 6 s",
+      "The choking forearm leaves the neck around 4.2 s, so the choke itself is not shown correctly",
+      "Hands sink into chests and forearms",
+      "The defender's arms reach up over the head in a way that reads as confused"
+    ],
+    "corrections": ["Partial refit of key poses on the reference pair (worse than the authored keys on some other builds)", "Marked as being corrected"]
+  },
+  "tech-scissor-sweep": {
+    "seen": "2026-12-28",
+    "views": "five views over twelve moments, reference bodies",
+    "research": "docs/research/technique-mechanics.md",
+    "defects": [
+      "With a small bottom player against a reference-size partner the collar hand snaps round at 4.8 s",
+      "The tipped partner's free arm lifts beside the head in a way no one would choose",
+      "The scissoring action of the legs is hard to read from the front"
+    ],
+    "corrections": ["Refitted over all eleven body pairs: one check error left", "Marked as being corrected"]
+  },
+  "tech-hip-escape": {
+    "seen": "2026-12-28",
+    "views": "contact sheet of the solo drill, reference body",
+    "research": "docs/research/technique-mechanics.md",
+    "defects": ["The hip folds a few degrees past its range and the left foot slides for about 2 s (warnings)"],
+    "corrections": ["Refitted to joint ranges"]
+  }
+}
