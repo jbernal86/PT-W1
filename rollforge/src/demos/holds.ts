@@ -21,16 +21,16 @@ export const HOLDS: Record<string, HoldSpec[]> = {
   'tech-side-to-mount': [{ who: 'A', part: 'chest', on: 'chest', from: 0, to: 5, gap: 0.08 }],
   // the hand under the arm is on the own wrist while the lock is on
   'tech-americana-mount': [
-    { who: 'A', part: 'handL', on: 'forearmR', from: 2.4, to: 5.7, gap: 0.04 },
+    { who: 'A', part: 'handL', on: 'forearmR', from: 2.0, to: 10.8, gap: 0.04 },
     // the threading arm crosses under the trapped upper arm and closes on the own wrist
-    { who: 'A', part: 'forearmR', on: 'upperArmR', from: 3.5, to: 6.2, under: true },
-    { who: 'A', part: 'handR', on: 'self:wristL', from: 4.1, to: 6.1, gap: 0.07 },
+    { who: 'A', part: 'forearmR', on: 'upperArmR', from: 4.15, to: 9.55, under: true },
+    { who: 'A', part: 'handR', on: 'self:wristL', from: 4.55, to: 9.15, gap: 0.07 },
     // the pinning elbow is on the head side of the arm, not outside it
-    { who: 'A', part: 'forearmL', on: 'head', from: 2.5, to: 5.7, gap: 0.2 },
+    { who: 'A', part: 'forearmL', on: 'head', from: 2.6, to: 9.15, gap: 0.22 },
     // the wrist is pinned to the mat, and the top player has both knees down while pinning it
-    { who: 'B', part: 'handR', on: 'mat', from: 2.5, to: 5.7, gap: 0.07 },
-    { who: 'A', part: 'shinL', on: 'mat', from: 2.5, to: 6.2, gap: 0.12 },
-    { who: 'A', part: 'shinR', on: 'mat', from: 2.5, to: 6.2, gap: 0.14 },
+    { who: 'B', part: 'handR', on: 'mat', from: 2.6, to: 10.8, gap: 0.07 },
+    { who: 'A', part: 'shinL', on: 'mat', from: 2.6, to: 10.8, gap: 0.12 },
+    { who: 'A', part: 'shinR', on: 'mat', from: 2.6, to: 10.8, gap: 0.14 },
   ],
   // the shin stays on the belt line until the partner is over
   'tech-scissor-sweep': [{ who: 'A', part: 'shinR', on: 'waist', from: 2.8, to: 4.3, gap: 0.05 },
