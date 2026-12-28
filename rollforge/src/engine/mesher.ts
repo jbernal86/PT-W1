@@ -6,6 +6,8 @@
 // watertight surface. Everything else about surface nets is unchanged: one vertex per sign-changing cell, one quad per
 // sign-changing grid edge.
 import { BONE_INDEX, SKIN_NEIGHBOURS, BONES } from './skeleton';
+
+const PELVIS = BONE_INDEX.pelvis, THIGH_L = BONE_INDEX.thighL, THIGH_R = BONE_INDEX.thighR;
 import type { BodyModel, Lens, Prim } from './bodySdf';
 
 export interface BodyMesh {
@@ -393,6 +395,7 @@ export function generateBodyMesh(model: BodyModel, voxel: number): BodyMesh {
       if (wgt < 0.02) continue;
       ws.push([b, wgt]);
     }
+    if (best === PELVIS || best === THIGH_L || best === THIGH_R) hipBlend(ws, x, y, model.rig.rest.thighL, model.rig.s);
     ws.sort((p, q) => q[1] - p[1]);
     ws.length = Math.min(ws.length, 4);
     for (const wg of ws) sum += wg[1];
@@ -412,4 +415,26 @@ export function generateBodyMesh(model: BodyModel, voxel: number): BodyMesh {
     index: new Uint32Array(idx),
     stats: { vertices: nv, triangles: idx.length / 3, ms: Math.round(t1 - t0), voxel },
   };
+}
+
+/**
+ * Around the hips, share the weight of pelvis and thighs by how far down the thigh the skin is, not by which bone is nearest:
+ * the seat and the crotch stay with the pelvis and hand over gradually. Halfway, the half-turning helper bone carries it.
+ */
+function hipBlend(ws: [number, number][], x: number, y: number, joint: readonly number[], s: number) {
+  let total = 0, l = 0, r = 0;
+  for (let i = ws.length - 1; i >= 0; i--) {
+    const [b, w] = ws[i];
+    if (b !== PELVIS && b !== THIGH_L && b !== THIGH_R) continue;
+    total += w;
+    if (b === THIGH_L) l = w; else if (b === THIGH_R) r = w;
+    ws.splice(i, 1);
+  }
+  const down = joint[1] - y, medial = Math.max(0, joint[0] - Math.abs(x));
+  const k = Math.min(1, Math.max(0, (down - 0.9 * medial + 0.03 * s) / (0.19 * s))), t = k * k * (3 - 2 * k);
+  const left = l + r > 1e-6 ? l / (l + r) : x > 0 ? 1 : 0;
+  const half = t < 0.5 ? 2 * t : 2 - 2 * t, full = Math.max(0, 2 * t - 1);
+  for (const [b, w] of [[PELVIS, Math.max(0, 1 - 2 * t)], [THIGH_L, full * left], [THIGH_R, full * (1 - left)], [BONES.length, half * left], [BONES.length + 1, half * (1 - left)]]) {
+    if (w * total > 0.004) ws.push([b, w * total]);
+  }
 }

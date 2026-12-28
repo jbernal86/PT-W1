@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { bodyKey, buildBody, HAIR_STYLES, hairline, type OutfitParams } from './bodySdf';
 import { generateBodyMesh, warpPoint } from './mesher';
+import { Quaternion, Vector3 } from 'three';
+import { halfTurn } from './athlete';
+import { BONES, BONE_INDEX } from './skeleton';
 
 const GI: OutfitParams = { attire: 'gi', sleeves: 'short', bottoms: 'shorts', hair: 'short' };
 const BODY = { sex: 'm' as const, height: 1.8, build: 0 };
@@ -55,6 +58,38 @@ describe('body mesh', () => {
     }
     // the chest is about three times the girth of the head, so an even grid would give it far more vertices
     expect(head).toBeGreaterThan(chest);
+  });
+
+  it('hands the seat over from pelvis to thigh gradually, through the half-turning hip', () => {
+    // straight down the back of the left leg: pelvis first, then the helper, then the thigh, with no jump between neighbours
+    const joint = model.rig.rest.thighL, share = (bone: number, down: number) => {
+      let sum = 0, count = 0;
+      for (let i = 0; i < n; i++) {
+        const x = mesh.position[i * 3], y = mesh.position[i * 3 + 1], z = mesh.position[i * 3 + 2];
+        if (Math.abs(x - joint[0]) > 0.03 || Math.abs(joint[1] - down - y) > 0.012 || z > -0.03) continue;
+        count++;
+        for (let k = 0; k < 4; k++) if (mesh.skinIndex[i * 4 + k] === bone) sum += mesh.skinWeight[i * 4 + k];
+      }
+      expect(count).toBeGreaterThan(3);
+      return sum / count;
+    };
+    const at = [-0.02, 0.02, 0.05, 0.08, 0.11, 0.14, 0.18];
+    expect(share(BONE_INDEX.pelvis, at[0])).toBeGreaterThan(0.9);
+    expect(share(BONES.length, 0.065)).toBeGreaterThan(0.6);
+    expect(share(BONE_INDEX.thighL, at[6])).toBeGreaterThan(0.9);
+    const thigh = at.map((d) => share(BONE_INDEX.thighL, d));
+    for (let i = 1; i < thigh.length; i++) { expect(thigh[i]).toBeGreaterThanOrEqual(thigh[i - 1] - 0.02); expect(thigh[i] - thigh[i - 1]).toBeLessThan(0.6); }
+  });
+
+  it('halves a deep hip bend the short way: half a turn never jumps', () => {
+    const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), pelvis = new Quaternion().setFromAxisAngle(Z, 0.7), D = Math.PI / 180;
+    let last: Quaternion | null = null;
+    for (let bend = -30; bend <= 200; bend += 5) {
+      const thigh = pelvis.clone().multiply(new Quaternion().setFromAxisAngle(X, -bend * D)).multiply(new Quaternion().setFromAxisAngle(Z, 30 * D)).multiply(new Quaternion().setFromAxisAngle(Y, 60 * D));
+      const half = halfTurn(pelvis, thigh, new Quaternion());
+      if (last) expect(half.angleTo(last) / D).toBeLessThan(4); // the thigh turned 5 degrees
+      last = half;
+    }
   });
 
   it('stands on the mat and is the height asked for', () => {

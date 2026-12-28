@@ -200,7 +200,7 @@ export function solveTorso(pose: AthletePose, s: SolvedAthlete, opp: SolvedAthle
   }
 }
 
-const HAND_CURL: Record<HandShape, [number, number, number, number]> = {
+export const HAND_CURL: Record<HandShape, [number, number, number, number]> = {
   // fingerA, fingerB, fingerC curl, thumb opposition (deg)
   open: [4, 6, 4, 10],
   flat: [0, 2, 2, 20],
@@ -213,7 +213,7 @@ const HAND_CURL: Record<HandShape, [number, number, number, number]> = {
 const _S = new Vector3(), _T = new Vector3(), _u = new Vector3(), _pp = new Vector3(), _mid = new Vector3(), _hinge = new Vector3();
 const _d1 = new Vector3(), _d2 = new Vector3(), _a = new Vector3(), _h0 = new Vector3(), _q = new Quaternion(), _q2 = new Quaternion();
 
-function twoBone(S: Vector3, T: Vector3, l1: number, l2: number, pole: Vector3, mid: Vector3, end: Vector3, hinge: Vector3): number {
+export function twoBone(S: Vector3, T: Vector3, l1: number, l2: number, pole: Vector3, mid: Vector3, end: Vector3, hinge: Vector3): number {
   _u.subVectors(T, S);
   const raw = _u.length();
   const maxLen = (l1 + l2) * 0.9985;
@@ -237,6 +237,13 @@ function twoBone(S: Vector3, T: Vector3, l1: number, l2: number, pole: Vector3, 
 
 /** A hand closed on a limb turns its palm to that limb: direction from the palm to the nearest point on the limb's axis. */
 const LIMB_END: Record<string, string> = { upperArm: 'forearm', forearm: 'hand', thigh: 'shin', shin: 'foot' };
+/** Direction of the limb a hand is holding (joint to joint), or null when it holds something else. */
+export function heldAxis(t: Target & { b?: Target; w?: number }, s: SolvedAthlete, opp: SolvedAthlete): Vector3 | null {
+  const at = t.b && (t.w ?? 0) >= 0.5 ? t.b : t, [who, anchor] = (at.a ?? 'world').split(':');
+  if (!anchor) return null;
+  const bone = ANCHORS[anchor]?.bone ?? anchor, next = LIMB_END[bone.slice(0, -1)], o = who === 'self' ? s : opp;
+  return next ? new Vector3().subVectors(o.pos[BONE_INDEX[next + bone.slice(-1)]], o.pos[BONE_INDEX[bone]]).normalize() : null;
+}
 function towardHeld(t: Target & { b?: Target; w?: number }, s: SolvedAthlete, opp: SolvedAthlete, palm: Vector3): Vector3 | null {
   const at = t.b && (t.w ?? 0) >= 0.5 ? t.b : t;
   const [who, anchor] = (at.a ?? 'world').split(':');

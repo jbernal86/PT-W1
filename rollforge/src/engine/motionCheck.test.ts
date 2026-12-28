@@ -93,3 +93,34 @@ describe('faults seen in close-ups', () => {
     expect(above('head')).toBeLessThan(0.05);
   });
 });
+
+// what the fourth independent review saw: hands drawn inside sleeves and chests, grips on nothing, posts above the mat
+describe('hands on what is drawn, not on bones', () => {
+  it('sees a hand sunk into a chest', () => {
+    const d = now('pos-mount');
+    const sunk: Sampler = (t, A, B) => {
+      solvePair(samplePose(d, t), A, B);
+      for (const b of ['handL', 'fingerAL', 'fingerBL', 'fingerCL']) A.pos[BONE_INDEX[b]].copy(B.pos[BONE_INDEX.spine2]).setY(B.pos[BONE_INDEX.spine2].y + 0.03);
+    };
+    const deep = checkMotion(d, 0.2, sunk).filter((i) => i.kind === 'sink' && i.who === 'A' && i.part.startsWith('handL/')).map((i) => i.amount);
+    expect(Math.max(0, ...deep)).toBeGreaterThan(0.04);
+    expect(errors(d, 'sink')).toEqual([]);
+  });
+
+  it('sees a grip that holds air and a posting hand above the mat', () => {
+    const grip = (height: number) => {
+      const d = { ...now('pos-mount'), keys: [{ t: 0, pose: pose(change(MOUNT, { armL: arm(on('opp:wristR', 0, height, 0), undefined, 'grip') })) }] } as TechniqueDemo;
+      return checkMotion(d, 0.5, (t, A, B) => solvePair(samplePose(d, t), A, B)).filter((i) => i.kind === 'empty' && i.who === 'A' && i.part === 'handL');
+    };
+    expect(grip(0.3).length).toBe(1);
+    expect(grip(0)).toEqual([]);
+    const d = now('pos-mount');
+    const lifted: Sampler = (t, A, B) => { solvePair(samplePose(d, t), A, B); B.pos[BONE_INDEX.footL].y += 0.2; };
+    expect(checkMotion(d, 0.2, lifted).some((i) => i.kind === 'hover' && i.who === 'B' && i.part === 'footL')).toBe(true);
+    expect(errors(d, 'hover')).toEqual([]);
+  });
+
+  it('keeps every hand of every demo out of both bodies, closed on something, and on the mat where it posts', () => {
+    for (const d of ALL_DEMOS) for (const kind of ['sink', 'empty', 'hover']) expect([d.id, kind, errors(d, kind)]).toEqual([d.id, kind, []]);
+  });
+});

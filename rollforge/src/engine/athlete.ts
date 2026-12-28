@@ -1,8 +1,8 @@
 // Athlete = generated skinned body mesh + material + solved skeleton.
 import {
-  Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, MeshStandardMaterial, Skeleton, SkinnedMesh, Vector2, Vector3, Vector4,
+  Bone, BufferAttribute, BufferGeometry, Color, Group, Matrix4, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector2, Vector3, Vector4,
 } from 'three';
-import { BONES, BONE_INDEX, buildRig, type BodyParams, type Rig } from './skeleton';
+import { BONES, BONE_INDEX, SKIN_BONES, SKIN_HELPERS, buildRig, type BodyParams, type Rig } from './skeleton';
 import { bodyKey, buildBody, FACE, HAIR_STYLES, type OutfitParams } from './bodySdf';
 import { generateBodyMesh, type BodyMesh } from './mesher';
 import { newSolved, type SolvedAthlete } from './pose';
@@ -96,7 +96,7 @@ function makeMaterial(): { material: MeshStandardMaterial; uniforms: AthleteUnif
     uSkin: { value: new Color() }, uTop: { value: new Color() }, uBottom: { value: new Color() }, uTrim: { value: new Color() },
     uRank: { value: new Color() }, uHair: { value: new Color() }, uBar: { value: new Color('#101012') }, uStripe: { value: new Color('#f4f4f4') },
     uStripes: { value: 0 }, uRim: { value: new Color('#ffffff') }, uRimPower: { value: 0.18 },
-    uHi: { value: new Float32Array(BONES.length) }, uHiColor: { value: new Color('#ff2a3c') }, uGi: { value: 1 },
+    uHi: { value: new Float32Array(SKIN_BONES.length) }, uHiColor: { value: new Color('#ff2a3c') }, uGi: { value: 1 },
     uBrow: { value: new Color() }, uIris: { value: new Color('#3a2414') }, uLip: { value: new Color() },
     uScale: { value: 1 }, uHairStyle: { value: 0 }, uBeard: { value: 0 }, uFemale: { value: 0 }, uInk: { value: 1 },
     uRigA: { value: new Vector4(0.198, 1.452, 0.169, 0.838) }, uFootX: { value: 0.1 },
@@ -109,7 +109,7 @@ function makeMaterial(): { material: MeshStandardMaterial; uniforms: AthleteUnif
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aG; attribute vec4 aX;
-uniform float uHi[${BONES.length}];
+uniform float uHi[${SKIN_BONES.length}];
 varying vec4 vG; varying vec4 vX; varying vec3 vRest; varying float vHi;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vG = aG; vX = aX; vRest = position;
@@ -496,6 +496,23 @@ export const HIGHLIGHT_PARTS = [...Object.keys(LIMB_GROUPS), ...BONES];
 
 const tmpA = new Vector3(), tmpB = new Vector3();
 
+const X = new Vector3(1, 0, 0), _rest = new Quaternion(), _none = new Quaternion();
+/**
+ * Half of the turn from the pelvis to the thigh. The bend of the hip (about the body's left-right axis) is halved by itself and what is
+ * left, spread and twist, after it: taken together they can pass 180 degrees with the knee drawn up, and half of that
+ * goes the other way round and turns the seat inside out.
+ */
+export function halfTurn(pelvis: Quaternion, thigh: Quaternion, out: Quaternion): Quaternion {
+  _rest.copy(pelvis).invert().multiply(thigh);
+  const leg = tmpA.set(0, -1, 0).applyQuaternion(_rest);
+  let bend = Math.atan2(leg.z, -leg.y);
+  if (bend < -Math.PI / 2) bend += 2 * Math.PI; // a knee past the chest, not a leg behind the back
+  _rest.premultiply(out.setFromAxisAngle(X, bend));
+  return out.setFromAxisAngle(X, -bend / 2).premultiply(pelvis).multiply(_rest.slerp(_none, 0.5));
+}
+
+const restInverses = (rig: Rig) => [...BONES, ...SKIN_HELPERS.map((h) => h.at)].map((b) => new Matrix4().makeTranslation(-rig.rest[b][0], -rig.rest[b][1], -rig.rest[b][2]));
+
 export class Athlete {
   readonly group = new Group();
   readonly solved: SolvedAthlete;
@@ -508,7 +525,7 @@ export class Athlete {
   readonly uniforms: AthleteUniforms;
   private token = 0;
   private opacity = 1;
-  private hiTarget = new Float32Array(BONES.length);
+  private hiTarget = new Float32Array(SKIN_BONES.length);
   ready: Promise<void> = Promise.resolve();
 
   constructor(look: AthleteLook, private voxel = 0.0075) {
@@ -518,13 +535,13 @@ export class Athlete {
     const m = makeMaterial();
     this.material = m.material;
     this.uniforms = m.uniforms;
-    for (const b of BONES) {
+    for (const b of SKIN_BONES) {
       const bone = new Bone();
       bone.name = b;
       this.bones.push(bone);
       this.group.add(bone);
     }
-    this.skeleton = new Skeleton(this.bones, BONES.map((b) => new Matrix4().makeTranslation(-this.rig.rest[b][0], -this.rig.rest[b][1], -this.rig.rest[b][2])));
+    this.skeleton = new Skeleton(this.bones, restInverses(this.rig));
     this.applyLookColors();
     this.ready = this.rebuild();
   }
@@ -542,7 +559,7 @@ export class Athlete {
     if (geoChanged) {
       this.rig = buildRig(look.body);
       this.solved.rig = this.rig;
-      this.skeleton.boneInverses = BONES.map((b) => new Matrix4().makeTranslation(-this.rig.rest[b][0], -this.rig.rest[b][1], -this.rig.rest[b][2]));
+      this.skeleton.boneInverses = restInverses(this.rig);
     }
     this.applyLookColors();
     if (geoChanged) this.ready = this.rebuild();
@@ -614,10 +631,15 @@ export class Athlete {
   /** Push the solved transforms into the three.js bones. */
   sync() {
     const s = this.solved;
-    for (let i = 0; i < this.bones.length; i++) {
+    for (let i = 0; i < BONES.length; i++) {
       this.bones[i].position.copy(s.pos[i]);
       this.bones[i].quaternion.copy(s.quat[i]);
     }
+    SKIN_HELPERS.forEach((h, i) => {
+      const bone = this.bones[BONES.length + i];
+      bone.position.copy(s.pos[BONE_INDEX[h.at]]);
+      halfTurn(s.quat[BONE_INDEX[h.between[0]]], s.quat[BONE_INDEX[h.between[1]]], bone.quaternion);
+    });
     this.group.updateMatrixWorld(true);
     // 0 for a straight joint, 1 when the two bones are folded together (rest bones: arms along ±45°, legs down)
     const at = (b: string) => s.pos[BONE_INDEX[b]];
@@ -630,6 +652,7 @@ export class Athlete {
   setHighlight(parts: string[] | undefined) {
     this.hiTarget.fill(0);
     for (const p of parts ?? []) for (const b of LIMB_GROUPS[p] ?? [p]) if (BONE_INDEX[b] !== undefined) this.hiTarget[BONE_INDEX[b]] = 1;
+    SKIN_HELPERS.forEach((h, i) => { this.hiTarget[BONES.length + i] = (this.hiTarget[BONE_INDEX[h.between[0]]] + this.hiTarget[BONE_INDEX[h.between[1]]]) / 2; });
   }
 
   /** Ease highlight + opacity toward their targets. Returns true while still animating. */

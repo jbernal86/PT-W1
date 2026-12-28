@@ -15,6 +15,8 @@ import { Quaternion, Vector3 } from 'three';
 import { BONES, BONE_INDEX, PARENT, SIDES, buildRig, mirrorName, type BodyParams, type Rig, type Side } from './skeleton';
 import { newSolved, rootQ, solveArm, solveLeg, solveTorso, targetWorld, type ArmPose, type AthleteId, type AthletePose, type LimbControl, type PairPose, type SolvedAthlete, type SolveIssue, type Target } from './pose';
 import { demoDuration, samplePose, type TechniqueDemo } from './demo';
+import { settleHands } from './hands';
+import { buildSurface } from './surface';
 import { CAPSULE_COUNT, closestSegSegN, newCapsules, updateCapsules, type Capsule } from './collide';
 
 export const CLIP_FPS = 30;
@@ -172,6 +174,7 @@ export function bakeDemo(d: TechniqueDemo, o: BakeOptions): MotionClip {
   for (const [me, op] of pairs) for (const limb of LIMBS) solve(me, op, limb, issues);
 
   for (const [me] of pairs) easeEnds(me, n, dt);
+  settleHands([{ id: 'A', s: A.s, surface: buildSurface(o.bodyA) }, { id: 'B', s: B.s, surface: buildSurface(o.bodyB) }], poses, dt, solo);
 
   const pack = (t: Track) => {
     const f = new Float32Array(n * NB * STRIDE);
@@ -431,6 +434,9 @@ interface PlanFrame {
   bend: number;
 }
 
+/** Feet stand and flat hands post. A hand that only lies on the mat gives way when something comes through. */
+const posts = (p: PairPose, who: AthleteId, limb: Limb) => isLeg(limb) || (p[who][limb] as ArmPose).hand === 'flat';
+
 /** Is this hand or foot meant to stay where it is on the mat? One on its way to another spot may go up and round. */
 function standing(poses: PairPose[], who: AthleteId, limb: Limb, i: number, dt: number) {
   const at = (j: number) => poses[clampI(j, poses.length)][who][limb].t as Target & { b?: Target };
@@ -449,6 +455,8 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
   const iR = BONE_INDEX[(leg ? 'thigh' : 'upperArm') + side], iP = leg ? BONE_INDEX.pelvis : BONE_INDEX.spine2;
   const l1 = leg ? rig.len.thigh : rig.len.upperArm;
   const c0 = me.caps[0][CAP0[limb]].r, c1 = me.caps[0][CAP0[limb] + 1].r, rEnd = me.caps[0][CAP0[limb] + 2].r;
+  // sleeves and trouser legs stand off the limb: a free hand goes round the cloth, not the bone
+  const rFree = leg ? rEnd : rEnd + 0.024 * k;
   const floorMid = leg ? 0.055 * k : 0.045 * k, floorEnd = leg ? 0.0527 * k : 0.03 * k;
 
   const frames: PlanFrame[] = [], asked: Vector3[] = [];
@@ -472,7 +480,7 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
       pushFrom(c.t, ob, q, need);
     }
     if (c.t.y < floorEnd) c.t.y = floorEnd;
-    const planted = c.t.y < 0.12 * k && standing(poses, me.id, limb, i, dt);
+    const planted = c.t.y < 0.12 * k && posts(poses[i], me.id, limb) && standing(poses, me.id, limb, i, dt);
     const fixed = planted || near;
     if (!fixed) anyFree = true;
     frames.push({ S: me.s[i].pos[iR].clone(), T: c.t.clone(), pole: c.pole.clone(), parent: me.s[i].quat[iP], ob, count, opp: oppN, touch, fixed, l2: leg ? rig.len.shin : rig.len.forearm + rig.len.palm * (1 - (c.flat ?? 0)), bend: poses[i][me.id][limb].bend ? W.bend : 1 });
@@ -500,7 +508,8 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
     for (let j = 0; j < f.count; j++) {
       const q = j * FLAT;
       if (f.touch[j]) continue;
-      const dep = f.ob[q + 6] + rEnd - Math.sqrt(segSeg(_E.x, _E.y, _E.z, _E.x, _E.y, _E.z, f.ob, q));
+      if (f.ob[q + 6] < 0) continue;
+      const dep = f.ob[q + 6] + rFree - Math.sqrt(segSeg(_E.x, _E.y, _E.z, _E.x, _E.y, _E.z, f.ob, q));
       if (dep > 0) endCost += W.depth * dep * dep;
     }
     for (let b = 0; b < sw.length; b++) {
@@ -671,7 +680,7 @@ function relax(poses: PairPose[], pairs: [Track, Track][], n: number, dt: number
       for (let i = 0; i < n; i++) {
         const mine = me.caps[i], t = poses[i][me.id][limb].t as Target & { b?: Target; w?: number };
         const w = t.b ? t.w ?? 0 : 0, holdsNow = !(t.b && w > 0.1 && w < 0.9) && ((!!t.a && t.a !== 'world') || (!!t.b?.a && t.b.a !== 'world'));
-        const planted = me.ctl[limb][i].t.y < 0.12 * k && standing(poses, me.id, limb, i, dt);
+        const planted = me.ctl[limb][i].t.y < 0.12 * k && posts(poses[i], me.id, limb) && standing(poses, me.id, limb, i, dt);
         const mid = me.s[i].pos[BONE_INDEX[(leg ? 'shin' : 'forearm') + limb[3]]];
         if (mid.y < floorMid) M[i].y += floorMid - mid.y;
         const against = (o: Capsule, slack: number, share: number) => {

@@ -18,26 +18,27 @@ const SM0 = SIDE_CONTROL;
 const under = arm(w(0.12, 0.1, -0.6), w(-0.17, 0.16, -0.58), 'grip', { palm: [0.3, 1, 0.6] });
 // free the hips: they rise over a chest that stays on the partner
 const SM1 = change(SM0, {
-  root: { p: [-0.46, 0.4, -0.22], r: [96, 92, 0] }, spine: [4, 0, 0], armL: under,
-  legR: leg(w(-0.56, 0.125, 0.2), w(-0.36, 0.32, 0.2), 'ball'),
+  root: { p: [-0.43, 0.38, -0.28], r: [96.04, 92.04, 0.04] }, spine: [4, -0.01, -0], armL: under,
+  legR: leg(w(-0.56, 0.135, 0.2), w(-0.36, 0.32, 0.2), 'ball'),
   legL: leg(w(-1.12, 0.09, -0.3), w(-0.74, 0.14, -0.26), 'ball'),
-}, { head: [12, 18, 0], armR: arm(w(-0.4, 0.14, 0.02), w(-0.44, 0.09, -0.24), 'open') });
+}, { head: [12, 18, 0], armR: arm(w(-0.4, 0.14, 0.02), w(-0.44, 0.09, -0.24), 'open'),
+  armL: arm(on('opp:shoulderR', -0.1, 0.06, -0.04), w(0.35, 0.11, -0.35), 'open') });
 // knee onto the belt line, shin low across the near hip; B stretches out, near arm pinned below the hip
-const bFlat = { legL: leg(w(0.19, 0.085, 0.8)), legR: leg(w(-0.19, 0.085, 0.8)) };
+const bFlat = { legL: leg(w(0.19, 0.06, 0.8)), legR: leg(w(-0.19, 0.06, 0.8)) }; // on the heels
 const SM2 = change(SM1, {
   root: { p: [-0.4, 0.47, -0.14], r: [106, 101, 0] }, spine: [0, 0, 0],
   legR: leg(w(-0.32, 0.33, 0.16), w(0.08, 0.42, 0.06), 'point'),
   legL: leg(w(-1.0, 0.09, -0.24), w(-0.62, 0.14, -0.2), 'ball'),
 }, {
   ...bFlat,
-  armR: arm(w(-0.42, 0.1, 0.02), w(-0.42, 0.08, -0.24), 'open'),
-  armL: arm(on('opp:shoulderR', 0.0, -0.04, 0.08), w(0.4, 0.12, -0.4), 'open'),
+  armR: arm(w(-0.34, 0.07, -0.12), w(-0.4, 0.07, -0.36), 'relaxed'),
+  armL: arm(on('opp:shoulderR', -0.03, -0.04, 0.07), w(0.55, 0.11, -0.44), 'open'),
 });
 // slide: knee heads for the far-side mat, chest stays low, foot still on the near hip
 const SM3 = change(SM2, {
   root: { p: [-0.23, 0.48, -0.09], r: [128, 102, 0] }, head: [-10, -18, 0],
   legR: leg(w(-0.21, 0.37, 0.24), w(0.28, 0.26, 0.0), 'point'),
-  legL: leg(w(-0.72, 0.07, 0.04), w(-0.38, 0.08, -0.14), 'ball'),
+  legL: leg(w(-0.81, 0.12, 0.19), w(-0.27, 0.11, -0.15), 'ball'),
   armR: arm(w(0.44, 0.03, -0.12), w(0.42, 0.3, -0.12), 'flat', { dir: [0.3, 0, -1] }),
 }, { root: { p: [0.01, 0.17, 0], r: [0, -90, 0], spin: -6 }, head: [14, 8, 0] });
 // the far hand walks up past the elbow to post beside the head, out of the way of the knee
@@ -63,7 +64,7 @@ const SM6 = change(MOUNT, {
 const SM7 = change(SM6, {
   root: { r: [172, 80, 0] }, head: [-20, 0, 0],
   armL: arm(w(-0.28, 0.05, -0.6), w(-0.42, 0.25, -0.46), 'open'),
-  armR: arm(w(0.52, 0.16, -0.5), w(0.5, 0.42, -0.36), 'open'),
+  armR: arm(w(0.56, 0.24, -0.56), w(0.54, 0.5, -0.4), 'open'),
 });
 const SM8 = change(SM7, {
   root: { p: [0, 0.42, -0.02], r: [180, 44, 0] }, head: [0, 0, 0], spine: [12, 0, 0], armL: arm(w(-0.26, 0.38, -0.5), w(-0.42, 0.5, -0.38), 'open'), armR: arm(w(0.3, 0.42, -0.48), w(0.44, 0.54, -0.36), 'open'),
@@ -121,8 +122,8 @@ const AM4 = change(AM3, { armR: arm(w(-0.43, 0.08, -0.57), atRibs, 'grip', { pal
 // paint: the hand slides toward the hip past the elbow line, the elbow rises a little, the hand stays on the mat
 const AM5 = change(AM4, { armR: arm(w(-0.45, 0.11, -0.53), atRibs, 'grip', { palm: [-0.3, 1, 0] }) }, { root: { p: [0, 0.185, 0] }, armR: arm(w(-0.56, 0.05, -0.57), w(-0.47, 0.19, -0.38), 'relaxed'), head: [6, -20, 0] });
 const AM6 = change(AM5, { armR: arm(w(-0.45, 0.12, -0.44), atRibs, 'grip', { palm: [-0.3, 1, 0] }) }, { root: { p: [0, 0.17, 0] }, armR: arm(w(-0.56, 0.05, -0.45), w(-0.44, 0.23, -0.36), 'relaxed'), head: [2, -24, 0] });
-// two clear taps on A's side with the free hand
-const tapOff = arm(on('opp:ribsR', 0.16, 0, 0.02), w(0.44, 0.2, -0.3), 'open'), tapOn = arm(on('opp:ribsR', 0.03, 0, 0.02), w(0.44, 0.2, -0.3), 'open');
+// two clear taps on A's back with the free hand, where A and everybody else can see and feel them
+const tapOff = arm(on('opp:latR', -0.06, 0.03, -0.14), w(0.46, 0.42, -0.24), 'open'), tapOn = arm(on('opp:latR', 0, 0.03, -0.02), w(0.46, 0.42, -0.24), 'open');
 const AM6a = change(AM6, {}, { armL: tapOff }), AM6b = change(AM6, {}, { armL: tapOn });
 // the top hand comes off, the other goes back out the way it came
 const AM7 = change(AM6a, {
@@ -135,7 +136,7 @@ export const AMERICANA: TechniqueDemo = {
   roles: { A: 'Top — attacking', B: 'Bottom' }, review: 'draft', camera: 'iso',
   keys: keys([0, AM0], [0.8, null], [1.3, AM0b], [1.85, AM1], [2.45, AM2], [2.65, null], [3.05, AM3a], [3.45, AM3], [4.0, AM4], [4.9, AM5], [5.6, AM6], [5.8, AM6b], [6.0, AM6a], [6.2, AM6b], [6.35, AM6a], [6.75, AM7], [7.4, AM8], [7.8, null]),
   steps: [
-    { title: 'Stable mount', from: 0, to: 0.8, cue: 'Hips heavy, knees pinched. Wait for an arm to drift away from the ribs.', camera: 'iso' },
+    { title: 'Stable mount', from: 0, to: 0.8, cue: 'Hips heavy, knees pinched. Wait for an arm to drift away from the ribs.', camera: 'back' },
     { title: 'Pin the wrist', from: 0.8, to: 2.4, cue: 'Drive the wrist to the mat with your same-side hand, elbow tight to the head.', camera: 'back', highlight: { A: ['armL'], B: ['armR'] },
       details: ['Use body weight, not arm strength', 'Their arm should make an “L” on the mat'], grips: [{ who: 'A', hand: 'L', label: 'Wrist pin' }] },
     { title: 'Figure-four', from: 2.4, to: 4, cue: 'Thread your other hand under the upper arm and grab your own wrist.', camera: 'back', highlight: { A: ['armR', 'armL'] },
@@ -150,21 +151,21 @@ export const AMERICANA: TechniqueDemo = {
 // 3. Rear naked choke from back control
 const RN0 = BACK_CONTROL;
 // the under-arm hand takes B's top wrist ...
-const RN0a = change(RN0, { armL: arm(on('opp:wristL', 0.0, 0.0, 0.045), w(0.34, 0.42, 0.04), 'grip') });
+const RN0a = change(RN0, { armL: arm(on('opp:wristL', 0, -0.05, 0.02), w(0.34, 0.38, 0.04), 'grip') });
 // ... peels it forward off the arm ...
 const RN0b = change(RN0a, {}, { armL: arm(w(0.12, 0.53, 0.3), w(0.32, 0.5, 0.2), 'relaxed') });
 // ... and takes it down to the lap, where it stays pinned until the choke is in
 const RN1 = change(RN0b, {
   root: { p: [0.02, 0.16, -0.14], r: [0, -14, 0] }, spine: [18, 0, 8],
 }, {
-  root: { p: [0, 0.15, 0.12], r: [0, -28, 0] }, head: [10, 0, 0],
+  root: { p: [0, 0.15, 0.12], r: [0, -28, 0] }, head: [24, 0, 0],
   armL: arm(w(0.22, 0.34, 0.28), w(0.42, 0.42, 0.08), 'relaxed'),
 });
 // over arm travels up to the far shoulder in front of the collarbones
 const RN2 = change(RN1, {
   spine: [18, 0, 8],
-  armR: arm(on('opp:shoulderL', -0.05, 0.02, 0.08), on('opp:throat', -0.08, -0.03, 0.09), 'open'),
-}, { head: [-8, 0, 0] });
+  armR: arm(on('opp:shoulderL', -0.05, -0.06, 0.1), on('opp:throat', -0.1, -0.12, 0.1), 'open'),
+}, { head: [6, -4, 0] });
 // elbow crook under the chin, hand over the back of the far shoulder
 const crook = on('opp:throat', 0, -0.01, 0.06);
 const RN3 = change(RN2, {
@@ -173,7 +174,7 @@ const RN3 = change(RN2, {
   armR: arm(on('opp:shoulderL', 0.0, 0.07, -0.06), crook, 'open'),
 }, {
   root: { p: [0.03, 0.15, 0.16], r: [0, -32, 0] }, head: [0, -8, 0],
-  armR: arm(on('self:sternum', -0.07, 0.13, 0.14), w(-0.34, 0.4, 0.26), 'grip'),
+  armR: arm(on('opp:elbowR', 0, 0, 0), w(-0.34, 0.4, 0.26), 'grip'),
 });
 // only now the free arm lets go, slips back out from under the armpit, comes up outside the shoulder and goes behind the head
 const RN3a = change(RN3, { armL: arm(w(0.32, 0.42, -0.06), w(0.42, 0.42, -0.34), 'open') });
@@ -183,11 +184,11 @@ const RN4 = change(RN3c, {
   armR: arm(on('self:bicepL', 0, 0.01, 0.0), crook, 'grip'),
   armL: arm(on('opp:head', 0.06, 0.08, -0.115), w(0.36, 0.74, 0.02), 'open', { palm: [0, 0, 1] }),
   head: [4, 26, 0],
-}, { armL: arm(on('opp:forearmR', 0, -0.12, 0), w(0.36, 0.34, 0.3), 'grip') }); // the freed hand goes straight back to the choking arm
+}, { armL: arm(on('opp:forearmR', -0.05, -0.05, 0), w(0.4, 0.4, 0.3), 'grip') }); // the freed hand goes straight back to the choking arm
 // squeeze: elbows together, chest expands, hips hold
 const RN6 = change(RN4, { root: { r: [0, -16, 0] }, spine: [18, 5, 0] }, { root: { r: [0, -32, 0] }, head: [4, -8, 0] });
 // two clear taps on the choking arm (hand off, on, off, on)
-const tap = (off: number) => change(RN6, {}, { armR: arm(on('self:throat', -0.09, -0.01, 0.085 + off), w(-0.36, 0.4, 0.3), 'open', { palm: [0, 0, -1] }) });
+const tap = (off: number) => change(RN6, {}, { armR: arm(on('self:throat', -0.09, -0.01, 0.06 + off), w(-0.36, 0.4, 0.3), 'open', { palm: [0, 0, -1] }) });
 const RN6t = tap(0), RN7u = tap(0.09);
 // both arms open at once
 const RN7b = change(RN7u, {
@@ -197,8 +198,8 @@ const RN7b = change(RN7u, {
 }, { armR: arm(on('opp:pelvis', -0.24, 0.36, 0.5), w(-0.4, 0.44, 0.14), 'relaxed'), armL: arm(w(0.24, 0.42, 0.3), w(0.42, 0.42, 0.08), 'relaxed') });
 const RN8 = change(RN7b, {
   spine: [18, 0, 0], head: [0, 6, 0],
-  armR: arm(w(-0.32, 0.72, 0.24), w(-0.46, 0.62, 0.02), 'open'),
-  armL: arm(w(0.38, 0.58, 0.22), w(0.44, 0.5, 0.0), 'open'),
+  armR: arm(on('opp:shoulderR', 0.02, 0.03, 0.02), w(-0.44, 0.56, -0.06), 'open'),
+  armL: arm(on('opp:shoulderL', -0.02, 0.03, 0.02), w(0.44, 0.56, -0.06), 'open'),
 }, { head: [14, 0, 0] });
 export const RNC: TechniqueDemo = {
   id: 'tech-rnc', level: true, name: 'Rear naked choke', techniqueId: 'rear-naked-choke', kind: 'technique', attire: 'both',
@@ -221,7 +222,7 @@ export const RNC: TechniqueDemo = {
 // 4. Scissor sweep from closed guard. B falls toward +X, the side of the controlled right sleeve.
 const SS0 = CLOSED_GUARD;
 const grips = (elbowR = w(-0.3, 0.26, -0.16)): Pick<Body, 'armL' | 'armR'> => ({
-  armR: arm(on('opp:collarR', 0.01, -0.065, 0.028), elbowR, 'fist'),
+  armR: arm(on('opp:collarR', 0.01, -0.07, 0.045), elbowR, 'fist'),
   armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.36, 0.2, -0.16), 'grip'),
 });
 // ankles uncross, the left leg swings out around B's knee
@@ -229,21 +230,23 @@ const SS0b = change(SS0, {
   root: { p: [-0.06, 0.18, -0.03], r: [0, -90, 0], spin: 12 },
   legL: leg(w(0.56, 0.42, 0.44), w(0.36, 0.48, 0.24), 'flex'),
   legR: leg(w(-0.42, 0.42, 0.6), w(-0.34, 0.5, 0.28), 'flex'),
-});
+}, { armR: arm(w(0.11, 0.56, -0.15), w(0.46, 0.48, 0.17), 'relaxed') });
 // open the guard, foot on the mat, hips escape to the side
 const SS1 = change(SS0, {
   ...grips(), root: { p: [-0.13, 0.19, -0.13], r: [0, -88, 0], spin: 34 }, spine: [36, 0, 0], head: [16, 0, 0],
   legL: leg(w(0.46, 0.085, 0.24), w(0.3, 0.38, 0.06)),
   legR: leg(w(-0.36, 0.16, 0.62), w(-0.28, 0.44, 0.24), 'flex'),
-}, { root: { p: [0, 0.4, 0.5], r: [180, 42, 0] }, spine: [22, 0, 0] });
+}, { root: { p: [0, 0.4, 0.5], r: [180, 50, 0] }, spine: [24, 0, 0],
+  // the sleeve is pulled off the hip, up toward A's chest
+  armR: arm(w(0.14, 0.47, -0.1), w(0.4, 0.42, 0.12), 'relaxed') });
 // shin across the belt line, bottom leg flat beside the knee
 const SS2 = change(SS1, {
   root: { p: [-0.2, 0.2, -0.12], r: [0, -88, 0], spin: 60 }, spine: [32, 0, 0],
   legR: leg(on('opp:hipL', 0.08, -0.02, 0.06), w(0.06, 0.48, 0.18), 'flex'),
   legL: leg(w(0.5, 0.055, 0.36), w(0.36, 0.07, -0.02), 'flex'),
-}, { root: { r: [180, 44, 0] } });
+}, { root: { r: [180, 52, 0] } });
 // B lets go to post: the hand lifts over the shin
-const SS2b = change(SS2, {}, { armL: arm(w(-0.18, 0.64, -0.06), w(-0.34, 0.66, 0.12), 'open') });
+const SS2b = change(SS2, {}, { armL: arm(w(-0.19, 0.7, 0.02), w(-0.38, 0.5, 0.14), 'open') });
 // pull: weight comes forward onto the shin
 const SS3 = change(SS2, {
   root: { p: [-0.18, 0.2, -0.16], r: [0, -88, 0], spin: 64 }, spine: [26, 0, 0], head: [10, 0, 0],
@@ -251,7 +254,7 @@ const SS3 = change(SS2, {
   legL: leg(w(0.47, 0.105, 0.36), w(0.36, 0.07, -0.03), 'flex'),
 }, {
   root: { p: [0.02, 0.46, 0.4], r: [180, 58, 6] }, spine: [14, 0, 0], head: [-20, 0, 0],
-  armL: arm(w(-0.34, 0.03, -0.12), w(-0.36, 0.36, 0.0), 'flat', { dir: [-0.3, 0, -1] }),
+  armL: arm(w(-0.34, 0.1, -0.12), w(-0.36, 0.36, 0.0), 'open'), // reaches for the mat, too late
   armR: arm(w(0.26, 0.4, -0.16), w(0.4, 0.42, 0.06), 'relaxed'),
 });
 // the chop pushes the post knee in, and the body starts to tip with it
@@ -267,26 +270,26 @@ const SS3b = change(SS3, {
 // scissor: top leg kicks across, bottom leg chops the knee
 const SS4 = change(SS3, {
   root: { p: [-0.02, 0.22, -0.1], r: [16, -72, 0], spin: 52 }, spine: [46, 0, 0],
-  legR: leg(on('opp:hipL', 0.08, -0.02, 0.06), w(0.25, 0.46, 0.14), 'flex'),
-  legL: leg(w(0.1, 0.105, 0.45), w(0.28, 0.07, 0.07), 'flex'),
+  legR: leg(on('opp:hipL', 0.03, -0.04, 0.01), w(0.2, 0.49, 0.19), 'flex'),
+  legL: leg(w(0.13, 0.1, 0.43), w(0.25, 0.05, -0.03), 'flex'),
   armR: grips(w(-0.05, 0.6, -0.3)).armR, // the collar elbow goes over the top leg
   armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.5, 0.34, -0.24), 'grip'),
 }, {
   root: { p: [0.18, 0.43, 0.45], r: [180, 42, 36] },
   // the free arm is thrown over the top as the balance goes
   armL: arm(w(-0.02, 0.8, -0.08), w(-0.06, 0.82, 0.16), 'open'),
-  armR: arm(w(0.46, 0.22, 0.0), w(0.6, 0.26, 0.18), 'relaxed'),
+  armR: arm(w(0.53, 0.16, -0.09), w(0.43, 0.29, 0.01), 'relaxed'),
   legL: leg(w(-0.16, 0.24, 0.84), w(-0.14, 0.34, 0.42)),
   legR: leg(w(-0.04, 0.07, 0.82), w(-0.08, 0.07, 0.4)),
 });
 // the bottom leg folds back in, clear of B's thigh
 const SS4b = change(SS4, {
   root: { p: [0.09, 0.28, -0.04], r: [44, -20, 0], spin: 20 }, spine: [38, 0, 0],
-  legL: leg(w(0.3, 0.1, 0.16), w(0.36, 0.18, -0.18), 'flex'),
+  legL: leg(w(0.22, 0.2, 0.19), w(0.43, 0.22, -0.2), 'flex'),
   // sleeve arm over the top of the folding knee
   armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.44, 0.5, -0.12), 'grip'),
   // the top leg stays across the hip and rides over it, knee outside the collar arm
-  legR: leg(w(0.28, 0.46, 0.62), w(-0.02, 0.48, 0.38), 'flex'),
+  legR: leg(w(0.26, 0.46, 0.61), w(-0.04, 0.53, 0.29), 'flex'),
 }, {
   root: { p: [0.32, 0.31, 0.43], r: [188, 26, 60] }, armL: arm(w(0.44, 0.92, 0.2), w(0.3, 0.84, 0.36), 'open'),
   legL: leg(w(-0.16, 0.26, 0.76), w(-0.02, 0.38, 0.4)), legR: leg(w(-0.08, 0.07, 0.76), w(-0.04, 0.07, 0.34)),
@@ -296,11 +299,11 @@ const SS5 = change(SS4, {
   root: { p: [0.2, 0.33, -0.03], r: [64, 18, 0], spin: 0 }, spine: [40, 0, 0], head: [-14, 0, 0],
   armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.6, 0.5, -0.12), 'grip'),
   legR: leg(w(0.46, 0.5, 0.62), w(0.26, 0.62, 0.3), 'flex'),
-  legL: leg(w(-0.04, 0.06, -0.08), w(0.36, 0.07, 0.04), 'point'),
+  legL: leg(w(0.06, 0.02, 0.03), w(0.21, 0.17, 0.18), 'point'),
 }, {
   root: { p: [0.44, 0.24, 0.4], r: [196, 8, 82] }, spine: [8, 0, 0], head: [0, 0, 0],
   armL: arm(w(0.92, 0.7, 0.44), w(0.78, 0.62, 0.5), 'open'),
-  armR: arm(w(0.5, 0.14, -0.02), w(0.72, 0.1, 0.1), 'relaxed'),
+  armR: arm(w(0.57, 0.18, -0.1), w(0.71, 0.08, 0.04), 'relaxed'),
   legL: leg(w(-0.12, 0.22, 0.62), w(0.1, 0.36, 0.36)),
   legR: leg(w(-0.18, 0.08, 0.58), w(0.06, 0.07, 0.3)),
 });
@@ -363,8 +366,15 @@ const SH2b: Pair = {
   A: supine({
     root: { p: [-0.4, 0.185, -0.08], r: [-18, -90, 0], spin: 46 }, spine: [10, 0, 0], head: [8, 0, 0],
     armL: { t: on('self:spine2', 0.06, 0.1, 0.36), hand: 'open' }, armR: { t: on('self:spine2', -0.08, 0.14, 0.4), hand: 'open' },
-    legR: { t: w(-0.3, 0.085, 0.5), pole: [0.05, 1, 0], poleWorld: true },
-    legL: { t: w(-0.08, 0.2, 0.34), pole: [0.7, 0.8, -0.4], poleWorld: true, foot: 'flex' },
+    legR: { t: w(-0.1, 0.085, 0.42), pole: [0.05, 1, 0], poleWorld: true },
+    legL: { t: w(0.1, 0.085, 0.5), pole: [0.4, 1, 0], poleWorld: true },
+  }), B: SH_B,
+};
+// then the feet step across one after the other, never both at once
+const SH2c: Pair = {
+  A: supine({
+    root: { p: [-0.38, 0.17, -0.09], r: [-6, -90, 0], spin: 14 }, spine: [2, 0, 0], head: [0, 0, 0], ...guardArms,
+    legR: { t: w(-0.54, 0.085, 0.54) }, legL: { t: w(0.1, 0.085, 0.5) },
   }), B: SH_B,
 };
 const SH3: Pair = {
@@ -374,7 +384,7 @@ const SH3: Pair = {
 export const SHRIMP: TechniqueDemo = {
   id: 'tech-hip-escape', name: 'Hip escape (shrimp)', techniqueId: 'hip-escape', kind: 'technique', attire: 'both', solo: true,
   roles: { A: 'Solo drill', B: '' }, review: 'draft', camera: 'iso',
-  keys: keys([0, SH0], [0.6, null], [1.6, SH1], [1.75, null], [2.5, SH2], [2.7, null], [3.4, SH2b], [4.1, SH3], [4.6, null]),
+  keys: keys([0, SH0], [0.6, null], [1.6, SH1], [1.75, null], [2.5, SH2], [2.7, null], [3.25, SH2b], [3.8, SH2c], [4.35, SH3], [4.8, null]),
   steps: [
     { title: 'Guard posture', from: 0, to: 0.6, cue: 'On your back, knees up, elbows in, hands up.', camera: 'iso' },
     { title: 'Turn and plant', from: 0.6, to: 1.6, cue: 'Turn onto one hip and plant the top foot close to your seat.', camera: 'iso', highlight: { A: ['legR'] },
@@ -382,7 +392,7 @@ export const SHRIMP: TechniqueDemo = {
     { title: 'Drive the hips back', from: 1.6, to: 2.6, cue: 'Push off the planted foot and shoot your hips away. The foot stays where it is.', camera: 'top', highlight: { A: ['hips', 'legR'] },
       details: ['Hips travel back and toward your head', 'Finish folded, knees and elbows close together'],
       arrows: [{ who: 'A', from: on('self:pelvis') }] },
-    { title: 'Recover guard', from: 2.6, to: 4.6, cue: 'Bring the knees back between you and your partner and square up.', camera: 'iso', highlight: { A: ['legL', 'legR'] },
+    { title: 'Recover guard', from: 2.6, to: 4.8, cue: 'Bring the knees back between you and your partner and square up.', camera: 'iso', highlight: { A: ['legL', 'legR'] },
       details: ['Repeat on the other side — use Mirror to see it'] },
   ],
 };

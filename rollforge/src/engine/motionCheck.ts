@@ -5,9 +5,11 @@ import { BONE_INDEX, DEFAULT_BODY, SIDES, buildRig, type BodyParams } from './sk
 import { newSolved, targetWorld, type ArmPose, type AthletePose, type SolvedAthlete } from './pose';
 import { samplePose, type TechniqueDemo } from './demo';
 import { closestSegSeg, closestSegSegN, newCapsules, pairOverlaps, updateCapsules, type Capsule } from './collide';
+import { PosedSurface, buildSurface, handPoints, ownArm, pointAt } from './surface';
+import { holding } from './hands';
 import { HIP_LIMIT, hipRotation, sampleClip, type MotionClip } from './motion';
 
-export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order';
+export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order' | 'sink' | 'empty' | 'hover';
 export interface MotionIssue {
   kind: MotionIssueKind;
   who: 'A' | 'B';
@@ -74,6 +76,9 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
   const c1 = new Vector3(), c2 = new Vector3(), sideNow = new Vector3();
   const pairs = tunnelPairs(ca, cb, !!d.solo), seen = pairs.map(() => ({ dist: 9, v: new Vector3() }));
   const v = new Vector3(), w = new Vector3(), h = new Vector3(), q = new Quaternion();
+  // the bodies as drawn, cloth included: hands and fingers are small enough to vanish in it without two capsules ever meeting
+  const skins = { A: new PosedSurface(buildSurface(o.bodyA ?? DEFAULT_BODY)), B: new PosedSurface(buildSurface(o.bodyB ?? DEFAULT_BODY)) };
+  const hands = (['A', 'B'] as const).flatMap((who) => d.solo && who === 'B' ? [] : SIDES.map((side) => ({ who, side, pts: handPoints(skins[who].surface.rig, side), skip: ownArm(side), idle: 0, gap: 9 })));
   for (let f = 0; f < n; f++) {
     const t = Math.min(f * dt, duration);
     sample(t, A, B);
@@ -102,6 +107,23 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
       h.fromArray(me.rig.armDir[side]).multiplyScalar(0.024 * me.rig.s).applyQuaternion(me.quat[BONE_INDEX['fingerC' + side]]).add(end);
       const deep = skull.r - Math.sqrt(closestSegSeg(me.pos[BONE_INDEX['fingerA' + side]], h, skull.a, skull.b, c1, c2));
       if (deep > 0.02) note({ kind: 'poke', who, part: `hand${side}/${whose === 'own' ? 'ownHead' : 'head'}`, t, amount: deep });
+    }
+    skins.A.pose(A);
+    if (!d.solo) skins.B.pose(B);
+    for (const k of hands) {
+      const me = k.who === 'A' ? A : B, other = k.who === 'A' ? 'B' : 'A', arm = pose[k.who][k.side === 'L' ? 'armL' : 'armR'];
+      let near = 9;
+      for (const p of k.pts) {
+        pointAt(p, me, v);
+        for (const whose of d.solo ? [k.who] : [k.who, other] as const) {
+          const deep = p.r - skins[whose].dist(v, 0.12, whose === k.who ? k.skip : undefined);
+          near = Math.min(near, -deep);
+          if (deep > 0.015) note({ kind: 'sink', who: k.who, part: `hand${k.side}/${skins[whose].last}`, t, amount: deep, ratio: whose === k.who ? 0 : 1 });
+        }
+      }
+      // a closed hand that has held nothing for a third of a second
+      if ((arm.hand === 'grip' || arm.hand === 'fist') && holding(arm) >= 1 && near > 0) { k.idle += dt; k.gap = Math.min(k.gap, near); if (k.idle > 0.3) note({ kind: 'empty', who: k.who, part: 'hand' + k.side, t, amount: k.gap }); }
+      else { k.idle = 0; k.gap = 9; }
     }
     for (const h of o.holds ?? []) if (t >= h.from - 1e-6 && t <= h.to + 1e-6) {
       const mine = (h.who === 'A' ? ca : cb).find((c) => c.part === h.part)!;
@@ -154,6 +176,10 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
           note({ kind: 'grip', who, part: 'hand' + side, t, amount: palm.distanceTo(want) });
         }
         const leg = side === 'L' ? pose[who].legL : pose[who].legR;
+        // a foot (or a posting hand) put on the mat is on the mat, not a hand's breadth above it
+        for (const [part, lt, on] of [['foot' + side, leg.t, true], ['hand' + side, arm.t, arm.hand === 'flat']] as const) {
+          if (on && !(lt as { b?: unknown }).b && (!lt.a || lt.a === 'world') && lt.p[1] < 0.1) note({ kind: 'hover', who, part, t, amount: s.pos[BONE_INDEX[part]].y - Math.max(lt.p[1], part[0] === 'h' ? 0.06 : 0) * s.rig.s });
+        }
         if (H.length > 1 && !(leg.t as { b?: unknown }).b && (!leg.t.a || leg.t.a === 'world') && leg.t.p[1] < 0.1) {
           const j = JOINTS.indexOf('foot' + side), pr = H[f - 1][j], nw = H[f][j];
           if (nw.y < 0.1 * s.rig.s && pr.y < 0.1 * s.rig.s) {

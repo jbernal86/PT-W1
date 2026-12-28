@@ -4,7 +4,7 @@ import type { TechniqueDemo } from './demo';
 import type { MotionClip } from './motion';
 
 /** Bump when the planner or the skeleton changes, or old movements keep playing. */
-export const PLANNER_VERSION = 3;
+export const PLANNER_VERSION = 4;
 export const CLIP_DB = 'rollforge-motion';
 const STORE = 'clips', MAX_CLIPS = 60;
 

@@ -29,10 +29,12 @@ export interface ValidateOptions {
  * Ground: metres below the mat. Snap: m/s2 of a joint (a fast but human limb stays under about 90). Joint: degrees past which
  * a knee, elbow or hip is not healthy. Slide: m/s of a foot that should be planted. Grip: metres a holding hand is off its grip.
  * Through: a limb came out on the other side of a limb. Self: metres an athlete is inside their own body. Poke: metres fingers are inside a head. Hold: metres off a contact the move needs. Order: above a limb it has to go under.
+ * Sink: metres a hand or finger is inside a body or its clothes as drawn. Empty: metres between a closed hand and whatever it should hold. Hover: metres a foot that should stand is off the mat.
  */
 export const MOTION_LIMITS: Record<MotionIssueKind, [number, number]> = {
   overlap: [0.05, 0.085], ground: [0.015, 0.035], snap: [70, 120], joint: [0, 1e9], slide: [0.35, 0.6], grip: [0.07, 0.13],
   through: [0.5, 0.5], self: [0.05, 0.085], poke: [0.035, 0.055], hold: [0.02, 0.045], order: [0, 0],
+  sink: [0.028, 0.04], empty: [0.015, 0.03], hover: [0.035, 0.07],
 };
 /** joints report only past their comfortable limit; these are the hard stops, degrees */
 const JOINT_STOP: [RegExp, number][] = [[/^knee/, 165], [/^elbow/, 165], [/^hipOut/, 100], [/^hipIn/, 65], [/^hipBack/, 55]];
@@ -40,6 +42,7 @@ const REACH: [number, number] = [0.06, 0.15];
 const PART_LABEL: Record<string, string> = {
   hips: 'hips', waist: 'waist', ribs: 'ribs', chest: 'chest', neck: 'neck', head: 'head',
   upperArmL: 'left upper arm', upperArmR: 'right upper arm', forearmL: 'left forearm', forearmR: 'right forearm', handL: 'left hand', handR: 'right hand',
+  pelvis: 'hips', spine1: 'belly', spine2: 'chest', clavL: 'left shoulder', clavR: 'right shoulder', fingerAL: 'left fingers', fingerAR: 'right fingers', fingerBL: 'left fingers', fingerBR: 'right fingers', fingerCL: 'left fingers', fingerCR: 'right fingers', thumbAL: 'left thumb', thumbAR: 'right thumb', thumbBL: 'left thumb', thumbBR: 'right thumb',
   toeL: 'left toes', toeR: 'right toes', thighL: 'left thigh', thighR: 'right thigh', shinL: 'left shin', shinR: 'right shin', footL: 'left foot', footR: 'right foot',
 };
 
@@ -97,6 +100,9 @@ export function validateMotion(d: TechniqueDemo, clip: MotionClip, o: ValidateOp
         poke: `${i.who} ${name(a)}: fingers are ${cm(i.amount)} cm inside ${b === 'ownHead' ? 'their own' : 'the other'} head ${at}.`,
         hold: `${i.who} ${name(a)} has lost contact with ${b === 'mat' ? 'the' : i.who === 'A' ? 'B' : 'A'} ${name(b ?? '')} (${cm(i.amount)} cm) ${at}.`,
         order: `${i.who} ${name(a)} is over ${i.who === 'A' ? 'B' : 'A'} ${name(b ?? '')} but has to go under it ${at}.`,
+        sink: `${i.who} ${name(a)} sinks ${cm(i.amount)} cm into ${i.ratio ? (i.who === 'A' ? 'B' : 'A') : 'their own'} ${name(b ?? '')} ${at}.`,
+        empty: `${i.who} ${name(i.part)} is closed on nothing ${at} (${cm(i.amount)} cm from the nearest surface).`,
+        hover: `${i.who} ${name(i.part)} should be on the mat but is ${cm(i.amount)} cm above it ${at}.`,
         grip: `${i.who} ${name(i.part)} is ${cm(i.amount)} cm off its grip ${at}.`,
       }[i.kind],
     });
