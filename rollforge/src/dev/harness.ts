@@ -6,7 +6,7 @@ import { Vector3 } from 'three';
 import { Stage } from '../engine/stage';
 import { ALL_DEMOS, AVATAR_IDLE } from '../demos';
 import { stepAt, type CameraPreset, type TechniqueDemo } from '../engine/demo';
-import { focusView } from '../engine/framing';
+import { focusView } from './gripView';
 import { LOOK_A, LOOK_B } from '../engine/looks';
 import { MOTION_LIMITS } from '../engine/validate';
 import type { EnvironmentId } from '../engine/environments';
@@ -48,8 +48,8 @@ function setView(view: View) {
     return;
   }
   if (view.startsWith('dir:')) {
-    // any direction: `dir:-0.6,0.7,-0.3` looks at the hands of the step from there
-    const dir = new Vector3(...(view.slice(4).split(',').map(Number) as [number, number, number])).normalize();
+    // any direction: `dir:-0.6,0.7,-0.3` (or with / in a list of views) looks at the hands of the step from there
+    const dir = new Vector3(...(view.slice(4).split(/[,\/]/).map(Number) as [number, number, number])).normalize();
     const at = focusPoints().reduce((a, p) => a.add(p), new Vector3()).divideScalar(focusPoints().length);
     stage.controls.minDistance = 0.3;
     stage.setCameraPose(at.clone().addScaledVector(dir, Number(q.get('dist') ?? 1.6)).toArray() as [number, number, number], at.toArray() as [number, number, number]);
