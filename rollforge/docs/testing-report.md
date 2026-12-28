@@ -231,7 +231,7 @@ against commit `840f871` and reported 29 problems, and none on the fixed code. H
 | `npx tsx scripts/qa/training.mjs` | all ok |
 | `scripts/qa/compete/flow.mjs` | 126 of 126 |
 | `scripts/qa/gameplan/desktop.mjs` | 31 of 35; the same 4 steps fail on the code before this round |
-| `scripts/qa/editor/desktop.mjs` | 83 of 98; written for an older scissor sweep with 7 keys, so 15 checks no longer fit the demo |
+| `scripts/qa/editor/desktop.mjs` | 83 of 98; the script expects an older scissor sweep with 7 keys, and the code before this round fails there too. The 15 failures were not looked into one by one |
 
 Not tested: a real phone, a real screen reader, a browser that really has no 3D (it was switched off for the test). There are no
 approved pictures in `tests/visual`, so `npm run qa:visual` compares nothing.
