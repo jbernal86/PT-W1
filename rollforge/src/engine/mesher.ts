@@ -411,6 +411,9 @@ export function generateBodyMesh(model: BodyModel, voxel: number): BodyMesh {
     model.fields(x, y, z, g8);
     garment[v * 4] = g8[0]; garment[v * 4 + 1] = g8[1]; garment[v * 4 + 2] = g8[2]; garment[v * 4 + 3] = g8[3];
     extra[v * 4] = g8[4]; extra[v * 4 + 1] = g8[5]; extra[v * 4 + 2] = cav; extra[v * 4 + 3] = g8[6];
+    // loose cloth, pushed out after everything above was read from the body underneath
+    const out = model.drape?.(x, y, z);
+    if (out) { position[v * 3] = x + gx * out; position[v * 3 + 1] = y + gy * out; position[v * 3 + 2] = z + gz * out; }
   }
 
   const t1 = now();

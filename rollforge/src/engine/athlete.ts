@@ -465,6 +465,8 @@ ${SKIN_GLSL}`)
     col = mix(col, rank, inRank);
     rfCloth = max(rfCloth, inRank);
   }
+  // a hem of the no-gi bottoms stands over the skin and shades it
+  if (uGi < 0.5) col *= 1.0 - 0.3 * (1.0 - clamp(-vG.y / (0.018 * uScale), 0.0, 1.0)) * step(vG.y, 0.0) * step(p.y, 0.7) * (1.0 - rfCloth);
   rfSkin *= 1.0 - rfCloth;
   // woven fabric micro-pattern (gi pearl weave / jersey knit); fades out before it can moire
   float wf = mix(1400.0, 640.0, uGi);

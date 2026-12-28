@@ -123,6 +123,11 @@ export interface BodyModel {
    * front edge band (metres, 1 elsewhere).
    */
   fields(x: number, y: number, z: number, out: Float32Array | number[]): void;
+  /**
+   * How far loose cloth stands off the body at a surface point (metres, along the normal). Applied to the drawn mesh only:
+   * the planner reads the body through `prims`, so grips and contacts do not move.
+   */
+  drape?(x: number, y: number, z: number): number;
   bounds: { min: V3; max: V3 };
   lenses: Lens[];
 }
@@ -621,7 +626,19 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
     { axis: 1, t0: 1.5 * s, t1: 1.5 * s + (0.075 * s) / ((1 + mHead) / 2), m: mHead, c: [0, -0.005 * s] },
     { axis: 0, t0: wrist[0] - 0.1 * s, t1: wrist[0] - 0.1 * s + (0.07 * s) / ((1 + mHand) / 2), m: mHand, c: [wrist[1] - 0.055 * s, wrist[2]] },
   ];
-  return { rig, outfit, prims, fields, bounds: { min, max }, lenses };
+  // grappling shorts hang a little off the thigh and flare to the hem; spats and rash guards are skin-tight and do not
+  const thighX = rig.rest.thighL[0] / s;
+  const drape = gi || outfit.bottoms !== 'shorts' ? undefined : (X: number, Y: number, Z: number): number => {
+    const x = X / s, y = Y / s, z = Z / s, ax = Math.abs(x);
+    if (y < hem - 0.004 || y > 0.94 || ax > 0.28) return 0;
+    const down = sstep(0.93, 0.66, y);
+    // less on the inner side, where the two legs nearly meet
+    const side = 0.45 + 0.55 * sstep(thighX - 0.05, thighX + 0.01, ax);
+    const fold = 0.0013 * Math.sin(y * 88 + ax * 70 + 2.4 * Math.sin(z * 34 + y * 21)) * bell(y - 0.79, 0.09);
+    return (0.0012 + 0.0072 * down * side + fold) * sstep(0.94, 0.89, y) * sstep(hem - 0.004, hem + 0.002, y) * s;
+  };
+
+  return { rig, outfit, prims, fields, drape, bounds: { min, max }, lenses };
 
   // =========================================================================================================
   // head
