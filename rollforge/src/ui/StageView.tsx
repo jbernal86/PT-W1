@@ -7,6 +7,7 @@ import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
 import { prepareClips } from '../engine/clips';
 import { ALL_DEMOS, demoById } from '../demos';
+import { CorrectionLine, CorrectionTag, Withheld } from './CorrectionNotice';
 import { useRoute } from '../app/router';
 import type { DemoMoment } from '../data/types';
 import { bookmarksFor } from '../logic/studyNotes';
@@ -385,9 +386,8 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <span className="tag lead">{prefs.visual !== 'performance' && <i className="id-dot" style={{ background: IDENTITY.A }} aria-hidden="true" />}{demo.roles.A || 'Athlete one'}</span>
           {!demo.solo && <span className="tag">{prefs.visual !== 'performance' && <i className="id-dot" style={{ background: IDENTITY.B }} aria-hidden="true" />}{demo.roles.B || 'Athlete two'}</span>}
         </div>
-        {demo.review === 'draft' && (
-          <div className="hud player-draft"><span className="tag draft" title="Animation made by the ROLLFORGE team. Not yet checked by a qualified instructor.">Draft animation</span></div>
-        )}
+        <Withheld demo={demo} />
+        {(demo.review === 'draft' || demo.beingCorrected) && <div className="hud player-draft"><CorrectionTag demo={demo} /></div>}
         <div className="hud player-low">
           {st.planning && <div className="player-plan" role="status"><span className="tag lead">Working out the movement</span></div>}
           {st.free && <button type="button" className="chip player-reset" onClick={() => stage?.resetView(!calm())}>Reset view</button>}
@@ -422,6 +422,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <div className="step-card" aria-live="polite" style={{ border: 0, padding: 0 }}>
             <span className="sr-only">Step {st.step + 1} of {nSteps}: {step.title}. </span>
             <p className="cue">{step.cue}</p>
+            <CorrectionLine demo={demo} />
           </div>
         </div>
       )}

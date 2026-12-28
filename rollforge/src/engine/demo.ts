@@ -68,6 +68,8 @@ export interface TechniqueDemo {
   review: 'draft' | 'instructor-reviewed';
   /** set when the movement is known to be wrong: one plain sentence saying what, for the app to show instead of trusting it */
   beingCorrected?: string;
+  /** wrong enough that playing it would teach the fault: the player covers the scene and shows only the written steps */
+  withheld?: boolean;
   notes?: string;
 }
 

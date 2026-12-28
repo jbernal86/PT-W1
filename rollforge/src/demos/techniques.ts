@@ -164,6 +164,7 @@ export const RNC: TechniqueDemo = {
   id: 'tech-rnc', level: true, name: 'Rear naked choke', techniqueId: 'rear-naked-choke', kind: 'technique', attire: 'both',
   roles: { A: 'On the back — attacking', B: 'Defending' }, review: 'draft', camera: 'front',
   beingCorrected: 'Arms pass through the partner and through their own arms at several moments, and the choking arm leaves the neck. Rely on the written steps for now.',
+  withheld: true,
   keys: keys([0, RN0], [0.8, null], [1.02, RN0x], [1.28, RN0a], [1.52, RN0b], [1.95, RN1], [2.5, RN2], [3.15, RN3], [3.4, RN3a], [3.65, RN3b], [3.95, RN3c], [4.35, RN4], [4.75, null], [5.05, RN6], [5.55, RN7u], [5.75, RN6t], [5.95, RN7u], [6.15, RN6t], [6.4, RN7a], [6.65, RN7c], [7.0, RN7b], [7.6, RN8], [8.1, null]),
   steps: [
     { title: 'Seatbelt and hooks', from: 0, to: 0.8, cue: 'Chest to back, hooks in, hands locked.', camera: 'iso', grips: [{ who: 'A', hand: 'R', label: 'Over' }, { who: 'A', hand: 'L', label: 'Under' }] },
