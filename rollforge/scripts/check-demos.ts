@@ -2,9 +2,11 @@
 // Mechanical validation of every authored demo on its planned movement: reach, body pass-through, mat, joints, jerks, feet, grips.
 // --bodies repeats it for every pair in src/demos/bodies.ts. Contacts a movement depends on (src/demos/holds.ts) must be kept in every case.
 // --part i/n checks every n-th body pair only, so that n runs side by side cover all of them.
+// --mirror checks the movement as it is shown with left and right swapped.
 import { ALL_DEMOS, AVATAR_IDLE } from '../src/demos';
 import { HOLDS } from '../src/demos/holds';
 import { BODY_PAIRS } from '../src/demos/bodies';
+import { mirrorDemo, mirrorHold } from './mirror';
 import { validateDemo } from '../src/engine/validate';
 
 const args = process.argv.slice(2), only = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--part');
@@ -15,7 +17,8 @@ let errors = 0;
 for (const d of [...ALL_DEMOS, AVATAR_IDLE]) {
   if (only && !d.id.includes(only)) continue;
   for (const [label, bodyA, bodyB] of pairs) {
-    const w = validateDemo(d, { bodyA, bodyB, holds: HOLDS[d.id] });
+    const m = args.includes('--mirror');
+    const w = validateDemo(m ? mirrorDemo(d) : d, { bodyA, bodyB, holds: m ? HOLDS[d.id]?.map(mirrorHold) : HOLDS[d.id] });
     const e = w.filter((x) => x.severity === 'error').length;
     errors += e;
     console.log(`${e ? '✗' : w.length ? '!' : '✓'} ${d.id}${pairs.length > 1 ? `  ${label}` : ''}  (${w.length} notes)`);
