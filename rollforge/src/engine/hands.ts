@@ -233,7 +233,9 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
   };
   /** fingers for a hand that stands where it is; near the shape they had a moment before, where there is a choice */
   const fit = ({ t, side }: Job, hand: Hand, i: number, W: Vector3, Q: Quaternion, prev?: Curl): Curl => {
-    const arm = poses[i][t.id][('arm' + side) as 'armL'], shape = arm.hand ?? 'relaxed', hold = holding(arm), now = asked.get(t.id + side)![i], sink = shape === 'fist' ? 0.016 : 0.005;
+    const arm = poses[i][t.id][('arm' + side) as 'armL'], shape = arm.hand ?? 'relaxed', now = asked.get(t.id + side)![i], sink = shape === 'fist' ? 0.016 : 0.005;
+    // a pinned hand that is told to grip closes on whatever its author put it against, anchored to a body or not
+    const hold = arm.pinned && (shape === 'grip' || shape === 'hook') ? 1 : holding(arm);
     const clear = free(hand, W, Q, now, hand.fingers, sink, prev), max = CLOSE[shape];
     let c: Curl = [...clear];
     if (hold > 0 && max) {
