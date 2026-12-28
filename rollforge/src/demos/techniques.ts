@@ -74,7 +74,7 @@ const SM8 = change(SM7, {
   root: { p: [0, 0.42, -0.02], r: [180, 44, 0] }, head: [0, 0, 0], spine: [12, 0, 0], armL: arm(w(-0.26, 0.38, -0.5), w(-0.42, 0.5, -0.38), 'open'), armR: arm(w(0.3, 0.42, -0.48), w(0.44, 0.54, -0.36), 'open'),
 }, { spine: [-4, 0, 0], head: [-2, 0, 0], armL: MOUNT.B.armL });
 
-export const SIDE_TO_MOUNT: TechniqueDemo = {
+const SIDE_TO_MOUNT_KEYS: TechniqueDemo = {
   id: 'tech-side-to-mount', name: 'Side control to mount — knee slide', techniqueId: 'side-control-to-mount', kind: 'technique', attire: 'both',
   roles: { A: 'Top — advancing', B: 'Bottom' }, review: 'draft', camera: 'iso',
   keys: keys([0, SM0], [0.75, null], [1.15, SM0b], [1.75, SM1], [2.4, SM2], [3.1, SM3], [3.9, SM4], [4.5, SM5], [5.1, SM6], [5.9, SM7], [6.5, SM8], [7.1, MOUNT], [7.8, null]),
@@ -92,6 +92,8 @@ export const SIDE_TO_MOUNT: TechniqueDemo = {
       details: ['Squeeze the knees before you sit up', 'Expect the elbow-knee escape immediately'] },
   ],
 };
+/** as it is played: with the fitted key poses (./fitted) */
+export const SIDE_TO_MOUNT = fitted(SIDE_TO_MOUNT_KEYS);
 
 // ------------------------------------------------------------------------------------------------
 // 3. Rear naked choke from back control
