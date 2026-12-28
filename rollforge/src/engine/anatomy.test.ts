@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
-import { RANGES, attachment, excess, handAngles, handFromAngles, jointAngles, limitHand, neutralForearm, restArm } from './anatomy';
+import { RANGES, anatomizeArm, attachment, excess, handAngles, handFromAngles, jointAngles, limitHand, neutralForearm, restArm } from './anatomy';
 import { newSolved, type SolvedAthlete } from './pose';
 import { BONES, BONE_INDEX, DEFAULT_BODY, PARENT, buildRig, type Side } from './skeleton';
 
@@ -104,6 +104,27 @@ describe('limitHand', () => {
       expect(h.pronation).toBeCloseTo(RANGES.pronation.max, 3);
       expect(h.wristFlex).toBeCloseTo(flex, 3);
       expect(h.wristDev).toBeCloseTo(dev, 3);
+    }
+  });
+});
+
+describe('anatomizeArm over a clip', () => {
+  it('does not wind a forearm up: after a hand has been asked through a full turn, a pose in range is left where it is', () => {
+    for (const side of ['L', 'R'] as const) {
+      // held at rest, then asked right round (as a badly written key pair asks), then held at an ordinary 20 degrees
+      const asked = [...Array<number>(30).fill(0), ...Array.from({ length: 13 }, (_, i) => i * 30), ...Array<number>(12).fill(20)];
+      const frames = asked.map((pronation) => {
+        const s = newSolved(rig);
+        turn(s, 'upperArm' + side, new Quaternion().setFromUnitVectors(armDir(side), new Vector3(0, -1, 0)));
+        bendElbow(s, side, 90);
+        const fore = s.pos[BONE_INDEX['hand' + side]].clone().sub(s.pos[BONE_INDEX['forearm' + side]]).normalize();
+        const n = neutralForearm(rig, side, s.quat[BONE_INDEX['upperArm' + side]], fore);
+        turn(s, 'hand' + side, handFromAngles(rig, side, n, { pronation, wristFlex: 0, wristDev: 0 }).multiply(s.quat[BONE_INDEX['hand' + side]].clone().invert()));
+        return s;
+      });
+      anatomizeArm(frames, side, 1 / 30);
+      expect(angle(frames[frames.length - 1], 'pronation' + side), side).toBeCloseTo(20, 0);
+      for (const f of frames) expect(excess(RANGES.pronation, angle(f, 'pronation' + side))).toBeLessThan(0.5);
     }
   });
 });

@@ -417,8 +417,9 @@ export function rebuildArm(s: SolvedAthlete, side: Side, swivel = 0): void {
 
 /**
  * `rebuildArm` over a whole clip, so that the correction itself never jerks: the elbow's swing is eased, the angles are
- * followed past a half turn (a hand asked for at +170 a moment after -170 has moved 20 degrees, not 340) before they are
- * brought into range, and the result is eased again.
+ * brought into range and the result is eased again. A hand asked for just past the far side of the circle (+170 a moment,
+ * then -170) stays on the side it was on. Angles are never counted on past that: a count carried through a whole clip can
+ * end a full turn out, and then holds a perfectly ordinary hand at the end of its range.
  */
 export function anatomizeArm(frames: SolvedAthlete[], side: Side, dt: number) {
   const I = BONE_INDEX;
@@ -426,11 +427,14 @@ export function anatomizeArm(frames: SolvedAthlete[], side: Side, dt: number) {
   const eased = smoothTrack(swing, 0.09, dt);
   const raw = frames.map((s, i) => rebuildBones(s, side, eased[i]));
   const track = (key: keyof HandAngles) => {
-    const v = raw.map((h) => h[key]);
-    for (let i = 1; i < v.length; i++) v[i] += 360 * Math.round((v[i - 1] - v[i]) / 360);
-    // the whole track may have been followed a turn away from where the joint lives
-    const turns = 360 * Math.round([...v].sort((x, y) => x - y)[v.length >> 1] / 360);
-    return smoothTrack(v.map((x) => clampTo(RANGES[key], x - turns)), 0.05, dt);
+    const mid = (RANGES[key].min + RANGES[key].max) / 2;
+    const v = raw.map((h) => h[key] - 360 * Math.round((h[key] - mid) / 360));
+    for (let i = 1; i < v.length; i++) {
+      if (Math.abs(v[i] - mid) <= 140) continue;
+      const other = v[i] - 360 * Math.sign(v[i] - mid);
+      if (Math.abs(other - v[i - 1]) < Math.abs(v[i] - v[i - 1])) v[i] = other;
+    }
+    return smoothTrack(v.map((x) => clampTo(RANGES[key], x)), 0.05, dt);
   };
   const pronation = track('pronation'), wristFlex = track('wristFlex'), wristDev = track('wristDev');
   frames.forEach((s, i) => setHand(s, side, { pronation: pronation[i], wristFlex: wristFlex[i], wristDev: wristDev[i] }));
