@@ -279,15 +279,20 @@ ${SKIN_GLSL}`)
     rfBump -= mline * 0.00025;
     // facial hair
     if (uBeard > 0.5) {
+      // hair grows in ragged edges: a clean line reads as paint
+      float ragged = (rfNoise(p.xy * 420.0 + p.z * 310.0) - 0.5) * 0.009;
       float cheekY = 1.668 - 0.5 * (p.z - 0.01);
-      float bm = smoothstep(cheekY + 0.004, cheekY - 0.007, p.y) * smoothstep(-0.03, -0.005, p.z);
+      float bm = smoothstep(cheekY + 0.006, cheekY - 0.012, p.y + ragged) * smoothstep(-0.035, 0.012, p.z + ragged);
       float neckY = 1.581 - (0.092 - p.z) * 0.2;
-      bm *= smoothstep(neckY - 0.007, neckY + 0.005, p.y);
-      float mous = smoothstep(0.032, 0.025, ax) * smoothstep(1.6425, 1.637, p.y) * smoothstep(ym + 0.001, ym + 0.005, p.y) * faceM;
+      bm *= smoothstep(neckY - 0.012, neckY + 0.01, p.y + ragged);
+      // the moustache follows the lip and runs down round the corners of the mouth into the beard
+      float mTop = 1.6425 - 0.013 * smoothstep(0.008, 0.033, ax);
+      float mous = smoothstep(0.038, 0.027, ax) * smoothstep(mTop + 0.0035, mTop - 0.0025, p.y + ragged * 0.35) * smoothstep(ym - 0.004, ym + 0.004, p.y) * faceM;
       float ba = max(bm, mous) * (1.0 - lips);
-      float stip = rfNoise(p.xy * 2600.0 + p.z * 1900.0) * clamp(0.0009 / px, 0.0, 1.0);
-      col = mix(col, uBrow, ba * (uBeard < 1.5 ? 0.3 + 0.2 * stip : 0.8 + 0.15 * stip));
-      rfHair = max(rfHair, ba * (uBeard < 1.5 ? 0.3 : 0.85));
+      float grain = clamp(0.0009 / px, 0.0, 1.0);
+      float stip = mix(0.5, rfNoise(p.xy * 2600.0 + p.z * 1900.0), grain);
+      col = mix(col, uBrow, ba * (uBeard < 1.5 ? 0.16 + 0.34 * stip : 0.55 + 0.42 * stip));
+      rfHair = max(rfHair, ba * (uBeard < 1.5 ? 0.25 : 0.75));
     }
     // brows
     float bt = (ax - 0.0098) / 0.046;
@@ -356,10 +361,10 @@ ${SKIN_GLSL}`)
           // braids: rows straight back with the scalp showing in the partings
           float rows = atan(p.x, p.y - 1.695) * 3.6;
           float fr = abs(fract(rows) - 0.5);
-          float part = smoothstep(0.37, 0.48, fr) * step(1.655, p.y);
+          float part = smoothstep(0.4, 0.49, fr) * step(1.655, p.y);
           float plait = 0.5 + 0.5 * sin((p.z - p.y * 0.7) * 520.0 + fr * 10.0);
           hc *= 0.8 + 0.4 * plait * (1.0 - part) * fine;
-          op = mix(1.0, 0.5, part * clamp(0.004 / px, 0.0, 1.0));
+          op = mix(1.0, 0.68, part * clamp(0.004 / px, 0.0, 1.0));
         }
       }
       col = mix(col, hc, hairA * op);

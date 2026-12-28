@@ -415,9 +415,9 @@ export function buildBody(params: BodyParams, outfit: OutfitParams): BodyModel {
     rc('shin' + side, add(K, [0, -0.075, 0.028]), add(A, [0, 0.07, 0.018]), 0.0125, 0.0085, 0.016, false); // shin bone
     el('shin' + side, [A[0] + sg * 0.018, 0.392, -0.027], [0.038 * g, 0.1, 0.043 * g], 0.022); // calf, outer head
     el('shin' + side, [A[0] - sg * 0.019, 0.375, -0.029], [0.041 * g, 0.108, 0.047 * g], 0.022); // calf, inner head
-    rc('shin' + side, [A[0], 0.24, -0.034], [A[0], 0.07, -0.042], 0.019, 0.0165, 0.024, false); // achilles
+    rc('shin' + side, [A[0], 0.24, -0.034], [A[0], 0.052, -0.035], 0.019, 0.019, 0.03, false); // achilles, running into the heel
     // foot: heel, instep, a wide ball, a hollow arch and five toes
-    el('foot' + side, add(A, [0, -0.048, -0.022]), [0.031, 0.036, 0.038], 0.026, true);
+    el('foot' + side, add(A, [0, -0.043, -0.019]), [0.0285, 0.0425, 0.0345], 0.03, true); // heel: a wedge, not a ball
     el('foot' + side, add(A, [sg * 0.024, -0.002, -0.012]), [0.01, 0.015, 0.015], 0.022); // outer ankle bone, lower
     el('foot' + side, add(A, [sg * -0.025, 0.012, -0.002]), [0.01, 0.016, 0.016], 0.022); // inner ankle bone, higher
     rc('foot' + side, [A[0], 0.047, -0.008], [A[0] + sg * 0.004, 0.027, 0.096], 0.031, 0.024, 0.02, true);
