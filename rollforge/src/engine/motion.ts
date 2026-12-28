@@ -13,9 +13,10 @@
 // It is a mechanical model. It knows nothing about whether a technique is taught correctly.
 import { Quaternion, Vector3 } from 'three';
 import { BONES, BONE_INDEX, DEFAULT_BODY, PARENT, SIDES, buildRig, mirrorName, type BodyParams, type Rig, type Side } from './skeleton';
-import { newSolved, rootQ, solveArm, solveLeg, solveTorso, targetWorld, type ArmPose, type AthleteId, type AthletePose, type LimbControl, type PairPose, type SolvedAthlete, type SolveIssue, type Target } from './pose';
+import { newSolved, rootQ, solveArm, towardHeld, solveLeg, solveTorso, targetWorld, type ArmPose, type LegPose, type AthleteId, type AthletePose, type LimbControl, type PairPose, type SolvedAthlete, type SolveIssue, type Target } from './pose';
 import { demoDuration, samplePose, type TechniqueDemo } from './demo';
 import { settleHands } from './hands';
+import { RANGES, limitAnkle, minReach, shoulderExtension, shoulderRotation } from './anatomy';
 import { buildSurface } from './surface';
 import { CAPSULE_COUNT, TORSO_COUNT, closestSegSegN, overUnder, newCapsules, updateCapsules, type Capsule } from './collide';
 
@@ -44,7 +45,7 @@ const CAP0: Record<Limb, number> = { armL: TORSO_COUNT, legL: TORSO_COUNT + 3, a
 export const SLACK = 0.02;
 
 // planner weights (cost is unitless; roughly "1 = a 5 cm overlap for one planning step")
-const W = { depth: 700, pole: 0.5, joint: 14, floor: 2800, step: 90, stepEnd: 130, off: 26, cross: 24, bend: 6, under: 14 };
+const W = { depth: 700, pole: 0.5, joint: 14, floor: 2800, step: 90, stepEnd: 130, off: 26, cross: 24, bend: 6, under: 14, shoulder: 60, forearm: 12, pinned: 3000 };
 
 /** states this much worse than the best one at a frame are not explored */
 const PRUNE = 12;
@@ -83,6 +84,7 @@ function smoothQ(q: Quaternion[], sigma: number, dt: number) {
 // ---------------------------------------------------------------------------------------------
 // joint comfort: how far a thigh / upper arm is twisted or swung past what people can do
 
+const _u2 = new Vector3(), _f2 = new Vector3(), _ant = new Vector3();
 const _v = new Vector3(), _v2 = new Vector3(), _v3 = new Vector3(), _q = new Quaternion(), _q2 = new Quaternion();
 const DEG = Math.PI / 180;
 /**
@@ -185,7 +187,10 @@ function plan(d: TechniqueDemo, o: BakeOptions): MotionClip {
   const issues: MotionClip['issues'] = [];
   for (const [me, op] of pairs) for (const limb of LIMBS) solve(me, op, limb, issues);
 
-  for (const [me] of pairs) easeEnds(me, n, dt);
+  for (const [me] of pairs) {
+    easeEnds(me, n, dt);
+    for (const s of me.s) for (const side of SIDES) limitAnkle(s, side);
+  }
   settleHands([{ id: 'A', s: A.s, surface: buildSurface(o.bodyA) }, { id: 'B', s: B.s, surface: buildSurface(o.bodyB) }], poses, dt, solo);
 
   const pack = (t: Track) => {
@@ -448,6 +453,8 @@ interface PlanFrame {
   under?: Capsule;
   /** the partner's forearm that is threaded below this upper arm: the held arm may not dodge it by dropping */
   above?: Capsule;
+  /** arms: where the palm has to face, when the pose says so or the hand holds something */
+  palm?: Vector3;
 }
 
 /** Feet stand and flat hands post. A hand that only lies on the mat gives way when something comes through. */
@@ -500,9 +507,17 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
     }
     if (c.t.y < floorEnd) c.t.y = floorEnd;
     const planted = c.t.y < 0.12 * k && posts(poses[i], me.id, limb) && standing(poses, me.id, limb, i, dt);
-    const fixed = planted || near;
+    const pinned = !!(poses[i][me.id][limb] as ArmPose | LegPose).pinned;
+    const fixed = planted || near || pinned;
     if (!fixed) anyFree = true;
-    frames.push({ S: me.s[i].pos[iR].clone(), T: c.t.clone(), pole: c.pole.clone(), parent: me.s[i].quat[iP], ob, count, opp: oppN, touch, fixed, l2: leg ? rig.len.shin : rig.len.forearm + rig.len.palm * (1 - (c.flat ?? 0)), bend: poses[i][me.id][limb].bend ? W.bend : 1, ...(!leg && !solo && {
+    let palm: Vector3 | undefined;
+    if (!leg) {
+      const a = poses[i][me.id][limb] as ArmPose;
+      if (a.hand === 'flat') palm = new Vector3(0, -1, 0);
+      else if (a.palm) palm = new Vector3(...a.palm).normalize();
+      else if (a.hand === 'grip') palm = towardHeld(a.t, me.s[i], op.s[i], c.t)?.normalize() ?? undefined;
+    }
+    frames.push({ palm, S: me.s[i].pos[iR].clone(), T: c.t.clone(), pole: c.pole.clone(), parent: me.s[i].quat[iP], ob, count, opp: oppN, touch, fixed, l2: leg ? rig.len.shin : rig.len.forearm + rig.len.palm * (1 - (c.flat ?? 0)), bend: pinned ? W.pinned : poses[i][me.id][limb].bend ? W.bend : 1, ...(!leg && !solo && {
       under: threaded(poses[i][me.id], limb) && op.caps[i][CAP0[threaded(poses[i][me.id], limb)!]],
       above: (['armL', 'armR'] as const).filter((l) => threaded(poses[i][op.id], l) === limb).map((l) => op.caps[i][CAP0[l] + 1])[0],
     }) });
@@ -518,7 +533,7 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
     _u.subVectors(_E, _S);
     const raw = _u.length() || 1e-6;
     _u.multiplyScalar(1 / raw);
-    const dd = Math.min(Math.max(raw, Math.abs(l1 - l2) + 0.02), (l1 + l2) * 0.9985);
+    const dd = Math.min(Math.max(raw, minReach(l1, l2, leg ? RANGES.knee.max : RANGES.elbow.max)), (l1 + l2) * 0.9985);
     _E.copy(_S).addScaledVector(_u, dd);
     const a = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd), hh = Math.sqrt(Math.max(l1 * l1 - a * a, 0));
     _p1.copy(f.pole).addScaledVector(_u, -f.pole.dot(_u));
@@ -576,6 +591,31 @@ function planLimb(poses: PairPose[], me: Track, op: Track, limb: Limb, n: number
         const back = -_d.z - 0.72, cross = (side === 'L' ? -_d.x : _d.x) - 0.62;
         if (back > 0) c += W.joint * 4 * back * back;
         if (cross > 0) c += W.joint * 4 * cross * cross;
+        // and no swivel may ask the shoulder or the forearm for a turn they do not have
+        _u2.set(mx - _S.x, my - _S.y, mz - _S.z).normalize();
+        _f2.set(_E.x - mx, _E.y - my, _E.z - mz).normalize();
+        const along = _u2.dot(_f2), bent = Math.min(1, Math.max(0, (Math.acos(Math.max(-1, Math.min(1, along))) - 0.26) / 0.35));
+        _ant.copy(_f2).addScaledVector(_u2, -along);
+        if (bent > 0 && _ant.lengthSq() > 1e-8) {
+          _ant.normalize();
+          const rot = shoulderRotation(f.parent, _u2, _ant, side);
+          const past = Math.max(0, rot - (RANGES.shoulderRot.max - 8), RANGES.shoulderRot.min + 8 - rot) * DEG;
+          c += W.shoulder * bent * past * past;
+          if (f.palm) {
+            // thumb-up is the elbow's own hinge; the palm's angle from it is how far the forearm would have to turn
+            _h.crossVectors(_u2, _ant);
+            _h.addScaledVector(_f2, -_h.dot(_f2)).normalize();
+            _ref.copy(f.palm).addScaledVector(_f2, -f.palm.dot(_f2));
+            if (_ref.lengthSq() > 0.1) {
+              _ref.normalize();
+              const turn = Math.atan2(_d.crossVectors(_h, _ref).dot(_f2), _h.dot(_ref)) * (side === 'L' ? 1 : -1) / DEG;
+              const much = Math.max(0, turn - RANGES.pronation.max, RANGES.pronation.min - turn) * DEG;
+              c += W.forearm * bent * much * much;
+            }
+          }
+        }
+        const reach = shoulderExtension(f.parent, _u2) - RANGES.shoulderExt.max;
+        if (reach > 0) c += W.shoulder * (reach * DEG) ** 2;
       }
       cost[at + b] = c;
       const m = (at + b) * 3;
@@ -706,6 +746,8 @@ function relax(poses: PairPose[], pairs: [Track, Track][], n: number, dt: number
       const leg = isLeg(limb), base = CAP0[limb], E = zero(), M = zero(), k = me.rig.s;
       const floorMid = leg ? 0.055 * k : 0.045 * k, own = limb.slice(0, 3) + (limb[3] === 'L' ? 'R' : 'L');
       for (let i = 0; i < n; i++) {
+        // a limb pinned to the mat does not make way: the others do
+        if ((poses[i][me.id][limb] as ArmPose | LegPose).pinned) continue;
         const mine = me.caps[i], t = poses[i][me.id][limb].t as Target & { b?: Target; w?: number };
         const w = t.b ? t.w ?? 0 : 0, holdsNow = !(t.b && w > 0.1 && w < 0.9) && ((!!t.a && t.a !== 'world') || (!!t.b?.a && t.b.a !== 'world'));
         const planted = me.ctl[limb][i].t.y < 0.12 * k && posts(poses[i], me.id, limb) && standing(poses, me.id, limb, i, dt);

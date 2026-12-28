@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
-import { RANGES, attachment, excess, handAngles, jointAngles, limitHand, neutralForearm, restArm } from './anatomy';
+import { RANGES, attachment, excess, handAngles, handFromAngles, jointAngles, limitHand, neutralForearm, restArm } from './anatomy';
 import { newSolved, type SolvedAthlete } from './pose';
 import { BONES, BONE_INDEX, DEFAULT_BODY, PARENT, buildRig, type Side } from './skeleton';
 
@@ -92,6 +92,18 @@ describe('limitHand', () => {
       expect(h.pronation).toBe(RANGES.pronation.max);
       expect(handAngles(rig, side, n, hand).pronation).toBeCloseTo(RANGES.pronation.max, 3);
       expect(limitHand(rig, side, upper, fore, hand).over).toBeLessThan(1e-3);
+    }
+  });
+
+  it('stays in range when the wrist is bent both ways at once: the bends must not add a turn of their own', () => {
+    for (const side of ['L', 'R'] as const) for (const flex of [-72, 78]) for (const dev of [-38, 24]) {
+      const upper = new Quaternion(), fore = armDir(side);
+      const n = neutralForearm(rig, side, upper, fore);
+      const hand = handFromAngles(rig, side, n, { pronation: RANGES.pronation.max, wristFlex: flex, wristDev: dev });
+      const h = handAngles(rig, side, n, hand);
+      expect(h.pronation).toBeCloseTo(RANGES.pronation.max, 3);
+      expect(h.wristFlex).toBeCloseTo(flex, 3);
+      expect(h.wristDev).toBeCloseTo(dev, 3);
     }
   });
 });

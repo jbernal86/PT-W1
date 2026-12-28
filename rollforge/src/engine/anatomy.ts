@@ -48,6 +48,9 @@ export const RANGES = {
 } as const;
 export type AngleName = keyof typeof RANGES;
 
+/** joint-to-end distance at which a two-bone limb is folded by `flex` degrees */
+export const minReach = (l1: number, l2: number, flex: number) => Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(flex * DEG));
+
 /** how far past the comfortable range, degrees (0 inside it) */
 export const excess = (r: Range, a: number) => (a > r.max ? a - r.max : a < r.min ? r.min - a : 0);
 
@@ -146,14 +149,16 @@ export function handAngles(rig: Rig, side: Side, forearmNeutral: Quaternion, han
 }
 
 const clampTo = (r: Range, a: number) => (a > r.max ? r.max : a < r.min ? r.min : a);
-const _f = new Quaternion(), _w = new Quaternion();
+const _w = new Quaternion();
 /** The hand quaternion for the given angles. */
 export function handFromAngles(rig: Rig, side: Side, forearmNeutral: Quaternion, h: HandAngles, out = new Quaternion()): Quaternion {
   const { a, palm } = restArm(rig, side), sg = side === 'L' ? 1 : -1;
-  // flexion turns the fingers toward the palm, deviation toward the thumb
-  _f.setFromAxisAngle(_u.crossVectors(a, palm).normalize(), h.wristFlex * DEG);
-  _w.setFromAxisAngle(_y.crossVectors(a, Z).normalize(), h.wristDev * DEG);
-  return out.copy(forearmNeutral).multiply(_tw.setFromAxisAngle(a, sg * h.pronation * DEG)).multiply(_w).multiply(_f);
+  // where the fingers point as seen by the turned forearm (flexion toward the palm, deviation toward the thumb), reached by the
+  // shortest way round: bending must not add a turn about the forearm of its own, or this is not the inverse of handAngles
+  const f = h.wristFlex * DEG, d = h.wristDev * DEG, c = Math.cos(d);
+  _u.copy(a).multiplyScalar(c * Math.cos(f)).addScaledVector(palm, c * Math.sin(f)).addScaledVector(Z, Math.sin(d)).normalize();
+  _w.setFromUnitVectors(a, _u);
+  return out.copy(forearmNeutral).multiply(_tw.setFromAxisAngle(a, sg * h.pronation * DEG)).multiply(_w);
 }
 
 /**
@@ -228,7 +233,9 @@ export function legJointAngles(s: SolvedAthlete, side: Side): JointAngle[] {
   // thigh in the pelvis frame: +y up, +z forward, +x to this side
   _e.copy(_up).applyQuaternion(_q.copy(pelvis).invert());
   _e.x *= sg;
-  add('hipFlex', 'hipFlex', 'thigh', Math.atan2(_e.z, -_e.y) / DEG > -90 ? Math.atan2(_e.z, -_e.y) / DEG : Math.atan2(_e.z, -_e.y) / DEG + 360);
+  // a thigh spread far out to the side has hardly any forward or back direction left to measure
+  const fold = Math.atan2(_e.z, -_e.y) / DEG;
+  add('hipFlex', 'hipFlex', 'thigh', Math.hypot(_e.y, _e.z) < 0.45 ? 0 : fold > -90 ? fold : fold + 360);
   add('hipExt', 'hipExt', 'thigh', Math.atan2(-_e.z, Math.hypot(_e.x, _e.y)) / DEG);
   add('hipAbd', 'hipAbd', 'thigh', Math.asin(Math.max(-1, Math.min(1, _e.x))) / DEG);
   // foot against shin: at rest the foot is at a right angle to it
@@ -275,4 +282,173 @@ export function attachment(s: SolvedAthlete): { bone: string; gap: number; stret
     const len = rest.length();
     return { bone: b, gap: _h.copy(rest).applyQuaternion(s.quat[I[p]]).add(s.pos[I[p]]).distanceTo(s.pos[I[b]]), stretch: Math.abs(s.pos[I[b]].distanceTo(s.pos[I[p]]) - len) };
   });
+}
+
+/** which range a joint name like `elbowSideL` or `shoulderRotR` is measured against */
+export function rangeOf(joint: string): Range {
+  const n = joint.replace(/[LR]$/, '');
+  return RANGES[(n === 'elbowSide' || n === 'kneeSide' ? 'offHinge' : n) as AngleName];
+}
+
+/**
+ * Degrees the forearm bone's own twist is away from half of the hand's. The skin of the forearm follows that bone, so when the two
+ * disagree the arm looks wrung at the wrist or the elbow even though every joint is where it should be.
+ */
+export function forearmWring(s: SolvedAthlete, side: Side): number {
+  const I = BONE_INDEX, { a } = restArm(s.rig, side), sg = side === 'L' ? 1 : -1;
+  const el = s.pos[I['forearm' + side]];
+  _fo.subVectors(s.pos[I['hand' + side]], el).normalize();
+  const n = neutralForearm(s.rig, side, s.quat[I['upperArm' + side]], _fo, _q);
+  const hand = handAngles(s.rig, side, n, s.quat[I['hand' + side]]).pronation;
+  _rel.copy(n).invert().multiply(s.quat[I['forearm' + side]]);
+  if (_rel.w < 0) _rel.set(-_rel.x, -_rel.y, -_rel.z, -_rel.w);
+  const fore = (sg * 2 * Math.atan2(_rel.x * a.x + _rel.y * a.y + _rel.z * a.z, _rel.w)) / DEG;
+  return Math.abs(signed(fore - hand / 2));
+}
+
+// ---------------------------------------------------------------------------------------------
+// holding a planned movement to what a body can do (anatomy wins over reaching a target)
+
+const smoothTrack = (v: number[], sigma: number, dt: number) => {
+  const r = Math.max(1, Math.round((2 * sigma) / dt)), n = v.length;
+  return v.map((_, i) => {
+    let sum = 0, weight = 0;
+    for (let j = -r; j <= r; j++) {
+      const w = Math.exp((-0.5 * (j * dt) ** 2) / sigma ** 2);
+      sum += v[Math.min(n - 1, Math.max(0, i + j))] * w;
+      weight += w;
+    }
+    return sum / weight;
+  });
+};
+
+const _S = new Vector3(), _E = new Vector3(), _W = new Vector3(), _ax = new Vector3(), _e2 = new Vector3(), _u2 = new Vector3(), _f2 = new Vector3(), _a2 = new Vector3();
+/** How far the shoulder is out of its range with the elbow swung `delta` radians about the line from shoulder to wrist. */
+function shoulderStrain(chest: Quaternion, S: Vector3, E: Vector3, W: Vector3, side: Side, delta: number): number {
+  _ax.subVectors(W, S).normalize();
+  _e2.subVectors(E, S).applyAxisAngle(_ax, delta).add(S);
+  _u2.subVectors(_e2, S).normalize();
+  _f2.subVectors(W, _e2).normalize();
+  const flex = Math.acos(Math.max(-1, Math.min(1, _u2.dot(_f2)))) / DEG;
+  let over = Math.max(0, shoulderExtension(chest, _u2) - (RANGES.shoulderExt.max - 2));
+  // the roll of a straight arm is free: it is set when the arm is rebuilt
+  if (flex > 15) {
+    _a2.copy(_f2).addScaledVector(_u2, -_f2.dot(_u2)).normalize();
+    const rot = shoulderRotation(chest, _u2, _a2, side);
+    over += Math.max(0, rot - (RANGES.shoulderRot.max - 3), RANGES.shoulderRot.min + 3 - rot) * Math.min(1, (flex - 15) / 20);
+  }
+  return over;
+}
+/** the smallest swing of the elbow (radians) that brings the shoulder into range, or as near as swinging can */
+export function swivelIntoRange(chest: Quaternion, S: Vector3, E: Vector3, W: Vector3, side: Side): number {
+  let best = 0, least = shoulderStrain(chest, S, E, W, side, 0);
+  if (least <= 0) return 0;
+  for (let k = 1; k <= 36 && least > 0; k++) for (const sg of [1, -1]) {
+    const d = sg * k * 5 * DEG, c = shoulderStrain(chest, S, E, W, side, d) + k * 0.15;
+    if (c < least) { least = c; best = d; }
+  }
+  return best;
+}
+
+const ARM_CHAIN = ['fingerA', 'fingerB', 'fingerC', 'thumbA', 'thumbB'];
+const FINGER_PARENT: Record<string, string> = { fingerA: 'hand', fingerB: 'fingerA', fingerC: 'fingerB', thumbA: 'hand', thumbB: 'thumbA' };
+const _un = new Vector3(), _fn = new Vector3(), _cur = new Vector3(), _geo = new Vector3(), _nq2 = new Quaternion(), _hq = new Quaternion(), _rq = new Quaternion();
+
+/**
+ * Rebuild one arm from where its joints are, so that the elbow is a plain hinge, the upper arm is rolled no further than a shoulder
+ * allows, and forearm and wrist stay inside their ranges. `prev` carries the forearm's turn from the frame before, so that a
+ * hand asked for behind its range does not jump from one end of it to the other.
+ */
+function rebuildBones(s: SolvedAthlete, side: Side, swivel: number): HandAngles {
+  const I = BONE_INDEX, rig = s.rig, iU = I['upperArm' + side], iF = I['forearm' + side], iH = I['hand' + side];
+  const chest = s.quat[I.spine2], sg = side === 'L' ? 1 : -1;
+  _S.copy(s.pos[iU]);
+  _E.copy(s.pos[iF]);
+  _W.copy(s.pos[iH]);
+  if (swivel) _E.sub(_S).applyAxisAngle(_ax.subVectors(_W, _S).normalize(), swivel).add(_S);
+  _un.subVectors(_E, _S).normalize();
+  _fn.subVectors(_W, _E).normalize();
+  const flex = Math.acos(Math.max(-1, Math.min(1, _un.dot(_fn)))) / DEG;
+  // which way the elbow crease faces: given by the bend, and by the roll it had where the arm is nearly straight
+  _cur.copy(Z).applyQuaternion(s.quat[iU]);
+  _cur.addScaledVector(_un, -_cur.dot(_un));
+  if (_cur.lengthSq() < 1e-6) _cur.copy(neutralAnterior(_a2.copy(_un).applyQuaternion(_qi.copy(chest).invert()), _geo)).applyQuaternion(chest);
+  _cur.normalize();
+  const rot = shoulderRotation(chest, _un, _cur, side), held = Math.max(RANGES.shoulderRot.min, Math.min(RANGES.shoulderRot.max, rot));
+  if (held !== rot) _cur.applyAxisAngle(_un, (held - rot) * DEG * -sg);
+  _geo.copy(_fn).addScaledVector(_un, -_fn.dot(_un));
+  const w = Math.max(0, Math.min(1, (flex - 6) / 18));
+  if (w > 0 && _geo.lengthSq() > 1e-8) {
+    _geo.normalize();
+    const turn = Math.atan2(_a2.crossVectors(_cur, _geo).dot(_un), _cur.dot(_geo));
+    _cur.applyAxisAngle(_un, turn * w);
+  }
+  const { a, hinge } = restArm(rig, side);
+  _a2.crossVectors(_un, _cur).normalize();
+  frameQuat(a, hinge, _un, _a2.clone(), s.quat[iU]);
+  s.pos[iF].copy(_E);
+  s.pos[iH].copy(_E).addScaledVector(_fn, rig.len.forearm);
+
+  return handAngles(rig, side, neutralForearm(rig, side, s.quat[iU], _fn.clone(), _nq2), s.quat[iH]);
+}
+
+/** Put the hand (with its fingers) and the forearm's share of the turn at the given angles from the upper arm and elbow. */
+function setHand(s: SolvedAthlete, side: Side, c: HandAngles) {
+  const I = BONE_INDEX, rig = s.rig, iU = I['upperArm' + side], iF = I['forearm' + side], iH = I['hand' + side];
+  _fn.subVectors(s.pos[iH], s.pos[iF]).normalize();
+  neutralForearm(rig, side, s.quat[iU], _fn.clone(), _nq2);
+  handFromAngles(rig, side, _nq2, c, _hq);
+  forearmFor(rig, side, s.quat[iU], _fn.clone(), c.pronation, s.quat[iF]);
+  const rel = ARM_CHAIN.map((b) => s.quat[I[(FINGER_PARENT[b] + side)]].clone().invert().multiply(s.quat[I[b + side]]));
+  s.quat[iH].copy(_hq);
+  ARM_CHAIN.forEach((b, k) => {
+    const me = I[b + side], par = FINGER_PARENT[b] + side;
+    s.quat[me].copy(s.quat[I[par]]).multiply(_rq.copy(rel[k]));
+    s.pos[me].set(rig.rest[b + side][0] - rig.rest[par][0], rig.rest[b + side][1] - rig.rest[par][1], rig.rest[b + side][2] - rig.rest[par][2]).applyQuaternion(s.quat[I[par]]).add(s.pos[I[par]]);
+  });
+}
+
+const inRange = (h: HandAngles): HandAngles => ({ pronation: clampTo(RANGES.pronation, h.pronation), wristFlex: clampTo(RANGES.wristFlex, h.wristFlex), wristDev: clampTo(RANGES.wristDev, h.wristDev) });
+
+/** One posed arm brought inside what a body can do: elbow swung, rebuilt as a hinge, forearm and wrist in range. */
+export function rebuildArm(s: SolvedAthlete, side: Side, swivel = 0): void {
+  setHand(s, side, inRange(rebuildBones(s, side, swivel)));
+}
+
+/**
+ * `rebuildArm` over a whole clip, so that the correction itself never jerks: the elbow's swing is eased, the angles are
+ * followed past a half turn (a hand asked for at +170 a moment after -170 has moved 20 degrees, not 340) before they are
+ * brought into range, and the result is eased again.
+ */
+export function anatomizeArm(frames: SolvedAthlete[], side: Side, dt: number) {
+  const I = BONE_INDEX;
+  const swing = frames.map((s) => swivelIntoRange(s.quat[I.spine2], s.pos[I['upperArm' + side]], s.pos[I['forearm' + side]], s.pos[I['hand' + side]], side));
+  const eased = smoothTrack(swing, 0.09, dt);
+  const raw = frames.map((s, i) => rebuildBones(s, side, eased[i]));
+  const track = (key: keyof HandAngles) => {
+    const v = raw.map((h) => h[key]);
+    for (let i = 1; i < v.length; i++) v[i] += 360 * Math.round((v[i - 1] - v[i]) / 360);
+    // the whole track may have been followed a turn away from where the joint lives
+    const turns = 360 * Math.round([...v].sort((x, y) => x - y)[v.length >> 1] / 360);
+    return smoothTrack(v.map((x) => clampTo(RANGES[key], x - turns)), 0.05, dt);
+  };
+  const pronation = track('pronation'), wristFlex = track('wristFlex'), wristDev = track('wristDev');
+  frames.forEach((s, i) => setHand(s, side, { pronation: pronation[i], wristFlex: wristFlex[i], wristDev: wristDev[i] }));
+}
+
+const _fwd = new Vector3(), _up3 = new Vector3(), _axis = new Vector3(), _aq = new Quaternion();
+/** Turn a foot back into the range of the ankle. */
+export function limitAnkle(s: SolvedAthlete, side: Side) {
+  const I = BONE_INDEX, rig = s.rig, iF = I['foot' + side], iT = I['toe' + side];
+  const angle = legJointAngles(s, side).find((j) => j.name === 'ankle')!.angle;
+  const over = angle > RANGES.ankle.max ? angle - RANGES.ankle.max : angle < RANGES.ankle.min ? angle - RANGES.ankle.min : 0;
+  if (!over) return;
+  _fwd.set(0, rig.rest['toe' + side][1] - rig.rest['foot' + side][1], rig.rest['toe' + side][2] - rig.rest['foot' + side][2]).normalize().applyQuaternion(s.quat[iF]);
+  _up3.subVectors(s.pos[I['shin' + side]], s.pos[iF]).normalize();
+  _axis.crossVectors(_up3, _fwd);
+  if (_axis.lengthSq() < 1e-8) return;
+  _aq.setFromAxisAngle(_axis.normalize(), over * DEG);
+  s.quat[iF].premultiply(_aq);
+  s.quat[iT].premultiply(_aq);
+  s.pos[iT].sub(s.pos[iF]).applyQuaternion(_aq).add(s.pos[iF]);
 }

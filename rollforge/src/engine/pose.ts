@@ -5,6 +5,7 @@
 // feet stay planted while everything else moves.
 import { Quaternion, Vector3, Matrix4, Euler, MathUtils } from 'three';
 import { ANCHORS, BONES, BONE_INDEX, SIDES, mirrorName, palmNormal, thumbDir, type Rig, type Side, type V3 } from './skeleton';
+import { RANGES, forearmFor, limitHand, minReach } from './anatomy';
 
 export type AthleteId = 'A' | 'B';
 export type HandShape = 'open' | 'relaxed' | 'grip' | 'fist' | 'hook' | 'flat';
@@ -39,6 +40,8 @@ export interface ArmPose {
   under?: 'armL' | 'armR';
   /** set while blending into or out of `under`: the hand slides straight in and out instead of swinging round */
   threading?: boolean;
+  /** this arm lies on the mat under the partner's weight: the planner keeps it where it is authored and moves everything else round it */
+  pinned?: boolean;
 }
 export interface LegPose {
   t: Target;
@@ -50,6 +53,8 @@ export interface LegPose {
   foot?: FootMode;
   /** extra foot [pitch (point+), yaw (toe-out+)] degrees */
   footRot?: [number, number];
+  /** this leg is the base: the planner leaves its knee where it is authored, even against the partner's body */
+  pinned?: boolean;
 }
 export interface AthletePose {
   /** r = yaw, pitch, roll (deg). spin = extra roll about the body's long axis (deg) — e.g. supine + spin 90 = lying on the left side. */
@@ -248,7 +253,7 @@ export function heldAxis(t: Target & { b?: Target; w?: number }, s: SolvedAthlet
   const bone = ANCHORS[anchor]?.bone ?? anchor, next = LIMB_END[bone.slice(0, -1)], o = who === 'self' ? s : opp;
   return next ? new Vector3().subVectors(o.pos[BONE_INDEX[next + bone.slice(-1)]], o.pos[BONE_INDEX[bone]]).normalize() : null;
 }
-function towardHeld(t: Target & { b?: Target; w?: number }, s: SolvedAthlete, opp: SolvedAthlete, palm: Vector3): Vector3 | null {
+export function towardHeld(t: Target & { b?: Target; w?: number }, s: SolvedAthlete, opp: SolvedAthlete, palm: Vector3): Vector3 | null {
   const at = t.b && (t.w ?? 0) >= 0.5 ? t.b : t;
   const [who, anchor] = (at.a ?? 'world').split(':');
   if (!anchor) return null;
@@ -309,6 +314,12 @@ export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
   } else pole.set(sg * 0.55, -0.75, -0.4).applyQuaternion(chest);
   const l2 = rig.len.forearm + palmLen * (1 - (ctl?.flat ?? (flat ? 1 : 0)));
   const end = new Vector3();
+  // an elbow folds only so far: a hand asked for closer to the shoulder than that stays further out
+  const near = minReach(rig.len.upperArm, l2, RANGES.elbow.max);
+  if (_T.distanceTo(_S) < near) {
+    _d1.subVectors(_T, _S);
+    _T.copy(_S).addScaledVector(_d1.lengthSq() > 1e-8 ? _d1.normalize() : pole.clone().negate().normalize(), near);
+  }
   const err = twoBone(_S, _T, rig.len.upperArm, l2, pole, _mid, end, _hinge);
   if (issues && err > 0.03) issues.push({ athlete: who, kind: 'reach', part: 'arm' + side, amount: err, message: `${side === 'L' ? 'Left' : 'Right'} hand cannot reach its target (${(err * 100).toFixed(0)} cm short)` });
 
@@ -341,21 +352,17 @@ export function solveArm(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
         const cur = n0.clone().applyQuaternion(hq);
         cur.addScaledVector(_d1, -cur.dot(_d1)).normalize();
         twist = Math.atan2(new Vector3().crossVectors(cur, want).dot(_d1), cur.dot(want));
-        twist = MathUtils.clamp(twist, -150 * DEG, 150 * DEG);
       }
     }
     const w = arm.wrist ?? [0, 0, 0];
     twist += w[2] * DEG;
-    if (twist) {
-      // share the twist between forearm and hand so the wrist does not candy-wrap
-      _q.setFromAxisAngle(_a, twist * 0.5);
-      s.quat[iF].multiply(_q);
-      _q.setFromAxisAngle(_a, twist);
-      hq.multiply(_q);
-    }
+    if (twist) hq.multiply(_q.setFromAxisAngle(_a, twist));
     if (w[0]) hq.multiply(_q.setFromAxisAngle(Z, -sg * w[0] * DEG));
     if (w[1]) hq.multiply(_q.setFromAxisAngle(n0, w[1] * DEG));
   }
+  // forearm and wrist as far as they go, the turn shared between them so the skin does not wring
+  const turned = limitHand(rig, side, s.quat[iU], _d1, hq);
+  forearmFor(rig, side, s.quat[iU], _d1, turned.pronation, s.quat[iF]);
   // fingers
   const curl = HAND_CURL[shape];
   const cAxis = new Vector3(0, 0, -sg);
@@ -395,6 +402,8 @@ export function solveLeg(side: Side, pose: AthletePose, s: SolvedAthlete, opp: S
     if (!leg.poleWorld) pole.applyQuaternion(pelvis);
   } else pole.set(sg * 0.22, 0.1, 1).applyQuaternion(pelvis);
   const end = new Vector3();
+  const near = minReach(rig.len.thigh, rig.len.shin, RANGES.knee.max);
+  if (_T.distanceTo(_S) < near) _T.sub(_S).setLength(near).add(_S);
   const err = twoBone(_S, _T, rig.len.thigh, rig.len.shin, pole, _mid, end, _hinge);
   if (issues && err > 0.03) issues.push({ athlete: who, kind: 'reach', part: 'leg' + side, amount: err, message: `${side === 'L' ? 'Left' : 'Right'} foot cannot reach its target (${(err * 100).toFixed(0)} cm short)` });
   const r = rig.rest;
@@ -525,6 +534,7 @@ function blendArm(a: ArmPose, b: ArmPose, t: number, side: Side): ArmPose {
     wrist: a.wrist || b.wrist ? optV(a.wrist, b.wrist, t, [0, 0, 0]) : undefined,
     dir: a.dir && b.dir ? lerpV(a.dir, b.dir, t) : t < 0.5 ? a.dir : b.dir,
     under: t < 0.5 ? a.under : b.under,
+    ...(a.pinned && b.pinned && { pinned: true }),
     ...((a.under || b.under) && { threading: true }),
   };
 }
@@ -538,6 +548,7 @@ function blendLeg(a: LegPose, b: LegPose, t: number, side: Side): LegPose {
     pole: a.pole || b.pole ? (sameSpace ? optV(a.pole, b.pole, t, defPole) : t < 0.5 ? a.pole : b.pole) : undefined,
     poleWorld: sameSpace ? a.poleWorld : t < 0.5 ? a.poleWorld : b.poleWorld,
     foot: t < 0.5 ? a.foot : b.foot,
+    ...(a.pinned && b.pinned && { pinned: true }),
     footRot: a.footRot || b.footRot ? [lerp(a.footRot?.[0] ?? 0, b.footRot?.[0] ?? 0, t), lerp(a.footRot?.[1] ?? 0, b.footRot?.[1] ?? 0, t)] : undefined,
   };
 }

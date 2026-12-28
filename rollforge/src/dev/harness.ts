@@ -5,14 +5,14 @@
 import { Vector3 } from 'three';
 import { Stage } from '../engine/stage';
 import { ALL_DEMOS, AVATAR_IDLE } from '../demos';
-import { stepAt, type CameraPreset } from '../engine/demo';
+import { stepAt, type CameraPreset, type TechniqueDemo } from '../engine/demo';
 import { focusView } from '../engine/framing';
 import { LOOK_A, LOOK_B } from '../engine/looks';
 import { MOTION_LIMITS } from '../engine/validate';
 import type { EnvironmentId } from '../engine/environments';
 import { Diagnostics, LAYERS, type Layer } from './diagnostics';
 
-export type View = CameraPreset | 'diag' | 'diag2' | 'attacker' | 'defender' | 'grip';
+export type View = CameraPreset | 'diag' | 'diag2' | 'attacker' | 'defender' | 'grip' | `dir:${string}`;
 
 const q = new URLSearchParams(location.search);
 const host = document.getElementById('stage')!;
@@ -47,7 +47,15 @@ function setView(view: View) {
     stage.setCameraPose([2 * target.x - pos.x, pos.y, pos.z], target.toArray() as [number, number, number]);
     return;
   }
-  stage.setCamera(view === 'diag' ? 'iso' : view === 'attacker' ? 'povA' : view === 'defender' ? 'povB' : view, false);
+  if (view.startsWith('dir:')) {
+    // any direction: `dir:-0.6,0.7,-0.3` looks at the hands of the step from there
+    const dir = new Vector3(...(view.slice(4).split(',').map(Number) as [number, number, number])).normalize();
+    const at = focusPoints().reduce((a, p) => a.add(p), new Vector3()).divideScalar(focusPoints().length);
+    stage.controls.minDistance = 0.3;
+    stage.setCameraPose(at.clone().addScaledVector(dir, Number(q.get('dist') ?? 1.6)).toArray() as [number, number, number], at.toArray() as [number, number, number]);
+    return;
+  }
+  stage.setCamera(view === 'diag' ? 'iso' : view === 'attacker' ? 'povA' : view === 'defender' ? 'povB' : (view as CameraPreset), false);
 }
 
 const api = {
@@ -55,9 +63,10 @@ const api = {
   diagnostics,
   demos: ALL_DEMOS,
   ready: stage.ready,
-  async show(id: string, t = 0, cam: View = 'iso', mirror = false) {
+  /** `id` of a demo, or a demo object (a pose being fitted, not yet in the app) */
+  async show(id: string | TechniqueDemo, t = 0, cam: View = 'iso', mirror = false) {
     await stage.ready;
-    const d = [...ALL_DEMOS, AVATAR_IDLE].find((x) => x.id === id)!;
+    const d = typeof id === 'string' ? [...ALL_DEMOS, AVATAR_IDLE].find((x) => x.id === id)! : id;
     if (stage.demo !== d) stage.loadDemo(d, { camera: false });
     stage.mirror = mirror;
     await stage.plan();

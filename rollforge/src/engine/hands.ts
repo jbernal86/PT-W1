@@ -6,16 +6,16 @@ import { Quaternion, Vector3 } from 'three';
 import { ANCHORS, BONES, BONE_INDEX, PARENT, SIDES, palmNormal, thumbDir, type Side } from './skeleton';
 import { heldAxis, twoBone, type ArmPose, type AthleteId, type HandShape, type PairPose, type SolvedAthlete, type Target } from './pose';
 import { PosedSurface, handPoints, ownArm, type HandPoint, type Surface } from './surface';
+import { anatomizeArm, limitHand } from './anatomy';
 
 const DEG = Math.PI / 180;
+const _sq = new Quaternion();
 /** cloth and skin give this much under a resting palm / fingertip, metres */
 const SOFT = 0.005;
 /** hands within this reach of the surface they are meant to hold are drawn onto it */
 const PULL = 0.05;
 /** a hand is settled where it was planned, not somewhere else: most it may move, metres */
 const MOVE = 0.065;
-/** how far a wrist bends from the line of the forearm */
-const WRIST = 78 * DEG;
 
 /** and how far it is turned toward the thumb or the little finger to close across a limb, per pass */
 const ACROSS = 40 * DEG;
@@ -178,7 +178,7 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
   const home = new Map(jobs.map(({ t, side }) => [t.id + side, t.s.map((s) => s.pos[BONE_INDEX['hand' + side]].clone())]));
   // one hand at one frame: turn it to what it holds, rest it there, and push it out of everything else. W and Q in and out.
   const settle = ({ t, k, side }: Job, hand: Hand, i: number, W: Vector3, Q: Quaternion, curl: Curl, rest: boolean, steps: number) => {
-    const arm = poses[i][t.id][('arm' + side) as 'armL'], hold = holding(arm), held = heldBody(arm), forearm = t.s[i].quat[BONE_INDEX['forearm' + side]];
+    const arm = poses[i][t.id][('arm' + side) as 'armL'], hold = holding(arm), held = heldBody(arm);
     const cloth = arm.hand === 'fist' ? 0.02 : 0, at0 = home.get(t.id + side)![i];
     const on = 'b' in arm.t ? '' : (arm.t.a ?? '').split(':')[1] ?? '';
     hand.onArm = ARM(ANCHORS[on]?.bone ?? on);
@@ -207,7 +207,7 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
               Q.premultiply(_q2.setFromAxisAngle(_n, Math.min(Math.max(turn, -ACROSS), ACROSS) * 0.5 * hold));
             }
           }
-          limitWrist(Q, forearm, hand.dir);
+          limitWrist(t.s[i], side, W, Q);
           _w.sub(_a.copy(hand.dir).multiplyScalar(0.06 * hand.rig.s).applyQuaternion(Q));
           W.copy(_w);
           hand.place(W, Q, curl);
@@ -263,7 +263,6 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
     const done = new Map<number, [Vector3, Quaternion]>();
     for (const r of runs.get(t.id + side)!) {
       const base = (i: number) => (r.who === 'self' ? t : tracks[1 - k]).s[i];
-      const forearm = BONE_INDEX['forearm' + side];
       const shape = poses[r.from][t.id][('arm' + side) as 'armL'].hand, closed = shape === 'grip' || shape === 'fist';
       hand.onArm = ARM(BONES[r.bone]);
       type Grip = { at: number; p: Vector3; q: Quaternion; curl: Curl };
@@ -276,8 +275,8 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
       const strain = (i: number, w: Vector3, q: Quaternion, curl: Curl) => {
         load(hand, k, i);
         hand.place(w, q, curl);
-        const deep = Math.max(0, hand.deepest(hand.pts, 0.01).depth - 0.006), bend = _d0.copy(hand.dir).applyQuaternion(q).angleTo(_d1.copy(hand.dir).applyQuaternion(t.s[i].quat[forearm]));
-        return deep * deep * 4000 + w.distanceToSquared(home.get(t.id + side)![i]) * 40 + Math.max(0, bend - WRIST) ** 2 + (closed ? Math.max(0, astray(w, q) - 60 * DEG) ** 2 * 0.5 : 0);
+        const deep = Math.max(0, hand.deepest(hand.pts, 0.01).depth - 0.006), past = limitWrist(t.s[i], side, w, _sq.copy(q)) * DEG;
+        return deep * deep * 4000 + w.distanceToSquared(home.get(t.id + side)![i]) * 40 + past * past * 3 + (closed ? Math.max(0, astray(w, q) - 60 * DEG) ** 2 * 0.5 : 0);
       };
       /** how far the palm looks away from what it holds, radians */
       const astray = (w: Vector3, q: Quaternion) => {
@@ -334,7 +333,7 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
         if (g < 0) g = grips.length;
         const lo = grips[Math.max(0, g - 1)], hi = grips[Math.min(grips.length - 1, g)], f = lo === hi ? 0 : (i - lo.at) / (hi.at - lo.at), e = f * f * (3 - 2 * f);
         placed(i, _g.copy(lo.p).lerp(hi.p, e), _gq.copy(lo.q).slerp(hi.q, e), w, q);
-        limitWrist(q, t.s[i].quat[forearm], hand.dir);
+        limitWrist(t.s[i], side, w, q);
         return e < 0.5 ? lo.curl : hi.curl;
       };
       const rate = (grips: Grip[]) => {
@@ -382,6 +381,8 @@ export function settleHands(tracks: HandTrack[], poses: PairPose[], dt: number, 
     }
     // the forearm carries half of the hand's turn, and takes its time where that half changes sides
     smooth(turns, 0.09, dt).forEach(([a], i) => t.s[i].quat[BONE_INDEX['forearm' + side]].multiply(_q.setFromAxisAngle(hand.dir, a)));
+    // whatever the fitting asked of the arm, it ends up as one a body has; the fingers are fitted to that
+    anatomizeArm(t.s, side, dt);
     const rows: number[][] = [];
     for (let i = 0; i < n; i++) { load(hand, k, i); hand.read(t.s[i], W, Q); rows.push(fit(job, hand, i, W, Q, rows.at(-1) as Curl | undefined)); }
     smooth(rows, 0.045, dt).forEach((c, i) => { hand.read(t.s[i], W, Q); hand.place(W, Q, c as Curl); hand.write(t.s[i]); });
@@ -420,11 +421,10 @@ function thumbFit(h: Hand, w: Vector3, q: Quaternion, c: Curl, pts: HandPoint[],
   return best;
 }
 
-function limitWrist(q: Quaternion, forearm: Quaternion, dir: Vector3) {
-  _d0.copy(dir).applyQuaternion(forearm);
-  _d1.copy(dir).applyQuaternion(q);
-  const a = _d0.angleTo(_d1);
-  if (a > WRIST) q.premultiply(_q2.setFromUnitVectors(_d1, _d0.lerpVectors(_d1, _d0, Math.min(1, (a - WRIST) / a)).normalize()));
+/** Keep the hand one this arm can make: elbow where it is, wrist at w. Returns how many degrees had to be taken off. */
+function limitWrist(s: SolvedAthlete, side: Side, w: Vector3, q: Quaternion): number {
+  _d0.subVectors(w, s.pos[BONE_INDEX['forearm' + side]]).normalize();
+  return limitHand(s.rig, side, s.quat[BONE_INDEX['upperArm' + side]], _d0, q).over;
 }
 
 /** Bend the arm so that the wrist arrives at w (as far as it reaches; w is set to where it got). Returns how far the hand turned about the arm. */

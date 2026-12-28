@@ -8,14 +8,15 @@ import { closestSegSeg, closestSegSegN, overUnder, newCapsules, pairOverlaps, up
 import { PosedSurface, buildSurface, handPoints, ownArm, pointAt } from './surface';
 import { holding } from './hands';
 import { HIP_LIMIT, hipRotation, sampleClip, type MotionClip } from './motion';
+import { attachment, excess, forearmWring, jointAngles, rangeOf } from './anatomy';
 
-export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'spin' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order' | 'sink' | 'empty' | 'back' | 'hover' | 'pierce';
+export type MotionIssueKind = 'overlap' | 'ground' | 'snap' | 'spin' | 'joint' | 'slide' | 'grip' | 'through' | 'self' | 'poke' | 'hold' | 'order' | 'sink' | 'empty' | 'back' | 'hover' | 'pierce' | 'anatomy' | 'wring' | 'detach' | 'skate';
 export interface MotionIssue {
   kind: MotionIssueKind;
   who: 'A' | 'B';
   part: string;
   t: number;
-  /** metres, m/s² or degrees depending on kind */
+  /** metres, m/s, m/s² or degrees depending on kind (anatomy: degrees past the joint's comfortable range) */
   amount: number;
   /** overlap only: depth as a share of the two radii */
   ratio?: number;
@@ -84,7 +85,7 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
   const v = new Vector3(), w = new Vector3(), h = new Vector3(), q = new Quaternion();
   // the bodies as drawn, cloth included: hands and fingers are small enough to vanish in it without two capsules ever meeting
   const skins = { A: new PosedSurface(buildSurface(o.bodyA ?? DEFAULT_BODY)), B: new PosedSurface(buildSurface(o.bodyB ?? DEFAULT_BODY)) };
-  const hands = (['A', 'B'] as const).flatMap((who) => d.solo && who === 'B' ? [] : SIDES.map((side) => ({ who, side, pts: handPoints(skins[who].surface.rig, side), skip: ownArm(side), idle: 0, gap: 9, turned: 0 })));
+  const hands = (['A', 'B'] as const).flatMap((who) => d.solo && who === 'B' ? [] : SIDES.map((side) => ({ who, side, pts: handPoints(skins[who].surface.rig, side), skip: ownArm(side), idle: 0, gap: 9, turned: 0, key: '', local: new Vector3() })));
   for (let f = 0; f < n; f++) {
     const t = Math.min(f * dt, duration);
     sample(t, A, B);
@@ -151,6 +152,20 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
         if (k.turned > 0.3) note({ kind: 'back', who: k.who, part: 'hand' + k.side, t, amount: off });
       } else k.turned = 0;
     }
+    // a closed hand stays where it took hold: seen from the bone it holds, it must not travel
+    for (const k of hands) {
+      const me = k.who === 'A' ? A : B, other = k.who === 'A' ? B : A, arm = pose[k.who][k.side === 'L' ? 'armL' : 'armR'];
+      const [whose, name] = (arm.t.a ?? '').split(':');
+      const bone = name && (ANCHORS[name]?.bone ?? name);
+      const key = (arm.hand === 'grip' || arm.hand === 'fist') && holding(arm) >= 1 && !('b' in arm.t) && bone && BONE_INDEX[bone] !== undefined ? `${arm.t.a}|${arm.t.p.map((x) => x.toFixed(3))}` : '';
+      if (key) {
+        const held = whose === 'self' ? me : other, I = BONE_INDEX[bone!];
+        v.lerpVectors(me.pos[BONE_INDEX['hand' + k.side]], me.pos[BONE_INDEX['fingerA' + k.side]], 0.8).sub(held.pos[I]).applyQuaternion(q.copy(held.quat[I]).invert());
+        if (k.key === key) note({ kind: 'skate', who: k.who, part: 'hand' + k.side, t, amount: v.distanceTo(k.local) / dt });
+        k.local.copy(v);
+      }
+      k.key = key;
+    }
     for (const h of o.holds ?? []) if (t >= h.from - 1e-6 && t <= h.to + 1e-6) {
       const mine = (h.who === 'A' ? ca : cb).find((c) => c.part === h.part)!;
       if (h.on.includes(':')) {
@@ -169,6 +184,13 @@ export function checkMotion(d: TechniqueDemo, duration: number, sample: Sampler,
     for (const [k, s, other] of [[0, A, B], [1, B, A]] as const) {
       const who = k ? 'B' : 'A';
       if (k && d.solo) continue;
+      // what a person would call broken: a joint past what a body can do, a wrung forearm, a part that came off
+      for (const j of jointAngles(s)) {
+        const over = excess(rangeOf(j.joint), j.angle);
+        if (over > 0.5) note({ kind: 'anatomy', who, part: j.joint, t, amount: over });
+      }
+      for (const side of SIDES) note({ kind: 'wring', who, part: 'forearm' + side, t, amount: forearmWring(s, side) });
+      for (const a of attachment(s)) if (a.gap > 0.002 || a.stretch > 0.002) note({ kind: 'detach', who, part: a.bone, t, amount: Math.max(a.gap, a.stretch) });
       const row = JOINTS.map((j) => s.pos[BONE_INDEX[j]].clone());
       hist[k].push(row);
       const H = hist[k];

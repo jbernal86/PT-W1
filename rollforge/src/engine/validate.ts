@@ -4,17 +4,22 @@
 import { DEFAULT_BODY, type BodyParams } from './skeleton';
 import { demoDuration, type TechniqueDemo } from './demo';
 import { bakeDemo, type MotionClip } from './motion';
+import { rangeOf } from './anatomy';
 import { checkMotion, clipSampler, type HoldSpec, type MotionIssueKind } from './motionCheck';
 
 export interface DemoWarning {
   severity: 'error' | 'warn' | 'info';
-  kind: 'reach' | 'timing' | 'structure' | MotionIssueKind;
+  kind: 'reach' | 'timing' | 'structure' | Exclude<MotionIssueKind, keyof typeof SHOWN_AS>;
   t?: number;
   who?: 'A' | 'B';
   part?: string;
   amount?: number;
   message: string;
 }
+
+/** the editor's panel groups warnings by kind: a broken joint, twist or attachment is shown as a joint fault, a skating grip as sliding */
+const SHOWN_AS = { anatomy: 'joint', wring: 'joint', detach: 'joint', skate: 'slide' } as const;
+const shownAs = (k: MotionIssueKind): Exclude<MotionIssueKind, keyof typeof SHOWN_AS> => (SHOWN_AS as Partial<Record<MotionIssueKind, 'joint' | 'slide'>>)[k] ?? (k as Exclude<MotionIssueKind, keyof typeof SHOWN_AS>);
 
 export interface ValidateOptions {
   bodyA?: BodyParams;
@@ -31,11 +36,14 @@ export interface ValidateOptions {
  * Through: a limb came out on the other side of a limb. Self: metres an athlete is inside their own body. Poke: metres fingers are inside a head. Hold: metres off a contact the move needs. Order: above a limb it has to go under.
  * Sink: metres a hand or finger is inside a body or its clothes as drawn. Empty: metres between a closed hand and whatever it should hold. Back: degrees the palm looks away from what it holds. Hover: metres a foot that should stand is off the mat.
  * Pierce: metres the middle of an arm or leg is inside the partner as drawn.
+ * Anatomy: degrees a joint is past its comfortable range (anatomy.ts; past that range's hard margin it is an error).
+ * Wring: degrees the forearm skin is twisted against the hand. Detach: metres a part has come off. Skate: m/s a closed hand travels over what it holds.
  */
 export const MOTION_LIMITS: Record<MotionIssueKind, [number, number]> = {
   overlap: [0.05, 0.085], ground: [0.015, 0.035], snap: [70, 120], spin: [900, 1500], joint: [0, 1e9], slide: [0.35, 0.6], grip: [0.07, 0.13],
   through: [0.5, 0.5], self: [0.05, 0.085], poke: [0.035, 0.055], hold: [0.02, 0.045], order: [0, 0],
   sink: [0.028, 0.04], empty: [0.015, 0.03], back: [80, 110], hover: [0.035, 0.07], pierce: [0.01, 0.025],
+  anatomy: [1, 1e9], wring: [25, 45], detach: [0.008, 0.015], skate: [0.25, 0.5],
 };
 /** joints report only past their comfortable limit; these are the hard stops, degrees */
 const JOINT_STOP: [RegExp, number][] = [[/^knee/, 165], [/^elbow/, 165], [/^hipOut/, 100], [/^hipIn/, 65], [/^hipBack/, 55]];
@@ -67,14 +75,21 @@ export function validateStructure(d: TechniqueDemo): DemoWarning[] {
   return out;
 }
 
+const JOINT_NAMES: Record<string, string> = {
+  elbow: 'elbow (bent the wrong way or too far)', elbowSide: 'elbow (bent sideways)', knee: 'knee (bent the wrong way or too far)', kneeSide: 'knee (bent sideways)',
+  shoulderRot: 'upper arm (rolled in the shoulder)', shoulderExt: 'shoulder (arm too far behind)', pronation: 'forearm (turned)', wristFlex: 'wrist (bent)', wristDev: 'wrist (bent sideways)',
+  hipExt: 'hip (leg too far back)', hipFlex: 'hip (folded)', hipAbd: 'hip (spread)', ankle: 'ankle', spineFlex: 'back (bent)', spineSide: 'back (side bent)', spineTwist: 'back (twisted)',
+  neckFlex: 'neck (bent)', neckSide: 'neck (side bent)', neckTwist: 'neck (turned)',
+};
+const jointName = (p: string) => `${/L$/.test(p) ? 'left ' : /R$/.test(p) ? 'right ' : ''}${JOINT_NAMES[p.replace(/[LR]$/, '')] ?? p}`;
 const cm = (m: number) => (m * 100).toFixed(0);
 const name = (p: string) => PART_LABEL[p] ?? p.replace(/([LR])$/, (x) => (x === 'L' ? ' (left)' : ' (right)'));
 
 /** Mechanical checks on a planned clip of this demo. */
 export function validateMotion(d: TechniqueDemo, clip: MotionClip, o: ValidateOptions = {}): DemoWarning[] {
   const worst = new Map<string, DemoWarning>();
-  const note = (w: DemoWarning) => {
-    const k = `${w.kind}:${w.who}:${w.part}`, prev = worst.get(k);
+  const note = (w: DemoWarning, of: string = w.kind) => {
+    const k = `${of}:${w.who}:${w.part}`, prev = worst.get(k);
     if (!prev || (w.amount ?? 0) > (prev.amount ?? 0)) worst.set(k, w);
   };
   for (const { t, issue } of clip.issues) {
@@ -85,14 +100,18 @@ export function validateMotion(d: TechniqueDemo, clip: MotionClip, o: ValidateOp
   for (const i of checkMotion(d, clip.duration, clipSampler(clip), o)) {
     const [warn, error] = MOTION_LIMITS[i.kind];
     if (i.amount < warn) continue;
-    const stop = i.kind === 'joint' ? JOINT_STOP.find(([r]) => r.test(i.part))?.[1] ?? 180 : error;
+    const stop = i.kind === 'joint' ? JOINT_STOP.find(([r]) => r.test(i.part))?.[1] ?? 180 : i.kind === 'anatomy' ? rangeOf(i.part).hard : error;
     const at = `at ${i.t.toFixed(1)} s`;
     const [a, b] = i.part.split('/');
     note({
-      severity: i.amount >= stop ? 'error' : 'warn', kind: i.kind, t: i.t, who: i.who, part: i.part, amount: i.amount,
+      severity: i.amount >= stop ? 'error' : 'warn', kind: shownAs(i.kind), t: i.t, who: i.who, part: i.part, amount: i.amount,
       message: {
         overlap: `A ${name(a)} is ${cm(i.amount)} cm inside B ${name(b ?? '')} ${at}.`,
         ground: `${i.who} ${name(i.part)} is ${cm(i.amount)} cm below the mat ${at}.`,
+        anatomy: `${i.who} ${jointName(i.part)} is ${i.amount.toFixed(0)}° past what the joint can do ${at}.`,
+        wring: `${i.who} ${name(i.part)} is wrung ${i.amount.toFixed(0)}° against the hand ${at}.`,
+        detach: `${i.who} ${name(i.part)} has come ${cm(i.amount)} cm off the body ${at}.`,
+        skate: `${i.who} ${name(i.part)} slides over what it holds at ${i.amount.toFixed(1)} m/s ${at}.`,
         back: `${i.who} ${name(i.part)} holds on with its back: the palm looks ${Math.round(i.amount)}° away from what it holds ${at}.`,
         spin: `${i.who} ${name(i.part)} spins round at ${Math.round(i.amount)}° a second ${at}.`,
         snap: `${i.who} ${name(i.part)} jerks ${at}. Give it more time or a key in between.`,
@@ -109,7 +128,7 @@ export function validateMotion(d: TechniqueDemo, clip: MotionClip, o: ValidateOp
         hover: `${i.who} ${name(i.part)} should be on the mat but is ${cm(i.amount)} cm above it ${at}.`,
         grip: `${i.who} ${name(i.part)} is ${cm(i.amount)} cm off its grip ${at}.`,
       }[i.kind],
-    });
+    }, i.kind);
   }
   return [...worst.values()].sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
 }
