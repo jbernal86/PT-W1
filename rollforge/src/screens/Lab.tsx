@@ -10,6 +10,7 @@ import type { TechniqueDemo } from '../engine/demo';
 import { techniqueById } from '../data/techniques';
 import { cameFrom, href, nav } from '../app/router';
 import { useImmersive } from '../app/store';
+import { FavoriteButton } from '../ui/FavoriteButton';
 import { SceneControls } from '../ui/SceneControls';
 import { DemoPlayer, webglAvailable } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
@@ -112,7 +113,7 @@ export function Lab({ demoId }: { demoId?: string }) {
     <DemoPlayer key={demo.id + (swap ? ':s' : '')} fit demo={demo} lookA={a} lookB={b} environment={profile?.environment} quality={profile?.quality} autoplay={demo.kind !== 'position' && !profile?.reduceMotion} mirror={profile?.dominantSide === 'left'}
       mistakes={t?.commonMistakes}
       header={study ? (options) => (
-        <PageHeader compact title={name} back={{ label: from.label, to: from.to }} actions={<>{options}</>}
+        <PageHeader compact title={name} back={{ label: from.label, to: from.to }} actions={<>{t && <FavoriteButton id={t.id} />}{options}</>}
           pick={{ label: `3D Lab: ${name}. Choose another demonstration`, onClick: () => setPicking(true) }} />
       ) : undefined}
       scene={study ? (close) => (

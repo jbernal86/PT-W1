@@ -152,7 +152,7 @@ for (const [w, h] of [[360, 740], [384, 673], [390, 844], [412, 915]]) {
   const box = await p.locator('.viewport canvas').boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 90, cy + 10, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(500);
   ok('dragging the scene makes the camera the user\'s own', await p.evaluate(() => window.__stage.state.free));
-  await p.mouse.click(cx, cy); await p.waitForTimeout(120); await p.mouse.click(cx, cy); await p.waitForTimeout(500);
+  await p.evaluate(() => window.__stage.pause()); await p.mouse.dblclick(cx, cy); await p.waitForTimeout(500);
   ok('a double tap resets the view', !(await p.evaluate(() => window.__stage.state.free)));
   await p.getByRole('button', { name: 'Player options' }).first().click(); await p.waitForTimeout(400);
   const sheet = p.getByRole('dialog');

@@ -14,11 +14,12 @@ import { useImmersive, useUI } from '../app/store';
 import { CURRICULUM } from '../data/curriculum';
 import { isYouth, suggestGate } from '../logic/youth';
 import { DemoPlayer, webglAvailable } from '../ui/StageView';
+import { FavoriteButton } from '../ui/FavoriteButton';
 import { SceneControls } from '../ui/SceneControls';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
 import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, arrowKeys, fmtDate, relDay, reviewDue, useMedia, useSave } from '../ui/kit';
-import { IBookmark, ICheck, IChevron, IInfo, IPlus, IShield, IStar, IWarn } from '../ui/icons';
+import { IBookmark, ICheck, IChevron, IInfo, IPlus, IShield, IWarn } from '../ui/icons';
 
 const STATES: Proficiency[] = [...PROFICIENCY_ORDER, 'needs-review'];
 
@@ -115,11 +116,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const note = progress?.note ?? '';
   const nLinked = (t.prerequisites?.length ?? 0) + (t.followUps?.length ?? 0) + (t.counters?.length ?? 0);
 
-  const favourite = (
-    <button type="button" className="icon-btn" aria-pressed={!!progress?.favourite} aria-label={progress?.favourite ? 'Remove from favorites' : 'Add to favorites'} onClick={() => save(() => patchProgress(id, { favourite: !progress?.favourite }))}>
-      <IStar style={{ color: progress?.favourite ? 'var(--text)' : undefined, fill: progress?.favourite ? 'currentColor' : 'none' }} />
-    </button>
-  );
+  const favourite = <FavoriteButton id={id} />;
   const kitNote = attireMismatch && <p className="tiny dim">Made for {attireForDemo === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default {attireForDemo === 'gi' ? 'gi' : 'no-gi'} kit.</p>;
   const player = demo ? (
     <>
