@@ -96,3 +96,62 @@ describe('unusedSentences', () => {
     expect(unusedSentences('', TECHNIQUES)).toEqual([]);
   });
 });
+
+// Found by the release review: a sentence saying nothing happened was logged as a tap, and ordinary ways of
+// giving rounds and time lost or swapped the numbers.
+describe('parseLog: "nobody" is a no', () => {
+  it.each([
+    'nobody submitted me',
+    'no one tapped me',
+    'Nobody tapped me today.',
+    'i tapped nobody',
+    'I submitted no one',
+    'nobody tapped me and I tapped nobody',
+    'no one was able to tap me',
+    'nobody could submit me',
+    'none of them tapped me',
+  ])('%s counts no submission either way', (text) => {
+    const r = p(text);
+    expect(r.patch.subsAgainst).toBeUndefined();
+    expect(r.patch.subsFor).toBeUndefined();
+  });
+
+  it('records no outcome for a technique nobody managed', () => {
+    const r = p('nobody caught me with a triangle choke');
+    expect(r.patch.techniques).toBeUndefined();
+    expect(r.patch.subsAgainst).toBeUndefined();
+  });
+
+  it('does not credit me with an escape when nobody escaped', () => {
+    expect(p('nobody escaped my mount').patch.positionOutcomes).toBeUndefined();
+  });
+
+  it('still counts the tap in the next clause', () => {
+    expect(p('nobody passed my guard but I got caught in an armbar').patch.subsAgainst).toBe(1);
+    expect(p('no one tapped me yesterday, today I tapped to a kimura').patch.subsAgainst).toBe(1);
+  });
+});
+
+describe('parseLog: rounds and time in ordinary words', () => {
+  it.each([
+    ['gi class 90 minutes, 5 rounds', 90, 5],
+    ['90 minutes 5 rounds', 90, 5],
+    ['rolled 5 rounds of 5 minutes', undefined, 5],
+    ['6 rounds of 6 min', undefined, 6],
+    ['5 rounds 5 minutes each', undefined, 5],
+    ['did 5x5 min rounds', undefined, 5],
+    ['six 5 minute rounds', undefined, 6],
+    ['6 five-minute rounds', undefined, 6],
+    ['1 hour class, 4 rounds of 5 minutes', 60, 4],
+    ['rolled 5 rounds. 90 minutes total', 90, 5],
+    ['Hour and a half no-gi open mat', 90, undefined],
+    ['one and a half hours of open mat', 90, undefined],
+    ['rolled 5 minute rounds', undefined, undefined],
+    ['rolled 5rounds', undefined, 5],
+    ['10 rounds for 60 minutes', 60, 10],
+  ])('%s', (text, mins, rounds) => {
+    const r = p(text as string);
+    expect(r.patch.durationMin).toBe(mins);
+    expect(r.patch.rounds).toBe(rounds);
+  });
+});

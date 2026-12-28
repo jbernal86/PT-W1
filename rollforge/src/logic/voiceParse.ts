@@ -35,6 +35,8 @@ export interface ParsedLog {
 export const MAX_SESSION_MIN = 480;
 const MIN_SESSION_MIN = 5;
 const MAX_ROUNDS = 40;
+/** A figure in minutes straight after "rounds" up to this long is the length of one round. */
+const MAX_ROUND_MIN = 15;
 
 const NUM_WORDS: Record<string, number> = {
   zero: 0, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30,
@@ -249,7 +251,12 @@ const HOLD_ME = String.raw`(?:had|has|put|mounted|held|kept|keeps|pinned|trapped
 const PEOPLE = String.raw`(?:him|her|them|someone|somebody|everyone|people|(?:my|his|the|a|an|one|two|three|four|another|some|this|that|\d+)\s(?:\w+\s){0,2}?(?:partners?|opponents?|belts?|guys?|girls?|dudes?|kids?|people|person|friend|buddy|teammates?|wrestlers?|woman|man|women|men))`;
 const COUNT = String.raw`(?:once|twice|(?:\w+)\stimes|x\s?\d+|\d+\s?x)`;
 
+/** "nobody", as who did it or who it was done to: the sentence says the thing did not happen. */
+const NOBODY = String.raw`(?:nobody|no one|no body|none of (?:them|em|the (?:guys|girls)|my partners))`;
+
 const CUES: [Kind, RegExp][] = ([
+  ['none', String.raw`${NOBODY} ${ADV}(?:(?:could|can|was able to|managed to|got to|did|does|has|had) ${ADV})?(?:(?:got|get) ${ADV})?(?:${ME_VERB}|${DO_BASE}|escaped?|defended?|stopped|got out(?: of)?)(?: out)?(?: me(?: out)?)?`],
+  ['none', String.raw`(?:${ME_VERB}|got|get)(?: out)? ${NOBODY}`],
   ['intent', String.raw`(?:want(?:ed)? to|wanna|needs?(?: to| more)?|(?<!i )have to|has to|gotta|should|would (?:have|like|love)|(?:am|is|are|was) going to|gonna|plan(?:ning)? (?:to|on)|hop(?:e|ing) to|wish|next (?:time|class|week|session)|goal|if i|if he|if she|remember to|must|ask(?:ed)? (?:coach|about)|questions? about|tomorrow|how to (?:stop|avoid))`],
   // someone failed to do it to me
   ['fended-me', String.raw`(?:${NOT}|almost|nearly|tried to|trying to|failed to|unable to) ${ADV}(?:${ME_VERB}|get|sweep|pass|tap|take|choke|sub) me\b`],
@@ -582,6 +589,7 @@ export function parseLog(input: string, techniques: Technique[], now: Date = new
   let m: RegExpMatchArray | null = text.match(/\bhalf an hour\b/);
   let mins: number | null = null;
   if (m) { mins = 30; eat(m); }
+  else if ((m = text.match(new RegExp(String.raw`(?<!\b(?:${NUM}|half|half an) )\bhour and a half\b`)))) { mins = 90; eat(m); }
   else if ((m = text.match(new RegExp(String.raw`(?<![\d.])\b${NUM}\s*(?:and a half\s*)?(hours?|hrs?|h)(?:\b|(?=\d))`)))) {
     mins = toNum(m[1]) * 60;
     const rest = text.slice((m.index ?? 0) + m[0].length);
@@ -590,15 +598,20 @@ export function parseLog(input: string, techniques: Technique[], now: Date = new
     if (extra) mins += toNum(extra[1]);
     eat(m);
   }
-  else if ((m = text.match(new RegExp(String.raw`(?<![\d.])\b${NUM}\s*(?:minutes?|mins?)\b(?!\s*(?:rounds?|rest|rolls?))`)))) {
-    mins = toNum(m[1]);
-    eat(m);
+  else {
+    // "5 rounds of 5 minutes", "5x5 min", "5 minutes each": the length of a round, not of the session
+    const found = [...text.matchAll(new RegExp(String.raw`(?<![\d.])\b${NUM}\s*(?:minutes?|mins?)\b(?![\s-]*(?:rounds?|rest|rolls?|each)\b)`, 'g'))]
+      .find((x) => {
+        const before = text.slice(0, x.index);
+        return !/\d\s*x\s*$/.test(before) && !(toNum(x[1]) <= MAX_ROUND_MIN && /\b(?:rounds?|rolls?)(?: (?:of|at|each|for|x))?\s+$/.test(before));
+      });
+    if (found) { m = found; mins = toNum(found[1]); eat(found); }
   }
   // outside what the form accepts is a slip of the finger, not a session: leave the field alone
   if (mins !== null && mins >= MIN_SESSION_MIN && mins <= MAX_SESSION_MIN) { patch.durationMin = Math.round(mins); understood.push(`${patch.durationMin} minutes`); }
 
   // rounds
-  m = text.match(/\b(\d+)\s*x\s*\d+\s*(?:minutes?|mins?|m)\b/) ?? text.match(new RegExp(String.raw`(?<![\d.])\b${NUM}\s*(?:\w+\s){0,2}?(?:rounds?|rolls?)\b`));
+  m = text.match(/\b(\d+)\s*x\s*\d+\s*(?:minutes?|mins?|m)\b/) ?? text.match(new RegExp(String.raw`(?<![\d.])\b${NUM}\s*(?:(?:${NUM}[\s-]*(?:minute|min)\s+)|(?:(?!(?:minutes?|mins?|hours?|hrs?)\b)[a-z][a-z'-]*\s+)){0,2}?(?:rounds?|rolls?)\b`));
   if (m && !/^an?$/.test(m[1]) && toNum(m[1]) <= MAX_ROUNDS) { patch.rounds = Math.round(toNum(m[1])); understood.push(`${patch.rounds} rounds`); eat(m); }
 
   // attire
