@@ -477,10 +477,13 @@ await section('export/import', async () => {
   await page.waitForSelector('.sheet');
   await page.waitForTimeout(250);
   await shot(page, 'desktop-15-delete-confirm');
-  check('list: delete asks for confirmation first', (await page.locator(`[data-demo="${imported.id}"]`).count()) === 1 && /cannot be undone/.test(await page.locator('.sheet').innerText()));
+  check('list: delete asks for confirmation first', (await page.locator(`[data-demo="${imported.id}"]`).count()) === 1 && /You can undo this here/.test(await page.locator('.sheet').innerText()));
   await page.locator('.sheet .btn.danger').click();
   await page.waitForFunction((id) => !document.querySelector(`[data-demo="${id}"]`), imported.id);
   check('list: delete removes the demo after confirming', true);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForFunction((id) => !!document.querySelector(`[data-demo="${id}"]`), imported.id);
+  check('list: undo brings the demo back', true);
   await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('.app-main')?.scrollTo(0, 0); });
   await page.waitForTimeout(2600);
   await shot(page, 'desktop-16-list');
