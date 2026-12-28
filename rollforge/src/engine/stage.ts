@@ -149,6 +149,8 @@ export class Stage {
   showSkeleton = false;
   /** a double tap or double click on the scene puts the camera back */
   doubleTapReset = false;
+  /** the stage of the player, where the athletes are watched. Elsewhere (the editor) they are being worked on. */
+  watching = false;
   /** the colour that marks limbs, arrows and contacts: one neither athlete wears */
   attention = attentionColor(LOOK_A, LOOK_B);
   private lastStep = -1;
@@ -209,7 +211,12 @@ export class Stage {
     this.controls.target.set(0, 0.8, 0);
     this.controls.enabled = opts.interactive !== false;
     this.controls.addEventListener('change', () => { this.invalidate(); this.noteTaken(); });
-    this.controls.addEventListener('start', () => { this.camAnim = null; this.held = { pos: this.camera.position.clone(), target: this.controls.target.clone() }; });
+    this.controls.addEventListener('start', () => {
+      this.camAnim = null;
+      // Where athletes are being posed, any touch of the scene holds the camera still: an edit must not move it.
+      if (!this.watching) this.framed = null;
+      this.held = { pos: this.camera.position.clone(), target: this.controls.target.clone() };
+    });
     this.controls.addEventListener('end', () => { this.held = null; });
     el.addEventListener('pointerdown', this.onPointerDown);
     el.addEventListener('pointerup', this.onPointerUp);
@@ -493,8 +500,8 @@ export class Stage {
       behind.normalize().y = 0.8;
       return frameView(bestDirection(behind, required, all, now.focus, solid, lens, FROM_THEIR_SIDE), required, all, lens);
     }
-    // a named side shows both athletes whole
-    return frameView(this.direction(view), required, all, lens, { slack: 2.5 });
+    // a named side shows both athletes whole; where they are being posed, with room around them to drag into
+    return this.watching ? frameView(this.direction(view), required, all, lens, { slack: 2.5 }) : frameView(this.direction(view), all, all, lens, { pad: 0.15 });
   }
 
   /** the view on show, until the user takes the camera */

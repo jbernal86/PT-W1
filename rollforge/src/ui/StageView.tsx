@@ -223,6 +223,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
     if (s) {
       s.checkedOnly = true;
       s.doubleTapReset = true;
+      s.watching = true;
       s.calm = reducedMotion();
       s.autoCamera = startPrefs.current.follow;
       s.preferred = 'best';
