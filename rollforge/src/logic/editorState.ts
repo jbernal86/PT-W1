@@ -357,6 +357,7 @@ function cleanStep(s: DemoStep): DemoStep {
     details: s.details && s.details.length ? [...s.details] : undefined,
     camera: s.camera,
     view: s.view && ([...s.view] as V3),
+    close: s.close || undefined,
     highlight: s.highlight && (s.highlight.A?.length || s.highlight.B?.length)
       ? stripUndef({ A: s.highlight.A?.length ? [...s.highlight.A] : undefined, B: s.highlight.B?.length ? [...s.highlight.B] : undefined })
       : undefined,
@@ -811,6 +812,7 @@ function readStep(x: unknown, path: string, bad: Bad): DemoStep {
     details: optArr(x.details, path + '.details', bad, (v, p) => { if (!isStr(v)) { bad.add(p, 'must be text'); return ''; } return v; }),
     camera: optEnum(x.camera, CAMERA_PRESETS, path + '.camera', bad),
     view: optV3(x.view, path + '.view', bad),
+    close: x.close === true || undefined,
     highlight,
     arrows: optArr(x.arrows, path + '.arrows', bad, (v, p): ArrowSpec => {
       if (!isObj(v)) { bad.add(p, 'arrow must be an object'); return blankArrow(); }
