@@ -514,3 +514,32 @@ checks the outline, and it uses the Layout button's present name.
 Looked at in pictures at 384x673, 390x800, 1366x768 and 1366x650: Home, after logging, a technique page, its camera panel
 and full screen, the Lab, a technique without 3D, a game plan, and the technical and anatomy views. The last change, the
 vertical position of the clothing key inside its label, came after the suite runs; its position was measured and pictured.
+
+## 16. Final release run of the merged build (28 December 2026)
+
+Build machine only (headless Chromium, software WebGL). Nothing here was tested on a real phone or laptop.
+
+**`npx vitest run`: 1052 of 1064 pass, 12 fail.** All 12 are movement checks on demos that are marked as being corrected
+(rear naked choke, scissor sweep, Americana on two big builds) and three engine tests in `motionCheck.test.ts` whose
+fixtures no longer go wrong in the way they expect. No test was weakened.
+
+**Release suite, second full run:** passed: curriculum, contrast, types, hip escape and side-control-to-mount demos,
+journal and coach, ten synthetic users, 3D player, data integrity, failure, fuzz and network, production build, two-tab
+update. Failed: the four demo groups above and the unit tests; plus:
+
+- *Core flows*, *back and storage* and *phone sizes* each failed one check under load (the suite runs three steps at once).
+  Run alone they pass: core flows 28/28 twice, platform 83/83, the Home screen with no problems. Treat these three checks
+  as flaky.
+- *All screens*: four accessibility warnings (`target-size`) on Before class, a position page and a session entry. The one
+  reproduced is a row partly under the sticky bottom bar before scrolling; the other three did not reproduce with the data
+  used to probe them, so they are **not explained**.
+- *Offline* did not run in either full run (first a runner crash, fixed; then a preview server left running blocked its
+  port). Run alone afterwards: 20/20.
+
+**Speed, run alone:** journal with 1,000 sessions 183 ms; longest task 100 ms; posing 0.52 ms a frame; 0 frames paused or
+off screen; 0.8 MB kept after ten player visits; first visit on throttled slow 4G 2,432 ms; returning visit 530 ms.
+**Over budget:** first-visit download 525 KB (budget 480); one search key 99 to 109 ms across runs (budget 100).
+Frame rate, GPU load and battery were **not measured**: software rendering says nothing about them.
+
+**Phone build** (`npm run build:artifact`), served locally at 384×673: setup, the Americana with its correction note, the
+withheld choke and Before class render with no console errors.
