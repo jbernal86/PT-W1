@@ -10,7 +10,8 @@ import { CURRICULUM } from '../data/curriculum';
 import { demoForTechnique } from '../demos';
 import { daysAway, dueForReview } from '../logic/coach';
 import { dueQueue, retention, review, reviewBatch, REVIEW_BREAK_DAYS } from '../logic/srs';
-import { buildQuiz, seededRng } from '../logic/quiz';
+import { buildQuiz, seededRng, type QuizQuestion } from '../logic/quiz';
+import { learnQuiz, LEARN_KINDS, LEARN_KIND_LABEL, type LearnKind } from '../logic/learning';
 import { estimateBlock, filterJournal, journalMonths, searchText, type JournalBlock, type JournalMonth } from '../logic/journal';
 import { answerQuiz, gradeCard, isLive, nextQuestion, reviewCard, showAnswer, startQuiz, startReview } from '../logic/studyRun';
 import { isYouth, suggestGate, YOUTH_NOTE } from '../logic/youth';
@@ -402,13 +403,17 @@ function Quiz({ profile }: { profile: Profile }) {
   const [len, setLen] = useState(8);
   const [scope, setScope] = useState<'known' | 'all'>('known');
   const [tooFew, setTooFew] = useState(false);
+  // 'facts' is the record quiz; the others are the study exercises, drawn from the whole library
+  const [kind, setKind] = useState<'facts' | 'mixed' | LearnKind>('facts');
   const library = useMemo(() => TECHNIQUES.filter(suggestGate(profile.rank, CURRICULUM)), [profile.rank]);
   const known = useMemo(() => { const ok = new Set(library.map((t) => t.id)); return new Set((stored ?? []).filter((p) => p.state !== 'unseen' && ok.has(p.techniqueId)).map((p) => p.techniqueId)); }, [stored, library]);
   const enoughKnown = known.size >= 4;
 
   const start = () => {
     const pool = scope === 'known' && enoughKnown ? library.filter((t) => known.has(t.id)) : library;
-    const built = buildQuiz(pool, stored ?? [], new Date(), len, seededRng(Date.now() % 2147483647));
+    const rng = seededRng(Date.now() % 2147483647);
+    const built: QuizQuestion[] = kind === 'facts' ? buildQuiz(pool, stored ?? [], new Date(), len, rng)
+      : (learnQuiz({ techniques: TECHNIQUES, rank: profile.rank, curriculum: CURRICULUM, count: len, rng, kinds: kind === 'mixed' ? LEARN_KINDS : [kind] }) as unknown as QuizQuestion[]);
     setTooFew(built.length === 0);
     useStudy.setState({ quiz: built.length ? startQuiz(built, [...known], Date.now()) : null });
     toTop();
@@ -426,10 +431,17 @@ function Quiz({ profile }: { profile: Profile }) {
             <p className="muted small">Multiple choice from the technique records: key details, starting positions, common mistakes, what comes next.</p>
           </div>
           <div className="field"><span className="field-l">Questions</span><Seg label="Number of questions" value={String(len)} onChange={(v) => setLen(Number(v))} options={[5, 8, 12].map((n) => ({ value: String(n), label: String(n) }))} /></div>
-          <div className="field"><span className="field-l">From</span>
+          <label className="field"><span>About</span>
+            <select className="select" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+              <option value="facts">Key facts</option>
+              {LEARN_KINDS.map((k) => <option key={k} value={k}>{LEARN_KIND_LABEL[k]}</option>)}
+              <option value="mixed">A mix of positions, reactions, grips and mistakes</option>
+            </select>
+          </label>
+          {kind === 'facts' && <div className="field"><span className="field-l">From</span>
             <Seg label="Question pool" value={scope === 'known' && enoughKnown ? 'known' : 'all'} onChange={(v) => setScope(v as 'known' | 'all')} options={[{ value: 'known', label: enoughKnown ? `My techniques · ${known.size}` : 'My techniques' }, { value: 'all', label: `Library · ${library.length}` }]} />
             {!enoughKnown && <p className="fl-hint">Track at least four techniques to quiz only on your own. Until then questions come from the whole library.</p>}
-          </div>
+          </div>}
           <button className="btn primary block" onClick={start}><IQuiz size={20} />Start quiz</button>
         </div>
         <p className="fl-hint">Self-study recall practice. Questions quote draft technique records that have not been instructor reviewed. The first answer on a technique you track adjusts its review date.{isYouth(profile.rank) ? ` ${YOUTH_NOTE}` : ''}</p>

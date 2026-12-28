@@ -2,12 +2,19 @@
 // then the tags, my proficiency, overview, safety and collapsible sections, with Add to my game / Log pinned at the bottom.
 // Without one: title, the honest "no animation" notice, the same order. Desktop: content on the left, my progress on the right.
 // `pane` shows the same record beside the library list on a laptop.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDraftState } from '../app/useDraft';
 import { StaleWriteError, db, useLive, useProfile, useSessions } from '../data/db';
 import { patchProgress, setProficiency } from '../data/actions';
 import { CATEGORY_LABEL, OUTCOME_LABEL, POSITION_LABEL, PROFICIENCY_HELP, PROFICIENCY_LABEL, PROFICIENCY_ORDER, type Proficiency, type SourceKind, type TechniqueOutcome } from '../data/types';
-import { contentStatus, isResearchChecked, techniqueById } from '../data/techniques';
+import { TECHNIQUES, contentStatus, isResearchChecked, techniqueById } from '../data/techniques';
+import { queueForReview, addToCollection } from '../data/notes';
+import { gripGuide, mistakeComparison, relatedTechniques } from '../logic/learning';
+import { recommendedStages } from '../logic/levelGuide';
+import { notesFor } from '../logic/studyNotes';
+import { AddNoteSheet, useStoredCollections, useStoredNotes } from '../ui/study';
+import { NoteItem } from '../ui/NoteItem';
+import '../styles/study.css';
 import { demoForTechnique } from '../demos';
 import { back, href } from '../app/router';
 import { useImmersive, useUI } from '../app/store';
@@ -18,25 +25,64 @@ import { FavoriteButton } from '../ui/FavoriteButton';
 import { SceneControls } from '../ui/SceneControls';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
-import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, arrowKeys, fmtDate, relDay, reviewDue, useMedia, useSave } from '../ui/kit';
-import { IBookmark, ICheck, IChevron, IInfo, IPlus, IShield, IWarn } from '../ui/icons';
+import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, Sheet, arrowKeys, fmtDate, relDay, reviewDue, useMedia, useSave } from '../ui/kit';
+import { IBookmark, ICheck, IChevron, IInfo, IPlay, IPlus, IShield, IWarn } from '../ui/icons';
 
 const STATES: Proficiency[] = [...PROFICIENCY_ORDER, 'needs-review'];
 
-function Linked({ ids, title }: { ids?: string[]; title: string }) {
-  const items = (ids ?? []).map((id) => techniqueById(id)).filter((t): t is NonNullable<typeof t> => !!t);
-  if (!items.length) return null;
+/** Where each hand holds, step by step, as the demonstration records it. */
+function GripSteps({ demoId, techniqueId }: { demoId: string; techniqueId: string }) {
+  const guide = gripGuide(demoId);
+  if (!guide?.hasGrips) return null;
   return (
     <div className="stack tight">
-      <span className="label">{title}</span>
+      <span className="label">In the 3D demonstration</span>
       <div className="list">
-        {items.map((t) => (
-          <a key={t.id} className="item" href={href('/learn/t/' + t.id)} style={{ minHeight: 48 }}>
-            <div className="grow"><div className="item-t">{sentenceCase(t.name)}</div><div className="item-s">{CATEGORY_LABEL[t.category]}</div></div>
-            <IChevron className="chev" size={18} />
+        {guide.steps.filter((s) => s.grips.length).map((s) => (
+          <a key={s.step} className="item" href={href(`/learn/t/${techniqueId}?step=${s.step + 1}`)}>
+            <div className="grow">
+              <div className="item-t">Step {s.step + 1} · {s.title}</div>
+              {s.grips.map((g, i) => <div key={i} className="item-s">{g.who}, {g.hand} hand: {g.label}</div>)}
+            </div>
+            <IPlay size={16} />
           </a>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Review, collections and notes for one technique. */
+function StudyTools({ id, name }: { id: string; name: string }) {
+  const save = useSave();
+  const notes = useStoredNotes();
+  const collections = useStoredCollections();
+  const [adding, setAdding] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const mine = notes ? notesFor(notes, { techniqueId: id }).filter((n) => n.status === 'open') : [];
+  return (
+    <div className="stack tight">
+      {mine.length > 0 && <div>{mine.map((n) => <NoteItem key={n.id} note={n} />)}</div>}
+      <div className="st-actions">
+        <button type="button" className="btn sm" onClick={() => setAdding(true)}><IPlus size={16} />Note or question</button>
+        <button type="button" className="btn sm" onClick={() => { void save(() => queueForReview(id), 'Added to today’s review'); }}><IPlus size={16} />Review today</button>
+        {!!collections?.length && <button type="button" className="btn sm" onClick={() => setPicking(true)}><IPlus size={16} />Collection</button>}
+      </div>
+      {adding && <AddNoteSheet context={{ techniqueId: id }} about={name} onClose={() => setAdding(false)} />}
+      {picking && (
+        <Sheet title="Add to a collection" onClose={() => setPicking(false)}>
+          <div className="list">
+            {collections!.map((c) => {
+              const has = c.techniqueIds.includes(id);
+              return (
+                <button key={c.id} type="button" className="item" disabled={has} onClick={() => { void save(() => addToCollection(c.id, { techniqueId: id }), `Added to ${c.name}`).then((ok) => { if (ok) setPicking(false); }); }}>
+                  <span className="grow item-t">{c.name}</span>{has ? <span className="tag ok">In it</span> : <IPlus size={18} />}
+                </button>
+              );
+            })}
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -114,7 +160,10 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const status = contentStatus(t, demo ? 'draft' : 'none');
   const checked = isResearchChecked(t);
   const note = progress?.note ?? '';
-  const nLinked = (t.prerequisites?.length ?? 0) + (t.followUps?.length ?? 0) + (t.counters?.length ?? 0);
+  const related = profile ? relatedTechniques(id, { techniques: TECHNIQUES, rank: profile.rank, curriculum: CURRICULUM, limit: 10 }) : [];
+  const compare = mistakeComparison(t);
+  const stageRefs = recommendedStages(id, CURRICULUM);
+  const stageRef = profile?.rank.system === 'youth' ? stageRefs.youth : stageRefs.adult;
 
   const favourite = <FavoriteButton id={id} />;
   const kitNote = attireMismatch && <p className="tiny dim">Made for {attireForDemo === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default {attireForDemo === 'gi' ? 'gi' : 'no-gi'} kit.</p>;
@@ -206,8 +255,20 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
       </Collapsible>
       <Collapsible title="Common mistakes" meta={t.commonMistakes.length} defaultOpen={wide}>
         <ul className="prose bad">{t.commonMistakes.map((s, i) => <li key={i}>{s}</li>)}</ul>
+        {compare.instead.length > 0 && (
+          <details className="fold" style={{ borderBottom: 0 }}>
+            <summary style={{ minHeight: 44 }}><span className="label grow" style={{ color: 'var(--text-2)' }}>Compare with what to do instead</span></summary>
+            <ul className="prose">{compare.instead.map((s, i) => <li key={i}>{s}</li>)}</ul>
+            <p className="tiny dim">{compare.note}</p>
+          </details>
+        )}
       </Collapsible>
-      {t.grips && t.grips.length > 0 && <Collapsible title="Grips" meta={t.grips.length} defaultOpen={wide}><ul className="prose">{t.grips.map((s, i) => <li key={i}>{s}</li>)}</ul></Collapsible>}
+      {((t.grips?.length ?? 0) > 0 || (demo && gripGuide(demo.id)?.hasGrips)) && (
+        <Collapsible title="Grips" meta={t.grips?.length || undefined} defaultOpen={wide}>
+          {t.grips && <ul className="prose">{t.grips.map((s, i) => <li key={i}>{s}</li>)}</ul>}
+          {demo && <GripSteps demoId={demo.id} techniqueId={id} />}
+        </Collapsible>
+      )}
       {t.commonReactions && t.commonReactions.length > 0 && <Collapsible title="What they usually do" meta={t.commonReactions.length}><ul className="prose">{t.commonReactions.map((s, i) => <li key={i}>{s}</li>)}</ul></Collapsible>}
       {t.drills && t.drills.length > 0 && <Collapsible title="Drills" meta={t.drills.length}><ul className="prose">{t.drills.map((s, i) => <li key={i}>{s}</li>)}</ul></Collapsible>}
     </div>
@@ -225,12 +286,19 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
           </div>
         )}
         {loaded?.id === id && <NoteField key={id} id={id} stored={note} />}
+        <StudyTools id={id} name={sentenceCase(t.name)} />
       </Collapsible>
-      {nLinked > 0 && (
-        <Collapsible title="What next" meta={nLinked} defaultOpen={wide}>
-          <Linked ids={t.prerequisites} title="Learn first" />
-          <Linked ids={t.followUps} title="What comes next" />
-          <Linked ids={t.counters} title="How they counter" />
+      {related.length > 0 && (
+        <Collapsible title="Related techniques" meta={related.length} defaultOpen={wide}>
+          <div className="list">
+            {related.map((r) => (
+              <a key={r.id} className="item" href={href('/learn/t/' + r.id)} style={{ minHeight: 48 }}>
+                <div className="grow"><div className="item-t">{sentenceCase(r.name)}</div><div className="item-s">{r.reason}</div></div>
+                {r.demoId && <span className="tag">3D</span>}
+                <IChevron className="chev" size={18} />
+              </a>
+            ))}
+          </div>
         </Collapsible>
       )}
       {t.legality && t.legality.length > 0 && (
@@ -248,6 +316,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
         <div className="row wrap" style={{ gap: 6 }}><ReviewTag status={status} /></div>
         <p className="small muted">{status.explanation}{t.reviewStatus === 'instructor-reviewed' ? '' : ' Your coach’s version wins.'}</p>
         <p className="tiny dim">Usually introduced around {t.level} belt · difficulty {t.difficulty}/5 (a study suggestion, not a requirement).</p>
+        {stageRef && <a className="linkish st-link" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }} href={href('/learn/curriculum?stage=' + stageRef.stageId)}>In the suggested study plan: {stageRef.belt} belt, {stageRef.stripe} stripe{stageRef.stripe === 1 ? '' : 's'}</a>}
         {t.sources && t.sources.length > 0 && (
           <div className="stack tight">
             <span className="label">{checked ? 'Compared with these public sources' : 'Sources for part of this record'}</span>
