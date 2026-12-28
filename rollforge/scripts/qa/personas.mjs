@@ -52,7 +52,7 @@ const FITS = {
   E: (t) => [['first suggestion is the tournament', /Synthetic Open is in 18 days/.test(next(t))], ['compete screen counts down', /18\s?d/.test(t.compete)]],
   F: (t) => [['weak spots listed with sample sizes', /Needs work.*n ?= ?\d+/.test(t.prog)], ['degree is shown', /1° black belt/.test(t.home)]],
   G: (t) => [['study plan opens on the grey belt', /greyYou/.test(t.plan)], ['coach-led note for children', /your coach decides what is right for a child/.test(t.plan)], ['leg-lock page warns a youth athlete', /youth|child|under 18|kids/i.test(t.learn)]],
-  H: (t) => [['study plan says it is not a grading sheet', /not a grading sheet/.test(t.plan)], ['status of the text and the animation is shown', /Research checked/.test(t.tech) && /Draft animation/.test(t.tech)]],
+  H: (t) => [['study plan says it is not a grading sheet', /not a grading sheet/.test(t.plan)], ['status of the text and the animation is shown', /Research checked/.test(t.tech) && /Draft animation|Being corrected/.test(t.tech)]],
   I: (t) => [['first suggestion is an easy way back', /Ease back in/.test(next(t))], ['first review after a break is short', /Review 5 of the 6/.test(t.home)]],
   J: (t) => [['journal shows all sessions', /1800/.test(t.train)], ['review is capped at 10', /Review 10 of/.test(t.home)]],
 };

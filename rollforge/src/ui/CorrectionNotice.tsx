@@ -9,7 +9,7 @@ export function CorrectionTag({ demo }: { demo: TechniqueDemo }) {
   if (demo.beingCorrected) {
     return (
       <>
-        <button type="button" className="tag draft fix-tag" aria-expanded={open} onClick={() => setOpen(!open)}>Being corrected</button>
+        <button type="button" className="fix-tag" aria-expanded={open} onClick={() => setOpen(!open)}><span className="tag draft">Being corrected</span></button>
         {open && !demo.withheld && <p className="fix-note" role="status">{demo.beingCorrected}</p>}
       </>
     );

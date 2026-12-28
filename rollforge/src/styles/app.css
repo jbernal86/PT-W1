@@ -793,7 +793,6 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 /* a movement that is withheld: the scene is covered, the role tags and the tag above stay readable */
 .player-withheld { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; padding: 56px 24px; text-align: center; background: var(--ob-1); }
 .player-withheld p { max-width: 34ch; }
-/* the tag is a button here: a finger-sized target, and the sentence it opens sits on the scene */
-.fix-tag { pointer-events: auto; cursor: pointer; position: relative; }
-.fix-tag::after { content: ''; position: absolute; inset: -12px -6px; }
-.fix-note { pointer-events: auto; margin-top: 6px; max-width: 30ch; margin-left: auto; padding: 8px 10px; background: var(--ob-2); border: 1px solid var(--line-2); font-size: 0.8125rem; text-align: left; }
+/* the tag is a button here: a finger-sized box around an ordinary tag, and the sentence it opens sits on the scene */
+.fix-tag { pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; margin: -11px 0 -11px auto; padding: 0; background: none; border: 0; }
+.fix-note { pointer-events: auto; margin-top: 14px; max-width: 30ch; margin-left: auto; padding: 8px 10px; background: var(--ob-2); border: 1px solid var(--line-2); font-size: 0.8125rem; text-align: left; }
