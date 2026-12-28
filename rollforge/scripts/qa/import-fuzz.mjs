@@ -38,7 +38,7 @@ for (const [name, text, want] of CASES) {
   else {
     dirty = true;
     await page.getByRole('button', { name: plain ? 'Replace my data' : 'Replace with what is readable' }).click(); await page.waitForTimeout(350); await page.goto('about:blank'); await page.goto(BASE); await page.waitForSelector('.nav'); await page.waitForTimeout(150);
-    for (const h of SCREENS) { await go(page, h, 100); const t = await page.evaluate(() => document.body.innerText); if (/something broke|could not (be shown|open)|went wrong|set up my profile/i.test(t) || t.trim().length < 20 || /\bNaN\b|Infinity|Invalid Date|undefined/.test(t)) { ok = false; detail = `${h} is broken: ${t.replace(/\s+/g, ' ').slice(0, 120)}`; } }
+    for (const h of SCREENS) { await go(page, h, 100); const t = await page.evaluate(() => document.body.innerText); if (/something broke|could not (be shown|open)|(?<!what )went wrong|set up my profile/i.test(t) || t.trim().length < 20 || /\bNaN\b|Infinity|Invalid Date|undefined/.test(t)) { ok = false; detail = `${h} is broken: ${t.replace(/\s+/g, ' ').slice(0, 120)}`; } }
     if (await page.evaluate(() => window.__xss || ({}).polluted)) { ok = false; detail = 'script ran or prototype polluted'; }
   }
   check(`${name}: ${want}`, ok, `${got}. ${detail}`);
