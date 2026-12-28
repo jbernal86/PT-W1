@@ -1,7 +1,7 @@
 // TECHNIQUE. Phone order: title, 3D player (or the honest "no animation" notice), my proficiency, overview, safety, then
 // collapsible sections, with Add to my game / Log pinned at the bottom. Desktop: content on the left, my progress on the right.
 // `pane` shows the same record beside the library list on a laptop.
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useDraftState } from '../app/useDraft';
 import { StaleWriteError, db, useLive, useProfile, useSessions } from '../data/db';
 import { patchProgress, setProficiency } from '../data/actions';
@@ -15,7 +15,7 @@ import { isYouth, suggestGate } from '../logic/youth';
 import { DemoPlayer } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
-import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, arrowKeys, fmtDate, relDay, useMedia, useSave } from '../ui/kit';
+import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, arrowKeys, fmtDate, relDay, reviewDue, useMedia, useSave } from '../ui/kit';
 import { IBookmark, ICheck, IChevron, IInfo, IPlus, IShield, IStar, IWarn } from '../ui/icons';
 
 const STATES: Proficiency[] = [...PROFICIENCY_ORDER, 'needs-review'];
@@ -75,6 +75,15 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const loaded = useLive(async () => ({ id, row: await db.progress.get(id) }), [id]);
   const progress = loaded?.row;
   const demo = useMemo(() => demoForTechnique(id), [id]);
+  // the row of states is wider than a phone: bring the chosen one into it once it is known
+  const stateRow = useRef<HTMLDivElement>(null);
+  const known = loaded?.id === id;
+  useEffect(() => {
+    const row = stateRow.current, chosen = row?.querySelector('[aria-checked=true]');
+    if (!known || !row || !chosen) return;
+    const a = row.getBoundingClientRect(), b = chosen.getBoundingClientRect();
+    row.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
+  }, [known, id, wide]);
 
   const history = useMemo(() => {
     const counts = {} as Record<TechniqueOutcome, number>;
@@ -101,13 +110,13 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
 
   const player = demo ? (
     <DemoPlayer demo={demo} compact={pane}
-      /* phone: what is left once the title, caption, controls and action bar have their room */
-      height={wide ? 'clamp(300px, calc(100dvh - 440px), 560px)' : pane ? 'clamp(240px, 44dvh, 460px)' : 'clamp(176px, calc(100dvh - 530px), 420px)'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
+      fit={!wide && !pane} /* phone: the scene takes what .tech-first leaves it */
+      height={wide ? 'clamp(300px, calc(100dvh - 440px), 560px)' : pane ? 'clamp(240px, 44dvh, 460px)' : '176px'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
   ) : (
     <div className="note" role="note">
       <IInfo size={18} style={{ flex: 'none', marginTop: 1 }} />
       <div>
-        <b>No 3D animation yet.</b> Written record only. Animations are authored by hand and none is shown until it exists.
+        <b>No 3D animation yet.</b> This one is written only. Animations are made by hand, one at a time.
         <div className="row wrap" style={{ gap: 16, marginTop: 4 }}><a className="linkish" href={href('/lab')}>See available 3D demos</a><a className="linkish" href={href('/lab/editor')}>Open the editor</a></div>
       </div>
     </div>
@@ -141,12 +150,12 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
           </button>
         ))}
       </div>
-      <p className="tiny dim">Self-assessed. It drives your review schedule and suggestions, nothing else.{progress?.due && state !== 'unseen' ? ` Next review: ${relDay(progress.due)}.` : ''}</p>
+      <p className="tiny dim">Self-assessed. It drives your review schedule and suggestions, nothing else.{progress?.due && state !== 'unseen' ? ` ${reviewDue(progress.due)}.` : ''}</p>
     </section>
   ) : (
     <section className="stack tight" aria-label="Where I am with this">
-      <div className="row between"><span className="label">Where I am with this</span>{progress?.due && state !== 'unseen' && <span className="tiny dim">Next review: {relDay(progress.due)}</span>}</div>
-      <div className={pane ? 'chips' : 'chips scroll'} role="radiogroup" aria-label="Proficiency" onKeyDown={(e) => arrowKeys(e, 'radio', false)}>
+      <div className="row between"><span className="label">Where I am with this</span>{progress?.due && state !== 'unseen' && <span className="tiny dim">{reviewDue(progress.due)}</span>}</div>
+      <div ref={stateRow} className={pane ? 'chips' : 'chips scroll'} role="radiogroup" aria-label="Proficiency" onKeyDown={(e) => arrowKeys(e, 'radio', false)}>
         {STATES.map((s) => (
           <button key={s} role="radio" aria-checked={state === s} tabIndex={state === s ? 0 : -1} className="radio-chip" onClick={() => pick(s)}>
             <Pip state={s} />{PROFICIENCY_LABEL[s]}{state === s && <ICheck size={16} />}
@@ -243,6 +252,16 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
     ? <div className="note red" role="note"><IWarn size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>{status.label}.</b> {status.explanation}</div></div>
     : <p className="tiny dim">{checked ? `Text compared with public sources on ${fmtDate(t.researchChecked!, { day: 'numeric', month: 'short', year: 'numeric' })}. No instructor has reviewed it yet.` : 'Draft content. No instructor has reviewed it yet.'} Your coach’s version wins.</p>);
 
+  // a phone with a 3D demo opens on the title and the whole player; the tags come under it
+  const first = !!demo && !wide && !pane;
+  const tags = (
+    <div className={`row${first ? ' tech-tags' : ' wrap'}`} style={{ gap: 6 }}>
+      <span className="tag">{CATEGORY_LABEL[t.category]}</span>
+      <span className="tag">{POSITION_LABEL[t.position]}</span>
+      <span className="tag">{t.attire === 'both' ? 'Gi + No-gi' : t.attire === 'gi' ? 'Gi' : 'No-gi'}</span>
+      <ReviewTag status={status} />
+    </div>
+  );
   const header = (
     <div className="stack tight">
       <PageHeader
@@ -255,15 +274,9 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
           </button>
         ) }}
       />
-      <div className="row wrap" style={{ gap: 6 }}>
-        <span className="tag">{CATEGORY_LABEL[t.category]}</span>
-        <span className="tag">{POSITION_LABEL[t.position]}</span>
-        <span className="tag">{t.attire === 'both' ? 'Gi + No-gi' : t.attire === 'gi' ? 'Gi' : 'No-gi'}</span>
-        <ReviewTag status={status} />
-      </div>
+      {!first && tags}
     </div>
   );
-
   if (pane) {
     return (
       <>
@@ -300,10 +313,10 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
 
   return (
     <div className="page wide has-actionbar">
-      {header}
-      {player}
+      {first ? <div className="tech-first">{header}{player}</div> : <>{header}{player}</>}
       {/* The action bar sticks within this block only, so however short the screen is it can never cover the player above it */}
       <div className="after-player">
+        {first && tags}
         {youthNote}
         {mine}
         {overview}

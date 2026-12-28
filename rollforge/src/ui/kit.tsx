@@ -140,7 +140,7 @@ export function Empty({ title, children, action }: { title: string; children?: R
   return (
     <div className="empty">
       <h2>{title}</h2>
-      {children && <p className="muted small">{children}</p>}
+      {children && <div className="empty-b muted small">{children}</div>}
       {action}
     </div>
   );
@@ -213,8 +213,11 @@ export function Section({ title, count, action, children, tight, label }: { titl
 export function Collapsible({ title, meta, defaultOpen = false, children, id, level = 2 }: { title: ReactNode; meta?: ReactNode; defaultOpen?: boolean; children: ReactNode; id?: string; level?: 2 | 3 }) {
   const H = `h${level}` as const;
   const [open, setOpen] = useState(defaultOpen);
+  // `defaultOpen` often depends on data that arrives after the first drawing: open then too, unless the user has decided
+  const decided = useRef(false);
+  useEffect(() => { if (defaultOpen && !decided.current) setOpen(true); }, [defaultOpen]);
   return (
-    <details className="fold" id={id} open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+    <details className="fold" id={id} open={open} onToggle={(e) => { const now = e.currentTarget.open; if (now !== open) { decided.current = true; setOpen(now); } }}>
       <summary><H className="fold-t">{title}</H>{meta !== undefined && <span className="fold-m">{meta}</span>}<IDown className="fold-chev" size={18} /></summary>
       <div className="fold-b">{children}</div>
     </details>
@@ -409,6 +412,10 @@ export function Confirm({ title, body, confirm, onConfirm, onClose, danger }: { 
 
 export const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }) =>
   new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString(undefined, opts);
+/** Dates written "2026-10-19" or "2026-12" inside a sentence, in the form the rest of the app uses. Addresses stay as they are. */
+export const readableDates = (text: string): string =>
+  text.replace(/https?:\/\/\S+|(?<![\w/.-])(\d{4}-(?:0[1-9]|1[0-2]))(-(?:0[1-9]|[12]\d|3[01]))?(?![\w/-])/g, (all, month?: string, day?: string) =>
+    !month ? all : day ? fmtDate(all, { year: 'numeric', month: 'short', day: 'numeric' }) : fmtDate(month + '-15', { year: 'numeric', month: 'short' }));
 export function relDay(iso: string, now = new Date()): string {
   const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
   const a = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -420,4 +427,12 @@ export function relDay(iso: string, now = new Date()): string {
   if (diff < 0 && diff > -7) return `${-diff} days ago`;
   if (diff > 0 && diff < 14) return `In ${diff} days`;
   return fmtDate(iso);
+}
+/** When a review comes up, or came up. A past date is never called the next one. */
+export function reviewDue(iso: string, now = new Date()): string {
+  const day = relDay(iso, now);
+  const past = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).getTime() < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const said = /^(Today|Tomorrow|Yesterday|In )/.test(day) ? day.toLowerCase() : / ago$/.test(day) ? day : `on ${day}`;
+  if (past) return `Review was due ${said}`;
+  return day === 'Today' ? 'Review is due today' : `Next review ${said}`;
 }

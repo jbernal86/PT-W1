@@ -3,7 +3,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useProgress, progressMap } from '../data/db';
 import { ADULT_BELTS, CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, type AdultBelt, type PositionId, type Proficiency, type Technique, type TechniqueCategory } from '../data/types';
-import { TECHNIQUES, searchTechniques } from '../data/techniques';
+import { TECHNIQUES, searchTechniques, techniqueById } from '../data/techniques';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { href, nav } from '../app/router';
 import { Chip, Empty, Loader, PageHeader, Pip, Seg, Sheet, useMedia } from '../ui/kit';
@@ -92,7 +92,23 @@ export function Learn({ query }: { query: URLSearchParams }) {
   const duo = useMedia('(min-width: 1100px) and (min-height: 521px)');
   // what the list shows first, in the order it shows it
   const ordered = grouped ? grouped.flatMap((g) => g.items) : list;
-  const selected = duo ? ordered.find((t) => t.id === query.get('sel')) ?? ordered[0] : undefined;
+  // the open record stays open while the list beside it is searched or filtered, until another one is chosen
+  const sel = query.get('sel');
+  const open = useRef<Technique | undefined>(undefined);
+  const selected = duo ? (sel ? techniqueById(sel) : undefined) ?? open.current ?? ordered[0] : undefined;
+  open.current = selected;
+  const listEl = useRef<HTMLDivElement>(null);
+  // opened with a record in the address: show its row too. After the shell has set the scroll position of the screen.
+  useEffect(() => {
+    if (!duo || !sel) return;
+    const id = window.setTimeout(() => {
+      const el = listEl.current?.querySelector('.item[aria-current=true]'), main = document.getElementById('main');
+      if (!el || !main) return;
+      const r = el.getBoundingClientRect(), m = main.getBoundingClientRect();
+      if (r.top < m.top || r.bottom > m.bottom) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [duo, sel]);
   const pane = useRef<HTMLElement>(null);
   useEffect(() => { pane.current?.scrollTo(0, 0); }, [selected?.id]);
   const row = (t: Technique) => <TechniqueRow key={t.id} t={t} current={t.id === selected?.id} onSelect={duo ? () => setParam({ sel: t.id }) : undefined} sub={rowSub} state={pm.get(t.id)?.state} inGame={pm.get(t.id)?.inGame} favourite={pm.get(t.id)?.favourite} />;
@@ -102,20 +118,20 @@ export function Learn({ query }: { query: URLSearchParams }) {
     <div className={duo ? 'page wide duo' : 'page'}>
       <PageHeader title="Library" actions={<a className="btn sm" href={href('/learn/curriculum')}>Study plan</a>} />
 
-      <div className="duo-list">
+      <div className="duo-list" ref={listEl}>
       <div className="stack">
         <div className="search">
           <ISearch size={20} />
           <input className="input" type="search" placeholder={`Search ${TECHNIQUES.length} techniques`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search techniques" enterKeyHint="search" />
         </div>
 
-        <div className="chips scroll" role="group" aria-label="Filters">
+        <div className={duo ? 'chips' : 'chips scroll'} role="group" aria-label="Filters">
           <button className="chip" aria-haspopup="dialog" aria-label={active ? `Filters, ${active} active` : 'Filters'} onClick={() => setSheet(true)}><IFilter size={16} />Filters{active > 0 && <span className="n">{active}</span>}</button>
           {active > 0 && <button className="chip" aria-label="Clear all filters" onClick={clearAll}><IClose size={14} />Clear</button>}
           <Chip on={quick === '3d'} onClick={() => setParam({ quick: quick === '3d' ? null : '3d' })}><ILab size={14} />3D demo</Chip>
           <Chip on={quick === 'game'} onClick={() => setParam({ quick: quick === 'game' ? null : 'game' })}><IBookmark size={14} />My game</Chip>
           <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favorites</Chip>
-          <i className="sep" aria-hidden="true" />
+          {!duo && <i className="sep" aria-hidden="true" />}
           <Chip on={category === 'all'} onClick={() => setParam({ cat: null })}>All</Chip>
           {CATS.map((c) => <Chip key={c} on={category === c} onClick={() => setParam({ cat: category === c ? null : c })}>{CATEGORY_LABEL[c]}</Chip>)}
         </div>

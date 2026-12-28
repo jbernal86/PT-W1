@@ -123,7 +123,7 @@ Icons: 49 original 24 px line icons, 1.75 px stroke, square caps, drawn in code.
 - Rows of tabs or choices are one Tab stop; arrow keys move inside them (`arrowKeys` in `kit.tsx`). Where choosing writes data, arrows only move.
 - State is never carried by colour alone: selection inverts fill, pips change shape, tags carry text.
 - Text alternatives on charts; the 3D step card is an `aria-live` region so each step's cue is announced.
-- Keyboard: Space play/pause, arrows frame-step, `[` `]` previous/next step, `M` mirror, `L` loop in the player; `L` opens the log elsewhere.
+- Keyboard: Space play/pause, arrows frame-step, `[` `]` previous/next step, `M` mirror, `R` loop the step, while focus is in the player or, on a screen of its own, while nothing else has focus. In the library on a laptop the keys belong to the list until the player is clicked. `L` opens the log on every screen.
 - Respects `prefers-reduced-motion`, plus an in-app Reduced motion setting.
 - Not yet done: a full screen-reader pass on a real device, and a keyboard-only alternative to dragging in the game tree and pose editor.
 

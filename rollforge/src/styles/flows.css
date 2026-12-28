@@ -9,7 +9,8 @@
 .fl-flow-top-in { display: flex; flex-direction: column; gap: var(--s-2); }
 .fl-flow-top .row { min-height: 36px; }
 .fl-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-.fl-col { padding: var(--s-2) var(--s-4) var(--s-6); display: flex; flex-direction: column; gap: var(--s-4); }
+/* 560 px of content under a 560 px progress line: the padding comes on top */
+.fl-col { max-width: calc(560px + 2 * var(--s-4)); padding: var(--s-2) var(--s-4) var(--s-6); display: flex; flex-direction: column; gap: var(--s-4); }
 .fl-col > * { flex-shrink: 0; }
 .fl-outcomes button:focus-visible { outline-offset: -4px; }
 .fl-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
@@ -70,9 +71,6 @@
 .fl-studio-switch { flex: none; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); background: var(--ob-1); }
 .fl-studio-opts { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: var(--s-4) var(--s-4) var(--s-8); display: flex; flex-direction: column; gap: var(--s-4); }
 .fl-studio-opts > * { flex-shrink: 0; }
-/* the step title sits over the preview only where the preview is wide enough to keep it clear of the athlete */
-.fl-hud-title { display: none; left: var(--s-6); top: var(--s-5); pointer-events: none; }
-.fl-hud-title b { font-family: var(--f-display); font-weight: 900; font-size: 2.125rem; text-transform: uppercase; line-height: 1; }
 .fl-hud-hint { right: var(--s-3); bottom: var(--s-2); font-family: var(--f-label); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); pointer-events: none; }
 @media (min-width: 960px) {
   .fl-studio-main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(380px, 480px); }
@@ -80,8 +78,6 @@
   .fl-studio-opts { padding: var(--s-6); }
   .fl-studio-switch { padding: var(--s-3) var(--s-6); }
   .fl-studio-head { padding: var(--s-1) var(--s-8); }
-  .fl-hud-title { display: block; }
-  .fl-studio-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 /* ---------- rank picker ---------- */

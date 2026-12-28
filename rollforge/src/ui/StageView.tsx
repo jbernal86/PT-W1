@@ -9,6 +9,8 @@ import type { CameraPreset, TechniqueDemo } from '../engine/demo';
 import type { PairPose } from '../engine/pose';
 import { IArrow, ICamera, IClose, IDown, IEye, IFrameB, IFrameF, IFull, IGrip, ILoop, IMirror, IPause, IPlay, IReplay, IStepB, IStepF, ITarget } from './icons';
 import { Loader } from './kit';
+import { layoutLabels, type Box } from './labelLayout';
+import { playerHasKeys, playerKey } from './playerKeys';
 
 export function webglAvailable(): boolean {
   try {
@@ -17,7 +19,6 @@ export function webglAvailable(): boolean {
   } catch { return false; }
 }
 
-/** People who asked their device for less motion start playback themselves. */
 /** True when the device asks for less motion, or the user chose "Reduced" in Settings (App puts that on the root element). */
 export const reducedMotion = () => typeof matchMedia !== 'undefined' && (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion'));
 
@@ -40,6 +41,8 @@ export interface StageViewProps {
   onState?: (s: PlaybackState) => void;
   children?: ReactNode;
   labels?: boolean;
+  /** what to say, in place of the general message, on a device that cannot draw the scene */
+  fallback?: ReactNode;
 }
 
 export function StageView(p: StageViewProps) {
@@ -53,7 +56,7 @@ export function StageView(p: StageViewProps) {
 
   useEffect(() => {
     if (!host.current) return;
-    if (!webglAvailable()) { setFailed('This device or browser cannot start WebGL, so the 3D view is unavailable. The written steps below still work.'); return; }
+    if (!webglAvailable()) { setFailed('This device or browser cannot show 3D. Everything else works without it.'); return; }
     let stage: Stage;
     try {
       stage = new Stage(host.current, {
@@ -61,27 +64,43 @@ export function StageView(p: StageViewProps) {
         environment: p.environment, lookA: p.lookA, lookB: p.lookB, interactive: p.interactive, solo: p.solo,
       });
     } catch (e) {
-      setFailed('The 3D view could not start on this device.');
+      setFailed('The 3D view could not start on this device. Everything else works without it.');
       console.error(e);
       return;
     }
     stageRef.current = stage;
     (window as unknown as { __stage?: Stage }).__stage = stage;
     stage.onChange = (s) => cb.current.onState?.(s);
+    // one element per label; its size is read once, when its text changes, and the tags it must avoid twice a second
+    const sizes: { text: string; w: number; h: number; place?: number }[] = [];
+    let taken: Box[] = [], frame = 0;
     stage.onFrame = () => {
       const el = labelHost.current;
       if (!el) return;
       const ls = cb.current.labels === false ? [] : stage.labels;
       while (el.children.length < ls.length) el.appendChild(document.createElement('div'));
       while (el.children.length > ls.length) el.lastChild!.remove();
-      ls.forEach((l, i) => {
+      if (!ls.length) return;
+      if (frame++ % 30 === 0) {
+        const o = el.getBoundingClientRect();
+        taken = [...(el.parentElement?.querySelectorAll('.hud .tag') ?? [])].map((t) => { const r = t.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; });
+      }
+      const placed = layoutLabels(ls.map((l, i) => {
         const d = el.children[i] as HTMLDivElement;
+        if (d.textContent !== l.text || !sizes[i]) {
+          d.className = `vp-label ${l.kind}`;
+          d.textContent = l.text;
+          d.style.display = '';
+          sizes[i] = { text: l.text, w: d.offsetWidth, h: d.offsetHeight };
+        }
         const pr = stage.project(l.pos);
-        d.className = `vp-label ${l.kind}`;
-        if (d.textContent !== l.text) d.textContent = l.text;
-        d.style.left = pr.x + 'px';
-        d.style.top = pr.y + 'px';
-        d.style.display = pr.visible ? '' : 'none';
+        return { x: pr.x, y: pr.y, visible: pr.visible, w: sizes[i].w, h: sizes[i].h, last: sizes[i].place };
+      }), { w: el.clientWidth, h: el.clientHeight }, taken);
+      placed.forEach((o, i) => {
+        const d = el.children[i] as HTMLDivElement;
+        sizes[i].place = o.show ? o.place : undefined;
+        d.style.display = o.show ? '' : 'none';
+        if (o.show) d.style.transform = `translate(${Math.round(o.x)}px, ${Math.round(o.y)}px)`;
       });
     };
     let alive = true;
@@ -132,7 +151,7 @@ export function StageView(p: StageViewProps) {
       <div ref={host} style={{ position: 'absolute', inset: 0 }} />
       <div ref={labelHost} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }} />
       {!ready && !failed && <div style={{ position: 'absolute', inset: 0 }}><Loader label="Forging athletes" /></div>}
-      {failed && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24 }}><p className="muted small" style={{ maxWidth: 320, textAlign: 'center' }}>{failed}</p></div>}
+      {failed && (p.fallback ?? <div className="vp-failed"><p className="muted small">{failed}</p></div>)}
       {p.children}
     </div>
   );
@@ -211,22 +230,23 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
     return () => { window.clearTimeout(t); stop(); };
   }, [stage, st.planning, demo, lookA, lookB]);
 
-  // keyboard: space, arrows, [ ], m, l, escape closes a menu
+  // keyboard: see playerKeys.ts for which presses are the player's
   useEffect(() => {
     if (!stage) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return; // a row of tabs or choices has used this arrow key
-      const t = e.target as HTMLElement;
-      if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      const t = e.target as HTMLElement | null;
+      const key = playerKey(e);
+      if (!key || !wrap.current || !playerHasKeys(t, wrap.current)) return;
       if (document.querySelector('.sheet')) return; // a dialog is open over the player
-      if (e.key === ' ') { if (t && t.tagName === 'BUTTON' && !t.classList.contains('play')) return; e.preventDefault(); stage.toggle(); }
-      else if (e.key === 'ArrowRight') stage.frame(1);
-      else if (e.key === 'ArrowLeft') stage.frame(-1);
-      else if (e.key === ']') stage.gotoStep(stage.state.step + 1);
-      else if (e.key === '[') stage.gotoStep(stage.state.step - 1);
-      else if (e.key === 'm') stage.setMirror(!stage.mirror);
-      else if (e.key === 'l') stage.setLoopStep(!stage.loopStep);
-      else if (e.key === 'Escape') setPop('none');
+      if (key === 'toggle') { if (t?.tagName === 'BUTTON' && !t.classList.contains('play')) return; e.preventDefault(); stage.toggle(); }
+      else if (key === 'next-frame') stage.frame(1);
+      else if (key === 'previous-frame') stage.frame(-1);
+      else if (key === 'next-step') stage.gotoStep(stage.state.step + 1);
+      else if (key === 'previous-step') stage.gotoStep(stage.state.step - 1);
+      else if (key === 'mirror') stage.setMirror(!stage.mirror);
+      else if (key === 'loop') stage.setLoopStep(!stage.loopStep);
+      else setPop('none');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -259,15 +279,15 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
   const vpStyle = height ? ({ '--vp-h': height } as React.CSSProperties) : undefined;
 
   return (
-    <div ref={wrap} className={`player${fit ? ' fit' : ''}`}>
+    <div ref={wrap} className={`player${fit ? ' fit' : ''}`} tabIndex={-1}>{/* a click on the scene puts focus here, so its keys work */}
       <StageView demo={demo} lookA={lookA} lookB={lookB} environment={environment} quality={quality} autoplay={autoplay} onStage={handleStage} onState={setSt} className="player-vp" style={vpStyle}>
         <div className="hud player-roles" aria-label="Athletes">
-          <span className="tag solid">{demo.roles.A || 'Athlete one'}</span>
+          <span className="tag lead">{demo.roles.A || 'Athlete one'}</span>
           {!demo.solo && <span className="tag">{demo.roles.B || 'Athlete two'}</span>}
         </div>
-        {st.planning && <div className="hud player-plan" role="status"><span className="tag solid">Working out the movement</span></div>}
+        {st.planning && <div className="hud player-plan" role="status"><span className="tag lead">Working out the movement</span></div>}
         {demo.review === 'draft' && (
-          <div className="hud player-draft"><span className="tag draft" title="Animation authored by the development team. Not yet checked by a qualified instructor.">Draft animation</span></div>
+          <div className="hud player-draft"><span className="tag draft" title="Animation made by the ROLLFORGE team. Not yet checked by a qualified instructor.">Draft animation</span></div>
         )}
         {pop !== 'none' && (
           <div className="hud player-pop" role="group" aria-label={POP_TITLE[pop]}>
@@ -278,7 +298,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
             {pop === 'camera' && (
               <>
                 <div className="chips scroll" role="group" aria-label="Camera angle">
-                  <button className="chip" aria-pressed={autoCam} onClick={() => setAutoCam(!autoCam)} title="Move the camera to the authored angle for each step">Follow steps</button>
+                  <button className="chip" aria-pressed={autoCam} onClick={() => setAutoCam(!autoCam)} title="Move the camera to the best angle for each step">Follow steps</button>
                   <i className="sep" aria-hidden="true" />
                   {CAMS.filter((c) => !(demo.solo && c.id === 'povB')).map((c) => (
                     <button key={c.id} className="chip" aria-pressed={cam === c.id} onClick={() => { setCam(c.id); stage?.setCamera(c.id, true); }}>{c.label}</button>
@@ -345,7 +365,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <button className="icon-btn" aria-label="Next frame" onClick={() => stage?.frame(1)}><IFrameF /></button>
           <button className="icon-btn" aria-label="Next step" disabled={nSteps < 2} onClick={() => stage?.gotoStep(Math.min(nSteps - 1, st.step + 1))}><IStepF /></button>
           <button className="icon-btn" aria-label="Replay from the start" onClick={() => { stage?.seek(0); stage?.play(); }}><IReplay /></button>
-          <button className="icon-btn" aria-label="Loop this step" aria-pressed={st.loopStep} onClick={() => stage?.setLoopStep(!st.loopStep)}><ILoop /></button>
+          <button className="icon-btn" aria-label="Loop this step" title="Loop this step (R)" aria-pressed={st.loopStep} onClick={() => stage?.setLoopStep(!st.loopStep)}><ILoop /></button>
         </div>
         <div className="tools">
           <div className="seg sm" role="group" aria-label="Playback speed">
