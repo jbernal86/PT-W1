@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CURRICULUM } from '../data/curriculum';
 import { LEVEL_GUIDE, SECTION_LABEL } from '../data/curriculumGuide';
 import { TECHNIQUES } from '../data/techniques';
-import { addOwnItem, setItemHidden } from '../data/actions';
+import { addOwnItem, setItemHidden } from '../data/studyItems';
 import { db } from '../data/db';
 import { validateBackup, wipeAll, type CheckedBackup } from '../data/backup';
 import { exportBackup } from '../data/db';

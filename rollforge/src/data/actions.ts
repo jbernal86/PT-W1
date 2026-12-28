@@ -1,10 +1,8 @@
 // Write operations that touch more than one table. Keeps screens thin and the rules in one place.
-import { db, kvGet, kvSet, localIso, putIfUnchanged, uid } from './db';
-import type { CurriculumItem, CurriculumSection, Proficiency, ReviewGrade, Session, Technique, TechniqueProgress } from './types';
-import { CURRICULUM } from './curriculum';
+import { db, localIso, putIfUnchanged, uid } from './db';
+import type { Proficiency, ReviewGrade, Session, TechniqueProgress } from './types';
 import { applyMatEvidence, matEvidenceGrade, newProgress, raiseFromMat, review } from '../logic/srs';
 import { isValidDate, parseDate } from '../logic/dates';
-import { MY_GAME_KEY, normalizeMyGame, type MyGame } from '../logic/myGame';
 
 export async function getProgress(techniqueId: string): Promise<TechniqueProgress> {
   return (await db.progress.get(techniqueId)) ?? newProgress(techniqueId, new Date());
@@ -90,39 +88,4 @@ export function blankSession(defaults: Partial<Session> = {}): Session {
     id: uid(), date: now, type: 'class', attire: 'gi', durationMin: 60, rounds: 0, intensity: 3, feel: 3, techniques: [], positions: [], subsFor: 0, subsAgainst: 0,
     notes: '', tags: [], createdAt: now, updatedAt: now, ...defaults,
   };
-}
-
-/** The user's own choices about their game. Kept as one setting, so it travels with backups. */
-export async function loadMyGame(techniques: Technique[]): Promise<MyGame> {
-  return normalizeMyGame(await kvGet<unknown>(MY_GAME_KEY, null), techniques);
-}
-export async function saveMyGame(game: MyGame): Promise<void> {
-  await kvSet(MY_GAME_KEY, { ...game, updatedAt: localIso() });
-}
-
-// ------------------------------------------------------------------------------------------------
-// Making the study plan your own, or your academy's
-
-/** Add your own line or technique to a level. Returns the item id. */
-export async function addOwnItem(stageId: string, item: { text?: string; techniqueId?: string; origin: 'academy' | 'personal'; section?: CurriculumSection }): Promise<string> {
-  const text = item.text?.trim();
-  if (!!text === !!item.techniqueId) throw new Error('Give either a text or a technique.');
-  const id = `c-${uid()}`;
-  const custom: CurriculumItem = { id, origin: item.origin, ...(text ? { text } : { techniqueId: item.techniqueId }), ...(item.section ? { section: item.section } : {}) };
-  await db.curriculumMarks.put({ id: `${stageId}:${id}`, stageId, itemId: id, done: false, custom, updatedAt: localIso() });
-  return id;
-}
-
-/** Set a suggested or added item aside, or bring it back. Federation and competition facts cannot be set aside. */
-export async function setItemHidden(stageId: string, itemId: string, hidden: boolean): Promise<void> {
-  const builtIn = CURRICULUM.find((s) => s.id === stageId)?.items.find((i) => i.id === itemId);
-  if (builtIn && (builtIn.origin === 'official' || builtIn.origin === 'legality')) throw new Error('This is a rule, not a suggestion. It cannot be set aside.');
-  await db.transaction('rw', db.curriculumMarks, async () => {
-    const key = `${stageId}:${itemId}`;
-    const cur = await db.curriculumMarks.get(key);
-    if (!builtIn && !cur?.custom) throw new Error('There is no such item.');
-    // a mark that only ever hid a built-in item is dropped again, so the automatic tick keeps working
-    if (!hidden && cur && !cur.custom && !cur.done) await db.curriculumMarks.delete(key);
-    else await db.curriculumMarks.put({ ...(cur ?? { id: key, stageId, itemId, done: false }), hidden, updatedAt: localIso() });
-  });
 }

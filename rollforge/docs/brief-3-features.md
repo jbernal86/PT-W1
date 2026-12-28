@@ -247,7 +247,7 @@ function exist and have unit tests; it becomes visible only when a screen calls 
 ## For the screens
 
 Read the rows with the tables of `data/db.ts` (`sessions`, `progress`, `reviews`, `notes`, `collections`, `curriculumMarks`,
-`gamePlans`, `profile`), write through `data/actions.ts` and `data/notes.ts`.
+`gamePlans`, `profile`), write through `data/actions.ts`, `data/notes.ts`, `data/myGameStore.ts` and `data/studyItems.ts`.
 
 | Screen need | Call |
 |---|---|
@@ -257,9 +257,9 @@ Read the rows with the tables of `data/db.ts` (`sessions`, `progress`, `reviews`
 | Log form | save `problems` (ids from `PROBLEMS`), `next`, `nextTechniqueIds`, `planId`, `previousSessionId` with `saveSession()`; `nextFocusFromText(notes, TECHNIQUES)` |
 | What went wrong | `rankProblems()` for the order, `sampleLine()`, `problemPlan(id, {rank, sessions, progress, techniques, curriculum, now})` |
 | Positions | `explorerPositions(rank)`, `explorePosition(id, 'top' \| 'bottom', {rank, techniques, curriculum, progress})` |
-| My game | `loadMyGame`, `saveMyGame`, `gameOptions`, `myGameView({game, progress, sessions, techniques, curriculum, rank, now})` |
+| My game | `loadMyGame`, `saveMyGame` (`data/myGameStore.ts`), `gameOptions`, `myGameView({game, progress, sessions, techniques, curriculum, rank, now})` |
 | Game plans | `plansFor(plans, {attire, context})`, `planGaps(plan, techniques)` |
-| Study plan | `levelView(stageId, {curriculum, techniques, marks, progress, now})`, `addOwnItem`, `setItemHidden` |
+| Study plan | `levelView(stageId, {curriculum, techniques, marks, progress, now})`, `addOwnItem`, `setItemHidden` (`data/studyItems.ts`) |
 | Technique page | `relatedTechniques`, `mistakeComparison`, `recommendedStages`, `queueForReview` |
 | Player | `addNote` (bookmark), `bookmarksFor(notes, demoId)`, `gripGuide(demoId)` |
 | Notes | `resurface`, `notesFor`, `instructorQuestions`, `editNote`, `resolveNote`, `reopenNote`, `snoozeNote`, `deleteNote`/`restoreNote`; collections likewise |

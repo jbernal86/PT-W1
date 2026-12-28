@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CURRICULUM } from '../data/curriculum';
 import { TECHNIQUES } from '../data/techniques';
-import { loadMyGame, saveMyGame } from '../data/actions';
+import { loadMyGame, saveMyGame } from '../data/myGameStore';
 import { exportBackup, importBackup, validateBackup, wipeAll, type CheckedBackup } from '../data/backup';
 import type { GameEdge, GameNode, GamePlan, Rank, Session, TechniqueProgress } from '../data/types';
 import { emptyMyGame, gameOptions, myGameView, normalizeMyGame, planGaps, plansFor, type MyGame } from './myGame';
