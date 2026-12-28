@@ -64,6 +64,8 @@ export interface TechniqueDemo {
   level?: boolean;
   /** honest content status: authored by the dev team, not yet checked by a qualified instructor */
   review: 'draft' | 'instructor-reviewed';
+  /** set when the movement is known to be wrong: one plain sentence saying what, for the app to show instead of trusting it */
+  beingCorrected?: string;
   notes?: string;
 }
 
