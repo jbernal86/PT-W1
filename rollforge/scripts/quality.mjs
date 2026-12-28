@@ -59,7 +59,7 @@ async function run(s) {
   let preview;
   if (s.preview) { preview = spawn('npx', ['vite', 'preview', '--port', '4174', '--strictPort'], { stdio: 'ignore', detached: true }); for (let k = 0; k < 40 && !(await up('http://localhost:4174')); k++) await new Promise((r) => setTimeout(r, 250)); }
   const r = await sh(s.preview ? s.cmd.replace(/^/, 'BASE=http://localhost:4174 ') : s.cmd);
-  if (preview) process.kill(-preview.pid);
+  if (preview) try { process.kill(-preview.pid); } catch { /* it had already stopped */ }
   const log = `qa-out/${s.name.replace(/[^a-z0-9]+/gi, '-')}.log`;
   writeFileSync(log, r.out);
   results.push({ name: s.name, status: r.code ? 'FAIL' : 'PASS', sec: ((Date.now() - t) / 1000).toFixed(1), note: r.code ? log : '' });

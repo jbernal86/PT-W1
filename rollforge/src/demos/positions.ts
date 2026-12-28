@@ -121,10 +121,11 @@ export const POSITION_DEMOS: TechniqueDemo[] = [
   still('pos-stance', 'Standing — collar tie', STANCE, { A: 'Athlete one', B: 'Athlete two' }, 'Hips back, head up, one hand behind the neck and one controlling the elbow.',
     ['Staggered feet, weight on the balls of the feet', 'Elbows in — do not reach with straight arms', 'Forehead level with your partner’s, never looking at the mat'],
     { grips: [{ who: 'A', hand: 'R', label: 'Collar tie' }, { who: 'A', hand: 'L', label: 'Elbow control' }] }),
-  still('pos-closed-guard', 'Closed guard', CLOSED_GUARD, { A: 'Bottom — guard player', B: 'Top — inside the guard' }, 'Ankles locked behind the back, knees squeezing. The bottom player breaks posture with collar and sleeve; the top player works to win it back.',
+  // a light top partner inside a heavily built one: the hand on the arm goes in
+  { ...still('pos-closed-guard', 'Closed guard', CLOSED_GUARD, { A: 'Bottom — guard player', B: 'Top — inside the guard' }, 'Ankles locked behind the back, knees squeezing. The bottom player breaks posture with collar and sleeve; the top player works to win it back.',
     ['Bottom: cross-collar grip and same-side sleeve', 'Top wants the opposite: hands on the torso, back straight, head over hips', 'The guard is closed only while the ankles are crossed'],
     { grips: [{ who: 'A', hand: 'R', label: 'Cross collar' }, { who: 'A', hand: 'L', label: 'Sleeve' }], highlight: { A: ['legL', 'legR'] } },
-    'gi'), // collar and sleeve grips: without a gi there is nothing to hold
+    'gi'), beingCorrected: 'When the bottom athlete is much more heavily built than the top one, one of the top athlete’s hands sinks into their forearm.' }, // gi: collar and sleeve grips need one
   still('pos-side-control', 'Side control', SIDE_CONTROL, { A: 'Top', B: 'Bottom' }, 'Chest on chest, cross-face under the head, hips low and heavy.',
     ['Top: near knee blocks the hip, far leg sprawled for base', 'Top: cross-face turns the head away', 'Bottom: frames on the hip and shoulder keep space to breathe and move'],
     { highlight: { A: ['armL'] }, contacts: [{ who: 'A', at: on('self:spine2', 0, 0.05, 0.12), label: 'Chest pressure' }] }),

@@ -16,7 +16,8 @@ Written to be read before trusting the app with anything that matters. Nothing h
   pass through both athletes and the choking arm leaves the neck) is the worst, so its animation is withheld in the
   player. The Americana is clean on ten of the eleven body pairs and still passes through with two very big athletes.
   The scissor sweep has hands that sink in or snap round on some body pairs, back control has overlapping arms on several,
-  and in closed guard one hand sinks into a forearm when the bottom athlete is much smaller than the top one. Their tests
+  and in closed guard one hand sinks into a forearm when the bottom athlete is much more heavily built than the
+  top one. Their tests
   fail where they are wrong, so `npm test` and `npm run check` do not pass. Details: `docs/technique-inventory.md`.
 - **The `beingCorrected` sentence shows only after tapping the "Being corrected" tag** on the player.
 - **3D demos show the shape of a technique, not its fine detail.** Grips are approximate attachments, not finger-accurate.
