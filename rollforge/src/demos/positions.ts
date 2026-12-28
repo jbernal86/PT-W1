@@ -69,7 +69,7 @@ export const SIDE_CONTROL: Pair = {
     armR: arm(w(0.3, 0.03, -0.02), w(0.22, 0.3, 0.12), 'flat', { dir: [1, 0, 0.2] }),
     // near knee on the mat against the hip, other leg sprawled on the ball of the foot
     legR: leg(w(-0.72, 0.075, 0.2), w(-0.32, 0.06, 0.12)),
-    legL: leg(w(-1.2, 0.09, -0.42), w(-0.82, 0.12, -0.38), 'ball'),
+    legL: leg(w(-1.2, 0.09, -0.42), w(-0.82, 0.12, -0.38), 'ball', { footRot: [-20, 0] }),
   },
   B: supine({
     // cradled: the forearm under the neck holds the head and shoulders a little off the mat
@@ -114,8 +114,8 @@ export const BACK_CONTROL: Pair = {
     spine: [26, 0, 0], head: [18, 0, 0],
     // two hands on the arm that threatens the neck, side by side from the elbow to the wrist
     // (the arm lies on the chest there, so the lower hand presses on it from the front instead of closing round it)
-    armL: arm(on('opp:forearmR', -0.05, -0.12, -0.07), w(0.32, 0.36, 0.3), 'open', { palm: [0, 0, -1] }),
-    armR: arm(on('opp:forearmR', -0.02, -0.02, 0), w(-0.34, 0.36, 0.28), 'grip'),
+    armL: arm(on('opp:forearmR', -0.1, -0.17, -0.03), undefined, 'open', { palm: [0, 0, -1], pole: [1, -0.6, 0.5], poleWorld: true }),
+    armR: arm(on('opp:forearmR', -0.06, -0.06, 0.03), w(-0.34, 0.36, 0.28), 'grip'),
     legL: leg(w(0.38, 0.085, 0.7), w(0.36, 0.38, 0.44)),
     legR: leg(w(-0.38, 0.085, 0.7), w(-0.36, 0.38, 0.44)),
   },

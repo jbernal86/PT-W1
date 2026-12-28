@@ -207,13 +207,13 @@ function cleanTarget(t: Target): Target {
 function cleanArm(a: ArmPose, t: Target = cleanTarget(a.t)): ArmPose {
   return stripUndef({
     t, bend: a.bend && cleanTarget(a.bend), pole: a.pole && ([...a.pole] as V3), poleWorld: a.poleWorld || undefined, hand: a.hand, palm: a.palm && ([...a.palm] as V3),
-    wrist: a.wrist && ([...a.wrist] as V3), dir: a.dir && ([...a.dir] as V3), under: a.under,
+    wrist: a.wrist && ([...a.wrist] as V3), dir: a.dir && ([...a.dir] as V3), under: a.under, pinned: a.pinned || undefined,
   });
 }
 function cleanLeg(l: LegPose, t: Target = cleanTarget(l.t)): LegPose {
   return stripUndef({
     t, bend: l.bend && cleanTarget(l.bend), pole: l.pole && ([...l.pole] as V3), poleWorld: l.poleWorld || undefined, foot: l.foot,
-    footRot: l.footRot && ([l.footRot[0], l.footRot[1]] as [number, number]),
+    footRot: l.footRot && ([l.footRot[0], l.footRot[1]] as [number, number]), pinned: l.pinned || undefined,
   });
 }
 
@@ -356,6 +356,7 @@ function cleanStep(s: DemoStep): DemoStep {
     title: s.title, from: s.from, to: s.to, cue: s.cue,
     details: s.details && s.details.length ? [...s.details] : undefined,
     camera: s.camera,
+    view: s.view && ([...s.view] as V3),
     highlight: s.highlight && (s.highlight.A?.length || s.highlight.B?.length)
       ? stripUndef({ A: s.highlight.A?.length ? [...s.highlight.A] : undefined, B: s.highlight.B?.length ? [...s.highlight.B] : undefined })
       : undefined,
@@ -741,7 +742,7 @@ function readArm(x: unknown, path: string, bad: Bad): ArmPose {
     t: readTarget(x.t, path + '.t', bad), bend: x.bend === undefined ? undefined : readTarget(x.bend, path + '.bend', bad),
     pole: optV3(x.pole, path + '.pole', bad), poleWorld: optBool(x.poleWorld, path + '.poleWorld', bad),
     hand: optEnum(x.hand, HAND_SHAPES, path + '.hand', bad), palm: optV3(x.palm, path + '.palm', bad),
-    wrist: optV3(x.wrist, path + '.wrist', bad), dir: optV3(x.dir, path + '.dir', bad), under: optEnum(x.under, ['armL', 'armR'], path + '.under', bad),
+    wrist: optV3(x.wrist, path + '.wrist', bad), dir: optV3(x.dir, path + '.dir', bad), under: optEnum(x.under, ['armL', 'armR'], path + '.under', bad), pinned: optBool(x.pinned, path + '.pinned', bad),
   });
 }
 function readLeg(x: unknown, path: string, bad: Bad): LegPose {
@@ -754,7 +755,7 @@ function readLeg(x: unknown, path: string, bad: Bad): LegPose {
   return stripUndef({
     t: readTarget(x.t, path + '.t', bad), bend: x.bend === undefined ? undefined : readTarget(x.bend, path + '.bend', bad),
     pole: optV3(x.pole, path + '.pole', bad), poleWorld: optBool(x.poleWorld, path + '.poleWorld', bad),
-    foot: optEnum(x.foot, FOOT_MODES, path + '.foot', bad), footRot,
+    foot: optEnum(x.foot, FOOT_MODES, path + '.foot', bad), footRot, pinned: optBool(x.pinned, path + '.pinned', bad),
   });
 }
 function readAthlete(x: unknown, path: string, bad: Bad): AthletePose {
@@ -809,6 +810,7 @@ function readStep(x: unknown, path: string, bad: Bad): DemoStep {
     title: isStr(x.title) ? x.title : '', from: isNum(x.from) ? x.from : 0, to: isNum(x.to) ? x.to : 0, cue: isStr(x.cue) ? x.cue : '',
     details: optArr(x.details, path + '.details', bad, (v, p) => { if (!isStr(v)) { bad.add(p, 'must be text'); return ''; } return v; }),
     camera: optEnum(x.camera, CAMERA_PRESETS, path + '.camera', bad),
+    view: optV3(x.view, path + '.view', bad),
     highlight,
     arrows: optArr(x.arrows, path + '.arrows', bad, (v, p): ArrowSpec => {
       if (!isObj(v)) { bad.add(p, 'arrow must be an object'); return blankArrow(); }

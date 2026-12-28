@@ -39,6 +39,8 @@ export interface DemoStep {
   cue: string;
   details?: string[];
   camera?: CameraPreset;
+  /** a viewing direction (from the point of interest toward the camera) that shows this step better than any preset; `camera` is the fallback */
+  view?: [number, number, number];
   highlight?: { A?: string[]; B?: string[] };
   arrows?: ArrowSpec[];
   grips?: GripSpec[];
