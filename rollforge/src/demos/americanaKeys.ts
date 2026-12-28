@@ -211,7 +211,7 @@ export const AMERICANA_KEYS: Record<'over' | 'drift' | 'reach' | 'grip' | 'pin' 
       spine: [12.435, 20.571, 31.291],
       head: [6, 8, 0],
       armL: { t: { p: [-0.525, 0.096, -0.795] }, hand: 'grip', pole: [0.724, -0.676, -0.135], poleWorld: true, palm: [-0.667, -0.575, -0.474], pinned: true },
-      armR: { t: { p: [-0.37868, 0.03469, -0.74264] }, hand: 'grip', pole: [-0.46477, -0.60881, 0.52104], poleWorld: true, pinned: true, palm: [0.095, 0.995, 0.033], under: 'armR' },
+      armR: { t: { p: [-0.37868, 0.05669, -0.74264] }, hand: 'grip', pole: [-0.46477, -0.60881, 0.52104], poleWorld: true, pinned: true, palm: [0.095, 0.995, 0.033], under: 'armR' },
       legL: { t: { p: [-0.224, -0.037, 0.183] }, foot: 'point', pole: [-0.26041, -0.67526, -0.91812], poleWorld: true, pinned: true },
       legR: { t: { p: [0.11, 0.092, 0.31] }, foot: 'point', pole: [0.363, -0.715, 0.253], poleWorld: true, pinned: true },
     },
