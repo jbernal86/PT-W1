@@ -86,7 +86,22 @@ Phone first (390 x 800 usable is the reference; check 360 x 640 too):
 
 Charts are hand-written inline SVG with class `chart` (see the classes at the bottom of `app.css`); no chart library.
 
+## Forms and saving
+
+| Need | Use | Why |
+|---|---|---|
+| Any write | `useSave()` in `ui/kit.tsx` | Says "saved" only after it is, and shows a lasting error when it is not |
+| A form with typing in it | `useDraftState(key, initial)` + `<DraftNote>` | Typing survives a closed tab, an update and a crash |
+| Saving an edited row | `putIfUnchanged(table, next, opened)` | An old tab cannot overwrite a newer edit or bring back a deleted row |
+| Changing part of a row | a function in `data/actions.ts` that reads and writes in one transaction | Two quick taps must both survive |
+| A sheet with a draft of its own | `<Sheet keepsTyping>` | Otherwise a tap outside asks before it throws typing away |
+| A typed date | `dateProblem(value, what)` | Catches 31 February and the year 0026 |
+| A way back | `<a data-back>` or `back()` | Goes back in history, so Android Back does not loop |
+| Restoring a backup | `<RestoreBackup>` | Shows a preview first and offers undo |
+
 ## Voice
+
+American spelling (a test checks the data). Goal names in stored profiles keep the old spelling; show them with `goalLabel`.
 
 Short, direct, coach-like. Sentence case in body text; uppercase only comes from the display/label styles. Say what
 the thing is and what to do next. No exclamation marks, no hype, no gamification language (no "XP", "level up",
