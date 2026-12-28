@@ -10,12 +10,15 @@ Written to be read before trusting the app with anything that matters. Nothing h
   are missing. Treat all of it as a study aid to check against your own coach.
 - **Open technical questions** are listed per record in `docs/technique-database.md` ("Open questions for instructor review").
 - **Alternative names** in Portuguese and Japanese were written from memory and need a native-speaker check.
-- **Four demos are known to be wrong somewhere** and say so in their data (`beingCorrected`): the rear naked choke (arms
-  pass through both athletes and the choking arm leaves the neck: the worst of them), the Americana (the threading arm
-  passes into the partner for a moment as the lock opens), the scissor sweep (one hand snaps round on one body pair) and
-  back control (the defender's arms overlap on most other body pairs). Their tests fail where they are wrong, so
-  `npm test` and `npm run check` do not pass. Details: `docs/technique-inventory.md`.
-- **The `beingCorrected` sentence is only shown if the player reads it.**
+- **No escape or submission defense has a 3D demo.** The five technique demos are the hip escape drill, side control to
+  mount, the Americana, the rear naked choke (withheld) and the scissor sweep.
+- **Five demos are known to be wrong somewhere** and say so in their data (`beingCorrected`). The rear naked choke (arms
+  pass through both athletes and the choking arm leaves the neck) is the worst, so its animation is withheld in the
+  player. The Americana is clean on ten of the eleven body pairs and still passes through with two very big athletes.
+  The scissor sweep has hands that sink in or snap round on some body pairs, back control has overlapping arms on several,
+  and in closed guard one hand sinks into a forearm when the bottom athlete is much smaller than the top one. Their tests
+  fail where they are wrong, so `npm test` and `npm run check` do not pass. Details: `docs/technique-inventory.md`.
+- **The `beingCorrected` sentence shows only after tapping the "Being corrected" tag** on the player.
 - **3D demos show the shape of a technique, not its fine detail.** Grips are approximate attachments, not finger-accurate.
   There is no cloth simulation: the gi is part of the body surface, so collar and sleeve grips are shown at anchor points.
   No arm or leg passes more than 2.5 cm (middle of the limb) through the partner on the 11 body pairs; smaller
@@ -28,8 +31,8 @@ Written to be read before trusting the app with anything that matters. Nothing h
   the drawn seat hides most of it. A coach may notice in closed guard and the sweep.
 - **Both partners are shown at the same height in the 3D player**, halfway between the two you set. Build and body type stay as
   chosen. A real size difference changes a technique, and these demos do not teach that. The athlete settings say so next to the height slider.
-- **Only 10 demos exist: 5 positions and 5 techniques.** They cover 9 of the 96 encyclopedia records; the other 87 show
-  "No 3D animation yet". No placeholder animation is ever shown.
+- **Only 10 demos exist: 5 positions and 5 techniques.** 8 of the 96 encyclopedia records show a 3D movement (a ninth,
+  the rear naked choke, is withheld; the standing stance has no record). The rest show "No 3D animation yet".
 
 ## Rules and curriculum
 
@@ -79,6 +82,11 @@ Written to be read before trusting the app with anything that matters. Nothing h
 - **The layout is untested on a real phone too.** The on-screen keyboard over the log sheet, safe-area insets, the native
   date picker and one-thumb reach were judged from an emulated phone, not from a device. On a very small screen (320×568) the
   speed row on the technique page is still cut.
+
+## Speed
+
+- **First visit downloads about 525 KB against a budget of 480 KB** (the 3D engine and the athletes are most of it). Text
+  and buttons appear after about 2.5 s on a throttled slow 4G connection; the athlete follows.
 
 ## Athletes
 

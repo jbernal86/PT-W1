@@ -5,6 +5,8 @@ the owner can close an item.
 
 | When | What the owner said | What it means for the product | Status |
 |---|---|---|---|
+| 28 Dec 2026 | "Let me know when the app is ready to install" | He wants one clear "it's ready" and a way to get it on his phone | Waiting on the final checks; installing to the home screen needs a web host, which needs his yes |
+| 28 Dec 2026 | "just finish the f-ing app" | Stop reporting, finish. Short answers | Standing |
 | 28 Dec 2026 | Brief 3, with a phone screenshot of the Americana from mount (`docs/briefs/2026-12-brief-3.md`): "The arms are visibly messed up … The athletes are too small. The interface occupies too much screen space … The background looks dated." and "This is ONE example." | Fix the movement engine and every affected technique, not one picture. Bigger athletes, less chrome, new rooms, better athletes, and the features in the brief | In progress. The final report is checked against the brief section by section |
 | 28 Dec 2026 | "Make sure you follow the entire prompt I don't care how long it takes" | Do the whole brief; do not shrink it | Standing |
 | 28 Dec 2026 | "Test it all out" | Run every suite and tap through the build | Done on the build then on the phone |
