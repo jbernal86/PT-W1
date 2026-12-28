@@ -42,11 +42,11 @@ const PEOPLE = {
   J: ['nine years of history', person({ name: 'J', rank: adult('brown', 1) }, (({ sessions, progress, reviews }) => ({ sessions, progress, reviews }))(makeHistory(1800, { belt: 'brown', stripes: 1 }))),
     async (page, see) => ({ home: await see('#/', 'home'), train: await see('#/train', 'journal'), prog: await see('#/progress', 'progress') })],
 };
-// What each person should find. `next` is the first suggestion on Home, up to the second list.
-const next = (t) => t.home.split(/Work on next/)[0].split(/Next(?=[A-Z])/).pop();
+// What each person should find. `next` is the one card at the top of Home ("Today's focus"), without its buttons.
+const next = (t) => (t.home.split('Today’s focus')[1] ?? '').split(/Before class|Log a session/)[0];
 const FITS = {
   A: (t) => [['asked to log a first session', /Log your first session/.test(next(t))], ['study plan opens on the first stage', /Safety, movement and the mapYour stage/.test(t.plan)], ['progress invents nothing', /Not enough data yet/.test(t.prog) && /n = 0/.test(t.prog)]],
-  B: (t) => [['first suggestion is getting out of where they are stuck', /getting out of (mount|side control)/i.test(next(t))], ['progress names both bad positions with the count', /Mount.?Stuck there 8 times/.test(t.prog) && /Side control.?Stuck there 8 times/.test(t.prog)]],
+  B: (t) => [['first suggestion is getting out of where they are stuck', /getting out of (mount|side control)|stuck in (side control|mounted)/i.test(next(t))], ['progress names both bad positions with the count', /Mount.?Stuck there 8 times/.test(t.prog) && /Side control.?Stuck there 8 times/.test(t.prog)]],
   C: (t) => [['study plan opens on the fourth stripe', /white 4 stripesYou/.test(t.plan)], ['not treated as a beginner', !/Start with the first/.test(t.home)]],
   D: (t) => [['suggests a follow-up to the sweep that works', /follow-up to Scissor sweep/.test(t.home)], ['progress names the sweep as strong', /Scissor sweep.?Hit live 40 times/.test(t.prog)], ['game screen opens', /game/i.test(t.plans) && !/Nothing here/.test(t.plans)]],
   E: (t) => [['first suggestion is the tournament', /Synthetic Open is in 18 days/.test(next(t))], ['compete screen counts down', /18\s?d/.test(t.compete)]],

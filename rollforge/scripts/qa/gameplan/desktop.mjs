@@ -313,7 +313,7 @@ await step('template + list actions', async () => {
   await page.getByRole('button', { name: 'Actions for Renamed in editor' }).click();
   await settle(page, 200);
   await shot(page, 'd-20-list-menu');
-  await page.getByRole('dialog').getByRole('button', { name: 'Rename' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Name and purpose' }).click();
   await page.getByRole('dialog').getByLabel('Name').fill('My first plan');
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await page.locator('.gp-plan', { hasText: 'My first plan' }).waitFor();

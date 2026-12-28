@@ -9,13 +9,18 @@ import '../styles/study.css';
 
 export const BACKUP_SNOOZE_KEY = 'backup.snooze';
 
+// What was last read. A screen that comes back draws the line at once: arriving a moment later, above a restored scroll
+// position, it would push the page down by its own height.
+let seen: { state: ReturnType<typeof backupState>; text: string | null } | null = null;
+
 export function BackupReminder() {
   const write = useSave();
   const found = useLive(async () => {
     const [sessions, exported, snooze] = await Promise.all([db.sessions.toArray(), kvGet<string | null>('backup.last', null), kvGet<BackupSnooze | null>(BACKUP_SNOOZE_KEY, null)]);
     const state = backupState(sessions, exported, restoredFrom());
-    return { state, text: backupReminder(state, snooze, new Date()) };
-  }, []);
+    seen = { state, text: backupReminder(state, snooze, new Date()) };
+    return seen;
+  }, [], seen);
   if (!found?.text) return null;
   const { state, text } = found;
   return (
