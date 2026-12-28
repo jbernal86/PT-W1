@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { headingToFocus, screenTitle } from './screenTitle';
+import { headingToFocus, placeName, screenTitle } from './screenTitle';
 
 describe('the document title', () => {
   it('names the screen, then the section, then the app', () => {
@@ -14,6 +14,16 @@ describe('the document title', () => {
   it('keeps the user’s name out of it', () => {
     expect(screenTitle('/home', 'Alex')).toBe('Home · ROLLFORGE');
     expect(screenTitle('/', 'Alex')).toBe('Home · ROLLFORGE');
+  });
+});
+
+describe('the name on a back link', () => {
+  it('is the name of the page it leads to', () => {
+    const names = { '/home': 'Home', '/train': 'Train', '/train/review': 'Review', '/compete': 'Competition', '/compete/timer': 'Round timer', '/learn': 'Library', '/learn/t/mount': 'Technique', '/learn/curriculum': 'Study plan', '/game': 'Game plans', '/game/gp-1/play': 'Game plan', '/settings/data': 'Settings' };
+    for (const [path, name] of Object.entries(names)) expect(placeName(path), path).toBe(name);
+  });
+  it('is empty for places a user cannot go back to', () => {
+    for (const path of ['', '/', '/welcome', '/welcome/2', '/nowhere']) expect(placeName(path), path).toBe('');
   });
 });
 

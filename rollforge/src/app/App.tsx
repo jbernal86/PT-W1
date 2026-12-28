@@ -42,8 +42,9 @@ const TABS = [
   { id: 'progress', label: 'PROGRESS', Icon: IProgress },
 ] as const;
 
-/** Sections that are not one of the five tabs. The top bar names them, and no tab is marked as the current one. */
-const OFF_TAB: Record<string, string> = { game: 'Game plans', compete: 'Compete', settings: 'Settings' };
+/** Sections that are not one of the five tabs, so no tab is marked as the current one. The top bar names them on the pages
+ *  inside; the first page of a section has the name as its own title, and the bar keeps the brand. */
+const OFF_TAB: Record<string, string> = { game: 'Game plans', compete: 'Competition', settings: 'Settings' };
 
 /** A redirect is an effect: changing the route while a screen renders is not allowed. */
 function Redirect({ to }: { to: string }) {
@@ -148,18 +149,18 @@ export function App() {
   useScreenTitle(profile !== undefined && !profile?.onboarded ? '/welcome' : path, !!shown);
   const rail = useMedia('(min-width: 960px), (orientation: landscape) and (max-height: 520px)');
 
-  // "L" opens the log from anywhere on desktop
+  // "L" opens the log from every screen on a computer
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.key.toLowerCase() !== 'l' || e.metaKey || e.ctrlKey || e.altKey) return;
       if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable)) return;
-      if (parts[0] === 'lab' || document.querySelector('.player')) return; // "l" toggles step looping in the player
+      if (document.fullscreenElement) return; // the sheet would open behind the full-screen player
       if (profile?.onboarded) openLog();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [openLog, profile?.onboarded, parts]);
+  }, [openLog, profile?.onboarded]);
 
   // go to Home from an empty or finished-setup address
   const lost = !!profile?.onboarded && (parts[0] === 'welcome' || path === '/');
@@ -185,7 +186,7 @@ export function App() {
     );
   }
   const tab = parts[0] ?? 'home';
-  const section = OFF_TAB[tab];
+  const section = parts.length > 1 ? OFF_TAB[tab] : undefined;
   // The tabs come first in the document where they are drawn first (the rail on the left), and last where they are the bottom bar
   const tabs = (
     <nav className="nav" aria-label="Primary" key="nav">

@@ -217,6 +217,8 @@ export function createAppHistory(win: Win) {
   return {
     nav, back, openSheet,
     current: () => raw,
+    /** the nearest page before this one (a path, no query) that is not `under` or inside it; null when the app opened here */
+    previous: (under: string = pathOf(raw)) => cur.t.filter((p) => p !== under && !p.startsWith(under + '/')).at(-1) ?? null,
     /** index of the page (not of a sheet on it) and whether Back or Forward brought us here */
     page: () => ({ index: cur.i - cur.s, restored }),
     subscribe: (cb: () => void) => { subs.add(cb); return () => { subs.delete(cb); }; },

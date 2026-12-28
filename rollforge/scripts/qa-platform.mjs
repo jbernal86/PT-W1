@@ -76,10 +76,11 @@ section('search', async ({ page: p }) => {
 
 section('location', async ({ page: p }) => {
   await seedPage(p, makeHistory(5));
-  for (const [to, name] of [['#/compete', 'Compete'], ['#/compete/timer', 'Compete'], ['#/compete/sim', 'Compete'], ['#/game', 'Game plans'], ['#/settings', 'Settings']]) {
+  for (const [to, name] of [['#/compete', 'Competition'], ['#/compete/timer', 'Competition'], ['#/compete/sim', 'Competition'], ['#/game', 'Game plans'], ['#/settings', 'Settings']]) {
     await go(p, to, 400);
-    const cur = await p.locator('.nav [aria-current=page]').count(); const bar = (await p.locator('.topbar').innerText()).toLowerCase();
-    check(`${to} is named in the top bar and no tab claims it`, cur === 0 && bar.includes(name.toLowerCase()), `current tabs ${cur}, bar "${bar.replace(/\s+/g, ' ')}"`);
+    const cur = await p.locator('.nav [aria-current=page]').count(); const named = (await p.locator('.topbar, .page h1').allInnerTexts()).filter((t) => t.toLowerCase().includes(name.toLowerCase())).length;
+    check(`${to} says it is in ${name}, once, and no tab claims it`, cur === 0 && named === 1, `current tabs ${cur}, named ${named} times`);
+    check(`${to} has a way back`, (await p.locator('.page .ph-back').count()) === 1);
   }
   await go(p, '#/progress', 300); check('Progress still marks its own tab', /progress/i.test(await p.locator('.nav [aria-current=page]').innerText()));
   const hours = await p.locator('.num', { hasText: /H$/ }).first().innerText(); check('Mat time shows at most one decimal', /^\d+(\.\d)?\s*H$/.test(hours.trim()), hours);

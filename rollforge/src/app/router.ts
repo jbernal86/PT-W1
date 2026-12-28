@@ -1,6 +1,7 @@
 // Tiny hash router: works offline, from file-like hosts and inside an installed PWA with no server rewrites.
 // The Back behaviour (sheets, back links, no duplicate steps) lives in history.ts.
 import { useSyncExternalStore } from 'react';
+import { placeName } from './screenTitle';
 import { createAppHistory, type AppHistory, type SheetHandle, type Win } from './history';
 
 const app: AppHistory | null = typeof window === 'undefined' ? null : createAppHistory(window as unknown as Win);
@@ -33,6 +34,14 @@ export function nav(to: string, replace = false) { app?.nav(to, replace); }
 export const href = (to: string) => '#' + to;
 /** Go to the logical parent: unwinds to it if it is in the trail, otherwise takes the current screen's place. */
 export const back = (parent: string) => app?.back(parent);
+/**
+ * The back link of a screen that several others open: to where the user came from, by its name, or to `fallback` when
+ * the app opened here. `under` is the screen's own path; pages inside it do not count as somewhere else.
+ */
+export function cameFrom(under: string, fallback: string): { label: string; to: string } {
+  const to = [app?.previous(under), fallback].find((p) => p && placeName(p))!;
+  return { label: placeName(to), to: href(to) };
+}
 /** Index of the current screen in the session history, and whether Back or Forward brought us to it. */
 export const pageEntry = () => app?.page() ?? { index: 0, restored: false };
 /** Give a dialog its own history entry. `close` is called when Android Back should close it. Used by Sheet in ui/kit. */

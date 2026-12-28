@@ -234,6 +234,24 @@ describe('back links', () => {
     expect(w.at).toBe(1);
   });
 
+  it('knows which page a screen was opened from, whatever sheet is open and after a reload', async () => {
+    expect(h.previous()).toBeNull();
+    h.nav('/train/review'); h.nav('/compete/timer?x=1');
+    expect(h.previous()).toBe('/train/review');
+    sheet(); await wait();
+    expect(h.previous()).toBe('/train/review');
+    start(new FakeWindow('', w.entries, w.at)); await wait();
+    expect(h.previous()).toBe('/train/review');
+    h.back(h.previous()!); await wait();
+    expect(h.current()).toBe('/train/review');
+    expect(behind()).toEqual(['/home', '/train/review']);
+  });
+
+  it('does not count the pages inside a section as the page it was opened from', () => {
+    h.nav('/progress'); h.nav('/settings'); h.nav('/settings/data'); h.nav('/settings');
+    expect(h.previous('/settings')).toBe('/progress');
+  });
+
   it('works after a reload', async () => {
     h.nav('/settings'); h.nav('/settings/data');
     start(new FakeWindow('', w.entries, w.at));

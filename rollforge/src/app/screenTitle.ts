@@ -3,11 +3,23 @@
 import { useEffect } from 'react';
 
 const SECTION: Record<string, string> = {
-  home: 'Home', learn: 'Library', lab: '3D Lab', train: 'Train', progress: 'Progress', game: 'Game plans', compete: 'Compete', settings: 'Settings', welcome: 'Set up',
+  home: 'Home', learn: 'Library', lab: '3D Lab', train: 'Train', progress: 'Progress', game: 'Game plans', compete: 'Competition', settings: 'Settings', welcome: 'Set up',
 };
 const APP = 'ROLLFORGE';
 
 const SUB: Record<string, string> = { '/train/review': 'Review', '/train/quiz': 'Quiz' };
+
+/** Pages that have a name of their own, beside the section's. The first match counts. */
+const PAGES: [RegExp, string][] = [
+  [/^\/learn\/t\//, 'Technique'], [/^\/learn\/curriculum/, 'Study plan'], [/^\/lab\/editor/, 'Editor'], [/^\/train\/s\//, 'Session'],
+  [/^\/progress\/coach/, 'Coach'], [/^\/game\/./, 'Game plan'],
+  [/^\/compete\/timer/, 'Round timer'], [/^\/compete\/sim/, 'Simulator'], [/^\/compete\/rules/, 'Rulesets'], [/^\/compete\/t\//, 'Tournament'],
+];
+/** What a back link to `path` says. Empty for an address that is not a place to go back to (setup, an unknown screen). */
+export function placeName(path: string): string {
+  if (/^\/?(welcome|$)/.test(path)) return '';
+  return SUB[path] ?? PAGES.find(([re]) => re.test(path))?.[1] ?? SECTION[path.split('/')[1]] ?? '';
+}
 
 /** "Scissor sweep · Library · ROLLFORGE". The heading is left out while it is not known, or when it only repeats the section. */
 export function screenTitle(path: string, heading?: string | null): string {

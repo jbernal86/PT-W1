@@ -9,7 +9,7 @@ import {
 import { IFull, IPause, IPlay, IReplay, IStepF } from '../../ui/icons';
 import { Loader, Meter, PageHeader } from '../../ui/kit';
 import { Beeper, WakeLock, canVibrate, soundFor, vibrate, type WakeState } from './audio';
-import { href } from '../../app/router';
+import { cameFrom } from '../../app/router';
 import { IMute, IScreen, ISound, IVibrate, KV } from './shared';
 
 interface Preset {
@@ -66,6 +66,7 @@ export function TimerScreen() {
 }
 
 function TimerBody({ initial }: { initial: TimerPrefs }) {
+  const [from] = useState(() => cameFrom('/compete/timer', '/compete')); // Train, Home and Competition all open it
   const [prefs, setPrefsState] = useState(initial);
   const prefsRef = useRef(prefs);
   const stateRef = useRef<TimerState>(kept ?? createTimer(configOf(initial)));
@@ -212,7 +213,7 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
 
   return (
     <div className="page cp-timer-page">
-      <PageHeader title="Round timer" back={{ label: 'Competition', to: href('/compete') }} />
+      <PageHeader title="Round timer" back={from} />
 
       {display}
 
