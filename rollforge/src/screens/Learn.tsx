@@ -8,7 +8,7 @@ import { TECHNIQUES, techniqueById } from '../data/techniques';
 import { BROWSE_LINKS, librarySearch, type AnswerLink } from '../logic/librarySearch';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { href, nav } from '../app/router';
-import { Chip, Empty, Loader, PageHeader, Pip, Seg, Sheet, useMedia } from '../ui/kit';
+import { Chip, Collapsible, Empty, Loader, PageHeader, Pip, Seg, Sheet, useMedia } from '../ui/kit';
 import { sentenceCase } from '../ui/names';
 import { IBookmark, IChevron, IClose, IFilter, ILab, ISearch, IStar } from '../ui/icons';
 
@@ -22,6 +22,8 @@ type View = 'positions' | 'cat' | 'az';
 type Quick = 'none' | '3d' | 'game' | 'fav';
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const DEFAULT_RANK: Rank = { system: 'adult', belt: 'white', stripes: 0 };
+/** the groups left open, so coming back from a move finds the list as it was */
+const openGroups = new Set<string>();
 
 const Screens = ({ links }: { links: AnswerLink[] }) => (
   <div className="list">
@@ -133,7 +135,7 @@ export function Learn({ query }: { query: URLSearchParams }) {
 
   return (
     <div className={duo ? 'page wide duo' : 'page'}>
-      <PageHeader title="Library" actions={<><a className="btn sm" href={href('/learn/positions')}>Positions</a><a className="btn sm" href={href('/learn/curriculum')}>Study plan</a></>} />
+      <PageHeader title="Moves" actions={<><a className="btn sm" href={href('/learn/positions')}>Positions</a><a className="btn sm" href={href('/learn/curriculum')}>Study plan</a></>} />
 
       <div className="duo-list" ref={listEl}>
       <div className="stack">
@@ -148,9 +150,10 @@ export function Learn({ query }: { query: URLSearchParams }) {
           <Chip on={quick === '3d'} onClick={() => setParam({ quick: quick === '3d' ? null : '3d' })}><ILab size={14} />3D demo</Chip>
           <Chip on={quick === 'game'} onClick={() => setParam({ quick: quick === 'game' ? null : 'game' })}><IBookmark size={14} />My game</Chip>
           <Chip on={quick === 'fav'} onClick={() => setParam({ quick: quick === 'fav' ? null : 'fav' })}><IStar size={14} />Favorites</Chip>
-          {!duo && <i className="sep" aria-hidden="true" />}
-          <Chip on={category === 'all'} onClick={() => setParam({ cat: null })}>All</Chip>
-          {CATS.map((c) => <Chip key={c} on={category === c} onClick={() => setParam({ cat: category === c ? null : c })}>{CATEGORY_LABEL[c]}</Chip>)}
+          {duo && <>
+            <Chip on={category === 'all'} onClick={() => setParam({ cat: null })}>All</Chip>
+            {CATS.map((c) => <Chip key={c} on={category === c} onClick={() => setParam({ cat: category === c ? null : c })}>{CATEGORY_LABEL[c]}</Chip>)}
+          </>}
         </div>
       </div>
 
@@ -188,6 +191,17 @@ export function Learn({ query }: { query: URLSearchParams }) {
           <>
             <Empty title="No matches" action={<button className="btn" onClick={() => { synced.current = ''; setQ(''); nav('/learn', true); }}>Clear search and filters</button>}>{active > 0 ? 'Try removing a filter.' : 'The library has nothing by that. Try a move or a position; Portuguese and Japanese names work too.'}</Empty>
             {active === 0 && <Screens links={BROWSE_LINKS} />}
+          </>
+        ) : grouped && !duo && active === 0 ? (
+          <>
+            <p className="tiny dim">Tap a position to see its moves.</p>
+            <div className="folds">
+              {grouped.map((g) => (
+                <Collapsible key={g.key} title={g.label} meta={g.items.length} defaultOpen={openGroups.has(g.key)} onToggle={(o) => { if (o) openGroups.add(g.key); else openGroups.delete(g.key); }}>
+                  <div className="list">{g.items.map(row)}</div>
+                </Collapsible>
+              ))}
+            </div>
           </>
         ) : grouped ? (
           grouped.map((g) => (

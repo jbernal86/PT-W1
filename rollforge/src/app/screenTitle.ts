@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 const SECTION: Record<string, string> = {
-  home: 'Home', learn: 'Library', lab: '3D Lab', train: 'Train', progress: 'Progress', game: 'Game plans', compete: 'Competition', settings: 'Settings', welcome: 'Set up',
+  home: 'Home', learn: 'Moves', lab: '3D Lab', train: 'Journal', coach: 'Coach', progress: 'Progress', game: 'Game plans', compete: 'Competition', settings: 'Settings', welcome: 'Set up',
 };
 const APP = 'ROLLFORGE';
 

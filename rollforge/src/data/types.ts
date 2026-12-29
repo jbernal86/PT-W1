@@ -421,6 +421,16 @@ export interface KV {
   value: unknown;
 }
 
+/** Why there was no training that day, as the user marked it. A day with nothing on it is "nothing logged", never "skipped". */
+export type DayOffReason = 'rest' | 'hurt' | 'sick' | 'busy' | 'skipped';
+export interface DayOff {
+  /** the day itself, YYYY-MM-DD (local) */
+  id: string;
+  reason: DayOffReason;
+  updatedAt: string;
+}
+export const DAY_OFF_LABEL: Record<DayOffReason, string> = { rest: 'Rest day', hurt: 'Hurt', sick: 'Sick', busy: 'Busy', skipped: 'Skipped it' };
+
 export interface BackupFile {
   app: 'rollforge';
   schema: number;
@@ -438,6 +448,7 @@ export interface BackupFile {
     kv: KV[];
     notes: StudyNote[];
     collections: ReviewCollection[];
+    daysOff: DayOff[];
   };
 }
 

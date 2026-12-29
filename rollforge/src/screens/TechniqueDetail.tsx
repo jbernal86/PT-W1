@@ -184,7 +184,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
       <PageHeader
         title={sentenceCase(t.name)}
         level={pane ? 2 : 1}
-        back={pane ? undefined : { label: 'Library', onClick: () => back('/learn') }}
+        back={pane ? undefined : { label: 'Moves', onClick: () => back('/learn') }}
         {...{ [pane ? 'actions' : 'top']: favourite }}
       />
       {!first && tags}
@@ -194,7 +194,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
     <>
     <DemoPlayer demo={demo} compact={pane}
       mistakes={t.commonMistakes}
-      header={study ? (options) => <PageHeader compact title={sentenceCase(t.name)} back={{ label: 'Library', onClick: () => back('/learn') }} actions={<>{favourite}{options}</>} /> : undefined}
+      header={study ? (options) => <PageHeader compact title={sentenceCase(t.name)} back={{ label: 'Moves', onClick: () => back('/learn') }} actions={<>{favourite}{options}</>} /> : undefined}
       scene={(close) => (
         <div className="stack">
           <span className="label">Scene</span>

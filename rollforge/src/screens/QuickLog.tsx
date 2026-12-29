@@ -95,7 +95,8 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
   const d = useDraftState<SessionForm>(isEdit ? `log:${opened.id}` : 'log:new', start);
   const { s, tags, touched } = d.value;
   const [q, setQ] = useState('');
-  const [more, setMore] = useState(isEdit);
+  // the short form unless there is already something in the details
+  const [more, setMore] = useState(() => isEdit || !!(s.next || s.positionOutcomes?.length || s.problems?.length || s.intensity || s.feel));
   const [parsed, setParsed] = useState<ParsedLog | null>(null);
   const [answers, setAnswers] = useState<Record<string, PendingAnswer>>({});
   const [voiceOn, setVoiceOn] = useState(false);
@@ -167,6 +168,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
   const acceptParse = () => {
     if (!parsed || resolved.open) return;
     setForm((f) => ({ ...f, ...mergeParsed(f.s, f.touched, parsed.patch, resolved.techniques, categoryOf) }));
+    setMore(true); // what was read from the notes is shown where it went
     setParsed(null);
     toast('Applied. Check it over, then save');
     topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -291,37 +293,6 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
         </div>
 
         <div className="fl-log-sec">
-          <div className="fl-sec"><span className="field-l">Positions</span><span className="fl-hint">Tap where you were held, or got out</span></div>
-          {HELD.map(({ outcome, label }) => (
-            <div key={outcome} className="stack tight">
-              <span className="fl-hint">{label}</span>
-              <div className="chips scroll" role="group" aria-label={label}>
-                {HELD_IN.map((p) => (
-                  <Chip key={p} red={outcome === 'stuck'} on={!!s.positionOutcomes?.some((o) => o.position === p && o.outcome === outcome)}
-                    onClick={() => setForm((f) => ({ ...f, s: { ...f.s, positionOutcomes: togglePosition(f.s.positionOutcomes, p, outcome) } }))}>{POSITION_LABEL[p]}</Chip>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="fl-log-sec">
-          <div className="fl-sec"><span className="field-l">What went wrong</span><span className="fl-hint">Optional</span></div>
-          <div className="chips scroll" role="group" aria-label="What went wrong">
-            {PROBLEMS.map((p) => <Chip key={p.id} red on={s.problems?.includes(p.id)} onClick={() => set({ problems: toggle(s.problems, p.id) })}>{p.short}</Chip>)}
-          </div>
-        </div>
-
-        <div className="field">
-          <div className="fl-sec"><span className="field-l">Intensity</span><span className="fl-hint">1 easy · 5 all out</span></div>
-          <Dots label="Intensity, 1 easy to 5 all out" value={s.intensity} onChange={(v) => set({ intensity: v === s.intensity ? 0 : v })} />
-        </div>
-        <div className="field">
-          <div className="fl-sec"><span className="field-l">How it felt</span><span className="fl-hint">1 rough · 5 great</span></div>
-          <Dots label="How it felt, 1 rough to 5 great" value={s.feel} onChange={(v) => set({ feel: v === s.feel ? 0 : v })} />
-        </div>
-
-        <div className="fl-log-sec">
           <Field label="Notes">
             <textarea className="textarea" rows={3} placeholder="What clicked, what did not. For example: 90 minutes no-gi, 5 rounds, drilled knee slice pass, got caught in a triangle." value={s.notes} onChange={(e) => { const v = e.target.value; setNotes(() => v); }} />
           </Field>
@@ -329,7 +300,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
             <button className="btn sm" onClick={runParse} disabled={!s.notes.trim()}><IBolt size={16} />Fill from notes</button>
             {canDictate && <button className="btn sm" aria-pressed={listening} onClick={dictate}><IMic size={16} />{listening ? 'Stop dictating' : 'Dictate'}</button>}
           </div>
-          <p className="fl-hint">Fill from notes proposes the duration, rounds, attire, techniques and positions it finds in what you wrote. It asks when it is not sure, and nothing changes until you apply it.{canDictate ? ' Dictate types what you say into the notes, using your browser’s speech recognition.' : ' To speak instead of typing, use the microphone key on your keyboard.'}</p>
+          <p className="fl-hint">Fill from notes reads duration, rounds, moves and positions from what you wrote. Nothing changes until you apply it.{canDictate ? ' Dictate uses your browser’s speech recognition.' : ''}</p>
           {parsed && (
             <div className="fl-proposal" ref={proposalRef} role="region" aria-label="Proposed from your notes">
               <span className="label" style={{ color: 'var(--text)' }}>Proposed from your notes</span>
@@ -372,29 +343,58 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
           )}
         </div>
 
-        <div className="fl-log-sec">
-          <Field label="Next time"><input className="input" placeholder="One thing to work on" value={s.next ?? ''} onChange={(e) => set({ next: e.target.value })} /></Field>
-          {fromNotes && !s.next?.trim() && (
-            <button type="button" className="btn sm st-wrap" style={{ alignSelf: 'flex-start', textTransform: 'none', letterSpacing: 0 }}
-              onClick={() => set({ next: fromNotes.text, nextTechniqueIds: [...new Set([...(s.nextTechniqueIds ?? []), ...fromNotes.techniqueIds])] })}>
-              Use from your notes: “{fromNotes.text.length > 80 ? fromNotes.text.slice(0, 79) + '…' : fromNotes.text}”
-            </button>
-          )}
-          {nextChoices.length > 0 && (
-            <div className="stack tight">
-              <span className="fl-hint">Work on again</span>
-              <div className="chips scroll" role="group" aria-label="Techniques to work on next">
-                {nextChoices.map((id) => <Chip key={id} on={s.nextTechniqueIds?.includes(id)} onClick={() => set({ nextTechniqueIds: toggle(s.nextTechniqueIds, id) })}>{shownName(id)}</Chip>)}
-              </div>
-            </div>
-          )}
-        </div>
-
         <button type="button" className="hr-label label" onClick={() => setMore(!more)} aria-expanded={more} style={{ minHeight: 44, width: '100%' }}>
-          <span className="row" style={{ gap: 6 }}>{more ? 'Fewer fields' : 'More fields'}<IDown size={16} style={{ transform: more ? 'rotate(180deg)' : undefined }} /></span>
+          <span className="row" style={{ gap: 6 }}>{more ? 'Fewer details' : 'Add details: positions, what went wrong, how it felt'}<IDown size={16} style={{ transform: more ? 'rotate(180deg)' : undefined }} /></span>
         </button>
         {more && (
           <div className="stack">
+            <div className="fl-log-sec">
+              <Field label="Next time"><input className="input" placeholder="One thing to work on" value={s.next ?? ''} onChange={(e) => set({ next: e.target.value })} /></Field>
+              {fromNotes && !s.next?.trim() && (
+                <button type="button" className="btn sm st-wrap" style={{ alignSelf: 'flex-start', textTransform: 'none', letterSpacing: 0 }}
+                  onClick={() => set({ next: fromNotes.text, nextTechniqueIds: [...new Set([...(s.nextTechniqueIds ?? []), ...fromNotes.techniqueIds])] })}>
+                  Use from your notes: “{fromNotes.text.length > 80 ? fromNotes.text.slice(0, 79) + '…' : fromNotes.text}”
+                </button>
+              )}
+              {nextChoices.length > 0 && (
+                <div className="stack tight">
+                  <span className="fl-hint">Work on again</span>
+                  <div className="chips scroll" role="group" aria-label="Techniques to work on next">
+                    {nextChoices.map((id) => <Chip key={id} on={s.nextTechniqueIds?.includes(id)} onClick={() => set({ nextTechniqueIds: toggle(s.nextTechniqueIds, id) })}>{shownName(id)}</Chip>)}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="fl-log-sec">
+              <div className="fl-sec"><span className="field-l">Positions</span><span className="fl-hint">Tap where you were held, or got out</span></div>
+              {HELD.map(({ outcome, label }) => (
+                <div key={outcome} className="stack tight">
+                  <span className="fl-hint">{label}</span>
+                  <div className="chips scroll" role="group" aria-label={label}>
+                    {HELD_IN.map((p) => (
+                      <Chip key={p} red={outcome === 'stuck'} on={!!s.positionOutcomes?.some((o) => o.position === p && o.outcome === outcome)}
+                        onClick={() => setForm((f) => ({ ...f, s: { ...f.s, positionOutcomes: togglePosition(f.s.positionOutcomes, p, outcome) } }))}>{POSITION_LABEL[p]}</Chip>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="fl-log-sec">
+              <div className="fl-sec"><span className="field-l">What went wrong</span><span className="fl-hint">Optional</span></div>
+              <div className="chips scroll" role="group" aria-label="What went wrong">
+                {PROBLEMS.map((p) => <Chip key={p.id} red on={s.problems?.includes(p.id)} onClick={() => set({ problems: toggle(s.problems, p.id) })}>{p.short}</Chip>)}
+              </div>
+            </div>
+
+            <div className="field">
+              <div className="fl-sec"><span className="field-l">Intensity</span><span className="fl-hint">1 easy · 5 all out</span></div>
+              <Dots label="Intensity, 1 easy to 5 all out" value={s.intensity} onChange={(v) => set({ intensity: v === s.intensity ? 0 : v })} />
+            </div>
+            <div className="field">
+              <div className="fl-sec"><span className="field-l">How it felt</span><span className="fl-hint">1 rough · 5 great</span></div>
+              <Dots label="How it felt, 1 rough to 5 great" value={s.feel} onChange={(v) => set({ feel: v === s.feel ? 0 : v })} />
+            </div>
             <div className="fl-pair">
               <div className="field"><span className="field-l">Subs for</span><Stepper label="Submissions for" value={subs.subsFor} onChange={(v) => setSubs('subsFor', v)} max={50} /></div>
               <div className="field"><span className="field-l">Subs against</span><Stepper label="Submissions against" value={subs.subsAgainst} onChange={(v) => setSubs('subsAgainst', v)} max={50} /></div>

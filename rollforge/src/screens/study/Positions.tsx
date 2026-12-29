@@ -40,7 +40,7 @@ function PositionList() {
   const list = explorerPositions(profile?.rank ?? DEFAULT_RANK);
   return (
     <div className="page">
-      <PageHeader title="Positions" sub="Pick where you are and which side of it" back={{ label: 'Library', onClick: () => back('/learn') }} />
+      <PageHeader title="Positions" sub="Pick where you are and which side of it" back={{ label: 'Moves', onClick: () => back('/learn') }} />
       <ul className="list">
         {list.map((p) => (
           <li key={p.id} className="st-pos">

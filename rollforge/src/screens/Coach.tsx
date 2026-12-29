@@ -1,0 +1,133 @@
+// COACH. The AI coach reads the log and talks it through. It runs only where the page has been given Claude, and only
+// when the user taps: the exact text that would be sent is on the screen to read first. Elsewhere the app's own
+// rule-based suggestions stand in.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { IS_ARTIFACT } from '../app/env';
+import { href } from '../app/router';
+import { useCoach } from '../app/useCoach';
+import { useNow } from '../app/useNow';
+import { useDaysOff, useProfile, useSessions } from '../data/db';
+import { TECHNIQUES } from '../data/techniques';
+import { DEMO_TECHNIQUE_IDS } from '../demos';
+import { attendance, recordStart } from '../logic/attendance';
+import { coachBrief, coachInput, OVERALL_ASK, type Turn } from '../logic/coachBrief';
+import { lastTrainedText } from '../ui/Attendance';
+import { Collapsible, PageHeader, PageSkeleton, Section } from '../ui/kit';
+import { withShownNames } from '../ui/shownNames';
+
+type Sample = (input: Turn[], opts: { onText: (x: { text: string }) => void; signal: AbortSignal; cache: false; modelTier: 'default' }) => Promise<{ text: string; truncated: boolean }>;
+type Claude = { use: (name: string) => Promise<unknown> };
+
+/** undefined while looking, null when this view has no AI coach. */
+function useSample(): Sample | null | undefined {
+  // held in a box: React would call a bare function given to a state setter
+  const [got, setGot] = useState<{ fn: Sample | null } | undefined>(IS_ARTIFACT ? undefined : { fn: null });
+  useEffect(() => {
+    if (!IS_ARTIFACT) return;
+    let alive = true;
+    const claude = (window as unknown as { claude?: Claude }).claude;
+    const wait = window.setTimeout(() => { if (alive) setGot((g) => g ?? { fn: null }); }, 8000);
+    (claude ? claude.use('sample') : Promise.resolve<unknown>(null))
+      .then((s) => { if (alive) setGot({ fn: (s as Sample | null) ?? null }); })
+      .catch(() => { if (alive) setGot({ fn: null }); });
+    return () => { alive = false; window.clearTimeout(wait); };
+  }, []);
+  return got?.fn === undefined ? undefined : got.fn;
+}
+
+const IDEAS = ['What should I work on next class?', 'Why do I keep getting stuck?', 'Plan my training week'];
+const WHY: Record<string, string> = {
+  rate_limited: 'Claude is busy, or your usage limit is used up. Try again later.',
+  not_granted: 'This page was not allowed to ask Claude. Reload it and allow it when asked.',
+};
+
+/** kept while the app is open, so looking up a move does not lose the conversation; never stored */
+let kept: Turn[] = [];
+
+export function Coach() {
+  const profile = useProfile();
+  const sessions = useSessions();
+  const daysOff = useDaysOff();
+  const clock = useNow();
+  const { recs } = useCoach(profile, clock);
+  const sample = useSample();
+  const [turns, setTurns] = useState<Turn[]>(kept);
+  const [live, setLive] = useState<string | null>(null);
+  const [problem, setProblem] = useState('');
+  const [ask, setAsk] = useState('');
+  const stop = useRef<AbortController | null>(null);
+  const tail = useRef<HTMLDivElement>(null);
+  useEffect(() => () => stop.current?.abort(), []);
+  useEffect(() => { kept = turns; }, [turns]);
+
+  const now = useMemo(() => new Date(), [clock, sessions, daysOff]); // eslint-disable-line react-hooks/exhaustive-deps
+  const brief = useMemo(() => (profile ? coachBrief({ profile, sessions, daysOff, techniques: TECHNIQUES, with3d: DEMO_TECHNIQUE_IDS, now }) : ''), [profile, sessions, daysOff, now]);
+  if (!profile) return <PageSkeleton rows={4} />;
+  const a = attendance(sessions, daysOff, recordStart(sessions, daysOff, profile.createdAt), now);
+  const busy = live !== null;
+
+  const send = async (question: string) => {
+    const q = question.trim();
+    if (!q || busy || !sample) return;
+    const next: Turn[] = [...turns, { role: 'user', content: q }];
+    setTurns(next); setAsk(''); setProblem(''); setLive('');
+    window.setTimeout(() => tail.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+    const abort = new AbortController();
+    stop.current = abort;
+    try {
+      const r = await sample(coachInput(brief, next), { onText: ({ text }) => setLive(text), signal: abort.signal, cache: false, modelTier: 'default' });
+      setTurns([...next, { role: 'assistant', content: r.truncated ? r.text + ' …' : r.text }]);
+    } catch (e) {
+      setTurns(turns); setAsk(q); // the question goes back in the box
+      if (!abort.signal.aborted) setProblem(WHY[(e as { code?: string }).code ?? ''] ?? 'The coach could not answer. Check your connection and try again.');
+    }
+    setLive(null);
+  };
+
+  return (
+    <div className="page">
+      <PageHeader title="Coach" sub={a.lastTrained === null ? 'No session logged yet.' : `${lastTrainedText(a)}. ${a.trained} of the last ${a.span} days trained.`} />
+
+      {sample ? (
+        <div className="stack">
+          {turns.length === 0 && !busy && (
+            <>
+              <button className="btn primary block" onClick={() => void send(OVERALL_ASK)}>Coach me</button>
+              <p className="tiny dim">Tapping sends your training log to Claude and uses your Claude usage. Nothing is sent until you tap.</p>
+            </>
+          )}
+          {turns.map((t, i) => (t.role === 'user'
+            ? <p key={i} className="coach-you">{t.content === OVERALL_ASK ? 'Coach me on the whole picture' : t.content}</p>
+            : <p key={i} className="panel coach-say">{t.content}</p>))}
+          {busy && <p className="panel coach-say" aria-busy="true">{live || 'Reading your log…'}</p>}
+          <div ref={tail} />
+          {problem && <div className="note red" role="alert"><div>{problem}</div></div>}
+          <form className="coach-ask" onSubmit={(e) => { e.preventDefault(); void send(ask); }}>
+            <input className="input" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Ask your coach" aria-label="Ask your coach" enterKeyHint="send" />
+            <button className="btn" type="submit" disabled={busy || !ask.trim()}>Ask</button>
+          </form>
+          <div className="chips" role="group" aria-label="Questions to ask">
+            {IDEAS.map((x) => <button key={x} type="button" className="chip" disabled={busy} onClick={() => void send(x)}>{x}</button>)}
+          </div>
+          {turns.length > 0 && !busy && <button className="linkish" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => setTurns([])}>Start over</button>}
+          <div className="folds"><Collapsible title="What the coach is sent"><pre className="coach-brief">{brief}</pre></Collapsible></div>
+          <p className="tiny dim">An AI coach can be wrong. Check technique advice with your instructor.</p>
+        </div>
+      ) : (
+        <p className="note"><span>{sample === undefined ? 'Looking for the AI coach…' : 'The AI coach is not on in this version. These suggestions come from simple rules on your log.'}</span></p>
+      )}
+
+      {!sample && (
+        <Section title="Work on next" action={<a href={href('/progress/coach')}>All</a>}>
+          <div className="list">
+            {recs.slice(0, 4).map((r) => {
+              const body = <div className="grow"><div className="item-t">{withShownNames(r.title)}</div><div className="item-s">{withShownNames(r.why)}</div></div>;
+              return r.action ? <a key={r.id} className="item" href={href(r.action.route)}>{body}</a> : <div key={r.id} className="item">{body}</div>;
+            })}
+          </div>
+        </Section>
+      )}
+      <a className="btn" href={href('/progress')}>Days trained and not trained</a>
+    </div>
+  );
+}

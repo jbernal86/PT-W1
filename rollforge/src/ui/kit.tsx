@@ -234,14 +234,14 @@ export function Section({ title, count, action, children, tight, label }: { titl
 }
 
 /** Collapsible section (native details/summary, so it works with a keyboard and a screen reader). Wrap a run of them in `.folds`. */
-export function Collapsible({ title, meta, defaultOpen = false, children, id, level = 2 }: { title: ReactNode; meta?: ReactNode; defaultOpen?: boolean; children: ReactNode; id?: string; level?: 2 | 3 }) {
+export function Collapsible({ title, meta, defaultOpen = false, children, id, level = 2, onToggle }: { title: ReactNode; meta?: ReactNode; defaultOpen?: boolean; children: ReactNode; id?: string; level?: 2 | 3; onToggle?: (open: boolean) => void }) {
   const H = `h${level}` as const;
   const [open, setOpen] = useState(defaultOpen);
   // `defaultOpen` often depends on data that arrives after the first drawing: open then too, unless the user has decided
   const decided = useRef(false);
   useEffect(() => { if (defaultOpen && !decided.current) setOpen(true); }, [defaultOpen]);
   return (
-    <details className="fold" id={id} open={open} onToggle={(e) => { const now = e.currentTarget.open; if (now !== open) { decided.current = true; setOpen(now); } }}>
+    <details className="fold" id={id} open={open} onToggle={(e) => { const now = e.currentTarget.open; if (now !== open) { decided.current = true; setOpen(now); onToggle?.(now); } }}>
       <summary><H className="fold-t">{title}</H>{meta !== undefined && <span className="fold-m">{meta}</span>}<IDown className="fold-chev" size={18} /></summary>
       <div className="fold-b">{children}</div>
     </details>

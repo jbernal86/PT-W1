@@ -129,6 +129,7 @@ const RULES: Record<TableName, Rule> = {
       moment: [isMoment, 'place in the animation'], due: date('reminder date'), resolvedAt: date('closing date'),
     },
   },
+  daysOff: { need: { id: date('day'), reason: [oneOf(['rest', 'hurt', 'sick', 'busy', 'skipped']), 'reason'], updatedAt: date('last change') } },
   collections: {
     need: { id, name: text('name'), techniqueIds: [listOf(isStr), 'techniques'], createdAt: date('creation date'), updatedAt: date('last change') },
     may: { description: text('description'), noteIds: [listOf(isStr), 'notes in the collection'] },
@@ -138,7 +139,7 @@ const RULES: Record<TableName, Rule> = {
 export const TABLE_LABEL: Record<TableName, [one: string, many: string]> = {
   profile: ['profile', 'profiles'], sessions: ['session', 'sessions'], progress: ['technique record', 'technique records'], reviews: ['review', 'reviews'], gamePlans: ['game plan', 'game plans'],
   tournaments: ['tournament', 'tournaments'], matches: ['match', 'matches'], curriculumMarks: ['study plan mark', 'study plan marks'], customDemos: ['custom demo', 'custom demos'], kv: ['setting', 'settings'],
-  notes: ['note', 'notes'], collections: ['review collection', 'review collections'],
+  notes: ['note', 'notes'], collections: ['review collection', 'review collections'], daysOff: ['day off', 'days off'],
 };
 export const tableCount = (t: TableName, n: number) => `${n} ${TABLE_LABEL[t][n === 1 ? 0 : 1]}`;
 
@@ -197,6 +198,8 @@ type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 export const MIGRATIONS: Record<number, Migration> = {
   // 1 → 2: notes and review collections were added. Everything else is unchanged.
   1: (data) => ({ notes: [], collections: [], ...data }),
+  // 2 → 3: days off were added.
+  2: (data) => ({ daysOff: [], ...data }),
 };
 
 /** Check a parsed file. Nothing is written. `current` and `migrations` are parameters only so the tests can use them. */

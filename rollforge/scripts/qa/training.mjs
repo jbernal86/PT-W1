@@ -42,6 +42,7 @@ await run('log',async()=>{
   await p.locator('.log-btn').click(); const sheet=p.locator('.sheet'); await sheet.waitFor();
   await p.waitForTimeout(300); await shot(p, 'log-390.png');
   await sheet.getByLabel('Search techniques to add').fill('scissor'); await sheet.locator('.list .item').first().click();
+  await sheet.getByText('Add details').click();
   await sheet.getByRole('group',{name:'Stuck in'}).getByText('Mount').click();
   await sheet.getByRole('group',{name:'Escaped from'}).getByText('Side control').click();
   await sheet.locator('.fl-tech').first().scrollIntoViewIfNeeded(); await shot(p, 'log-positions-390.png');
@@ -57,7 +58,7 @@ await run('log',async()=>{
   while(await p.locator('.fl-proposal .fl-tech').getByText('Skip',{exact:true}).and(p.locator('[aria-pressed=false]')).count()) await p.locator('.fl-proposal .fl-tech').getByText('Skip',{exact:true}).and(p.locator('[aria-pressed=false]')).first().click();
   ok('apply after skip',await apply.isEnabled()); await apply.click();
   // tags with a space and comma
-  await sheet.getByText('More fields').click(); const tags=sheet.getByLabel(/^Tags/); await tags.click(); await p.keyboard.type('open mat, no gi'); ok('tags type freely',await tags.inputValue()==='open mat, no gi',await tags.inputValue());
+  const tags=sheet.getByLabel(/^Tags/); await tags.click(); await p.keyboard.type('open mat, no gi'); ok('tags type freely',await tags.inputValue()==='open mat, no gi',await tags.inputValue());
   await sheet.getByLabel('Session date').fill('2031-01-01'); await p.waitForTimeout(100); await sheet.locator('.sheet-f .btn.primary').click(); await p.waitForTimeout(300);
   ok('future date refused',await sheet.isVisible()&&/in the future/.test(await sheet.innerText())); await shot(p, 'log-date-error-390.png');
   await sheet.getByRole('button',{name:'Today'}).click();

@@ -551,7 +551,7 @@ export function Train({ parts, query }: { parts: string[]; query: URLSearchParam
   const focus = (tab === 'review' && reviewing) || (tab === 'quiz' && quizzing);
   return (
     <div className={`page${focus ? ' has-actionbar fl-fill' : ''}`}>
-      {!focus && <PageHeader title="Train" actions={<a className="btn sm" href={href('/compete/timer')}><ITimer size={16} />Round timer</a>} />}
+      {!focus && <PageHeader title="Journal" actions={<a className="btn sm" href={href('/compete/timer')}><ITimer size={16} />Round timer</a>} />}
       {!focus && <Tabs id="train" className="st-tabs" label="Train sections" value={tab} onChange={(v) => nav(TAB_ROUTE[v])} options={[{ value: 'journal', label: 'Journal' }, { value: 'review', label: `Review${due ? ` · ${due}` : ''}` }, { value: 'quiz', label: 'Quiz' }, { value: 'notes', label: 'Notes' }]} />}
       <div className="fl-panel" {...(focus ? {} : tabPanel('train', tab))}>
         {tab === 'journal' && <Journal />}

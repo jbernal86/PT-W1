@@ -1,9 +1,11 @@
 // HOME. The first screen answers three things without scrolling: who am I and what rank, how is this week going against
 // my target, and what is the one thing to work on today. "Before class" and "What went wrong" are one tap away. Everything
 // else (other suggestions, study plan, shortcuts, journal) follows.
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useProfile } from '../data/db';
-import { SESSION_LABEL } from '../data/types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { localIso, useDaysOff, useProfile } from '../data/db';
+import { attendance, dayKey, recordStart } from '../logic/attendance';
+import { DaySheet, lastTrainedText } from '../ui/Attendance';
+import { DAY_OFF_LABEL, SESSION_LABEL } from '../data/types';
 import { TECHNIQUES, techniqueName } from '../data/techniques';
 import { stageFor } from '../data/curriculum';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
@@ -88,6 +90,7 @@ export function Home() {
   const focus = useMemo(() => (input && input.sessions.length ? todaysFocus({ ...input, notes: [] }, now).focus : null), [input, now]);
   const look = useMemo(() => (profile ? { ...profile.look, ...rankToLook(profile.rank) } : undefined), [profile]);
   const st = useMemo(() => streaks(sessions, now, profile?.weeklyTarget ?? 3), [sessions, now, profile?.weeklyTarget]);
+  const daysOff = useDaysOff();
   const week = useMemo(() => {
     const monday = new Date(now);
     monday.setHours(0, 0, 0, 0);
@@ -96,11 +99,15 @@ export function Home() {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      return { trained: sessions.some((s) => s.date.slice(0, 10) === key), today: d.toDateString() === now.toDateString(), future: d > now };
+      return { off: daysOff.some((x) => x.id === key), trained: sessions.some((s) => s.date.slice(0, 10) === key), today: d.toDateString() === now.toDateString(), future: d > now };
     });
-  }, [sessions, now]);
+  }, [sessions, daysOff, now]);
 
   const reduce = !!profile?.reduceMotion;
+  const [today, setToday] = useState(false);
+  const gap = useMemo(() => attendance(sessions, daysOff, recordStart(sessions, daysOff, profile?.createdAt ?? localIso(now)), now), [sessions, daysOff, profile?.createdAt, now]);
+  const todayKey = dayKey(now);
+  const todayDay = { key: todayKey, day: now.getDate(), today: true, state: sessions.some((s) => s.date.slice(0, 10) === todayKey) ? 'trained' as const : daysOff.find((d) => d.id === todayKey)?.reason ?? 'blank' as const };
   const onStage = useCallback((s: Stage | null) => {
     stageRef.current = s;
     if (!s) return;
@@ -150,12 +157,13 @@ export function Home() {
           <div className="week-days" role="img" aria-label={`${st.thisWeek} of ${st.target} sessions logged this week`}>
             {week.map((d, i) => (
               <div key={i}>
-                <i className={`${d.trained ? 'on' : ''}${d.future && !d.trained ? ' future' : ''}${d.today ? ' today' : ''}`} />
+                <i className={`${d.trained ? 'on' : d.off ? 'off' : ''}${d.future && !d.trained ? ' future' : ''}${d.today ? ' today' : ''}`} />
                 <span className={d.today ? 'today' : undefined}>{DAYS[i]}</span>
               </div>
             ))}
           </div>
-          <span className="tiny dim">{weekNote}{st.current > 0 ? ` · ${st.current} week${st.current > 1 ? 's' : ''} on target` : ''}</span>
+          <span className="tiny dim">{weekNote}{st.current > 0 ? ` · ${st.current} week${st.current > 1 ? 's' : ''} on target` : ''} · {lastTrainedText(gap)}</span>
+          <button type="button" className="linkish" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => setToday(true)}>{todayDay.state === 'trained' ? 'Missed a day?' : todayDay.state === 'blank' ? 'Didn’t train today?' : `Today: ${DAY_OFF_LABEL[todayDay.state].toLowerCase()}. Change`}</button>
         </div>
       </div>
     </section>
@@ -203,7 +211,7 @@ export function Home() {
       <nav className="tiles" aria-label="Shortcuts">
         {[
           { to: '/lab', Icon: ILab, t: '3D Lab', s: `${IN_3D} techniques in 3D so far` },
-          { to: '/learn', Icon: ILearn, t: 'Library', s: `${TECHNIQUES.length} written techniques` },
+          { to: '/learn', Icon: ILearn, t: 'Moves', s: `All ${TECHNIQUES.length}, by position` },
           { to: '/game/mine', Icon: ITree, t: 'My game', s: 'Choices, gaps and plans' },
           { to: '/train/quiz', Icon: IQuiz, t: 'Quiz', s: 'Test your recall' },
           { to: '/compete/timer', Icon: ITimer, t: 'Round timer', s: 'Rounds and rest' },
@@ -257,6 +265,7 @@ export function Home() {
         </div>
         <div className="stack loose">{wide && nextCard}<BackupReminder />{work}{wide && lastSession}</div>
       </div>
+      {today && <DaySheet day={todayDay} onClose={() => setToday(false)} />}
       {!wide && tiles}
       {!wide && study}
       {!wide && lastSession}

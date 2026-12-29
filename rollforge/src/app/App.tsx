@@ -4,7 +4,7 @@ import { useStorageStatus } from '../data/storage';
 import { href, nav, pageEntry, useRoute } from './router';
 import { useUI } from './store';
 import { skipToContent, useScreenTitle } from './screenTitle';
-import { IGear, IHome, ILab, ILearn, IPlus, IProgress, ITrain, Mark } from '../ui/icons';
+import { IGear, IHome, ILearn, IPlus, IProgress, ITarget, ITrain, Mark } from '../ui/icons';
 import { Collapsible, Loader, PageHeader, PageSkeleton, ToastHost, ToastSlot, useMedia } from '../ui/kit';
 import { StorageProblem } from '../ui/StorageProblem';
 import { AfterLogBar } from '../ui/AfterLogBar';
@@ -21,6 +21,7 @@ const Curriculum = lazy(() => import('../screens/Curriculum').then((m) => ({ def
 const Lab = lazy(() => import('../screens/Lab').then((m) => ({ default: m.Lab })));
 const Train = lazy(() => import('../screens/Train').then((m) => ({ default: m.Train })));
 const Progress = lazy(() => import('../screens/Progress').then((m) => ({ default: m.Progress })));
+const Coach = lazy(() => import('../screens/Coach').then((m) => ({ default: m.Coach })));
 const Settings = lazy(() => import('../screens/Settings').then((m) => ({ default: m.Settings })));
 const Positions = lazy(() => import('../screens/study/Positions').then((m) => ({ default: m.Positions })));
 const BeforeClass = lazy(() => import('../screens/study/BeforeClass').then((m) => ({ default: m.BeforeClassScreen })));
@@ -42,9 +43,9 @@ const Editor = feature('../screens/editor/Editor.tsx', 'EditorScreen');
 
 const TABS = [
   { id: 'home', label: 'HOME', Icon: IHome },
-  { id: 'learn', label: 'LEARN', Icon: ILearn },
-  { id: 'lab', label: '3D LAB', Icon: ILab },
-  { id: 'train', label: 'TRAIN', Icon: ITrain },
+  { id: 'learn', label: 'MOVES', Icon: ILearn },
+  { id: 'coach', label: 'COACH', Icon: ITarget },
+  { id: 'train', label: 'JOURNAL', Icon: ITrain },
   { id: 'progress', label: 'PROGRESS', Icon: IProgress },
 ] as const;
 
@@ -104,6 +105,7 @@ function Screen({ parts, query }: { parts: string[]; query: URLSearchParams }) {
       if (b === 'wrong') return <WhatWentWrong id={c} />;
       if (b === 'next') return <BeforeClass />;
       return <Train parts={parts} query={query} />;
+    case 'coach': return <Coach />;
     case 'progress': return <Progress parts={parts} />;
     case 'game': return <GamePlans parts={parts} query={query} />;
     case 'compete':
@@ -202,7 +204,7 @@ export function App() {
   const tabs = (
     <nav className="nav" aria-label="Primary" key="nav">
       {TABS.map(({ id, label, Icon }) => (
-        <a key={id} href={href('/' + id)} aria-current={tab === id ? 'page' : undefined}>
+        <a key={id} href={href('/' + id)} aria-current={(tab === 'lab' ? 'learn' : tab) === id ? 'page' : undefined}>
           <Icon size={24} />
           <span>{label}</span>
         </a>

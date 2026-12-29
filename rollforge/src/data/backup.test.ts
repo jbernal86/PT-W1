@@ -39,6 +39,7 @@ const full = (): BackupFile['data'] => ({
   kv: [{ key: 'nested', value: { a: [1, { b: null }], u: '柔術' } }, { key: 'voice.enabled', value: false }],
   notes: [{ id: 'n1', kind: 'question', text: 'Q?', status: 'done', answer: 'A', techniqueId: 'scissor-sweep', moment: { demoId: 'tech-scissor-sweep', step: 1, time: 1.5 }, position: 'mount', planId: 'g1', nodeId: 'a', sessionId: 's1', problemId: 'guard-passed', due: '2026-06-01', resolvedAt: T, createdAt: T, updatedAt: T }],
   collections: [{ id: 'col1', name: 'Set', description: 'd', techniqueIds: ['scissor-sweep'], noteIds: ['n1'], createdAt: T, updatedAt: T }],
+  daysOff: [{ id: '2026-04-30', reason: 'hurt', updatedAt: T }],
 });
 const file = (data: Partial<BackupFile['data']> = full(), over: object = {}) => JSON.parse(JSON.stringify({ app: 'rollforge', schema: 1, exportedAt: '2026-05-02T10:00:00.000Z', data, ...over }));
 const load = (data: BackupFile['data']) => importBackup(file(data), 'replace');
@@ -87,7 +88,7 @@ describe('what a file must be', () => {
   });
 
   it('upgrades an older file step by step, and says so when it cannot', () => {
-    expect(Object.keys(MIGRATIONS)).toEqual(['1']); // one step per schema version before this one
+    expect(Object.keys(MIGRATIONS)).toEqual(['1', '2']); // one step per schema version before this one
     const up = { 1: (d: Record<string, unknown>) => ({ ...d, sessions: (d.sessions as object[]).map((s) => ({ ...s, feel: 5 })) }) };
     const v = validateBackup(file(), 2, up);
     expect(v.ok && v.file.data.sessions[0].feel).toBe(5);

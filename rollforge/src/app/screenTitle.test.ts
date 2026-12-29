@@ -3,13 +3,13 @@ import { headingToFocus, placeName, screenTitle } from './screenTitle';
 
 describe('the document title', () => {
   it('names the screen, then the section, then the app', () => {
-    expect(screenTitle('/learn/t/scissor-sweep', 'Scissor sweep')).toBe('Scissor sweep · Library · ROLLFORGE');
-    expect(screenTitle('/learn/t/scissor-sweep')).toBe('Library · ROLLFORGE');
-    expect(screenTitle('/train', 'Train')).toBe('Train · ROLLFORGE');
+    expect(screenTitle('/learn/t/scissor-sweep', 'Scissor sweep')).toBe('Scissor sweep · Moves · ROLLFORGE');
+    expect(screenTitle('/learn/t/scissor-sweep')).toBe('Moves · ROLLFORGE');
+    expect(screenTitle('/train', 'Journal')).toBe('Journal · ROLLFORGE');
     expect(screenTitle('/nowhere', 'Nothing here')).toBe('Nothing here · ROLLFORGE');
   });
   it('says which tab of Train is open', () => {
-    expect(screenTitle('/train/review', 'Train')).toBe('Review · Train · ROLLFORGE');
+    expect(screenTitle('/train/review', 'Journal')).toBe('Review · Journal · ROLLFORGE');
   });
   it('keeps the user’s name out of it', () => {
     expect(screenTitle('/home', 'Alex')).toBe('Home · ROLLFORGE');
@@ -19,7 +19,7 @@ describe('the document title', () => {
 
 describe('the name on a back link', () => {
   it('is the name of the page it leads to', () => {
-    const names = { '/home': 'Home', '/train': 'Train', '/train/review': 'Review', '/compete': 'Competition', '/compete/timer': 'Round timer', '/learn': 'Library', '/learn/t/mount': 'Technique', '/learn/curriculum': 'Study plan', '/game': 'Game plans', '/game/gp-1/play': 'Game plan', '/settings/data': 'Settings' };
+    const names = { '/home': 'Home', '/train': 'Journal', '/train/review': 'Review', '/compete': 'Competition', '/compete/timer': 'Round timer', '/learn': 'Moves', '/learn/t/mount': 'Technique', '/learn/curriculum': 'Study plan', '/game': 'Game plans', '/game/gp-1/play': 'Game plan', '/settings/data': 'Settings' };
     for (const [path, name] of Object.entries(names)) expect(placeName(path), path).toBe(name);
   });
   it('is empty for places a user cannot go back to', () => {

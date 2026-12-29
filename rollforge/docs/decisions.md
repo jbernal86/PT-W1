@@ -61,3 +61,15 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 | 2026-12-27 | Old sessions with possibly inflated "submitted" counts are not rewritten | A number typed by hand can look the same; only the user can tell |
 | 2026-12-27 | Content status has five steps and only an instructor sets the last | "Checked by us" must never look like "verified" |
 | 2026-12-27 | No downloaded models, textures, motion capture or paid services | Original work, small download, private, no licence risk |
+
+## Simpler navigation, days off and the AI coach (29 December 2026)
+
+- Tabs are Home, Moves, Coach, Journal, Progress. The 3D Lab is reached from Home and from a move; its tab is gone.
+- Moves shows the positions closed, with counts, so all of them are visible without scrolling through 96 rows.
+- The log form shows date, type, gi, duration, rounds, techniques and notes. The rest is behind "Add details".
+- Days off are their own table (schema 3). A day with nothing on it is "nothing logged", never "skipped".
+- The AI coach uses the page's `sample` capability, so it exists only in the private page inside the Claude app. It sends
+  the text shown under "What the coach is sent" (no name, academy, instructor, notes or tags), only when tapped.
+  **Not switched on:** it needs the owner's yes. To switch on, declare the whole set first, `downloads`,
+  `ui: {claims: "all"}` and `sample`, then update the page. To leave it off, update the page without declaring `sample`:
+  the Coach tab then shows the rule-based suggestions.

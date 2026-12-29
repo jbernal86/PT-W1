@@ -103,7 +103,7 @@ export function Curriculum() {
 
   return (
     <div className="page">
-      <PageHeader title="Study plan" sub="A stage-by-stage study guide you can edit." back={{ label: 'Library', onClick: () => back('/learn') }} />
+      <PageHeader title="Study plan" sub="A stage-by-stage study guide you can edit." back={{ label: 'Moves', onClick: () => back('/learn') }} />
 
       {noticeFull ? (
         <div className="note" role="note"><IInfo size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>This is a study guide, not a grading sheet.</b> {PROMOTION_DISCLAIMER}</div></div>

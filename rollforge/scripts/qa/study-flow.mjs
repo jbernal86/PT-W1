@@ -62,6 +62,7 @@ async function step(name, fn) {
   const { ctx, page, go, log } = await start(makeHistory(0, { now: NOW, belt: 'blue', stripes: 1 }));
   await step('log: problem and next time are saved, and After class is offered', async () => {
     await click(page, 'button', 'Log a training session');
+    await page.locator('.sheet').getByText('Add details').click();
     await page.getByRole('group', { name: 'What went wrong' }).getByRole('button', { name: /mount/i }).first().click();
     await page.getByLabel('Next time').fill('Elbows in when mounted');
     await click(page, 'button', 'Save session');

@@ -1,7 +1,8 @@
 // PROGRESS: how am I doing. Consistency against your own target first, then mat time, what is strong and what needs work,
 // each with its sample size, then the detail. Nothing here measures or predicts rank.
 import { useMemo, useState } from 'react';
-import { useProfile } from '../data/db';
+import { useDaysOff, useProfile } from '../data/db';
+import { AttendanceCalendar } from '../ui/Attendance';
 import { CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, PROFICIENCY_ORDER, type Proficiency, type TechniqueCategory } from '../data/types';
 import { TECHNIQUES } from '../data/techniques';
 import {
@@ -156,6 +157,7 @@ const STATES = [...PROFICIENCY_ORDER, 'needs-review'] as Proficiency[];
 export function Progress({ parts }: { parts: string[] }) {
   const profile = useProfile();
   const sessions = useStoredSessions();
+  const daysOff = useDaysOff();
   const progress = useStoredProgress();
   const reviews = useStoredReviews();
   const openLog = useUI((s) => s.openLog);
@@ -218,6 +220,11 @@ export function Progress({ parts }: { parts: string[] }) {
               </>
             )}
             {none && <button className="btn primary block" onClick={() => openLog()}><IPlus size={18} />Log your first session</button>}
+          </section>
+
+          <section className="panel stack tight" aria-label="Days trained and not trained">
+            <span className="label">Days trained and not trained</span>
+            <AttendanceCalendar sessions={sessions} daysOff={daysOff} created={profile.createdAt} now={now} />
           </section>
 
           <section className="fl-strip" aria-label="Totals">

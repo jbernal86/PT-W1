@@ -54,7 +54,8 @@ describe('a device with version 1 data', () => {
 
     const next = new RollforgeDB(name);
     await next.open();
-    expect(next.verno).toBe(2);
+    expect(next.verno).toBe(SCHEMA_VERSION);
+    expect(await next.daysOff.count()).toBe(0);
     expect(await next.sessions.get('s-old')).toEqual(oldSession);
     expect(await next.gamePlans.get('g-old')).toEqual(oldPlan);
     expect((await next.profile.get('me'))?.name).toBe('Old');
@@ -74,17 +75,18 @@ describe('a device with version 1 data', () => {
 describe('backups', () => {
   const extras = { problems: ['getting-mounted'], next: 'Frames first', nextTechniqueIds: ['elbow-knee-mount-escape'], planId: 'g-old', previousSessionId: 's-before' } as const;
 
-  it('are written as version 2 and keep every new field through a round trip', async () => {
-    expect(SCHEMA_VERSION).toBe(2);
+  it('are written as the current version and keep every new field through a round trip', async () => {
+    expect(SCHEMA_VERSION).toBe(3);
     await db.profile.put(defaultProfile());
     await db.sessions.put({ ...(oldSession as unknown as Session), ...extras, problems: ['getting-mounted'], nextTechniqueIds: ['elbow-knee-mount-escape'] });
     await db.gamePlans.put({ ...(oldPlan as never as BackupFile['data']['gamePlans'][number]), context: 'open-mat', objective: 'Start from half guard' });
     await db.curriculumMarks.put({ id: 'adult:white:0:c-1', stageId: 'adult:white:0', itemId: 'c-1', done: false, custom: { id: 'c-1', text: 'Stand up safely', origin: 'academy', section: 'movement' }, updatedAt: T });
     await db.notes.bulkPut([fullNote, note('n-bare')]);
     await db.collections.put(collection);
+    await db.daysOff.put({ id: '2026-05-01', reason: 'sick', updatedAt: T });
     const before = JSON.parse(JSON.stringify((await exportBackup()).data));
     const file = JSON.parse(JSON.stringify(await exportBackup()));
-    expect(file.schema).toBe(2);
+    expect(file.schema).toBe(3);
     await wipeAll();
     expect(await db.notes.count()).toBe(0);
     expect(await db.collections.count()).toBe(0);
@@ -106,7 +108,8 @@ describe('backups', () => {
     expect(v.counts).toMatchObject({ sessions: 1, gamePlans: 1, notes: 0, collections: 0 });
     await importBackup(v.file, 'replace');
     expect(await db.sessions.get('s-old')).toEqual(oldSession);
-    expect(Object.keys(MIGRATIONS)).toEqual(['1']);
+    expect(Object.keys(MIGRATIONS)).toEqual(['1', '2']);
+    expect(v.counts.daysOff).toBe(0);
   });
 
   it('keep a row and drop only an unreadable new detail', () => {
@@ -133,7 +136,7 @@ describe('backups', () => {
     const report = await importBackup({
       app: 'rollforge', schema: 2, exportedAt: '', data: {
         profile: [], sessions: [], progress: [], reviews: [], gamePlans: [], tournaments: [], matches: [], curriculumMarks: [], customDemos: [], kv: [],
-        notes: [note('n1', { text: 'older' }), note('n2')], collections: [collection],
+        notes: [note('n1', { text: 'older' }), note('n2')], collections: [collection], daysOff: [],
       },
     }, 'merge');
     expect(report).toEqual({ added: 2, updated: 0, kept: 1 });

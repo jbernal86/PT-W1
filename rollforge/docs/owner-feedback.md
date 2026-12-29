@@ -5,6 +5,9 @@ the owner can close an item.
 
 | When | What the owner said | What it means for the product | Status |
 |---|---|---|---|
+| 29 Dec 2026 | "And give overall ai coaching" | A coach that judges the whole picture, not only answers | Built; needs the owner's yes to switch on (see decisions) |
+| 29 Dec 2026 | "also id like ai built into it to coach me also track when I dont train" | An AI coach; missed and rest days recorded | Built; AI off until approved; owner has not confirmed |
+| 29 Dec 2026 | "So this app is very confusing and I dont see very many moves" | Plain navigation; moves easy to find; more of them | Navigation, move list and log form simplified. Still only 8 records have 3D |
 | 28 Dec 2026 | "Let me know when the app is ready to install" | He wants one clear "it's ready" and a way to get it on his phone | Waiting on the final checks; installing to the home screen needs a web host, which needs his yes |
 | 28 Dec 2026 | "just finish the f-ing app" | Stop reporting, finish. Short answers | Standing |
 | 28 Dec 2026 | Brief 3, with a phone screenshot of the Americana from mount (`docs/briefs/2026-12-brief-3.md`): "The arms are visibly messed up … The athletes are too small. The interface occupies too much screen space … The background looks dated." and "This is ONE example." | Fix the movement engine and every affected technique, not one picture. Bigger athletes, less chrome, new rooms, better athletes, and the features in the brief | In progress. The final report is checked against the brief section by section |

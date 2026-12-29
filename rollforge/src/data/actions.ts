@@ -1,6 +1,6 @@
 // Write operations that touch more than one table. Keeps screens thin and the rules in one place.
 import { db, localIso, putIfUnchanged, uid } from './db';
-import type { Proficiency, ReviewGrade, Session, TechniqueProgress } from './types';
+import type { DayOffReason, Proficiency, ReviewGrade, Session, TechniqueProgress } from './types';
 import { applyMatEvidence, matEvidenceGrade, newProgress, raiseFromMat, review } from '../logic/srs';
 import { isValidDate, parseDate } from '../logic/dates';
 
@@ -76,6 +76,12 @@ export async function saveSession(s: Session, isNew: boolean, opened?: Session):
       if (grade && !counted) await db.reviews.put({ id: logId, techniqueId: st.techniqueId, date: localIso(at), grade, source: 'mat' });
     }
   });
+}
+
+/** Mark why there was no training on a day, or clear the mark. */
+export async function setDayOff(day: string, reason: DayOffReason | null): Promise<void> {
+  if (reason) await db.daysOff.put({ id: day, reason, updatedAt: localIso() });
+  else await db.daysOff.delete(day);
 }
 
 export const deleteSession = (id: string) => db.sessions.delete(id);
