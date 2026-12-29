@@ -222,7 +222,8 @@ export function Progress({ parts }: { parts: string[] }) {
             {none && <button className="btn primary block" onClick={() => openLog()}><IPlus size={18} />Log your first session</button>}
           </section>
 
-          <section className="panel stack tight" aria-label="Days trained and not trained">
+          {/* not a padded panel: seven days need the width to stay easy to tap */}
+          <section className="stack tight" aria-label="Days trained and not trained">
             <span className="label">Days trained and not trained</span>
             <AttendanceCalendar sessions={sessions} daysOff={daysOff} created={profile.createdAt} now={now} />
           </section>

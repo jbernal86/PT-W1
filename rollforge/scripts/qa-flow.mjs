@@ -46,7 +46,9 @@ await page.fill('.search input, input[type=search], input[placeholder^="Search"]
 const found = await page.locator('.item').count();
 check('4 library lists and searches techniques', all >= 50 && found > 0 && found < all, `${all} listed, ${found} for "triangle"`);
 await page.fill('.search input, input[type=search], input[placeholder^="Search"]', ''); await page.waitForTimeout(300);
-await page.locator('.chip', { hasText: /^submission$/i }).first().click(); await page.waitForTimeout(400);
+// the category chips live in the Filters sheet on a phone
+await page.locator('.chip', { hasText: /^filters/i }).click();
+await page.locator('.sheet .chip', { hasText: /^submission$/i }).click(); await page.locator('.sheet-f .btn.primary').click(); await page.waitForTimeout(400);
 check('4 category filter narrows the list', (await page.locator('.item').count()) < all, `${await page.locator('.item').count()} submissions`);
 
 // 5 watch two athletes, 6 rotate and study

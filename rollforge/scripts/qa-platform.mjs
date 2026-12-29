@@ -55,8 +55,9 @@ section('back', async ({ page: p }) => {
   check('refresh with a sheet open returns to the page', !(await sheets(p)) && (await hash(p)) === '#/learn/t/scissor-sweep', await hash(p));
   await back(p); eq('and Back from there is one real step', await hash(p), '#/learn');
   // library -> technique -> back link, again and again
+  await p.locator('.folds summary').first().click(); // positions start closed on a phone
   const h1 = await len(p);
-  for (let i = 0; i < 4; i++) { await p.locator('a[href="#/learn/t/snap-down"], a[href^="#/learn/t/"]').first().click(); await p.waitForTimeout(250); await p.locator('.page a[data-back], .page .back, .page button', { hasText: /library/i }).first().click(); await p.waitForTimeout(300); }
+  for (let i = 0; i < 4; i++) { await p.locator('a[href="#/learn/t/snap-down"], a[href^="#/learn/t/"]').first().click(); await p.waitForTimeout(250); await p.locator('.page a[data-back], .page .back, .page button', { hasText: /moves/i }).first().click(); await p.waitForTimeout(300); }
   check('in-app back links do not pile up history', (await len(p)) <= h1 + 1 && (await hash(p)).startsWith('#/learn'), `${h1} -> ${await len(p)}, ${await hash(p)}`);
   // sheet that closes and then navigates; the deleted page is not left behind Back
   await go(p, '#/compete'); await tid(p, 'tournament-item').first().click(); await p.waitForSelector('[data-testid="tournament-name"]');

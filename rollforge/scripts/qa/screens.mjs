@@ -10,7 +10,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ?
 const has = (n) => process.argv.includes('--' + n);
 const SIZES = { 320: [320, 640], 360: [360, 740], 375: [375, 667], 390: [390, 844], 412: [412, 915], 430: [430, 932], 740: [740, 360], 844: [844, 390], 768: [768, 1024], 1024: [1024, 768], 1440: [1440, 900], 2560: [2560, 1080] };
 const sizes = arg('sizes', '320,360,390,430,844,768,1440').split(',');
-const SCREENS = { home: '#/home', learn: '#/learn', technique: '#/learn/t/scissor-sweep', plan: '#/learn/curriculum', lab: '#/lab', editor: '#/lab/editor', train: '#/train', log: '#/train/log', review: '#/train/review', game: '#/game', progress: '#/progress', coach: '#/progress/coach', compete: '#/compete', rules: '#/compete/rules', timer: '#/compete/timer', settings: '#/settings',
+const SCREENS = { home: '#/home', learn: '#/learn', coach: '#/coach', technique: '#/learn/t/scissor-sweep', plan: '#/learn/curriculum', lab: '#/lab', editor: '#/lab/editor', train: '#/train', log: '#/train/log', review: '#/train/review', game: '#/game', progress: '#/progress', coach: '#/progress/coach', compete: '#/compete', rules: '#/compete/rules', timer: '#/compete/timer', settings: '#/settings',
   wrong: '#/train/wrong', problem: '#/train/wrong/stuck-side-control', next: '#/train/next', notes: '#/train/notes', collection: '#/train/collections/col-1', session: '#/train/s/s-7-0', positions: '#/learn/positions', position: '#/learn/positions/side-control?side=bottom', mine: '#/game/mine',
   sim: '#/compete/sim', rule: '#/compete/rules/ibjjf', event: '#/compete/t/t-1', quiz: '#/train/quiz', plan2: '#/game/gp-1', walk: '#/game/gp-1/play', profile: '#/settings/profile', training: '#/settings/training', athlete: '#/settings/athlete', graphics: '#/settings/graphics', data: '#/settings/data', about: '#/settings/about' };
 const only = arg('only')?.split(',');
@@ -141,7 +141,7 @@ async function behaviour() {
   };
   { // focus rings, skip link, focus on the heading, one study-plan count
     const { ctx, page, go } = await start(390, 844);
-    const FOCUS = { '#/home': ['.btn.primary', '.nav a', '.next a, .next button', '.topbar a, .topbar button', '.hero-custom'], '#/learn': ['.search input', '.chips.scroll > *', '.rail > *', '.item'], '#/learn/t/scissor-sweep': ['.transport .play', '.transport .speed', '.player .cap-step', '[role=radio]', '.actionbar .btn.primary'], '#/train': ['[role=tab][aria-selected=true]', '[role=tab][aria-selected=false]', '.item'], '#/learn/curriculum': ['.belt-pick button', '.stripe-pick [role=tab]', '[role=checkbox]'], '#/compete/sim': ['.cp-act', '.cp-clockmain', 'select'], '#/settings/training': ['.stepper button', '.chip'] };
+    const FOCUS = { '#/home': ['.btn.primary', '.nav a', '.next a, .next button', '.topbar a, .topbar button', '.hero-custom'], '#/learn': ['.search input', '.chips.scroll > *', '.rail > *', '.folds summary'], '#/learn/t/scissor-sweep': ['.transport .play', '.transport .speed', '.player .cap-step', '[role=radio]', '.actionbar .btn.primary'], '#/train': ['[role=tab][aria-selected=true]', '[role=tab][aria-selected=false]', '.item'], '#/learn/curriculum': ['.belt-pick button', '.stripe-pick [role=tab]', '[role=checkbox]'], '#/compete/sim': ['.cp-act', '.cp-clockmain', 'select'], '#/settings/training': ['.stepper button', '.chip'] };
     for (const [hash, sels] of Object.entries(FOCUS)) {
       await go(hash);
       for (const s of sels) {
@@ -240,7 +240,7 @@ async function behaviour() {
     await go('#/learn/t/bow-and-arrow-choke');
     const shut = await page.evaluate(() => { const d = [...document.querySelectorAll('details')].find((e) => /notes and history/i.test(e.querySelector('summary')?.innerText ?? '')); return !d ? 'missing' : d.open ? '' : 'shut although there are logs'; });
     if (shut) bad(`technique page: "My notes and history" is ${shut}`);
-    for (const [from, name] of [['#/train', 'Train'], ['#/home', 'Home']]) {
+    for (const [from, name] of [['#/train', 'Journal'], ['#/home', 'Home']]) {
       await go(from); await page.locator('a[href="#/compete/timer"]').first().click({ timeout: 2000 }).catch(async () => { await go('#/compete/timer'); });
       await page.waitForTimeout(500);
       const label = (await page.locator('.ph-back').innerText()).trim();
