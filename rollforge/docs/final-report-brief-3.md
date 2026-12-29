@@ -91,7 +91,7 @@ backup and restore.
 
 ## Launch
 
-- **Phone:** your private ROLLFORGE page in the Claude app. It still shows the older build until you approve an update.
+- **Phone:** your private ROLLFORGE page in the Claude app, updated to this build on 28 December with your yes (Build 4).
   Export a backup from Settings first.
 - **Laptop:** the code is in `rollforge-backup.bundle`.
   `git clone -b claude/lucid-feynman-xrbemo rollforge-backup.bundle pt-w1`, then in `pt-w1/rollforge` run `npm install`,
