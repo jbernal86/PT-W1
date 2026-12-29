@@ -543,3 +543,30 @@ Frame rate, GPU load and battery were **not measured**: software rendering says 
 
 **Phone build** (`npm run build:artifact`), served locally at 384×673: setup, the Americana with its correction note, the
 withheld choke and Before class render with no console errors.
+
+## 15. Simpler navigation, days off and the AI coach (29 December 2026)
+
+Run in the build environment only (headless Chromium, software WebGL). **Not tested on a phone. The AI coach was never run
+against the real Claude**: the page has not been given that capability, so only a stand-in reply was used.
+
+| Check | Result |
+|---|---|
+| `tsc -b` | 0 errors |
+| `vitest run` | 1,058 of 1,073 pass. 12 failures are the known faulty demos and fixtures, unchanged (`src/engine` and `src/demos` were not touched). 3 more timed out at 5 s only when run beside other jobs; `motion.test.ts` alone passes 8 of 8, as it did before |
+| New unit tests | `attendance.test.ts`, `coachBrief.test.ts` (the text sent leaves out name, academy, instructor, notes and tags; a blank day is never called skipped) |
+| Journal, reviews, coach (`qa/training.mjs`) | pass |
+| Study flows (`qa/study-flow.mjs`) | 37 checks, 0 failed |
+| Back, drafts, storage (`qa-platform.mjs`) | 83 of 83 |
+| Ten synthetic users (`qa/personas.mjs`) | pass |
+| Data: integrity 49/49, import fuzz 30/30, failure 7/7, network 4/4 | pass |
+| Production build, offline and update (`qa-offline.mjs`) | 20 of 20 |
+| Core flows (`qa-flow.mjs`) | 27 of 28. "Playback advances" fails on the dev server before and after today: the software renderer needs more than the 1.5 s the script allows. On the built app the clock moved 0.27 s after 1.5 s and 2.12 s after 10 s |
+| All screens, 7 sizes, with axe (`qa/screens.mjs`) | 4 tap-size findings that were there before today (`next@430`, `position@768`, `session@320`, `session@768`); not fixed. "Home has no main heading" appears at random sizes on the dev server, old code and new alike; on the built app Home passed 3 runs of 7 sizes for both |
+| Upgrade from the build on the phone | Profile and one session made in the previous in-app build (database version 20) opened in today's (version 30) in the same browser profile: session still in the Journal, calendar shows the day, a rest day saved and survived a reload, no page errors |
+| In-app build in the real viewer | loads, no errors. 3D not shown there (WebGL is off in that check) |
+| Coach with a stand-in for Claude | "Coach me" sent one message of 4,753 characters holding the log and the day marked hurt, and showed the reply. With no capability the tab shows the rule-based suggestions and says the AI coach is not on |
+
+Scripts changed to follow the new layout, with no assertion removed: `training.mjs` and `study-flow.mjs` open "Add details"
+first; `qa-flow.mjs` picks the category in the Filters sheet; `qa-platform.mjs` opens a position before tapping a move and
+looks for "Moves" on the back link; `screens.mjs` has the Coach screen and the new names; `failure.mjs` opens the database at
+version 1000 for its "newer version" case, because 20 is now older than the app's own.

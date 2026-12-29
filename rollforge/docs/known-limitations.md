@@ -5,6 +5,10 @@ Written to be read before trusting the app with anything that matters. Nothing h
 - **AI coach:** not switched on, and never run against the real Claude: tested only with a stand-in. It is not in the
   laptop or web build. It sees at most the 30 newest sessions and can be wrong.
 - **Moves in 3D:** 8 of 96 records. Simplifying the list did not add any.
+- **Small tap targets:** four controls on the Next, Position and Session screens at some widths are under the size the
+  checker wants. Older than this round; not fixed.
+- **Days before the first record:** the calendar lets any past day be filled in, so it cannot tell "before I used the app"
+  from "nothing logged" unless the day is marked.
 
 ## Content accuracy
 
