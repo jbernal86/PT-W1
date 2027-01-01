@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect, useRef } from 'react';
 import { useDraftState } from '../app/useDraft';
 import { defaultProfile, saveProfile } from '../data/db';
 import { upgradeProfileLooks } from '../engine/looks';
-import { GOALS, goalLabel } from '../logic/coach';
+import { GOALS, goalLabel } from '../logic/goals';
 import { LIBRARY_COUNTS, libraryLine } from '../logic/home';
 import { ADULT_BELTS, type Attire, type Profile, type Rank, type YouthBelt } from '../data/types';
 import { nav } from '../app/router';

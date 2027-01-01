@@ -10,6 +10,7 @@
 // - no rule ever says the user should be promoted or has reached a belt or stripe — that is the
 //   instructor's decision, and the coach has no way of judging it.
 
+import { GOALS, GOAL_FOCUS, goalLabel, type GoalFocus } from './goals';
 import type {
   AdultBelt,
   CurriculumItem,
@@ -186,28 +187,7 @@ export const COACH_ROUTES = {
 // ------------------------------------------------------------------------------------------------
 // Goals
 
-export interface GoalFocus {
-  /** suggestions about these categories serve the goal */
-  categories: TechniqueCategory[];
-  /** rules that serve the goal whatever technique they name */
-  rules: string[];
-}
-
-/** What each goal the user can pick changes. Every goal in the list must change something: a test checks it. */
-export const GOAL_FOCUS: Record<string, GoalFocus> = {
-  'Solid fundamentals': { categories: ['movement', 'position'], rules: ['curriculum-next'] },
-  'Escapes and defence': { categories: ['escape', 'defense'], rules: ['defensive-gap'] },
-  'Build a guard game': { categories: ['guard-retention', 'sweep'], rules: [] },
-  'Guard passing': { categories: ['pass'], rules: [] },
-  Submissions: { categories: ['submission'], rules: [] },
-  Takedowns: { categories: ['takedown'], rules: [] },
-  Competition: { categories: [], rules: ['competition'] },
-  Fitness: { categories: [], rules: ['consistency'] },
-  'Self-defence': { categories: ['takedown', 'escape'], rules: [] },
-};
-export const GOALS = Object.keys(GOAL_FOCUS);
-/** What the screen shows. The names above are stored in profiles and never change; two of them use an older spelling. */
-export const goalLabel = (goal: string): string => goal.replace(/defence/g, 'defense');
+export { GOALS, GOAL_FOCUS, goalLabel, type GoalFocus };
 
 /** The user's goals that the coach knows, in the order they were picked. */
 const activeGoals = (profile: Profile): string[] => (profile.goals ?? []).filter((g, i, all) => Object.hasOwn(GOAL_FOCUS, g) && all.indexOf(g) === i);

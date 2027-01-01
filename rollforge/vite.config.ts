@@ -56,7 +56,6 @@ export default defineConfig(({ mode }): import('vite').UserConfig => ({
       workbox: {
         // Everything the app needs is precached: it must open and work with no network at all.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,txt}'],
-        globIgnores: ['**/lab.html'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
@@ -67,7 +66,7 @@ export default defineConfig(({ mode }): import('vite').UserConfig => ({
   build: {
     target: 'es2022',
     outDir: mode === 'artifact' ? 'dist-artifact' : 'dist',
-    rollupOptions: { input: mode === 'artifact' ? { main: resolve(__dirname, 'index.html') } : { main: resolve(__dirname, 'index.html'), lab: resolve(__dirname, 'lab.html') } },
+    rollupOptions: { input: { main: resolve(__dirname, 'index.html') } }, // lab.html is a development page: the dev server serves it
   },
   server: { port: 5173, strictPort: true },
 }));

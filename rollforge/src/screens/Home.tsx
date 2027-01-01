@@ -24,7 +24,8 @@ import { PageHeader, Belt, PageSkeleton, Section, fmtDate, rankLabel, relDay, us
 import { BackupReminder } from '../ui/BackupReminder';
 import '../styles/study.css';
 import { IChevron, IFlag, ILab, IPlus, ITimer, ITree } from '../ui/icons';
-import { goalLabel, type Recommendation } from '../logic/coach';
+import { goalLabel } from '../logic/goals';
+import type { Recommendation } from '../logic/coach';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const FOCUS_FROM = { stated: 'Your words', problem: 'From your log', position: 'From your log', coach: 'Suggestion' } as const;
