@@ -42,34 +42,34 @@
   },
   "tech-americana-mount": {
     "seen": "2027-01-01",
-    "views": "six views over six critical moments, six views over nine moments, reference bodies",
+    "views": "ten views over ten moments (scripts/anim-sheets.mjs), and the player default view at phone size, reference bodies",
     "research": "docs/research/americana-from-mount.md",
     "defects": [
-      "The threading upper arm still overlaps the partner's upper arm and shoulder by up to 8 cm, and its middle passes up to 1.8 cm inside the drawn chest (warnings, mostly hidden under the attacker's chest)",
-      "The arm going under the partner's upper arm is hard to see from most views",
+      "The threading upper arm still overlaps the partner's upper arm and shoulder by up to 8 cm, and its middle passes up to 2 cm inside the drawn upper arm or chest on some body pairs (warnings, mostly hidden under the attacker)",
+      "The elbow lift is small on screen (3 to 5 cm) and easy to miss; the step text has to carry it",
+      "The arm going under the partner's upper arm is only partly visible, behind the trapped forearm",
       "The attacker's left foot stops 4 to 6 cm above the mat at 1.8 s",
       "Thumb position cannot be judged on these hands",
-      "The attacker takes the wrist with one hand; some sources add the second hand at the elbow",
-      "The wrist rises about 3 cm during the lift instead of staying flat on the mat"
+      "The attacker takes the wrist with one hand; some sources add the second hand at the elbow"
     ],
     "corrections": [
-      "Arm paths refitted so that no body pair has an error (very big pairs had three: arm through the chest, forearm off the head, hands sinking into each other)",
-      "The on-screen notice was removed"
+      "Tap: the free hand lies on the top player's thigh, where it taps twice, and rests there (it flapped in empty air); contacts in holds.ts and a test",
+      "Finish: the attacker's threading elbow rests on the mat (it was 2 to 4 cm inside it), slide about 13 cm and lift about 4 cm, lower step cameras, no grip rings during slide and lift"
     ]
   },
   "tech-side-to-mount": {
     "seen": "2027-01-01",
-    "views": "five views over thirteen moments, three views over seven moments, reference bodies",
+    "views": "ten views over nine moments (scripts/anim-sheets.mjs), and the player default view at phone size, reference bodies",
     "research": "docs/research/technique-mechanics.md",
     "defects": [
       "At about 1.15 s the posting hand swings high above the partner's back before it reaches the hip",
       "No far-arm trap is shown, which two sources treat as central",
-      "The knee crosses at the belt line; many coaches take it higher, and the step text says so"
+      "The knee crosses at the belt line; many coaches take it higher, and the step text says so",
+      "Small warnings remain: the partner's framing forearm dips into the top player's hips at about 1.2 s; on a lean player on a heavy one the partner's right hand turns fast at 1.1 s"
     ],
     "corrections": [
-      "Refitted over all eleven body pairs",
-      "Posting hand relaxed and its mat contact checked",
-      "Step text says this is the simple version"
+      "The crossing shin now rides on the partner's hips with the foot hooked low by the near hip until the knee lands (it stepped over in the air); contact in holds.ts and a test",
+      "Right posting hand no longer flips at 3.3 s; test"
     ]
   },
   "tech-rnc": {

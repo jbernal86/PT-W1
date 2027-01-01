@@ -29,7 +29,7 @@ export const SIDE_TO_MOUNT_FIT: Record<string, PairPose> = {
       spine: [-9.444, -9.893, 19.628],
       head: [-14, -28, 0],
       armL: { t: { p: [0.12, 0.1, -0.6] }, hand: 'grip', palm: [0.3, 1, 0.6], pole: [-0.769, -0.614, -0.177], poleWorld: true },
-      armR: { t: { p: [0.31, 0.05, -0.09] }, hand: 'flat', dir: [1, 0, 0.2], pole: [0.334, -0.105, 0.782], poleWorld: true },
+      armR: { t: { p: [0.3527, -0.054, -0.0847] }, hand: 'flat', dir: [1, 0, 0.2], pole: [0.334, -0.105, 0.782], poleWorld: true },
       legR: { t: { p: [-0.547, 0.157, 0.182] }, foot: 'ball', pole: [0.281, -0.079, 1.029], poleWorld: true },
       legL: { t: { p: [-1.12, 0.09, -0.3] }, foot: 'ball', pole: [-0.701, -0.65, 0.294], poleWorld: true },
     },
@@ -45,12 +45,12 @@ export const SIDE_TO_MOUNT_FIT: Record<string, PairPose> = {
   },
   '2.4': {
     A: {
-      root: { p: [-0.4, 0.51, -0.24], r: [130.688, 101, 0] },
+      root: { p: [-0.4, 0.4317, -0.24], r: [130.688, 101, 0] },
       spine: [0, 0, 0],
       head: [-14, -28, 0],
       armL: { t: { p: [0.12, 0.1, -0.6] }, hand: 'grip', palm: [0.3, 1, 0.6], pole: [-0.641, -0.672, -0.37], poleWorld: true },
-      armR: { t: { p: [0.32, 0.028, -0.004] }, hand: 'flat', dir: [1, 0, 0.2], pole: [0.458, -0.347, 0.98], poleWorld: true },
-      legR: { t: { p: [-0.413, 0.384, 0.07] }, foot: 'point', pole: [0.974, -0.114, 0.196], poleWorld: true },
+      armR: { t: { p: [0.3325, 0.0259, -0.0182] }, hand: 'flat', dir: [0.9423, 0, 0.2272], pole: [0.4756, -0.3771, 0.9728], poleWorld: true },
+      legR: { t: { p: [-0.4039, 0.2615, 0.0496] }, foot: 'point', pole: [1.0448, -0.0909, 0.4268], poleWorld: true },
       legL: { t: { p: [-1, 0.09, -0.24] }, foot: 'ball', pole: [-0.42, -0.906, 0.052], poleWorld: true },
     },
     B: {
@@ -65,12 +65,12 @@ export const SIDE_TO_MOUNT_FIT: Record<string, PairPose> = {
   },
   '3.1': {
     A: {
-      root: { p: [-0.23, 0.52, -0.179], r: [153, 102, 0] },
+      root: { p: [-0.23, 0.5237, -0.179], r: [153, 102, 0] },
       spine: [0, 0, 0],
       head: [-10, -18, 0],
       armL: { t: { p: [0.04, 0.078, -0.639] }, hand: 'grip', palm: [0.3, 1, 0.6], pole: [-0.706, -0.701, -0.101], poleWorld: true },
-      armR: { t: { p: [0.453, 0.032, -0.131] }, hand: 'flat', dir: [0.3, 0, -1], pole: [0.600, 0.300, 0.750], poleWorld: true },
-      legR: { t: { p: [-0.21, 0.37, 0.24] }, foot: 'point', pole: [0.815, -0.545, -0.211], poleWorld: true },
+      armR: { t: { p: [0.4125, 0.0763, -0.1677] }, hand: 'flat', dir: [0.7, 0, -0.7], pole: [0.4993, 0.2605, 0.6701], poleWorld: true },
+      legR: { t: { p: [-0.1638, 0.2865, 0.1197] }, foot: 'point', pole: [0.7537, -0.5076, -0.3444], poleWorld: true },
       legL: { t: { p: [-0.81, 0.12, 0.19] }, foot: 'ball', pole: [0.128, -0.991, -0.026], poleWorld: true },
     },
     B: {
@@ -85,12 +85,12 @@ export const SIDE_TO_MOUNT_FIT: Record<string, PairPose> = {
   },
   '3.9': {
     A: {
-      root: { p: [-0.1, 0.48, -0.06], r: [152, 102, 0] },
+      root: { p: [-0.1, 0.5083, -0.06], r: [152, 102, 0] },
       spine: [0, 0, 0],
       head: [0, -6, 0],
       armL: { t: { p: [0.12, 0.1, -0.6] }, hand: 'grip', palm: [0.3, 1, 0.6], pole: [-0.522, -0.852, 0.034], poleWorld: true },
-      armR: { t: { p: [0.518, 0.03, -0.42] }, hand: 'flat', dir: [0.2, 0, -1], pole: [0.761, -0.341, 0.551], poleWorld: true },
-      legR: { t: { p: [0.074, 0.427, 0.277] }, foot: 'point', pole: [0.68, -1.243, -0.258], poleWorld: true },
+      armR: { t: { p: [0.518, 0.03, -0.42] }, hand: 'flat', dir: [0.2, 0, -1], pole: [1.0729, 0.0025, 0.2408], poleWorld: true },
+      legR: { t: { p: [-0.0811, 0.2467, 0.0688] }, foot: 'point', pole: [0.5835, -1.0243, -0.1395], poleWorld: true },
       legL: { t: { p: [-0.36, 0.06, 0.18] }, foot: 'point', pole: [-0.221, -0.937, -0.27], poleWorld: true },
     },
     B: {
@@ -105,12 +105,12 @@ export const SIDE_TO_MOUNT_FIT: Record<string, PairPose> = {
   },
   '4.5': {
     A: {
-      root: { p: [0.02, 0.45, -0.03], r: [166, 98, 0] },
+      root: { p: [0.02, 0.4623, -0.03], r: [166, 98, 0] },
       spine: [0, 0, 0],
       head: [4, 0, 0],
       armL: { t: { p: [0.12, 0.1, -0.6] }, hand: 'grip', palm: [0.3, 1, 0.6], pole: [-0.488, -0.869, -0.083], poleWorld: true },
-      armR: { t: { p: [0.5, 0.03, -0.42] }, hand: 'flat', dir: [0.2, 0, -1], pole: [0.552, -0.323, 0.709], poleWorld: true },
-      legR: { t: { p: [0.341, 0.21, 0.318] }, foot: 'point', pole: [0.228, -1.122, -0.591], poleWorld: true },
+      armR: { t: { p: [0.5, 0.03, -0.42] }, hand: 'flat', dir: [0.2, 0, -1], pole: [0.4247, -0.4731, 0.6396], poleWorld: true },
+      legR: { t: { p: [0.2805, 0.2182, 0.3697] }, foot: 'point', pole: [0.2702, -1.0562, -0.8062], poleWorld: true },
       legL: { t: { p: [-0.24, 0.055, 0.19] }, foot: 'point', pole: [-0.411, -0.817, -0.404], poleWorld: true },
     },
     B: {

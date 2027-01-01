@@ -24,7 +24,9 @@ export const HOLDS: Record<string, HoldSpec[]> = {
     { who: 'A', part: 'handL', on: 'opp:sleeveR', from: 0, to: 2, gap: 0.07 },
   ],
   // the chest stays heavy on the partner until the knee is through
-  'tech-side-to-mount': [{ who: 'A', part: 'chest', on: 'chest', from: 0, to: 5, gap: 0.08 }, { who: 'A', part: 'handR', on: 'mat', from: 0, to: 0.6, gap: 0.05 }],
+  'tech-side-to-mount': [{ who: 'A', part: 'chest', on: 'chest', from: 0, to: 5, gap: 0.08 }, { who: 'A', part: 'handR', on: 'mat', from: 0, to: 0.6, gap: 0.05 },
+    // it is a knee slide, not a step over: the crossing shin rides on the bottom athlete's hips all the way across
+    { who: 'A', part: 'shinR', on: 'hips', from: 2.4, to: 4.0, gap: 0.03 }],
   // the hand under the arm is on the own wrist while the lock is on
   'tech-americana-mount': [
     { who: 'A', part: 'handL', on: 'forearmR', from: 2.0, to: 10.8, gap: 0.04 },
@@ -33,6 +35,11 @@ export const HOLDS: Record<string, HoldSpec[]> = {
     { who: 'A', part: 'handR', on: 'self:wristL', from: 4.55, to: 9.15, gap: 0.07 },
     // the pinning elbow is on the head side of the arm, not outside it
     { who: 'A', part: 'forearmL', on: 'head', from: 2.6, to: 9.15, gap: 0.22 },
+    // the free hand is on the top player's thigh, where they can feel it, all through the lock: it hangs in no empty air.
+    // It strikes there twice (7.72 s and 8.24 s) and rests there while the lock comes undone
+    { who: 'B', part: 'handL', on: 'thighR', from: 2.6, to: 7.2, gap: 0.02 },
+    { who: 'B', part: 'handL', on: 'thighR', from: 7.71, to: 7.73, gap: 0.02 },
+    { who: 'B', part: 'handL', on: 'thighR', from: 8.24, to: 12.2, gap: 0.02 },
     // the wrist is pinned to the mat, and the top player has both knees down while pinning it
     { who: 'B', part: 'handR', on: 'mat', from: 2.6, to: 10.8, gap: 0.07 },
     { who: 'A', part: 'shinL', on: 'mat', from: 2.6, to: 10.8, gap: 0.12 },

@@ -86,3 +86,28 @@ ones not removed.
 
 Session scratchpad `b4/anim/`: `before/` (all nine demos as they were), `after/` (the five positions and the Americana).
 These are temporary files.
+
+## Second round: release review findings P1-1, P2-4, P2-5
+
+**P1-1, Americana tap: fixed.** The free hand lies on the top player's right thigh for the whole lock, lifts and strikes it
+twice (7.72 s and 8.24 s) and rests there while the lock comes undone. Three contacts in `holds.ts` enforce it and a test in
+`americana.test.ts` counts the two strikes; both fail on the old keys.
+
+**P2-4, Americana finish: better, and the lift still reads weakly.** The attacker's right elbow was 2 to 4 cm inside the mat
+from 5.9 s to 8.9 s (the joint at mat height or below); it now rests on it. The slide is about 13 cm (was 10) and the lift
+about 4 cm (was 3), inside the 10 to 20 cm and 3 to 8 cm in `docs/research/americana-from-mount.md`. The step cameras are
+lower, so the attacker's head no longer covers the arms, and the grip rings that sat on both hands are gone from the slide
+and lift steps. In the player's default view the pin, the figure-four grip and the slide can be followed. The threading arm
+is only partly visible, and the elbow rise is a small movement that is easy to miss. Fading the attacker was tried and made
+the lock arms faint, so it was not used.
+
+**P2-5, knee slide: fixed.** The crossing shin rides on the partner's hips at the belt line, the foot stays low by the near
+hip until the knee lands and then drags across (ankle height during the slide 26 to 33 cm on the reference pair, was 37 to
+42 cm; 22 to 38 cm across body sizes). The right posting hand turns gradually instead
+of flipping at 3.3 s. A contact in `holds.ts` and `side-to-mount.test.ts` fail on the old keys. No errors on any of the 11
+pairs or mirrored.
+
+**Elbow-knee mount escape: not added.** A first authoring pass of the record's six steps, on the reference pair only, gave
+16 errors and 42 findings: both of the bottom player's legs have to travel past the top player's shins, and the hands
+collide while framing. It was not looked at, is not in the source tree and is not linked to the technique, which keeps
+showing its written steps. Making it would be a piece of work of its own.

@@ -55,14 +55,41 @@ describe('Americana from mount', () => {
     const hand = bone(B, 'handR'), elbow = bone(B, 'forearmR'), shoulder = bone(B, 'upperArmR'), hips = bone(B, 'pelvis');
     const toHips = hips.clone().sub(shoulder).setY(0).normalize();
     at(5.9);
-    expect(bone(B, 'handR').sub(hand).dot(toHips), 'slide').toBeGreaterThan(0.07);
+    expect(bone(B, 'handR').sub(hand).dot(toHips), 'slide').toBeGreaterThan(0.11);
     expect(Math.abs(bone(B, 'forearmR').y - elbow.y), 'no lift yet').toBeLessThan(0.025);
     const slid = bone(B, 'forearmR').y;
     at(6.9);
     const lift = bone(B, 'forearmR').y - slid;
-    expect(lift, 'lift').toBeGreaterThan(0.015);
+    expect(lift, 'lift can be seen').toBeGreaterThan(0.03);
     expect(lift, 'lift is small').toBeLessThan(0.08);
     expect(Math.abs(bone(B, 'upperArmR').y - shoulder.y), 'shoulder stays down').toBeLessThan(0.02);
+  });
+
+  // A tap is the one safety signal: the partner has to feel it. An earlier version waved the free hand in empty air.
+  it('taps twice on the partner’s thigh with the free hand, and the hand then rests there', () => {
+    /** from B's left palm to the middle line of A's right thigh; a thigh is about 8 cm thick */
+    const toThigh = (t: number) => {
+      at(t);
+      const p = palmOf(B, 'L'), a = bone(A, 'thighR'), ab = bone(A, 'shinR').sub(a);
+      return p.distanceTo(a.addScaledVector(ab, Math.min(1, Math.max(0, p.clone().sub(a).dot(ab) / ab.lengthSq()))));
+    };
+    for (let t = 2.6; t <= 12.2; t += 0.1) if (t <= 7.2 || t >= 8.25) expect(toThigh(t), `resting at ${t.toFixed(1)}`).toBeLessThan(0.14);
+    // off the thigh, then back on it: counted on the way down, so a hand that only hovers or only rests counts nothing
+    let lifted = false, taps = 0;
+    for (let t = 7.2; t <= 8.35; t += 0.01) {
+      const d = toThigh(t);
+      if (d > 0.18) lifted = true;
+      else if (lifted && d < 0.13) { taps++; lifted = false; }
+    }
+    expect(taps).toBe(2);
+  });
+
+  // the elbow joint is about 4 cm from the skin of the forearm: any lower and the arm is sunk into the mat
+  it('keeps the attacker’s threading elbow on the mat, not in it', () => {
+    for (const t of LOCKED) {
+      at(t);
+      expect(bone(A, 'forearmR').y, `A right elbow at ${t}`).toBeGreaterThan(0.035);
+    }
   });
 
   it('never bends either of the trapped athlete’s elbows backward', () => {

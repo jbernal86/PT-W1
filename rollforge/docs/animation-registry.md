@@ -31,8 +31,8 @@ Duration is the time of the last key. "Paired" means both athletes are shown; "s
 All are drafts. All but the closed guard work for gi and no-gi.
 
 The Americana is the weakest of those shown: the threading upper arm still dents into the partner's upper arm and chest under
-the attacker's body, and the thread itself is hard to see from most views (`scripts/animation-review.json`). It should be
-the first one a qualified instructor looks at.
+the attacker's body, the thread is only partly visible and the elbow lift is small on screen
+(`scripts/animation-review.json`). It should be the first one a qualified instructor looks at.
 
 ### Taken out of the app
 
