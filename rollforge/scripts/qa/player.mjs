@@ -91,7 +91,7 @@ const app = async (width, height, hash) => {
   await ctx.close();
 }
 { // 360 px: contact labels at the times where most are on
-  const { ctx, p } = await app(360, 640, '#/learn/t/side-control-to-mount');
+  const { ctx, p } = await app(360, 640, '#/learn/t/americana-from-mount'); // two grips are labelled at once
   await p.evaluate(() => window.__stage.pause());
   const times = await p.evaluate(() => window.__stage.demo.keys.map((k) => k.t));
   let most = 0; const hits = [];

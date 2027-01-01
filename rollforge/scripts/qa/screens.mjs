@@ -177,7 +177,9 @@ async function behaviour() {
     const home = await page.evaluate(() => [...document.querySelectorAll('a')].find((a) => /curriculum/.test(a.hash) && /\d+\s*\/\s*\d+/.test(a.innerText))?.innerText.match(/(\d+)\s*\/\s*(\d+)/)?.slice(1).join('/'));
     await go('#/learn/curriculum');
     const plan = await page.evaluate(() => document.querySelector('[aria-label=Stage]')?.innerText.match(/(\d+)\s*\/\s*(\d+)/)?.slice(1).join('/'));
-    if (!home || home !== plan) bad(`study plan count: Home says ${home}, the plan says ${plan}`);
+    // Home no longer carries a study-plan count; where it ever does again, the two must agree
+    if (!plan) bad('study plan: the plan shows no count');
+    else if (home && home !== plan) bad(`study plan count: Home says ${home}, the plan says ${plan}`);
     if ((await page.evaluate(() => document.activeElement?.tagName)) !== 'H1') bad('focus does not move to the page heading on a new page');
     await page.evaluate(() => { document.activeElement?.blur(); });
     await page.reload(); await page.waitForTimeout(900);

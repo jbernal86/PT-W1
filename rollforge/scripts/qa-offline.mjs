@@ -31,13 +31,14 @@ check('precache is populated', cached >= 40, `${cached} entries`);
 await page.click('text=Set up my profile');
 await page.fill('input[placeholder="What should we call you"]', 'Offline Tester');
 await page.click('[role=radio]:has-text("purple")');
-await page.click('text=Continue'); await page.click('text=Continue'); await page.click('text=Continue'); await page.click('text=Enter ROLLFORGE');
+for (let i = 0; i < 3; i++) { await page.waitForTimeout(400); await page.click('text=Continue'); } // setup ignores a tap within 300 ms of a step change
+await page.click('text=Enter ROLLFORGE');
 await page.waitForSelector('.nav', { timeout: 20000 });
 check('onboarding completes', true);
 await page.click('.log-btn'); await page.waitForSelector('.sheet'); await page.waitForTimeout(400);
 await page.fill('.sheet textarea', 'QA marker note 4711').catch(() => {});
 await page.click('text=Save session'); await page.waitForTimeout(700);
-await go('#/learn/t/scissor-sweep'); await page.waitForTimeout(500);
+await go('#/learn/t/side-control-to-mount'); await page.waitForTimeout(500);
 
 // persistence across reload
 await page.reload(); await page.waitForSelector('.nav', { timeout: 20000 });
@@ -51,7 +52,7 @@ await page.reload().catch((e) => errors.push('offline reload: ' + e.message));
 const navOffline = await page.waitForSelector('.nav', { timeout: 20000 }).then(() => true, () => false);
 check('app shell loads with the network off', navOffline);
 await go('#/learn'); check('library renders offline', (await page.locator('.item').count()) > 10, `${await page.locator('.item').count()} rows`);
-await go('#/learn/t/scissor-sweep');
+await go('#/learn/t/side-control-to-mount');
 const s3d = await stageReady();
 check('3D technique demo loads offline (worker + three chunks from cache)', s3d);
 await page.screenshot({ path: out + 'qa-offline-technique.png' });
@@ -80,7 +81,8 @@ const backToOnboard = await page.waitForSelector('text=Set up my profile', { tim
 check('erase returns the app to first run', backToOnboard);
 // restore: finish a minimal onboarding, then restore over it
 await page.click('text=Set up my profile'); await page.fill('input[placeholder="What should we call you"]', 'Temp');
-await page.click('text=Continue'); await page.click('text=Continue'); await page.click('text=Continue'); await page.click('text=Enter ROLLFORGE');
+for (let i = 0; i < 3; i++) { await page.waitForTimeout(400); await page.click('text=Continue'); } // setup ignores a tap within 300 ms of a step change
+await page.click('text=Enter ROLLFORGE');
 await page.waitForSelector('.nav'); await go('#/settings/data'); await page.waitForTimeout(400);
 await page.setInputFiles('input[type=file]', path); await page.waitForTimeout(600);
 await page.screenshot({ path: out + 'qa-restore-confirm.png' });

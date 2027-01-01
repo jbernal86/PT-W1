@@ -83,7 +83,7 @@ export function AttendanceCalendar({ sessions, daysOff, created, now, weeks = 5 
         {grid.flat().map((d, i) => (
           <button key={d.key} type="button" className={`att-d ${d.state === 'trained' ? 'on' : REASONS.includes(d.state as DayOffReason) ? 'off' : d.state}${d.today ? ' today' : ''}`}
             disabled={d.state === 'future'} onClick={() => setOpen(d)} aria-label={`${fmtDate(d.key)}${d.state === 'future' ? '' : `, ${stateText(d)}`}`}>
-            {(i === 0 || d.day === 1) && <small className="att-m" aria-hidden="true">{fmtDate(d.key, { month: 'short' })}</small>}
+            {(i === 0 || d.day === 1) && <small className="att-m" aria-hidden="true">{fmtDate(d.key, { month: 'short' })}</small>}{' '}
             <span>{d.day}</span>
             {REASONS.includes(d.state as DayOffReason) && <b aria-hidden="true">{MARK[d.state as DayOffReason]}</b>}
           </button>

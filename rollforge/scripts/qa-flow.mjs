@@ -52,8 +52,8 @@ await page.locator('.chip', { hasText: /^filters/i }).click();
 await page.locator('.sheet .chip', { hasText: /^submission$/i }).click(); await page.locator('.sheet-f .btn.primary').click(); await page.waitForTimeout(400);
 check('4 category filter narrows the list', (await page.locator('.item').count()) < all, `${await page.locator('.item').count()} submissions`);
 
-// 5 watch two athletes, 6 rotate and study
-await go('#/learn/t/scissor-sweep');
+// 5 watch two athletes, 6 rotate and study (on a technique that has a demonstration)
+await go('#/learn/t/side-control-to-mount');
 check('5 3D demo loads with two athletes', (await stageReady()) && (await page.evaluate(() => !!window.__stage.A && !!window.__stage.B && window.__stage.A.group.visible && window.__stage.B.group.visible)));
 // play waits for the movement to be worked out, which is slow in software rendering
 await page.waitForFunction(() => !window.__stage.state.planning, null, { timeout: 90000 });
@@ -79,6 +79,7 @@ check('6 step forward works', (await page.evaluate(() => window.__stage.state.st
 await page.screenshot({ path: out + 'flow-technique.png' });
 
 // 7 save to personal game
+await go('#/learn/t/scissor-sweep');
 await page.locator('button', { hasText: 'Add to my game' }).click(); await page.waitForTimeout(400);
 check('7 technique saved to my game', (await idb('progress', 'scissor-sweep'))?.inGame === true);
 await page.locator('[role=radiogroup][aria-label="Proficiency"] [role=radio]', { hasText: /drilling/i }).click(); await page.waitForTimeout(400);
@@ -128,7 +129,7 @@ await options(); await page.selectOption('select:has(option[value=arena])', 'are
 check('environment can be changed', (await idb('profile', 'me'))?.environment === 'arena');
 
 // settings: rank edit never automatic
-await go('#/settings/about'); check('about page states no instructor has reviewed the moves', (await text()).includes('No instructor has reviewed the technique text or the animations.'));
+await go('#/settings/about'); check('about page states no instructor has reviewed the moves', (await text()).includes('no instructor has reviewed the technique text or the animations.'));
 
 console.log('CONSOLE ERRORS', JSON.stringify([...new Set(errors)].slice(0, 12), null, 1));
 console.log(`${results.filter((r) => r.ok).length}/${results.length} passed`);
