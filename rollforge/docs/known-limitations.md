@@ -59,6 +59,8 @@ Written to be read before trusting the app with anything that matters. The scree
   occasionally also be true of the technique in question.
 - **The AI coach is the one exception to "nothing leaves the device".** In the private phone page, asking it a question sends a
   summary of the training log and the question to Claude. It is not in the laptop or web build, which make no such request.
+- **The AI coach is given the app's IBJJF notes** and told to judge legality from those only. The notes cover the moves in the
+  library, not the whole rule book, and an AI answer can still misread them.
 
 ## Platform
 
@@ -82,7 +84,7 @@ Written to be read before trusting the app with anything that matters. The scree
 
 ## Speed
 
-- **First visit downloads about 525 KB against a budget of 480 KB** (the 3D engine and the athletes are most of it). Text
+- **First visit downloads about 502 KB against a budget of 480 KB** (the 3D engine and the athletes are most of it). Text
   and buttons appear after about 2.5 s on a throttled slow 4G connection; the athlete follows.
 
 ## Athletes
@@ -149,7 +151,8 @@ Judged only in software WebGL on the build machine, never on a phone.
   overview and the minimap are the tools for that; there is no compact layout.
 - **The editor keeps an unsaved-edit safety copy in the browser's localStorage** for a moment if the page is closed
   mid-save. It stays on the device and is not included in backup files.
-- **A running round timer or simulator match does not survive a full page reload.** Settings and presets do.
+- **A simulator match does not survive a full page reload.** A running or paused round timer does (for up to 3 hours); bells
+  that passed while the page was gone are not rung.
 - **The scoring simulator applies the points tables** of the selected ruleset. It does not judge whether a position was held
   for the required three seconds; you tell it what happened.
 - **Timer audio** depends on the browser allowing sound after a user gesture; the screen may sleep on some phones if the
@@ -157,6 +160,7 @@ Judged only in software WebGL on the build machine, never on a phone.
 
 ## Accessibility
 
+- **On a few screen sizes the pinned bottom bar covers part of a row until you scroll**; an accessibility checker flags it.
 - Contrast is checked by script (AA or better for all text pairs). A real screen-reader pass has not been done.
 - Page zoom, focus order and 200 % text were checked in headless Chromium only, not with Android's own font size setting.
 - The 3D view is described by step text, but the motion itself has no non-visual equivalent.
