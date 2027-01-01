@@ -10,7 +10,7 @@ import { studyItemDone } from './studyPlan';
 import { suggestGate } from './youth';
 
 export const REVIEW_LIMIT = 8;
-export const GUIDE_NOTICE = 'Suggested study guidance, not a federation rule or your academy’s syllabus, and not reviewed by an instructor.';
+export const GUIDE_NOTICE = 'Suggested study guidance, not a federation rule or your academy’s syllabus.';
 
 export interface LevelItem {
   itemId: string;

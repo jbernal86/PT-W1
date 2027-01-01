@@ -11,7 +11,7 @@
 //
 // The simulator records what the referee awarded. It does not judge whether a position was held
 // for the required count or whether two scores may be chained.
-import { rulesetById } from '../data/rulesets';
+import { rulesetById, rulesetShortName } from '../data/rulesets';
 import type { Ruleset, ScoringAction } from '../data/rulesets';
 
 // ------------------------------------------------------------------------------------------------
@@ -232,6 +232,12 @@ const TIE_BREAK_READINGS: readonly TieBreakReading[] = [
     arbiter: 'judges',
     overtime: true,
   },
+  {
+    evidence: "a tie goes to 'sudden death' overtime",
+    order: [],
+    arbiter: null,
+    overtime: true,
+  },
 ];
 
 interface Model extends MatchRules {
@@ -267,9 +273,9 @@ function buildModel(ruleset: Ruleset, options: MatchState['options']): Model {
   }
   if (!ruleset.verified) {
     caveats.push(
-      `${ruleset.name} is unverified (${ruleset.edition}). Only points are modeled: penalties are counted without ` +
-        `consequences${ruleset.advantages ? ', advantages are counted but do not break ties' : ''}, and no ` +
-        "tie-break is applied. Check the organizer's rules.",
+      `The current ${rulesetShortName(ruleset.id)} rules could not be confirmed, so this simulator counts points only: ` +
+        `penalties are counted without consequences${ruleset.advantages ? ', advantages are counted but do not break ties' : ''}, ` +
+        "and no tie-break is applied. Check the organizer's rules.",
     );
     return { ...base, ...pointsOnly, caveats };
   }
@@ -297,8 +303,8 @@ function buildModel(ruleset: Ruleset, options: MatchState['options']): Model {
   if (!reading) caveats.push('The data does not give a tie-break order for this ruleset; a level score is left undecided.');
   if (reading?.overtime) {
     caveats.push(
-      'Overtime is not modeled as a separate period: keep logging overtime scores before you end the match. A ' +
-        'score that is still level goes to the judges.',
+      'Overtime is not modeled as a separate period: keep logging overtime scores before you end the match.' +
+        (reading.arbiter === 'judges' ? ' A score that is still level goes to the judges.' : ''),
     );
   }
   if (NO_CHAINING.test(text)) {
@@ -625,6 +631,9 @@ function verdictOnScore(model: Model, board: Scoreboard, log: readonly LogEntry[
   if (model.arbiter === 'judges') {
     const overtime = model.overtime ? 'the match goes to overtime and, if still level, to the judges' : 'the judges decide';
     return { side: null, by: 'judges-decision', reason: `${levelOn()} Under this ruleset ${overtime}.` };
+  }
+  if (model.overtime) {
+    return { side: null, by: 'undecided', reason: `${levelOn()} Under this ruleset the match goes to sudden death overtime.` };
   }
   return { side: null, by: 'undecided', reason: `${levelOn()} The data lists no further tie-break for this ruleset.` };
 }

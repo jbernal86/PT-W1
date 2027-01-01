@@ -57,6 +57,8 @@ export interface Ruleset {
   edition: string;
   /** true only when the numbers were read from the organiser's own current document */
   verified: boolean;
+  /** when this one was read on another day than the rest of the file */
+  accessedOn?: string;
   scoring: ScoringAction[];
   advantages: boolean;
   penalties: PenaltyRules;
@@ -127,6 +129,12 @@ export const GRADUATION: Graduation = data.graduation;
 /** ISO date the sources were opened, for "verified against official source on <date>". */
 export const RULES_ACCESSED_ON: string = data.accessedOn;
 
+/**
+ * The rulesets a screen may offer: every list and picker uses this one. The others stay in RULESETS
+ * so that tournaments and matches already saved against them still open through `rulesetById`.
+ */
+export const VERIFIED_RULESETS: readonly Ruleset[] = RULESETS.filter((r) => r.verified);
+
 export function rulesetById(id: string): Ruleset | undefined {
   return RULESETS.find((r) => r.id === id);
 }
@@ -138,11 +146,14 @@ const SHORT_NAME: Record<string, string> = {
 /** The name people say, for use inside a sentence. */
 export const rulesetShortName = (id: string): string => SHORT_NAME[id] ?? rulesetById(id)?.name ?? id;
 
+/** ISO date this ruleset's source was opened. */
+export const rulesetAccessedOn = (ruleset: Ruleset): string => ruleset.accessedOn ?? RULES_ACCESSED_ON;
+
 /** The one-line provenance label the UI shows next to every ruleset. */
 export function rulesetVerificationLabel(ruleset: Ruleset): string {
   return ruleset.verified
-    ? `Verified against official source on ${RULES_ACCESSED_ON}`
-    : "Unverified — check the organizer's rules";
+    ? `Verified against official source on ${rulesetAccessedOn(ruleset)}`
+    : "Check the organizer's rules for your event";
 }
 
 // ------------------------------------------------------------------------------------------------

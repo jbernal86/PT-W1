@@ -7,7 +7,7 @@ import { forgetAllUndo } from '../app/undo';
 import { db, SCHEMA_VERSION, TABLES, type RollforgeDB, type TableName } from './db';
 import {
   OUTCOME_LABEL, PROFICIENCY_LABEL, SESSION_LABEL,
-  type BackupFile, type Profile,
+  type BackupFile,
 } from './types';
 
 // ------------------------------------------------------------------------------------------------
@@ -342,6 +342,8 @@ class SafetyDB extends Dexie {
   constructor() { super('rollforge-safety'); this.version(1).stores({ copies: 'id' }); }
 }
 const safety = new SafetyDB();
+/** One copy is not enough: restoring the wrong file twice would lose the data from before the first. */
+export const SAFETY_COPIES_KEPT = 3;
 
 /** Thrown when the copy of the current data could not be made. The restore was not started. */
 export class SafetyCopyError extends Error {
@@ -353,14 +355,25 @@ export class SafetyCopyError extends Error {
 
 const hasData = (f: BackupFile) => TABLES.some((t) => t !== 'kv' && (f.data[t] as unknown[]).length > 0);
 
-async function withSafetyCopy<T>(reason: Snapshot['reason'], work: () => Promise<T>): Promise<T> {
+/** `used` is the copy being put back: its data is live again afterwards, so it does not need to take up a place. */
+async function withSafetyCopy<T>(reason: Snapshot['reason'], work: () => Promise<T>, used?: string): Promise<T> {
   const before = await exportBackup();
   const snap: Snapshot = { id: before.exportedAt, reason, data: before };
   const keep = hasData(before);
-  if (keep) { try { await safety.copies.put(snap); } catch (e) { throw new SafetyCopyError(e); } }
+  if (keep) {
+    try {
+      // the id is the time the copy was made; two in the same millisecond must not overwrite each other
+      while (await safety.copies.get(snap.id)) snap.id = new Date(Date.parse(snap.id) + 1).toISOString();
+      await safety.copies.put(snap);
+    } catch (e) { throw new SafetyCopyError(e); }
+  }
   try {
     const out = await work();
-    try { await safety.copies.where('id').notEqual(snap.id).delete(); } catch { /* an older copy stays: harmless */ }
+    try {
+      if (used) await safety.copies.delete(used);
+      const ids = await safety.copies.orderBy('id').primaryKeys();
+      await safety.copies.bulkDelete(ids.slice(0, -SAFETY_COPIES_KEPT));
+    } catch { /* an older copy stays: harmless */ }
     return out;
   } catch (e) {
     if (keep) { try { await safety.copies.delete(snap.id); } catch { /* harmless */ } }
@@ -377,17 +390,23 @@ export async function restoreBackup(file: BackupFile, mode: 'replace' | 'merge')
 }
 
 export interface SafetyCopy { /** ISO instant the copy was made */ at: string; reason: Snapshot['reason']; sessions: number }
-export async function safetyCopy(): Promise<SafetyCopy | null> {
+/** Every safety copy on this device, newest first. */
+export async function safetyCopies(): Promise<SafetyCopy[]> {
   try {
-    const s = await safety.copies.orderBy('id').last();
-    return s ? { at: s.id, reason: s.reason, sessions: s.data.data.sessions.length } : null;
-  } catch { return null; }
+    const all = await safety.copies.orderBy('id').reverse().toArray();
+    return all.map((s) => ({ at: s.id, reason: s.reason, sessions: s.data.data.sessions.length }));
+  } catch { return []; }
 }
-/** Put back what was on the device before the last restore. The data it replaces becomes the new safety copy, so this can be undone too. */
-export async function undoRestore(): Promise<void> {
-  const s = await safety.copies.orderBy('id').last();
+/** The newest one. */
+export async function safetyCopy(): Promise<SafetyCopy | null> { return (await safetyCopies())[0] ?? null; }
+/**
+ * Put back a safety copy: the newest, or the one made at `at`. The data it replaces becomes the new safety copy, so this
+ * can be undone too.
+ */
+export async function undoRestore(at?: string): Promise<void> {
+  const s = at ? await safety.copies.get(at) : await safety.copies.orderBy('id').last();
   if (!s) throw new Error('There is no safety copy to go back to.');
-  await withSafetyCopy('undo', () => importBackup(s.data, 'replace'));
+  await withSafetyCopy('undo', () => importBackup(s.data, 'replace'), s.id);
   clearRestored();
 }
 export async function dropSafetyCopy(): Promise<void> { await safety.copies.clear(); }
@@ -404,7 +423,7 @@ export function restoredFrom(): string | null {
 // ------------------------------------------------------------------------------------------------
 // Erase
 
-/** Erase everything ROLLFORGE keeps on this device: the tables, half-written drafts and the safety copy. */
+/** Erase everything ROLLFORGE keeps on this device: the tables, half-written drafts and the safety copies. */
 export async function wipeAll(): Promise<void> {
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) await db.table(t).clear();
@@ -419,5 +438,3 @@ export async function wipeAll(): Promise<void> {
   // "Erase everything" has to mean it: if this copy cannot be removed the caller must hear about it
   await safety.copies.clear();
 }
-
-export const profileOf = (file: BackupFile): Profile | undefined => file.data.profile[0];

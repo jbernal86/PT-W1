@@ -232,14 +232,14 @@ export const TECHNIQUES_3: Technique[] = [
     difficulty: 2,
     summary:
       'How to protect the shoulder when someone catches your bent arm. The americana bends your hand up toward your head. The kimura bends it down toward your hip and then behind your back. Both work by moving your elbow away from your body.',
-    objective: 'Bring the elbow back to your ribs, hide the hand, and return to escaping the position.',
+    objective: 'Keep your elbow at your ribs and your hand out of the attacker\'s control.',
     steps: [
-      'Notice it early: they hold your wrist and are threading an arm to make a figure-four.',
+      'Notice it early: they take your wrist and start threading an arm to make a figure-four.',
       'Pull your elbow tight to your ribs straight away.',
-      'Give the hand something to hold: your own collar, belt, thigh or other hand.',
-      'Turn your body toward the trapped arm so the elbow stays in front of you.',
+      'Give the hand something to hold: your own collar, belt or thigh.',
+      'Turn toward them so the elbow stays in front of you.',
       'Kimura from their closed guard: move toward them as their guard opens, push down the leg on the other side, and step over it to take the angle away.',
-      'When the grip loosens, straighten or withdraw the arm, then frame and carry on with your escape.',
+      'When they give up the grip, get your frames back and carry on with your escape.',
       'If your elbow is off your ribs and the hand is already turning, tap.',
     ],
     keyDetails: [
@@ -258,7 +258,7 @@ export const TECHNIQUES_3: Technique[] = [
       'Shoulder locks strain the rotator cuff and the joint capsule, and there may be little warning.',
       'The attacker moves slowly and stops at the first tap. In drills, stop when the hand starts to turn.',
     ],
-    grips: ['Own collar, belt, thigh or trousers', 'Hands clasped together'],
+    grips: ['Own collar, belt or thigh'],
     prerequisites: ['side-control-position', 'mount-position', 'closed-guard-position'],
     followUps: ['side-control-guard-recovery', 'elbow-knee-mount-escape', 'posture-in-closed-guard'],
     commonReactions: [
@@ -409,7 +409,6 @@ export const TECHNIQUES_3: Technique[] = [
       'Your elbow must stay closer to you than to them. Once it is past their hips and the arm is straightening, tap.',
       'Clasped hands buy a few seconds. Move during those seconds.',
       'Hold the bridge while you free your head. Falling back flat resets everything.',
-      'There is also a "hitchhiker" roll for a nearly straight arm. Learn it from your coach in person.',
     ],
     commonMistakes: [
       'Pulling the arm straight back against their whole body.',

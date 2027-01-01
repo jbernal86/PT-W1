@@ -4,7 +4,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useProfile, useProgress, progressMap } from '../data/db';
 import { ADULT_BELTS, CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, type AdultBelt, type PositionId, type Proficiency, type Rank, type Technique, type TechniqueCategory } from '../data/types';
-import { TECHNIQUES, techniqueById } from '../data/techniques';
+import { TECHNIQUES, techniqueById, splitByName } from '../data/techniques';
 import { BROWSE_LINKS, librarySearch, type AnswerLink } from '../logic/librarySearch';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { href, nav } from '../app/router';
@@ -99,6 +99,8 @@ export function Learn({ query }: { query: URLSearchParams }) {
     return out;
   }, [found, q, quick, pm]);
 
+  // records the words name come first; the ones that only mention them are set apart
+  const split = useMemo(() => splitByName(list, q), [list, q]);
   const active = [category, position, level, attire].filter((x) => x !== 'all').length + (quick !== 'none' ? 1 : 0);
   const answered = !!(found.readAs || found.note || found.links.length);
   // a search ranks by relevance, so it stays one flat list
@@ -209,6 +211,12 @@ export function Learn({ query }: { query: URLSearchParams }) {
               <div className="list">{g.items.map(row)}</div>
             </div>
           ))
+        ) : split.mentions.length > 0 && split.named.length > 0 ? (
+          <>
+            <div className="list">{split.named.map(row)}</div>
+            <div className="group-h"><h2>Also mentions</h2><span className="tiny dim">{split.mentions.length}</span></div>
+            <div className="list">{split.mentions.map(row)}</div>
+          </>
         ) : (
           <div className="list">{list.map(row)}</div>
         )}

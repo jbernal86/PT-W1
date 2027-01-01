@@ -121,6 +121,8 @@ function draft(kind: QuizKind, t: Technique, all: Technique[], byId: Map<string,
     }
     case 'start-position': {
       const answer = POSITION_LABEL[t.position];
+      // a position starts from itself, and a name that holds the answer gives it away
+      if (t.category === 'position' || t.name.toLowerCase().includes(answer.toLowerCase())) return null;
       const label = (o: Technique) => POSITION_LABEL[o.position];
       const distractors = pickDistractors(answer, [], [sameCategory.map(label), otherCategory.map(label), Object.values(POSITION_LABEL)], rng, need);
       return { prompt: `${t.name} starts from which position?`, answer, distractors, explain: `${t.name} starts from ${answer}. ${t.summary.trim()}` };

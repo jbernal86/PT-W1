@@ -15,6 +15,7 @@ import type {
   CurriculumItem,
   CurriculumMark,
   CurriculumStage,
+  DayOff,
   PositionId,
   Proficiency,
   Profile,
@@ -33,23 +34,19 @@ import {
   attireSplit,
   beltLevel,
   categoryCoverage,
-  feelTrend,
   focusCategoriesForBelt,
-  intensityTrend,
   isAtOrBelowLevel,
   isMatSession,
   outcomeByTechnique,
   positionExposure,
   positionRecords,
   positionStruggles,
-  proficiencyBreakdown,
   sessionDate,
   sessionsInLastDays,
   sortedSessions,
   streaks,
-  submissionBalance,
 } from './analytics';
-import { dayDiff, dayLabel, isValidDate, isoDate, parseDate, startOfWeek } from './dates';
+import { dayDiff, dayLabel, isValidDate, parseDate, startOfWeek } from './dates';
 import { daysOverdue, dueQueue, isAtLeast, proficiencyRank, retention, reviewBatch } from './srs';
 import { isYouth, suggestGate, YOUTH_NOTE, type SuggestGate } from './youth';
 
@@ -107,6 +104,8 @@ export interface CoachInput {
   curriculum: CurriculumStage[];
   marks: CurriculumMark[];
   tournaments: Tournament[];
+  /** days marked rest, hurt, sick and so on; a recent hurt or sick mark stops the coach from asking for more training */
+  daysOff?: DayOff[];
 }
 
 export const COACH_DISCLAIMER =
@@ -162,6 +161,8 @@ export const COACH_THRESHOLDS = {
   recoveryMinSessions: 5,
   recoveryMinMeanIntensity: 4,
   competitionWindowDays: 42,
+  /** a hurt or sick mark today or within this many days before today holds back training cards */
+  unwellDays: 7,
 } as const;
 
 const T = COACH_THRESHOLDS;
@@ -350,7 +351,7 @@ export function ruleGettingStarted(ctx: RuleContext): Recommendation[] {
         kind: 'getting-started',
         priority: 100,
         title: 'Log your first session',
-        why: 'The coach works only from what you log, and nothing has been logged yet. One session is enough to start.',
+        why: 'Log one session and the coach has something to work from.',
         evidence: '0 sessions logged.',
         n: 0,
         basis: 'record',
@@ -382,9 +383,7 @@ export function ruleGettingStarted(ctx: RuleContext): Recommendation[] {
           kind: 'curriculum',
           priority: 34,
           title: 'Rate the techniques you already know',
-          why:
-            `You have logged ${plural(input.sessions.length, 'session')}, but fewer than ${T.gettingStartedMinIntroduced} techniques have a rating, so reviews and the study plan cannot tell what you know. ` +
-            `Open items in your stage include ${listNames(ids.map((id) => nameOf(ctx, id)))}.`,
+          why: 'Rate what you already know so reviews and the study plan can use it.',
           evidence: `${plural(ctx.introducedCount, 'technique is', 'techniques are')} marked introduced or better.`,
           n: ctx.introducedCount,
           basis: 'record',
@@ -404,11 +403,9 @@ export function ruleGettingStarted(ctx: RuleContext): Recommendation[] {
               ? 'Start with the first curriculum item'
               : `Start with the first ${ids.length} curriculum items`
             : `Start with ${plural(ids.length, 'fundamental')}`,
-          why:
-            `With fewer than ${T.gettingStartedMinIntroduced} techniques marked as studied there is nothing to schedule or analyze yet. ` +
-            (fromCurriculum
-              ? `These are the first open items of the curriculum stage "${stage?.title ?? ''}": ${listNames(ids.map((id) => nameOf(ctx, id)))}.`
-              : `These are the lowest-difficulty white-belt-level records in the encyclopedia: ${listNames(ids.map((id) => nameOf(ctx, id)))}.`),
+          why: fromCurriculum
+            ? `The first open items on your suggested study plan are ${listNames(ids.map((id) => nameOf(ctx, id)))}.`
+            : `Start with the simplest fundamentals: ${listNames(ids.map((id) => nameOf(ctx, id)))}.`,
           evidence: `${plural(ctx.introducedCount, 'technique is', 'techniques are')} marked introduced or better.`,
           n: ctx.introducedCount,
           basis: 'record',
@@ -468,8 +465,9 @@ function reviewsDue(ctx: RuleContext): Recommendation[] {
       priority: 70 + Math.min(15, due.length),
       title: batch < due.length ? `Review ${batch} of the ${due.length} techniques that are due` : `Review ${plural(due.length, 'technique')} that ${due.length === 1 ? 'is' : 'are'} due`,
       why:
-        'The spaced-repetition schedule (SM-2 style) says these are at the point where a refresh does the most good. Most overdue first.' +
-        (batch < due.length ? ` The first round is kept to ${batch}, and you can carry on after it. The rest will wait.` : ''),
+        batch < due.length
+          ? `The first round is the ${batch} most overdue, and you can carry on after it.`
+          : `A quick recall now keeps ${due.length === 1 ? 'it' : 'them'} fresh.`,
       evidence,
       n: due.length,
       basis: 'record',
@@ -505,8 +503,9 @@ function goneQuiet(ctx: RuleContext): Recommendation[] {
       priority: 44,
       title: `Bring ${nameOf(ctx, first.p.techniqueId)} back into a round`,
       why:
-        `Part of your game that has not appeared in your log for ${T.quietDays} days or more: ${listNames(ids.map((id) => nameOf(ctx, id)))}. ` +
-        'If you still use it and just did not write it down, there is nothing to do.',
+        ids.length === 1
+          ? `It has been out of your log for ${T.quietDays} days or more, unless you trained it and did not write it down.`
+          : `${listNames(ids.map((id) => nameOf(ctx, id)))} have been out of your log for ${T.quietDays} days or more, unless you did not write them down.`,
       evidence: `Last logged ${dayLabel(first.at, ctx.now)}. It is in 0 of your ${plural(recent.length, 'mat session')} of the last ${T.quietDays} days.`,
       n: recent.length,
       basis: 'record',
@@ -555,9 +554,7 @@ function goalNext(ctx: RuleContext): Recommendation[] {
         kind: 'curriculum',
         priority: 58 - out.length,
         title: `For your goal: study ${nameOf(ctx, open[0])}`,
-        why:
-          `"${goal}" is one of the goals on your profile, so the coach looks at ${label} techniques at your level that you have not drilled yet, simplest first: ` +
-          `${listNames(open.map((id) => nameOf(ctx, id)))}. This is a study idea, not a requirement.`,
+        why: `"${goalLabel(goal)}" is one of the goals on your profile, so a study idea is ${listNames(open.map((id) => nameOf(ctx, id)))}.`,
         evidence: `${plural(drilling, `${label} technique is`, `${label} techniques are`)} at drilling or better in your own list.`,
         n: drilling,
         basis: 'record',
@@ -584,9 +581,7 @@ function stageNext(ctx: RuleContext): Recommendation[] {
       kind: 'curriculum',
       priority: 55,
       title: next.length === 1 ? 'Study the next item in your current stage' : `Study the next ${next.length} items in your current stage`,
-      why:
-        `Next unstudied items, in order, of the stage that matches the rank on your profile ("${stage.title}"): ${listNames(next.map((id) => nameOf(ctx, id)))}. ` +
-        'Stage items are suggested study milestones, not official requirements.',
+      why: `Suggested next on your study plan, not a requirement: ${listNames(next.map((id) => nameOf(ctx, id)))}.`,
       evidence: `${open.length} of ${plural(studyItems, 'technique item')} in this stage ${open.length === 1 ? 'is' : 'are'} still unseen or introduced and not checked off.`,
       n: open.length,
       basis: 'record',
@@ -665,7 +660,6 @@ function caughtBy(ctx: RuleContext): Recommendation[] {
       const listed = gap.defences.filter((id) => offerable(ctx, id)).slice(0, T.listSize);
       const nearby = listed.length > 0 ? [] : samePositionDefences(ctx, attack).slice(0, T.listSize);
       const defences = listed.length > 0 ? listed : nearby;
-      const caught = `You logged being caught by the same technique ${T.defensiveGapMinCaught} or more times in ${T.defensiveGapWindowDays} days. `;
       return finish({
         id: `defence:${gap.techniqueId}`,
         ruleId: 'defensive-gap',
@@ -674,11 +668,10 @@ function caughtBy(ctx: RuleContext): Recommendation[] {
         title: `Shore up your defense against ${name}`,
         why:
           listed.length > 0
-            ? `${caught}The encyclopedia lists these as its usual counters, so they are the defenses to study: ${listNames(listed.map((id) => nameOf(ctx, id)))}.`
+            ? `Study the usual counters: ${listNames(listed.map((id) => nameOf(ctx, id)))}.`
             : nearby.length > 0
-              ? `${caught}The encyclopedia lists no counters for it yet. These start from the same position, so they are the closest it has: ` +
-                `${listNames(nearby.map((id) => nameOf(ctx, id)))}. Ask your instructor for the defense they teach.`
-              : `${caught}The encyclopedia lists no counters for it yet. Ask your instructor for the defense, and start a round from there.`,
+              ? `The library lists no counters for it, so try these from the same position: ${listNames(nearby.map((id) => nameOf(ctx, id)))}.`
+              : 'The library lists no counters for it, so ask your instructor for the defense.',
         evidence: `Caught by ${name} ${gap.caught} times in your ${plural(gap.sessions, 'session')} of the last ${gap.windowDays} days.`,
         n: gap.caught,
         basis: 'sample',
@@ -714,10 +707,9 @@ function stuckIn(ctx: RuleContext): Recommendation[] {
         priority: 64 + Math.min(20, p.stuck * 3),
         title: `Work on getting out of ${label.toLowerCase()}`,
         why:
-          `You logged being stuck in the same position ${T.stuckMinTimes} or more times in ${T.defensiveGapWindowDays} days, and more often than getting out. ` +
-          (ways.length > 0
-            ? `Ways out in the encyclopedia: ${listNames(ways.map((id) => nameOf(ctx, id)))}. Ask for rounds that start there.`
-            : 'The encyclopedia has no way out of it yet, so ask your instructor for one and start rounds there.'),
+          ways.length > 0
+            ? `Ask for rounds that start there, and try ${listNames(ways.map((id) => nameOf(ctx, id)))}.`
+            : 'Ask your instructor for a way out, and start rounds there.',
         evidence: `Stuck in ${label.toLowerCase()} ${plural(p.stuck, 'time')}, got out ${plural(p.escaped, 'time')}, in your ${plural(recent.length, 'session')} of the last ${T.defensiveGapWindowDays} days.`,
         n: p.n,
         basis: 'sample',
@@ -755,9 +747,9 @@ export function ruleCategoryGap(ctx: RuleContext): Recommendation[] {
       priority: 45 + Math.round((T.categoryGapShare - (row.drillingShare ?? 0)) * 20),
       title: `Drill more ${label} techniques`,
       why:
-        `${CATEGORY_LABEL[category]} is one of the categories the coach treats as a priority at your level, and under ${pct(T.categoryGapShare)} of the ones you started ` +
-        `have reached "${PROFICIENCY_LABEL.drilling}". Techniques you never marked or logged are not counted.` +
-        (next.length > 0 ? ` Simplest ones to pick up again: ${listNames(next.map((id) => nameOf(ctx, id)))}.` : ''),
+        next.length > 0
+          ? `${CATEGORY_LABEL[category]} is a priority at your level, so pick up ${listNames(next.map((id) => nameOf(ctx, id)))} again.`
+          : `${CATEGORY_LABEL[category]} is a priority at your level, and most of yours are not at drilling yet.`,
       evidence: `${row.drilling} of the ${row.total} ${label} techniques you have started ${row.drilling === 1 ? 'is' : 'are'} at drilling or better (${pct(row.drillingShare ?? 0)}).`,
       n: row.total,
       basis: 'sample',
@@ -775,7 +767,10 @@ export function ruleChain(ctx: RuleContext): Recommendation[] {
     .filter((p) => p.state === 'live' || p.state === 'reliable')
     .map((p) => {
       const t = ctx.techniqueById.get(p.techniqueId);
-      const listed = (t?.followUps ?? []).filter((id, i, all) => id !== p.techniqueId && offerable(ctx, id) && all.indexOf(id) === i);
+      // a follow-up above the user's belt is not offered just because the technique before it works
+      const listed = (t?.followUps ?? []).filter(
+        (id, i, all) => id !== p.techniqueId && offerable(ctx, id) && isAtOrBelowLevel(ctx.techniqueById.get(id)!.level, ctx.level) && all.indexOf(id) === i,
+      );
       return { p, listed, open: listed.filter((id) => isUnstudied(stateOf(ctx, id))) };
     })
     .filter((s) => s.open.length > 0)
@@ -791,9 +786,7 @@ export function ruleChain(ctx: RuleContext): Recommendation[] {
       kind: 'chain',
       priority: 40 + (p.inGame ? 5 : 0),
       title: `Add a follow-up to ${name}: ${nameOf(ctx, next[0])}`,
-      why:
-        `${name} already works for you in live rolling, and the encyclopedia lists follow-ups for when it works or is defended. ` +
-        `Not studied yet: ${listNames(next.map((id) => nameOf(ctx, id)))}.`,
+      why: `It works for you live, so add what comes next: ${listNames(next.map((id) => nameOf(ctx, id)))}.`,
       evidence: `${name} is marked "${PROFICIENCY_LABEL[p.state]}"; ${open.length} of its ${plural(listed.length, 'listed follow-up')} ${open.length === 1 ? 'is' : 'are'} still unseen or introduced.`,
       n: open.length,
       basis: 'record',
@@ -831,9 +824,7 @@ export function ruleBalance(ctx: RuleContext): Recommendation[] {
           kind: 'balance',
           priority: 40,
           title: `Add ${preference} sessions, or update your attire preference`,
-          why:
-            `Your profile says you train ${preference}, but your recent log is far from that. ` +
-            'Either the mix has drifted or the profile is out of date — the coach cannot tell which.',
+          why: 'Your recent sessions do not match the preference on your profile.',
           evidence: `${split.gi} gi and ${split.nogi} no-gi in your last ${split.n} mat sessions (${pct(gi)} gi); profile preference: ${preference}.`,
           n: split.n,
           basis: 'sample',
@@ -859,9 +850,7 @@ export function ruleBalance(ctx: RuleContext): Recommendation[] {
           kind: 'balance',
           priority: 50,
           title: 'Put some takedown work in',
-          why:
-            `Your profile says you compete, and matches start standing, but nothing standing was logged in the last ${T.takedownWindowDays} days. ` +
-            'If you did train it, add the standing position or the takedown to those sessions.',
+          why: 'Matches start standing, and nothing standing is in your recent log.',
           evidence: `0 of your ${plural(recent.length, 'mat session')} in the last ${T.takedownWindowDays} days logged a takedown technique or the standing position.`,
           n: recent.length,
           basis: 'sample',
@@ -902,9 +891,7 @@ export function ruleBalance(ctx: RuleContext): Recommendation[] {
           kind: 'balance',
           priority: 35,
           title: `Start some rounds away from ${topLabel.toLowerCase()}`,
-          why:
-            `One position makes up ${pct(T.positionDominantShare)} or more of everything you logged recently. ` +
-            (untouched.length > 0 ? `Positions with techniques at your level that do not appear at all: ${listNames(untouched)}.` : 'Positional rounds from somewhere else would even it out.'),
+          why: untouched.length > 0 ? `Try some rounds from ${listNames(untouched)} too.` : 'Try some positional rounds from somewhere else.',
           evidence: `${topLabel} is ${top.sessions} of ${plural(entries, 'position entry', 'position entries')} (${pct(top.sessions / entries)}) across your last ${withPositions.length} sessions with positions logged.`,
           n: withPositions.length,
           basis: 'sample',
@@ -932,9 +919,7 @@ export function ruleConsistency(ctx: RuleContext): Recommendation[] {
         kind: 'consistency',
         priority: 80,
         title: 'Ease back in with a light session',
-        why:
-          `It has been ${T.returnGapDays} or more days since your last logged session. A lighter first session back (drilling or easy flow rounds) ` +
-          'is a common way to restart. This is a general training-load observation, not medical advice.',
+        why: 'Drilling or easy flow rounds are a common way to restart (not medical advice).',
         evidence: `Last logged session: ${dayLabel(sessionDate(last), ctx.now)}, ${plural(gap, 'day')} ago (${plural(ctx.sessions.length, 'session')} in the log).`,
         n: ctx.sessions.length,
         basis: 'record',
@@ -959,9 +944,7 @@ export function ruleConsistency(ctx: RuleContext): Recommendation[] {
         kind: 'consistency',
         priority: 20,
         title: `Plan ${plural(target, 'session')} for next week`,
-        why:
-          `Your own weekly target is ${plural(target, 'session')}, and there are not enough days left this week to reach it at one a day. ` +
-          'Nothing to catch up on: weeks run Monday to Sunday, so the next one starts fresh.',
+        why: 'There is nothing to catch up on, because the next week starts fresh on Monday.',
         evidence: `${run.thisWeek} of ${target} logged this week (week starting ${dayLabel(startOfWeek(ctx.now), ctx.now)}), ${plural(daysLeft, 'day')} left including today.`,
         n: run.thisWeek,
         basis: 'record',
@@ -976,7 +959,7 @@ export function ruleConsistency(ctx: RuleContext): Recommendation[] {
       kind: 'consistency',
       priority: tight ? 60 : 35,
       title: `Train ${needed === 1 ? 'once more' : `${needed} more times`} this week to hit your target`,
-      why: `Your own weekly target is ${plural(target, 'session')}. Weeks run Monday to Sunday.`,
+      why: `This is the target of ${plural(target, 'session')} a week that you set.`,
       evidence:
         `${run.thisWeek} of ${target} logged this week (week starting ${dayLabel(startOfWeek(ctx.now), ctx.now)}), ${plural(daysLeft, 'day')} left including today. ` +
         `Current run of weeks at target: ${run.current}; best: ${run.best}.`,
@@ -1002,15 +985,43 @@ export function ruleRecovery(ctx: RuleContext): Recommendation[] {
       kind: 'recovery',
       priority: 85,
       title: 'Make the next session a light or drilling day',
-      why:
-        `Training-load observation: ${T.recoveryMinSessions} or more sessions in ${T.recoveryWindowDays} days at an average intensity of ` +
-        `${T.recoveryMinMeanIntensity}+ out of 5 is a heavy week by your own ratings. This is not medical advice — if something hurts or feels wrong, see a qualified professional.`,
+      why: 'It was a heavy week by your own ratings, and if something hurts, see a doctor (not medical advice).',
       evidence: `${week.length} sessions in the last ${T.recoveryWindowDays} days, mean intensity ${meanIntensity.toFixed(1)} out of 5.`,
       n: week.length,
       basis: 'sample',
     }),
   ];
 }
+
+/** The latest hurt or sick mark from today or the `unwellDays` days before it. */
+export function recentlyUnwell(daysOff: DayOff[] | undefined, now: Date): DayOff | undefined {
+  return (daysOff ?? [])
+    .filter((d) => {
+      if (d.reason !== 'hurt' && d.reason !== 'sick') return false;
+      const ago = dayDiff(parseDate(d.id), now);
+      return ago >= 0 && ago <= T.unwellDays;
+    })
+    .sort((a, b) => b.id.localeCompare(a.id))[0];
+}
+
+export const CHECK_FIRST_ID = 'recovery:checked';
+
+function checkFirst(ctx: RuleContext, mark: DayOff): Recommendation {
+  return finish({
+    id: CHECK_FIRST_ID,
+    ruleId: 'recovery',
+    kind: 'recovery',
+    priority: 100,
+    title: 'Get it checked before you train',
+    why: 'See a doctor or physio before you go back on the mat if it still bothers you.',
+    evidence: `Marked ${mark.reason}: ${dayLabel(parseDate(mark.id), ctx.now)}. Not medical advice.`,
+    n: 1,
+    basis: 'record',
+  });
+}
+
+/** What still makes sense while hurt or sick: reading and recall, nothing that asks for time or effort on the mat. */
+const isStudyOnly = (r: Recommendation) => r.id === 'review-due' || r.ruleId === 'curriculum-next' || r.ruleId === 'chain' || r.ruleId === 'competition' || r.ruleId === 'getting-started';
 
 // ------------------------------------------------------------------------------------------------
 // Rule 10 — competition countdown
@@ -1025,9 +1036,7 @@ export function ruleCompetition(ctx: RuleContext): Recommendation[] {
         kind: 'competition',
         priority: 38,
         title: 'Add your next tournament',
-        why:
-          `"Competition" is one of the goals on your profile. With a date saved, the coach builds a checklist for the last ${T.competitionWindowDays} days: rules, game plan and scoring practice. ` +
-          'No date in mind is fine too: the scoring simulator works without one.',
+        why: 'Add a date and the coach builds a checklist for the weeks before it.',
         evidence: '0 planned tournaments are saved.',
         n: 0,
         basis: 'record',
@@ -1059,10 +1068,7 @@ export function ruleCompetition(ctx: RuleContext): Recommendation[] {
         kind: 'competition',
         priority: base + order.ruleset,
         title: phase === 'final' ? `Re-check the ruleset for ${t.name}` : `Review the ruleset for ${t.name}`,
-        why:
-          phase === 'final'
-            ? 'In the last week, a final read of scoring, legal techniques for your division and match length removes surprises on the day.'
-            : `A planned tournament is within ${T.competitionWindowDays} days. Knowing how points, advantages and penalties work, and what is legal in your division, shapes everything else you prepare.`,
+        why: phase === 'final' ? 'A last read of the rules avoids surprises on the day.' : 'Know the scoring and what is legal in your division first.',
         evidence: facts,
         n: 1,
         basis: 'record',
@@ -1076,9 +1082,9 @@ export function ruleCompetition(ctx: RuleContext): Recommendation[] {
         title: hasPlan ? `Confirm your game plan for ${t.name}` : `Build a game plan for ${t.name}`,
         why: hasPlan
           ? phase === 'final' || phase === 'late'
-            ? 'With two weeks or less to go, walk through the linked game plan and check that each branch is something you are actually hitting in training.'
-            : 'A game plan is linked to this tournament. Check it still matches what is working for you in training.'
-          : 'No game plan is linked to this tournament. A short plan — how you start, your A-game from top and bottom, and what you do when it is defended — gives your training a target.',
+            ? 'Check that each branch is something you are hitting in training.'
+            : 'Check that it still matches what is working for you in training.'
+          : 'A short game plan gives your training a target.',
         evidence: `${facts} ${hasPlan ? 'A game plan is linked.' : 'No game plan is linked.'}`,
         n: 1,
         basis: 'record',
@@ -1090,7 +1096,7 @@ export function ruleCompetition(ctx: RuleContext): Recommendation[] {
         kind: 'competition',
         priority: base + order.simulator,
         title: phase === 'early' ? 'Start scoring-simulator practice' : phase === 'final' ? 'Run a few scoring-simulator rounds' : 'Practice with the scoring simulator',
-        why: `Scoring a match yourself under this ruleset makes it easier to know the score while you are in one. Suggested because a planned tournament is within ${T.competitionWindowDays} days.`,
+        why: 'Scoring matches yourself makes the score easier to follow in your own.',
         evidence: facts,
         n: 1,
         basis: 'record',
@@ -1125,7 +1131,7 @@ export const RULES: CoachRule[] = [
     id: 'review-due',
     kind: 'review',
     description:
-      'If any studied technique is due or overdue in the spaced-repetition schedule (SM-2 style), suggest a review, most overdue first, in rounds of 10 (5 after a break). ' +
+      'If any studied technique is due or overdue for review, suggest a review, most overdue first, in rounds of 10 (5 after a break). ' +
       `Also: something that worked live or is in your game and has not been logged for ${T.quietDays} days, while you logged at least ${T.quietMinSessions} other sessions.`,
     run: ruleReviewDue,
   },
@@ -1183,7 +1189,8 @@ export const RULES: CoachRule[] = [
     kind: 'recovery',
     description:
       `If you logged ${T.recoveryMinSessions} or more sessions in the last ${T.recoveryWindowDays} days with a mean intensity of ${T.recoveryMinMeanIntensity} or more out of 5, ` +
-      'suggest a light or drilling day. A training-load observation from your own ratings, not medical advice.',
+      'suggest a light or drilling day. A training-load observation from your own ratings, not medical advice. ' +
+      `A day marked hurt or sick today or in the last ${T.unwellDays} days replaces every card that asks for training with "Get it checked before you train".`,
     run: ruleRecovery,
   },
   {
@@ -1208,120 +1215,20 @@ function weighByGoals(ctx: RuleContext, r: Recommendation): Recommendation {
   const goal = goalServed(ctx, r);
   if (!goal) return r;
   const priority = Math.max(r.priority, Math.min(r.priority + T.goalBoost, T.goalBoostCap));
-  return priority === r.priority ? r : { ...r, priority, goal, why: `${r.why} Moved up because "${goalLabel(goal)}" is one of your goals.` };
+  // said with the numbers, so `why` stays one sentence
+  return priority === r.priority ? r : { ...r, priority, goal, evidence: `${r.evidence} Moved up because "${goalLabel(goal)}" is one of your goals.` };
 }
 
 const suggestsTechniques = (r: Recommendation) => r.ruleId === 'getting-started' || r.kind === 'curriculum' || r.kind === 'weakness' || r.kind === 'chain';
 
 /** Run every rule and return the recommendations, highest priority first (ties broken by id, so the order is stable). */
 export function recommend(input: CoachInput, now: Date): Recommendation[] {
-  return runRules(buildRuleContext(input, now));
-}
-
-function runRules(ctx: RuleContext): Recommendation[] {
-  return RULES.flatMap((rule) => rule.run(ctx))
+  const ctx = buildRuleContext(input, now);
+  const unwell = recentlyUnwell(ctx.input.daysOff, ctx.now);
+  const all = RULES.flatMap((rule) => rule.run(ctx));
+  const kept = unwell ? [...all.filter(isStudyOnly), checkFirst(ctx, unwell)] : all;
+  return kept
     .map((r) => weighByGoals(ctx, r))
-    .map((r) => (ctx.youth && suggestsTechniques(r) && r.techniqueIds?.length ? { ...r, why: `${r.why} ${YOUTH_NOTE}` } : r))
+    .map((r) => (ctx.youth && suggestsTechniques(r) && r.techniqueIds?.length ? { ...r, evidence: `${r.evidence} ${YOUTH_NOTE}` } : r))
     .sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
-}
-
-// ------------------------------------------------------------------------------------------------
-// Optional external-AI seam
-//
-// NOTHING IN THE APP CALLS THIS BY DEFAULT, and this module makes no network request. ROLLFORGE is
-// local-first with no backend. `buildCoachContext` only exists so that a future, explicitly opt-in AI
-// integration has one reviewed place that decides what may leave the device.
-//
-// Privacy review of the payload — included: rank, attire preference, weekly target, competes flag,
-// aggregate counts and means, encyclopedia technique ids, rule ids. Deliberately excluded: name, academy,
-// goals, every free-text field (session notes, wins, struggles, instructor, tags, technique notes),
-// tournament names / locations / divisions, exact session dates, and any technique id that is not in the
-// encyclopedia (a hand-typed id could be free text).
-
-export interface CoachContext {
-  schema: 1;
-  /** local "YYYY-MM-DD" */
-  generatedOn: string;
-  rank: { system: string; belt: string; stripes: number };
-  preferences: { attire: string; weeklyTarget: number; competes: boolean };
-  volume: {
-    sessionsTotal: number;
-    sessionsLast30Days: number;
-    minutesLast30Days: number;
-    roundsLast30Days: number;
-    sessionsThisWeek: number;
-    weeksAtTargetCurrent: number;
-    weeksAtTargetBest: number;
-    daysSinceLastSession: number | null;
-  };
-  load: { meanIntensityLast10: number | null; meanFeelLast10: number | null; n: number };
-  attire: { gi: number; nogi: number; n: number };
-  submissions: { windowDays: number; subsFor: number; subsAgainst: number; rounds: number };
-  proficiency: Record<Proficiency, number>;
-  coverage: Partial<Record<TechniqueCategory, { total: number; drilling: number; live: number }>>;
-  review: { due: number; retention30Days: number | null; retentionN: number };
-  topHit: { techniqueId: string; count: number }[];
-  topCaughtBy: { techniqueId: string; count: number }[];
-  nextTournament: { inDays: number; rulesetId: string; attire: string } | null;
-  recommendations: { rule: string; kind: RecommendationKind; priority: number; confidence: Confidence; n: number; techniqueIds: string[] }[];
-}
-
-export function buildCoachContext(input: CoachInput, now: Date): CoachContext {
-  // goals stay on the device, and so does the order they would give the recommendations
-  const ctx = buildRuleContext({ ...input, profile: { ...input.profile, goals: [] } }, now);
-  const known = (id: string) => ctx.techniqueById.has(id);
-  const last30 = sessionsInLastDays(ctx.sessions, now, 30);
-  const run = streaks(ctx.sessions, now, input.profile.weeklyTarget);
-  const intensity = intensityTrend(ctx.sessions, 10);
-  const feel = feelTrend(ctx.sessions, 10);
-  const split = attireSplit(ctx.sessions);
-  const subs = submissionBalance(ctx.sessions, 60, now);
-  const kept = retention(input.reviews, now, 30);
-  const coverageAll = categoryCoverage(input.progress, input.techniques, { maxLevel: ctx.level }).categories;
-  const coverage: CoachContext['coverage'] = {};
-  for (const c of Object.keys(coverageAll) as TechniqueCategory[]) {
-    const row = coverageAll[c];
-    if (row.total > 0) coverage[c] = { total: row.total, drilling: row.drilling, live: row.live };
-  }
-  const outcomes = Object.entries(outcomeByTechnique(sessionsInLastDays(ctx.matSessions, now, 180)).byTechnique).filter(([id]) => known(id));
-  const top = (key: 'hit' | 'got-caught') =>
-    outcomes
-      .filter(([, c]) => c[key] > 0)
-      .sort((a, b) => b[1][key] - a[1][key] || a[0].localeCompare(b[0]))
-      .slice(0, 5)
-      .map(([techniqueId, c]) => ({ techniqueId, count: c[key] }));
-  const next = input.tournaments
-    .filter((t) => t.status === 'planned' && isValidDate(parseDate(t.date)))
-    .map((t) => ({ t, days: dayDiff(now, parseDate(t.date)) }))
-    .filter(({ days }) => days >= 0)
-    .sort((a, b) => a.days - b.days)[0];
-  const last = ctx.sessions[ctx.sessions.length - 1];
-
-  return {
-    schema: 1,
-    generatedOn: isoDate(now),
-    rank: { system: input.profile.rank.system, belt: input.profile.rank.belt, stripes: input.profile.rank.stripes },
-    preferences: { attire: input.profile.attire, weeklyTarget: input.profile.weeklyTarget, competes: input.profile.competes },
-    volume: {
-      sessionsTotal: ctx.sessions.length,
-      sessionsLast30Days: last30.length,
-      minutesLast30Days: last30.reduce((sum, s) => sum + (Number.isFinite(s.durationMin) ? Math.max(0, s.durationMin) : 0), 0),
-      roundsLast30Days: last30.reduce((sum, s) => sum + (Number.isFinite(s.rounds) ? Math.max(0, s.rounds) : 0), 0),
-      sessionsThisWeek: run.thisWeek,
-      weeksAtTargetCurrent: run.current,
-      weeksAtTargetBest: run.best,
-      daysSinceLastSession: last ? dayDiff(sessionDate(last), now) : null,
-    },
-    load: { meanIntensityLast10: intensity.mean, meanFeelLast10: feel.mean, n: intensity.n },
-    attire: { gi: split.gi, nogi: split.nogi, n: split.n },
-    submissions: { windowDays: subs.days, subsFor: subs.subsFor, subsAgainst: subs.subsAgainst, rounds: subs.rounds },
-    proficiency: proficiencyBreakdown(input.progress, input.techniques).overall,
-    coverage,
-    review: { due: dueQueue(input.progress, now).filter((p) => known(p.techniqueId)).length, retention30Days: kept.rate, retentionN: kept.n },
-    topHit: top('hit'),
-    topCaughtBy: top('got-caught'),
-    nextTournament: next ? { inDays: next.days, rulesetId: next.t.rulesetId, attire: next.t.attire } : null,
-    recommendations: runRules(ctx)
-      .map((r) => ({ rule: r.ruleId, kind: r.kind, priority: r.priority, confidence: r.confidence, n: r.n, techniqueIds: (r.techniqueIds ?? []).filter(known) })),
-  };
 }

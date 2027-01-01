@@ -18,7 +18,7 @@ const ADCC_SLAM: LegalityNote = {
 
 const ibjjfBackControl: LegalityNote = {
   ruleset: 'ibjjf',
-  text: `${IBJJF_V7}: back control scores 4 points only with both heels between their thighs, your legs not crossed, held for 3 seconds (art. 4.5). A body triangle, crossed feet, or a hook trapped on an arm earns an advantage at most (art. 5.6.5).`,
+  text: `${IBJJF_V7}: back control scores 4 points with both heels between their thighs and your legs not crossed, held for 3 seconds (art. 4.5). You may trap one of their arms if your leg does not pass above the shoulder line. Crossed legs, a body triangle, only one heel inside, or both arms trapped earns an advantage at most (art. 5.6.5).`,
   verified: true,
 };
 const adccBackControl: LegalityNote = {
@@ -258,7 +258,7 @@ export const TECHNIQUES_1: Technique[] = [
     steps: [
       'Kneel or stand with one foot forward.',
       'Place the opposite hand on the mat for support.',
-      'Reach the lead-side arm down and inward, curved like a wheel with the fingers pointing back toward you.',
+      'Reach the lead-side arm down and inward, curved like a wheel with the fingers turned inward.',
       'Tuck your chin and look toward your rear hip.',
       'Push off your back foot and roll over the back of the lead shoulder.',
       'Travel diagonally across your back to the opposite hip, then come up to your feet or finish with a side breakfall.',
@@ -846,7 +846,7 @@ export const TECHNIQUES_1: Technique[] = [
     commonMistakes: [
       'Pushing with the arms without moving the hips.',
       'Bridging straight up instead of into the opponent.',
-      'Hugging over their back with nothing against their head, which leaves you flattened. (Some coaches teach an over-the-back frame, but with the biceps pressed against the side of the head.)',
+      'Hugging over their back with nothing against their head, which leaves you flattened.',
       'Turning away and giving up the back.',
     ],
     prerequisites: ['hip-escape', 'bridge-upa-movement'],
@@ -1374,7 +1374,6 @@ export const TECHNIQUES_1: Technique[] = [
       'The shield and the frame work together: the shin manages distance, the hand stops the cross-face.',
       'Stay on your side with the bottom elbow hidden.',
       'When they press in, swap the shield for an underhook. When they back away, recover full guard.',
-      'Z-guard is a close relative with the shin placed higher across the chest; many people use the two names for the same thing.',
     ],
     commonMistakes: [
       'Lying flat with the knee pointing sideways.',
@@ -1423,7 +1422,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Create an opening: make them step, lift their hands or push into you.',
       'Lower your level by bending your knees, back straight and head up.',
       'Step your lead foot deep between their feet.',
-      'Put your head on the outside of their hip and your shoulder in their midsection, and cup behind both knees. (Some coaches drive the head into the center of the chest instead; use the version your coach teaches.)',
+      'Keep your head up and pressed against their body, put your shoulder into their midsection, and cup behind both knees.',
       'Bring your back leg up and step it outside.',
       'Drive across at an angle, pushing with your head and pulling their knees in.',
       'Follow them down and move past their legs.',
@@ -1431,7 +1430,7 @@ export const TECHNIQUES_1: Technique[] = [
     keyDetails: [
       'Change level with your legs. Bending at the waist puts your head down and your hips far away.',
       'Shoot from close: if you can touch them, you are in range.',
-      'Head up and tight to their side protects your neck.',
+      'Head up and tight to their body protects your neck.',
       'Finish by turning the corner. Driving straight back lets them sprawl.',
     ],
     commonMistakes: [
@@ -1487,7 +1486,7 @@ export const TECHNIQUES_1: Technique[] = [
       'Follow them down and move past their legs.',
     ],
     keyDetails: [
-      'Head inside and up. A head left low or on the outside is open to a guillotine.',
+      'Head inside and up. Keep your head up: a head left low is open to a guillotine.',
       'Hold the leg high and tight to your body so they cannot kick free.',
       'Keep them hopping. A still opponent has time to counter.',
       'If the finish stalls, lift the leg higher and trip the standing foot, or change to a double leg.',
@@ -1596,7 +1595,7 @@ export const TECHNIQUES_1: Technique[] = [
     level: 'blue',
     difficulty: 3,
     summary:
-      'The basic judo hip throw: wrap an arm around the opponent\'s waist, turn in so your hips are below and across theirs, lift with your legs and turn them over your hip.',
+      'The basic judo hip throw: wrap an arm around the opponent\'s waist, turn in so your hips are below and across theirs, straighten your legs and turn them over your hip.',
     objective: 'Throw the opponent forward over your hip onto their back while you stay standing or drop into a top position.',
     steps: [
       'Hold their sleeve or elbow with one hand and reach the other arm under their arm, around the waist.',

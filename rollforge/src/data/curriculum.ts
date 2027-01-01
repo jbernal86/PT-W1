@@ -29,7 +29,7 @@ export const YOUTH_DISCLAIMER =
 // Sources
 
 const GRADUATION_DOC = 'IBJJF General System of Graduation v3.4 (Nov 2026)';
-/** v7.0 was published in November 2026 and replaces v6.1 on 1 January 2027. */
+/** v7.0 was published in November 2026 and replaced v6.1 on 1 January 2027. */
 const RULES_BOOK = 'IBJJF Rules Book v7.0 (Nov 2026; in force from 1 Jan 2027)';
 const ILLEGAL_TABLE = `${RULES_BOOK}, art. 6.2.3 N, illegal-moves table p. 29`;
 
@@ -947,8 +947,7 @@ export const OFFICIAL_NOTES: readonly OfficialNote[] = [
   {
     id: 'rules-edition',
     text:
-      'IBJJF Rules Book v7.0 was published in November 2026 and takes effect on 1 January 2027. Until 31 December ' +
-      '2026 the previous edition, v6.1, applies.',
+      'IBJJF Rules Book v7.0 (published November 2026) has been in force since 1 January 2027. It replaced v6.1.',
     source: 'IBJJF Rule Changes 2027; IBJJF news, Official IBJJF Rules Update (13 Nov 2026)',
   },
   {

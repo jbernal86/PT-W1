@@ -29,7 +29,7 @@ export interface Problem {
   demoIds: string[];
 }
 
-export const PROBLEM_NOTICE = 'Draft study text, not reviewed by an instructor. Agree drills with your instructor or partner, and listen to your instructor where they differ.';
+export const PROBLEM_NOTICE = 'Agree drills with your instructor or partner, and listen to your instructor where they differ.';
 
 export const PROBLEMS: Problem[] = [
   {

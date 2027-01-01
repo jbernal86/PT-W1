@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, defaultProfile, exportBackup, kvSet, putIfUnchanged, saveProfile, TABLES } from './db';
 import {
-  dropSafetyCopy, exportReadable, importBackup, isDateText, MAX_BACKUP_BYTES, MIGRATIONS, readBackupFile, readBackupText, restoreBackup, restoredFrom, safetyCopy, undoRestore,
+  dropSafetyCopy, exportReadable, importBackup, isDateText, MAX_BACKUP_BYTES, MIGRATIONS, readBackupFile, readBackupText, restoreBackup, restoredFrom, safetyCopies, safetyCopy, SAFETY_COPIES_KEPT, undoRestore,
   validateBackup, wipeAll, type CheckedBackup,
 } from './backup';
 import { loadDraft, saveDraft } from '../app/drafts';
@@ -198,6 +198,33 @@ describe('restoring', () => {
     await dropSafetyCopy();
     expect(await safetyCopy()).toBeNull();
     await expect(undoRestore()).rejects.toThrow(/no safety copy/);
+  });
+
+  it('two restores later, the original data is still there to go back to', async () => {
+    await load(full());
+    const mine = await contents();
+    for (const name of ['first wrong file', 'second wrong file']) {
+      const other = full();
+      other.sessions = [session(name)];
+      other.profile[0].name = name;
+      await restoreBackup(file(other), 'replace');
+    }
+    const copies = await safetyCopies();
+    expect(copies.map((c) => c.sessions)).toEqual([1, 2]); // newest first
+    expect(await safetyCopy()).toEqual(copies[0]);
+    await undoRestore(copies[1].at);
+    expect(await contents()).toEqual(mine);
+  });
+
+  it('keeps the newest three safety copies and no more', async () => {
+    await load(full());
+    for (let i = 1; i <= SAFETY_COPIES_KEPT + 2; i++) {
+      const other = full();
+      other.sessions = Array.from({ length: i + 2 }, (_, n) => session(`r${i}-${n}`));
+      await restoreBackup(file(other), 'replace');
+    }
+    expect((await safetyCopies()).map((c) => c.sessions)).toEqual([6, 5, 4]);
+    await expect(undoRestore('2000-01-01T00:00:00.000Z')).rejects.toThrow(/no safety copy/);
   });
 
   it('an empty device needs no safety copy', async () => {

@@ -880,7 +880,7 @@ export function importDemo(input: unknown): ImportResult {
   if (x.notes !== undefined && !isStr(x.notes)) bad.add('notes', 'must be text');
   if (x.review !== undefined && x.review !== 'draft' && x.review !== 'instructor-reviewed') bad.add('review', 'must be "draft" or "instructor-reviewed"');
   if (bad.errors.length) return { ok: false, errors: bad.errors };
-  if (x.review === 'instructor-reviewed') notes.push('The file was marked instructor reviewed. Anything opened in the editor is a draft again until an instructor checks it.');
+  if (x.review === 'instructor-reviewed') notes.push('A review mark in the file is not carried over.');
   const t0 = keys[0].t;
   if (t0 !== 0) {
     // the editor and the player both assume the timeline starts at zero

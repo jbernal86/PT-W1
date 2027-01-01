@@ -2,7 +2,9 @@
 // Left out on purpose: name, academy, instructor, session notes and tags.
 import { CATEGORY_LABEL, DAY_OFF_LABEL, POSITION_LABEL, type DayOff, type Profile, type Session, type Technique } from '../data/types';
 import { PROBLEMS } from '../data/problems';
+import { CURRICULUM } from '../data/curriculum';
 import { attendance, calendar, recordStart } from './attendance';
+import { suggestGate } from './youth';
 
 export interface Turn { role: 'user' | 'assistant'; content: string }
 
@@ -57,7 +59,8 @@ export function coachBrief(input: { profile: Profile; sessions: Session[]; daysO
     'MOVES IN THE APP (* has a 3D demonstration):',
   ];
   const groups = new Map<string, string[]>();
-  for (const t of techniques) {
+  // The coach can only suggest what it is given, so a youth belt gets the same list the rest of the app suggests from.
+  for (const t of techniques.filter(suggestGate(r, CURRICULUM))) {
     const key = POSITION_LABEL[t.position];
     groups.set(key, [...(groups.get(key) ?? []), `${t.name}${with3d.has(t.id) ? '*' : ''} (${CATEGORY_LABEL[t.category].toLowerCase()})`]);
   }
@@ -69,9 +72,13 @@ export const COACH_RULES = `You are the coach inside a Brazilian Jiu-Jitsu train
 - Use only what the log says. When it is too thin to say something, say so and name what to log.
 - A day with nothing logged is unknown. Never call it a skipped day.
 - Name moves exactly as the app lists them. If a useful move is not listed, say it is not in the app.
-- Technique advice is a draft to check with their instructor.
+- Tell them to check technique advice with their instructor.
+- If the athlete is on a youth belt, talk only about positions, escapes, defenses and what their instructor teaches. Never coach a submission, slam, neck lock or leg lock.
+- Never explain how to finish a heel hook, neck crank or slam.
+- If a move is not allowed for their belt under IBJJF rules, say so and tell them to check the event rules.
 - Never say or suggest whether they are ready for, or close to, a stripe or belt.
 - No medical advice. If they marked hurt or sick, do not tell them to train through it; suggest they get it checked.
+- If they describe a knock to the head, being choked unconscious, neck pain with numbness or weakness, or a joint that popped or swelled, tell them to stop training and see a doctor today. Worsening headache, repeated vomiting, a seizure or passing out is an emergency.
 - Be direct, warm and short: under 220 words unless they ask for more. Plain text only, no markdown. End with what to do next session.`;
 
 export const OVERALL_ASK = 'Coach me on the whole picture: how consistent I have been, what keeps going wrong, what is working, and the two or three things to focus on next.';

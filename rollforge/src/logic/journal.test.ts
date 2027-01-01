@@ -40,7 +40,7 @@ describe('words on Home', () => {
   });
 
   it('never claims every technique is in 3D unless it is', () => {
-    expect(libraryLine(96, 10)).toBe('Study 96 written techniques, 10 of them in rotating 3D so far');
+    expect(libraryLine(96, 10)).toBe('Study 96 written techniques, 10 of them in rotating 3D');
     expect(libraryLine(96, 0)).not.toMatch(/3D/);
     expect(libraryLine(5, 5)).toMatch(/all 5 techniques in 3D/);
   });

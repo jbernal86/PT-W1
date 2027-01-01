@@ -99,6 +99,18 @@ describe('buildQuiz — answers', () => {
   });
 });
 
+describe('buildQuiz — no question answers itself', () => {
+  it('never asks where a position starts, or asks it of a name that holds the answer', () => {
+    const all = SEEDS.flatMap((seed) => buildQuiz(TECHNIQUES, [], NOW, 60, seededRng(seed))).filter((q) => q.kind === 'start-position');
+    expect(all.length).toBeGreaterThan(5);
+    for (const q of all) {
+      const t = byId.get(q.techniqueId)!;
+      expect(t.category, t.name).not.toBe('position');
+      expect(t.name.toLowerCase(), t.name).not.toContain(POSITION_LABEL[t.position].toLowerCase());
+    }
+  });
+});
+
 describe('buildQuiz — determinism', () => {
   it('gives the same quiz for the same seed', () => {
     for (const seed of SEEDS) {

@@ -133,3 +133,24 @@ Store pages: FlowRoll https://apps.apple.com/us/app/id6748845376 and https://pla
 - L8 Czyż et al. 2024, contextual interference: https://consensus.app/papers/details/w:ad39ff88-4441-42e0-ad19-e035d960c82f/?utm_source=claude_code
 - L9 Kidman et al. 2024, app abandonment scoping review: https://consensus.app/papers/details/w:345bfd29-12f1-44ed-ad22-255eb4e3a0d6/?utm_source=claude_code
 - L10 Tarver & Levy 2023, BJJ players' motivations (n=228): https://consensus.app/papers/details/w:b2ee822a-d499-4343-ab04-971a45b89536/?utm_source=claude_code
+
+## Addendum, 1 January 2027
+
+Read on 1 January 2027. Still not read: Reddit, YouTube. No interviews.
+
+**Why logging stops.** JitsAI's founder writes that of more than 20,000 users "only about one in four ever really logged.
+Most people logged once or twice, decided it was too much, and never logged again", even with voice logging
+(https://www.jitsai.com/articles/why-bjj-trackers-fail/). Self-reported by a vendor arguing for its own design; no date on
+the page. One developer-reviewer of notebook tools (selling an alternative) stopped opening apps when they could not reach
+the relevant note quickly after class (https://grappleflows.com/blog/best-bjj-notebook-apps/, 28 Jul 2026, summarised fetch).
+
+**How AI coaching is received** (none of it BJJ):
+- WHOOP Coach, two weeks, n=36: most participants underwhelmed, mainly by generic, impersonal answers; specific questions
+  plus enough logged data helped; first impressions shaped further use (Loerakker et al. 2025, https://dx.doi.org/10.1145/3743718).
+- Fitbit's Gemini coach, user posts quoted by TechRadar (29 Jun 2026): walls of text that are "obvious, outdated or just not
+  useful", constant rest-day pushing, advice that ignored the person's life.
+- Strava: summaries "incredibly basic" for experienced users and hard to avoid (CEO, quoted by T3, December 2026).
+- AI exercise peers, six-month trial: steady encouragement liked; repetitive replies and insistent reminders reduced trust
+  (https://arxiv.org/html/2602.01918v2; first part of the paper read).
+
+Inference for ROLLFORGE: on demand, short, tied to the log, one next action, honest when the log is thin.

@@ -821,3 +821,22 @@ Tag techniques with the principle they express (alignment, frames, levers) and l
 ---
 
 *Compiled 27 December 2026 from public pages only. Store ratings, prices and versions change frequently; recheck before relying on any figure.*
+
+## 6. Addendum, 1 January 2027 (gaps only)
+
+Read on public pages on 1 January 2027; no app installed or run. Decisions: `docs/release/review-research.md`.
+
+- **Jiu-Jitsu Logs** (iOS), https://apps.apple.com/us/app/id6740939279: tabs Today, Journal, Partners, Progress; no
+  account. Version 2.0.0 (10/05/2026): "Log in one sentence", "Log Again" (repeat type, time, gym, partners), Today shows
+  the week and "your next focus". 1.7.0 added a per-log training focus and "whether it clicked". 5.0 from 6 ratings.
+- **RollJournal** (iOS), https://apps.apple.com/us/app/rolljournal/id6751984288: persona-based setup, sample data before
+  the first log, a "Class Prep" view, achievements, optional AI coach; "under 60 seconds" per log (listing claim).
+- **Jits AI**, https://apps.apple.com/us/app/jits-ai-bjj-coach-tracker/id6749017903: voice-first logging, XP and ranks.
+  Written reviews report recording failures and a month of being unable to log while the AI stayed "Analyzing"; another
+  objects that nothing works without the trial and subscription.
+- **Hevy**, https://www.hevyapp.com/features/track-exercises/: last values in a PREVIOUS column; tap one to copy it in.
+- **Strava**: reported to be replacing the per-activity Athlete Intelligence summary with ask-when-you-want chat, wider
+  rollout January 2027 (https://www.t3.com/us/active/strava-athlete-intelligence-replacement-conversational-ai-1226,
+  https://the5krunner.com/2026/12/17/ask-strava-ai-chat/; press reports).
+- **Kurobi technique index**, https://www.kurobiapp.com/techniques: grouped by goal (submit, escape, sweep, pass, take
+  down, take the back, control, defend).

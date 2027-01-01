@@ -10,11 +10,12 @@ export const ibjjf = (text: string): LegalityNote => ({ ruleset: 'ibjjf', text: 
 export const adcc = (text: string): LegalityNote => ({ ruleset: 'adcc', text: `${ADCC_EDITION}: ${text}`, verified: true });
 
 /**
- * For every choke. Breathing check, side position, no slapping or water and the one-minute rule follow the MedlinePlus
- * first-aid page listed in CHOKE_SAFETY_SOURCE; "no more training that day" is our own cautious advice.
+ * For every choke. The breathing check, CPR, side position and no slapping or water follow the first-aid pages listed in
+ * CHOKE_SAFETY_SOURCES (research.ts); "get your coach", "see a doctor" and "no more training that day" are our own
+ * cautious advice.
  */
 export const LIMP_PARTNER =
-  'If your partner goes limp: let go at once, lay them down and check that they are breathing. If they are breathing and there is no sign of a neck injury, roll them onto their side. Do not slap them or give them water. Get your coach straight away, and call the emergency number if they are not breathing or not awake within a minute. No more training for them that day.';
+  'If your partner goes limp: let go at once, lay them on their back and get your coach. Check that they are breathing normally. If they do not respond, have someone call the emergency number straight away. If they are not breathing normally (gasping is not normal) or you are not sure, start CPR and carry on until help arrives. If they are breathing normally and there is no sign of a neck injury, roll them onto their side. Do not slap them or give them water. No more training for them that day, and have them see a doctor.';
 
 /** For every takedown and throw. */
 export const HEAD_KNOCK =

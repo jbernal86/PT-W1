@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GRADUATION, RULESETS, RULES_ACCESSED_ON, matchMinutes, rulesetById, rulesetVerificationLabel } from '../data/rulesets';
+import { GRADUATION, RULESETS, RULES_ACCESSED_ON, VERIFIED_RULESETS, matchMinutes, rulesetAccessedOn, rulesetById, rulesetVerificationLabel } from '../data/rulesets';
 import bundled from '../data/rulesets.json';
 import { applyEvent, createMatch, matchRules, parsePenaltyLadder, summary, undo } from './scoring';
 import type { MatchEvent, MatchOptions, MatchState, Side } from './scoring';
@@ -34,7 +34,8 @@ describe('ruleset data', () => {
       expect(ruleset.sourceUrl, ruleset.id).toMatch(/^https:\/\//);
       expect(ruleset.edition.trim(), ruleset.id).not.toBe('');
     }
-    expect(RULESETS.filter((r) => !r.verified).map((r) => r.id).sort()).toEqual(['naga-gi', 'naga-nogi', 'sjjif', 'sub-only-ebi']);
+    expect(RULESETS.filter((r) => !r.verified).map((r) => r.id).sort()).toEqual(['naga-gi', 'naga-nogi', 'sub-only-ebi']);
+    expect(VERIFIED_RULESETS.map((r) => r.id)).toEqual(['ibjjf', 'adcc', 'grappling-industries', 'agf', 'jjwl', 'sjjif']);
     expect(GRADUATION.sourceUrl).toMatch(/^https:\/\/ibjjf\.com\//);
   });
 
@@ -47,7 +48,9 @@ describe('ruleset data', () => {
 
   it('labels verified and unverified rulesets differently', () => {
     expect(rulesetVerificationLabel(rulesetById('ibjjf')!)).toBe(`Verified against official source on ${RULES_ACCESSED_ON}`);
-    expect(rulesetVerificationLabel(rulesetById('sjjif')!)).toMatch(/^Unverified/);
+    expect(rulesetVerificationLabel(rulesetById('sjjif')!)).toBe(`Verified against official source on ${rulesetAccessedOn(rulesetById('sjjif')!)}`);
+    expect(rulesetVerificationLabel(rulesetById('naga-gi')!)).not.toMatch(/verified/i);
+    expect(rulesetVerificationLabel(rulesetById('naga-gi')!)).toMatch(/Check the organizer/);
   });
 
   it('looks up match lengths by belt and division', () => {
@@ -294,8 +297,8 @@ describe('rulesets without full detail', () => {
     const state = play('naga-gi', [score('me', 'sweep', 30), score('opp', 'takedown', 60), advantage('me', 90), penalty('opp', 100), time(240)]);
     const result = summary(state);
     expect(result.verified).toBe(false);
-    expect(result.caveat).toMatch(/unverified/i);
-    expect(result.caveat).toMatch(/Only points are modeled/);
+    expect(result.caveat).toMatch(/could not be confirmed/);
+    expect(result.caveat).toMatch(/counts points only/);
     expect(result.caveat).toMatch(/Check the organizer's rules/);
     expect(result.me).toEqual({ points: 2, advantages: 1, penalties: 0 });
     expect(result.opp).toEqual({ points: 2, advantages: 0, penalties: 1 });
@@ -315,9 +318,17 @@ describe('rulesets without full detail', () => {
   });
 
   it('still decides an unverified ruleset on points', () => {
+    expect(summary(play('naga-gi', [score('me', 'mount', 30), time(300)])).winner).toBe('me');
+  });
+
+  it('scores SJJIF penalties against the athlete and leaves a tie to sudden death', () => {
     const result = summary(play('sjjif', [score('me', 'guard-pass', 30), score('me', 'penalty', 50), score('opp', 'sweep', 60), time(300)]));
+    expect(result.verified).toBe(true);
     expect(result.me.points).toBe(2);
     expect(result.winner).toBeNull();
+    expect(result.decidedBy).toBe('undecided');
+    expect(result.reason).toMatch(/sudden death overtime/);
+    expect(result.caveat).not.toMatch(/judges/);
     expect(summary(play('sjjif', [score('me', 'mount', 30), time(300)])).winner).toBe('me');
   });
 

@@ -85,11 +85,11 @@ describe('grips of a demonstration', () => {
 });
 
 describe('common mistakes beside what to do', () => {
-  it('lists the record’s own lines and says that the mistake is not animated', () => {
+  it('lists the record’s own lines and says what the demonstration does not show', () => {
     const c = mistakeComparison(byId('scissor-sweep'));
     expect(c.mistakes).toEqual(byId('scissor-sweep').commonMistakes);
     expect(c.instead).toEqual(byId('scissor-sweep').keyDetails);
-    expect(c.note).toMatch(/not animated/i);
+    expect(c.note).toMatch(/not the mistakes/i);
     expect(c.demoId).toBe('tech-scissor-sweep');
   });
 });

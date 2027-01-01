@@ -78,6 +78,70 @@ describe('today’s focus', () => {
   });
 });
 
+describe('today’s focus is something to do on the mat', () => {
+  const competitor = { ...profile(), competes: true, goals: ['Competition'] };
+  const open = { id: 't1', name: 'Open', date: '2026-05-23', rulesetId: 'ibjjf', attire: 'gi' as const, status: 'planned' as const, createdAt: at(10) };
+  const nogi = Array.from({ length: 12 }, (_, i) => session(`n${i}`, i + 1, { attire: 'nogi' }));
+  const states: [string, TrainingInput][] = [
+    ['new user', input()],
+    ['competing with a tournament in three days', input({ profile: competitor, tournaments: [open], sessions: [session('a', 1)] })],
+    ['goal to compete, nothing planned', input({ profile: competitor, sessions: [session('a', 1)] })],
+    ['gi on the profile, no-gi in the log', input({ sessions: nogi })],
+    ['weekly target not met', input({ profile: { ...profile(), weeklyTarget: 7 }, sessions: [session('a', 1)] })],
+    ['long log, nothing rated', input({ sessions: pinned })],
+    ['back after a break', input({ sessions: [session('a', 15)] })],
+    ['nothing to go on', input({ sessions: [session('a', 1)], progress: TECHNIQUES.map((t) => rated(t.id, 'reliable', '2027-01-01T00:00:00')), profile: { ...profile(), weeklyTarget: 1 } })],
+  ];
+  const all = (data: TrainingInput) => { const t = todaysFocus(data, NOW); return [t.focus, ...t.also]; };
+
+  it('is never a job in the app', () => {
+    for (const [state, data] of states) {
+      for (const f of all(data)) {
+        expect(`${f.title} ${f.why}`, state).not.toMatch(/log (your|a|one)|game plan|ruleset|simulator|tournament|\brate\b|preference|back ?up|sessions? (for next|this) week|hit your target/i);
+        expect(f.route ?? '', state).not.toMatch(/^\/(game|compete|settings|train\/log)/);
+      }
+    }
+  });
+
+  it('gives each reason in one short sentence', () => {
+    for (const [state, data] of states) {
+      for (const f of all(data).filter((x) => x.source !== 'stated')) {
+        expect(f.why.match(/[.!?](\s|$)/g), `${state}: ${f.why}`).toHaveLength(1);
+        expect(f.why.length, `${state}: ${f.why}`).toBeLessThanOrEqual(200);
+        expect(f.why, state).not.toMatch(/SM-2|spaced/i);
+      }
+    }
+  });
+
+  it('puts what you struggled with ahead of a due review, and your next-time note ahead of both', () => {
+    // three rated, one of them due: enough that the starter list is not the top suggestion
+    const due = [rated('hip-escape', 'drilling', at(3)), rated('scissor-sweep', 'drilling'), rated('armbar-from-mount', 'drilling')];
+    const struggled = todaysFocus(input({ progress: due, sessions: [session('a', 1, { struggles: 'Kept getting flattened' })] }), NOW);
+    expect([struggled.focus.source, struggled.focus.why]).toEqual(['stated', 'Kept getting flattened']);
+    expect(struggled.also.map((f) => f.route)).toContain('/train/review');
+    const meant = todaysFocus(input({ progress: due, sessions: [session('a', 1, { struggles: 'Kept getting flattened', next: 'Frames first' })] }), NOW);
+    expect(meant.focus.why).toBe('Frames first');
+    expect(todaysFocus(input({ progress: due, sessions: [session('a', 1)] }), NOW).focus.route).toBe('/train/review');
+  });
+
+  it('does not count sessions against words it cannot match', () => {
+    const o = weeklyObjective(input({ sessions: [session('a', 9, { next: 'Relax more' }), session('b', 1)] }), NOW);
+    expect(o.evidence).not.toMatch(/included it/);
+  });
+
+  it('says to get it checked, not to train, after a day marked hurt', () => {
+    const sessions = [...pinned, session('g', 1, { next: 'Scissor sweep', struggles: 'Knee' })];
+    const data = input({ sessions, progress: [rated('hip-escape', 'drilling', at(1))], daysOff: [{ id: '2026-05-18', reason: 'hurt', updatedAt: at(2) }] });
+    const { focus, also } = todaysFocus(data, NOW);
+    expect(focus.title).toBe('Get it checked before you train');
+    expect(focus.techniques).toEqual([]);
+    expect(also.map((f) => f.route)).toEqual(['/train/review']);
+    const week = weeklyObjective(data, NOW);
+    expect(week.title).toBe(focus.title);
+    expect(week.evidence).not.toMatch(/target is/);
+  });
+});
+
 describe('before class', () => {
   const data = input({
     sessions: [...pinned.slice(0, 5), session('f', 2, { ...stuck('side-control'), struggles: 'Flattened again', techniques: [{ techniqueId: 'rear-naked-choke', outcome: 'got-caught' }] })],
@@ -106,9 +170,11 @@ describe('before class', () => {
     expect(techniqueToOpen({ techniques: [own, { id: 'y', name: 'Y', demoId: 'd' }] })?.id).toBe('y');
     expect(techniqueToOpen({ techniques: [own] })?.id).toBe('x');
     expect(techniqueToOpen({ techniques: [] })).toBeUndefined();
-    // the same rule on the whole screen: an empty journal asks for a first session, not for a due technique
+    // the same rule on the whole screen: with an empty journal the technique offered is one of the focus's own
     const fresh = beforeClass(input({ progress: [rated('hip-escape', 'drilling', at(1))] }), NOW);
-    expect([fresh.focus.route, fresh.technique, fresh.due.total]).toEqual(['/train/log', undefined, 1]);
+    expect(fresh.focus.route).not.toBe('/train/log');
+    expect(fresh.focus.techniques.map((t) => t.id)).toContain(fresh.technique!.id);
+    expect(fresh.due.total).toBe(1);
   });
 
   it('is calm and empty for a new user', () => {

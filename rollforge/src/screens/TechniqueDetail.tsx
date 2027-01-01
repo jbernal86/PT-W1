@@ -275,7 +275,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
           <details className="fold" style={{ borderBottom: 0 }}>
             <summary style={{ minHeight: 44 }}><span className="label grow" style={{ color: 'var(--text-2)' }}>Compare with what to do instead</span></summary>
             <ul className="prose">{compare.instead.map((s, i) => <li key={i}>{s}</li>)}</ul>
-            <p className="tiny dim">{compare.note}</p>
+            {compare.note && <p className="tiny dim">{compare.note}</p>}
           </details>
         )}
       </Collapsible>

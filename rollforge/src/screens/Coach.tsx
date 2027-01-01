@@ -149,7 +149,7 @@ export function Coach() {
         <Section title="Work on next" action={<a href={href('/progress/coach')}>All</a>}>
           <div className="list">
             {recs.slice(0, 4).map((r) => {
-              const body = <div className="grow"><div className="item-t">{withShownNames(r.title)}</div><div className="item-s">{withShownNames(r.why)}</div></div>;
+              const body = <div className="grow"><div className="item-t">{withShownNames(r.title)}</div><div className="item-s">{withShownNames(r.why)}</div><div className="item-s dim">{withShownNames(r.evidence)}</div></div>;
               return r.action ? <a key={r.id} className="item" href={href(r.action.route)}>{body}</a> : <div key={r.id} className="item">{body}</div>;
             })}
           </div>

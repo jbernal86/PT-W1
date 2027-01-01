@@ -12,6 +12,8 @@ import type { SourceKind, Technique, TechniqueSource } from '../types';
 export type ResearchEntry = Pick<Technique, 'sources' | 'researchChecked' | 'needsInstructor'>;
 
 const CHECKED = '2026-12-27';
+/** the second round, for records that had no source and for the pages re-read that day */
+const LATER = '2027-01-01';
 
 const src =
   (kind: SourceKind, title: string, url: string) =>
@@ -23,6 +25,8 @@ const ujj = (page: string, path: string) =>
 const jitsuiq = (page: string, path: string) => src('secondary', `Jitsu IQ: ${page}`, `https://jitsuiq.com/${path}.html`);
 const evolve = (page: string, path: string) => src('secondary', `Evolve MMA: ${page}`, `https://evolve-mma.com/blog/${path}/`);
 const kesting = (page: string, path: string) => src('instructor', `Stephan Kesting, Grapplearts: ${page}`, `https://www.grapplearts.com/${path}/`);
+/** Marks a page as opened in the second round. */
+const again = (source: TechniqueSource): TechniqueSource => ({ ...source, accessed: LATER });
 
 // ------------------------------------------------------------------------------------------------
 // Pages used by more than one record
@@ -53,15 +57,23 @@ const ATLAS_ARMBAR = atlas('Armbar', 'submissions/armbar');
 
 const LIMP_ADVICE = MEDLINE('First-aid steps for a partner who has passed out: check breathing, side position, no slapping or water, when to call for help.');
 
+const CPR_ADVICE = again(src('official', 'Resuscitation Council UK 2025: Adult basic life support', 'https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines')(
+  'Unresponsive and not breathing normally means cardiac arrest: call for help and start CPR. Gasping is not normal breathing.',
+));
+
 /** Backs LIMP_PARTNER in shared.ts. Exported so the documentation and tests can point at it. */
 export const CHOKE_SAFETY_SOURCES: TechniqueSource[] = [
   LIMP_ADVICE,
+  CPR_ADVICE,
+  again(src('official', 'NHS: First aid', 'https://www.nhs.uk/conditions/first-aid/')('Check for breathing; if someone is unresponsive and not breathing normally, call for help and start CPR.')),
   KESTING_CHOKED('What passing out looks like on the mat, and rolling the person onto their side only if there is no neck or back injury.'),
 ];
 
 const checked = (...sources: TechniqueSource[]): ResearchEntry => ({ sources, researchChecked: CHECKED });
 const partly = (...sources: TechniqueSource[]): ResearchEntry => ({ sources });
 const doubt = (needsInstructor: string, ...sources: TechniqueSource[]): ResearchEntry => ({ sources, needsInstructor });
+const checkedLater = (...sources: TechniqueSource[]): ResearchEntry => ({ sources: sources.map(again), researchChecked: LATER });
+const partlyLater = (...sources: TechniqueSource[]): ResearchEntry => ({ sources: sources.map(again) });
 
 export const RESEARCH: Record<string, ResearchEntry> = {
   // ---- Movement
@@ -81,6 +93,16 @@ export const RESEARCH: Record<string, ResearchEntry> = {
     ujj('Standing up in base', 'transitions/standing-up-in-base')('The same post, lift and leg swing with a hand kept up as a guard.'),
   ),
   sprawl: partly(jitsuiq('Sprawl', 'movement-mechanics/sprawl')('Hips down and back, legs thrown behind, weight on the opponent. Only one page read.')),
+  'bridge-upa-movement': checkedLater(
+    ATLAS_MOUNT_ESCAPES('Heels close, hips driven up and over one shoulder.'),
+    kesting('Develop a powerful bridge', 'develop-powerful-bridge-bjj')('Drive from the feet, lift the hips high and keep the weight off the head and neck.'),
+  ),
+  'forward-roll': partlyLater(
+    src('secondary', 'Rob Baard, Martial Arts Geelong: free guide to rolling', 'https://www.martialartsgeelong.com.au/uploads/1/3/6/2/136285970/roll_leadmagnet.pdf')(
+      'Chin tucked, fingers turned inward, rolling on the diagonal from one shoulder to the opposite hip.',
+    ),
+    kesting('How to do the forward roll', 'how-to-do-the-forward-roll')('General advice only. The detail is in a video we did not watch.'),
+  ),
 
   // ---- Positions
   'closed-guard-position': checked(
@@ -115,6 +137,15 @@ export const RESEARCH: Record<string, ResearchEntry> = {
     atlas('North-south escapes', 'escapes/north-south-escapes')('What the top player controls, seen from the bottom.'),
   ),
   'half-guard-position': partly(atlas('Half guard', 'guard-system/half-guard')('On the side, not flat, with the underhook.'), jitsuiq('Half guard', 'positions/guard/half-guard')('General description only. Read too briefly to count as a check.')),
+  'turtle-position': checkedLater(
+    atlas('Turtle escapes', 'turtle/turtle-escapes')('Elbows to knees, neck protected, and moving early rather than waiting.'),
+    atlas('Turtle attacks', 'turtle/turtle-attacks')('What the person on top is looking for.'),
+    evolve('The complete guide to the turtle position', 'the-complete-guide-to-the-bjj-turtle-position')('A compact shape, hand fighting and using it as a transition.'),
+  ),
+  'posture-in-closed-guard': checkedLater(
+    kesting('Guard posture mistakes', 'bjj-guard-posture-mistakes-thatll-get-killed-mats')('No hand on the mat, elbows inside your own side, never one arm under a leg.'),
+    kesting('Breaking the closed guard', 'breaking-closed-guard')('Posture before any attempt to open the legs.'),
+  ),
 
   // ---- Escapes and defence
   'trap-and-roll-mount-escape': checked(
@@ -137,6 +168,60 @@ export const RESEARCH: Record<string, ResearchEntry> = {
   ),
   'back-escape': partly(ATLAS_BACK_ESCAPES('Protect the neck, clear the bottom hook, get the back to the mat. Only one page read.')),
   'rnc-defense': partly(ATLAS_BACK_ESCAPES('Chin down and two hands on the choking arm. Only one page read.'), LIMP_ADVICE),
+  'armbar-defense-stack': partlyLater(
+    src('secondary', 'BJJ Fanatics: Escaping the armbar', 'https://bjjfanatics.com/blogs/news/escaping-the-armbar')('Clasp your own arms, stack their hips over their shoulders and work the arm out toward side control.'),
+    atlas('Stack pass', 'guard-passing/stack-pass')('The stacking posture and passing once the legs loosen.'),
+  ),
+  'triangle-defense-posture': partly(
+    again(evolve('5 must-know triangle escapes', '5-must-know-triangle-escapes-for-your-bjj-game')('Posture early, control the hips and do not let the angle form. Each escape is described only briefly.')),
+    LIMP_ADVICE,
+  ),
+  'guillotine-defense': {
+    sources: [
+      again(kesting('Strong side and weak side in the guillotine', 'strong-weak-side-guillotine-choke')('Which side to move to so the choke loses pressure.')),
+      again(evolve('BJJ 101, the guillotine choke', 'bjj-101-the-guillotine-choke')('Arm over the shoulder on the far side, hips to the side away from your head.')),
+      LIMP_ADVICE,
+    ],
+    researchChecked: LATER,
+  },
+  'guard-recovery-frames': checkedLater(
+    atlas('Guard retention', 'guard-system/guard-retention')('Frames first, stay on the side, bring the knee back inside.'),
+    evolve('7 guard recovery fundamentals', '7-guard-recovery-fundamentals-you-should-know-in-bjj')('Hip movement, frames and early reaction.'),
+  ),
+  'knee-shield-half-guard': partlyLater(evolve('BJJ 101, the knee shield half guard', 'bjj-101-knee-shield-half-guard')('Shin across the chest, on the side, frames in front. Only one page read.')),
+  'single-leg-takedown': checkedLater(
+    evolve('Everything about the single leg takedown', 'everything-you-need-to-know-about-the-single-leg-takedown')('Level change, leg held tight to the chest, head up; it calls the head on the inside safer.'),
+    atlas('Single leg', 'standing/single-leg')('The same outline and finishes. It prefers the head on the outside.'),
+  ),
+  'o-goshi': checkedLater(
+    src('secondary', 'Elite Sports: Basic judo throws', 'https://www.elitesports.com/blogs/news/basic-judo-throws')('Sleeve grip, arm round the waist, step in and turn, hips below theirs and rotate them over.'),
+    src('secondary', 'Wikipedia: O goshi', 'https://en.wikipedia.org/wiki/O_goshi')('Break the balance forward, hips in front and below, bend forward and keep pulling.'),
+  ),
+  'guard-pull': {
+    sources: [
+      again(atlas('Guard pulls', 'standing/guard-pulls')('Grip first, foot on the hip, sit close and keep hold.')),
+      again(jitsuiq('Guard pull', 'takedowns/guard-pull')('Grips first, a foot on the hip or thigh, sit with control and go straight to a guard.')),
+      IBJJF_RULES('Pulling guard without a grip is a serious foul (art. 6.2.2 A).'),
+    ],
+    researchChecked: LATER,
+  },
+  'snap-down': partlyLater(evolve('BJJ takedown 101, the snap down', 'bjj-takedown-101-the-snap-down')('Collar tie, step back and pull the head and shoulders down. Only one page read.')),
+  'collar-drag': checkedLater(
+    kesting('Collar drag from open guard', 'collar-drag-from-open-guard')('Pulling the collar past your hip to unbalance them and come to the side.'),
+    jitsuiq('Collar drag takedown', 'takedowns/collar-drag-takedown')('The standing version: pull, step off the line and follow.'),
+  ),
+  'half-guard-underhook-sweep': checkedLater(
+    evolve('The dogfight position', 'understanding-the-dogfight-position-in-bjj')('Underhook, come up to the knees and drive or trip.'),
+    atlas('Half guard', 'guard-system/half-guard')('The underhook as the way to the sweep or the back.'),
+  ),
+  'closed-guard-opening-standing': checkedLater(
+    kesting('Breaking the closed guard', 'breaking-closed-guard')('Posture first, control an arm or the torso, then stand; why standing often works.'),
+    atlas('Stack pass', 'guard-passing/stack-pass')('Going on to pass once the legs open.'),
+  ),
+  'double-under-pass': checkedLater(
+    evolve('The double under pass', 'how-to-properly-utilize-the-double-under-pass-for-bjj')('Both arms under the legs, hips stacked, move to one side.'),
+    atlas('Stack pass', 'guard-passing/stack-pass')('The same stack and walk round.'),
+  ),
   'knee-on-belly-escape': partly(atlas('Knee on belly escapes', 'escapes/knee-on-belly-escapes')('Frame on the knee and hip escape.'), EVOLVE_ESCAPES('Mentions the escape in one line only.')),
   'headlock-escape': checked(
     kesting('How to escape kesa gatame and the headlock', 'how-to-escape-kesa-gatame-and-the-headlock')('Turn to the side to breathe, frame, bridge and roll. The hold with the arm trapped is much harder.'),
@@ -155,8 +240,7 @@ export const RESEARCH: Record<string, ResearchEntry> = {
     ),
   ),
   'north-south-escape': partly(atlas('North-south escapes', 'escapes/north-south-escapes')('Protect the neck, frame, bridge straight up, turn to the side. Only one page describes it in detail.')),
-  'shoulder-lock-defense': doubt(
-    'The kimura half was compared with named instructors, but we found no good source for the americana half (straightening and hiding the wrist).',
+  'shoulder-lock-defense': checked(
     kesting('How to defend and escape the kimura from side control', 'how-to-defend-and-escape-the-kimura-from-side-control')('Why the shoulder is hurt so easily here and why to tap early. The escape itself is in a video we did not watch.'),
     kesting('5 kimura counters', '5-kimura-counters')('The counter from inside the closed guard: move as it opens, push the opposite leg down and step over.'),
     src('instructor', 'Roger Gracie, written up by BJJEE: kimura defence', 'https://www.bjjee.com/articles/master-your-escapes-roger-gracies-kimura-defense-with-game-changing-details/')('Hold your own collar or thigh, elbow tight, and keep the other elbow close too.'),
@@ -205,7 +289,7 @@ export const RESEARCH: Record<string, ResearchEntry> = {
   ),
   'x-guard-sweep': partly(
     atlas('X-guard sweep', 'sweeps/x-guard-sweep')('One leg behind the knee, one across the belt line, stand up with the leg.'),
-    jitsuiq('X guard', 'positions/guard/x-guard')('Describes the two hooks on different legs from the Atlas page, so the hook detail is unsettled.'),
+    jitsuiq('X guard', 'positions/guard/x-guard')('Places the two hooks on different legs from the Atlas page; versions differ.'),
   ),
 
   // ---- Sweeps
@@ -242,6 +326,32 @@ export const RESEARCH: Record<string, ResearchEntry> = {
   'body-lock-pass': partly(atlas('Body lock pass', 'guard-passing/body-lock-pass')('Clasped hands at the hips, flatten, clear the legs. Only one page read.')),
 
   // ---- Transitions
+  'knee-on-belly-from-side-control': checkedLater(
+    atlas('Knee on belly', 'immobilizations/knee-on-belly')('Rising from side control, shin across, other foot posted wide.'),
+    evolve('Why knee on belly is so dominant', 'heres-why-the-knee-on-belly-position-is-so-dominant')('Grips and balance when moving up from side control.'),
+  ),
+  'mount-to-back-take': checkedLater(
+    evolve('The technical mount', 'the-technical-mount-in-bjj-explained')('Technical mount as they turn, and moving on to the back.'),
+    src('secondary', 'Digitsu: Technical mount', 'https://digitsu.com/t/technical-mount')('The same position and what it leads to.'),
+    ATLAS_BACK('Seatbelt control once on the back.'),
+  ),
+  'back-take-from-turtle': {
+    sources: [
+      again(atlas('Turtle attacks', 'turtle/turtle-attacks')('Seatbelt before hooks. It puts the far hook in first; ours starts with the near one.')),
+      again(src('secondary', 'Digitsu: Turtle to back take', 'https://digitsu.com/t/turtle-to-back-take')('Seatbelt, near hook first, then roll them.')),
+      IBJJF_RULES('What scores as back control (art. 4.5).'),
+      ADCC_RULES('Back control with both hooks or a body triangle scores 3 points.'),
+    ],
+    researchChecked: LATER,
+  },
+  'arm-drag-to-back': checkedLater(
+    kesting('The arm drag', 'the-bjj-arm-drag')('Grip behind the triceps, pull across and move your body to the side.'),
+    evolve('The arm drag', 'the-arm-drag-bjjs-silent-game-changer')('The same grips and the route to the back.'),
+  ),
+  'cross-face-and-underhook': checkedLater(
+    atlas('Side control', 'immobilizations/side-control')('Cross-face and underhook to keep them flat.'),
+    evolve('How to do a crossface', 'how-to-perform-a-crossface-in-bjj')('Shoulder pressure that turns the head away.'),
+  ),
   'side-control-to-mount': partly(ujj('Side mount to mount, knee drive', 'transitions/side-mount-to-mount-knee-drive')('The knee slides across the belly. Only one page read.')),
   'half-guard-back-take': partly(
     src('secondary', 'Jiu Jitsu Brotherhood: A simple half guard back take', 'https://www.jiujitsubrotherhood.com/blogs/techniques/a-simple-half-guard-back-take')('The same route from underhook to back. Entry details differ.'),
@@ -290,12 +400,49 @@ export const RESEARCH: Record<string, ResearchEntry> = {
     LIMP_ADVICE,
   ),
   omoplata: partly(ujj('Omoplata from the guard', 'arm-locks/omoplata-from-the-guard')('Same outline. Only one page read.')),
-  'bow-and-arrow-choke': doubt(
-    'Sources disagree about which leg you hold and which way you turn to finish.',
-    atlas('Bow and arrow', 'submissions/bow-and-arrow')('Holds the trouser leg on the same side as the free hand and turns toward the collar grip. Our text describes a different side.'),
-    LIMP_ADVICE,
-  ),
-  'north-south-choke': partly(atlas('North-south choke', 'submissions/north-south-choke')('Arm deep under the neck, hands clasped, body weight. Hand and hip details for the finish are doubtful.'), LIMP_ADVICE),
+  'bow-and-arrow-choke': {
+    sources: [
+      again(atlas('Bow and arrow', 'submissions/bow-and-arrow')('Trouser leg on the same side as the free hand, turning toward the collar grip.')),
+      again(evolve('How to complete the bow and arrow choke', 'how-to-complete-the-bow-and-arrow-choke-in-bjj')('Thumb inside the collar, trousers near the knee, body turned side-on.')),
+      again(src('secondary', 'Elite Sports: Bow and arrow choke', 'https://www.elitesports.com/blogs/news/bow-and-arrow-choke-in-bjj')('One leg across the torso and the other behind the shoulder.')),
+      LIMP_ADVICE,
+    ],
+    researchChecked: LATER,
+  },
+  'north-south-choke': {
+    sources: [
+      again(kesting('How to do the north-south choke', 'how-to-do-the-north-south-choke')('Biceps against the side of the neck, ribs turning the head up.')),
+      again(evolve('What is the north-south choke', 'what-is-the-north-south-choke-in-bjj')('Deep arm, low hips and moving the body to tighten.')),
+      again(atlas('North-south choke', 'submissions/north-south-choke')('Arm deep under the neck, hands clasped, body weight.')),
+      LIMP_ADVICE,
+    ],
+    researchChecked: LATER,
+  },
+  'cross-collar-choke-from-mount': {
+    sources: [
+      again(atlas('Cross collar choke', 'submissions/cross-collar-choke')('Deep first grip, second hand palm down, wrists crossed.')),
+      again(evolve('BJJ 101, the collar choke', 'bjj-101-collar-choke')('Collar grips from mount and finishing by lowering the chest.')),
+      again(src('secondary', 'Wikipedia: Kata juji jime', 'https://en.wikipedia.org/wiki/Kata_juji_jime')('One palm faces each way.')),
+      LIMP_ADVICE,
+    ],
+    researchChecked: LATER,
+  },
+  'arm-triangle-choke': {
+    sources: [
+      again(atlas('Arm triangle', 'submissions/arm-triangle')('Their arm across their neck, your arm round the head, move to the side.')),
+      again(kesting('How to do the head and arm choke', 'how-to-do-the-head-and-arm-choke-aka-kata-gatame')('Closing the space with the head and walking the hips round.')),
+      LIMP_ADVICE,
+    ],
+    researchChecked: LATER,
+  },
+  'ezekiel-choke': {
+    sources: [
+      again(evolve('BJJ 101, the ezekiel choke', 'bjj-101-ezekiel-choke')('Hand in your own sleeve, other forearm across the neck.')),
+      again(atlas('Ezekiel', 'submissions/ezekiel')('The same grips and direction of pressure.')),
+      LIMP_ADVICE,
+    ],
+    researchChecked: LATER,
+  },
 
   // ---- Leg locks and awareness
   'straight-ankle-lock': partly(

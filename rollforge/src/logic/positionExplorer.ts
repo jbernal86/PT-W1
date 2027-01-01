@@ -67,7 +67,7 @@ export interface PositionView {
   notice: string;
 }
 
-export const EXPLORER_NOTICE = 'Built from the draft technique records. Where your instructor shows it differently, follow your instructor.';
+export const EXPLORER_NOTICE = 'Where your instructor shows it differently, follow your instructor.';
 
 const explorerFor = (position: PositionId): PositionId | undefined =>
   (EXPLORER_POSITIONS.find((p) => p.id === position) ?? EXPLORER_POSITIONS.find((p) => p.includes.includes(position)))?.id;

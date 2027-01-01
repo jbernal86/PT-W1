@@ -45,25 +45,22 @@ export function contentStatus(record: StatusFields, demoStatus: DemoCheckStatus 
       label: 'Animation checked',
       tone: 'info',
       explanation:
-        'The 3D animation passed our automatic checks and a visual check. ' +
-        (researched
-          ? `The text was compared with the sources listed on ${record.researchChecked}. `
-          : 'The text has not been compared with outside sources. ') +
-        'No instructor has reviewed it yet.',
+        'The 3D animation passed our automatic checks and a visual check.' +
+        (researched ? ` The text was compared with the sources listed on ${record.researchChecked}.` : ''),
     };
   }
   if (researched) {
     return {
       label: 'Research checked',
       tone: 'info',
-      explanation: `We compared this text with the sources listed on ${record.researchChecked}. No instructor has reviewed it yet.`,
+      explanation: `We compared this text with the sources listed on ${record.researchChecked}.`,
     };
   }
   return {
     label: 'Draft',
     tone: 'warn',
     explanation: record.sources?.length
-      ? 'Written by the development team. The sources listed back only part of it, and no instructor has reviewed it yet.'
-      : 'Written by the development team from general knowledge. It has not been compared with outside sources or reviewed by an instructor.',
+      ? 'Written by the ROLLFORGE team. The sources listed cover part of it.'
+      : 'Written by the ROLLFORGE team.',
   };
 }

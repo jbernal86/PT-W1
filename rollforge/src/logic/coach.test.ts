@@ -5,7 +5,7 @@ import type {
 import { addDays, isoDate, toLocalIso } from './dates';
 import {
   COACH_DISCLAIMER, COACH_THRESHOLDS, CONFIDENCE_THRESHOLDS, RULES,
-  buildCoachContext, confidenceFromN, defensiveGaps, findCurrentStage, recommend,
+  CHECK_FIRST_ID, confidenceFromN, defensiveGaps, findCurrentStage, recommend,
   GOALS,
   type CoachInput, type Recommendation,
 } from './coach';
@@ -364,8 +364,10 @@ describe('goals', () => {
     const plain = byId(withGoals([]), 'defence:triangle');
     const boosted = byId(withGoals(['Escapes and defence']), 'defence:triangle');
     expect(boosted.priority).toBe(plain.priority + COACH_THRESHOLDS.goalBoost);
-    expect(boosted.why).toContain('Moved up because "Escapes and defense" is one of your goals.');
-    expect(plain.why).not.toContain('goal');
+    expect(boosted.goal).toBe('Escapes and defence');
+    expect(boosted.evidence).toContain('Moved up because "Escapes and defense" is one of your goals.');
+    expect(plain.evidence).not.toContain('goal');
+    expect(boosted.why).toBe(plain.why);
   });
 
   it('never lifts anything over the training-load rule', () => {
@@ -512,7 +514,7 @@ describe('rule 5 — category gap', () => {
 
 describe('rule 6 — chain', () => {
   it('suggests an unstudied follow-up of a technique that works live', () => {
-    const input = quiet();
+    const input = quiet({ profile: { ...PROFILE, rank: { system: 'adult', belt: 'blue', stripes: 0 } } });
     input.progress = [...input.progress, prog('armbar', 'live')];
     const r = byId(recommend(input, NOW), 'chain:armbar');
     expect(r).toMatchObject({ kind: 'chain', n: 1, confidence: 'high', title: 'Add a follow-up to Armbar from Guard: Triangle Choke' });
@@ -520,11 +522,17 @@ describe('rule 6 — chain', () => {
     expect(r.evidence).toBe('Armbar from Guard is marked "Hitting live"; 1 of its 1 listed follow-up is still unseen or introduced.');
   });
 
+  it('does not offer a follow-up above the belt on the profile', () => {
+    const input = quiet(); // white belt; the only listed follow-up is a blue-level record
+    input.progress = [...input.progress, prog('armbar', 'live')];
+    expect(recommend(input, NOW).some((r) => r.kind === 'chain')).toBe(false);
+  });
+
   it('does not fire when the follow-up is already being drilled, or the source is not live yet', () => {
-    const drilled = quiet();
+    const drilled = quiet({ profile: { ...PROFILE, rank: { system: 'adult', belt: 'blue', stripes: 0 } } });
     drilled.progress = [...drilled.progress, prog('armbar', 'reliable'), prog('triangle', 'drilling')];
     expect(recommend(drilled, NOW).some((r) => r.kind === 'chain')).toBe(false);
-    const early = quiet();
+    const early = quiet({ profile: { ...PROFILE, rank: { system: 'adult', belt: 'blue', stripes: 0 } } });
     early.progress = [...early.progress, prog('armbar', 'situational')];
     expect(recommend(early, NOW).some((r) => r.kind === 'chain')).toBe(false);
   });
@@ -634,7 +642,7 @@ describe('rule 9 — recovery', () => {
     const r = byId(recommend(quiet({ sessions: week([5, 4, 4, 4, 4, 5]) }), NOW), 'recovery:load');
     expect(r).toMatchObject({ kind: 'recovery', n: 6, confidence: 'medium', title: 'Make the next session a light or drilling day' });
     expect(r.evidence).toBe('6 sessions in the last 7 days, mean intensity 4.3 out of 5.');
-    expect(r.why).toMatch(/Training-load observation/);
+    expect(r.why).toMatch(/heavy week/);
     expect(r.why).toMatch(/not medical advice/);
   });
 
@@ -643,6 +651,34 @@ describe('rule 9 — recovery', () => {
     expect(recommend(quiet({ sessions: week([4, 4, 4, 4, 3]) }), NOW).some((r) => r.kind === 'recovery')).toBe(false);
     const spread = [0, 2, 4, 8, 9].map((d) => session(daysAgo(d), { intensity: 5 })); // only 3 inside 7 days
     expect(recommend(quiet({ sessions: spread }), NOW).some((r) => r.kind === 'recovery')).toBe(false);
+  });
+});
+
+describe('a day marked hurt or sick', () => {
+  const off = (ago: number, reason: 'hurt' | 'sick' | 'rest' | 'busy' | 'skipped') => ({ id: isoDate(addDays(NOW, -ago)), reason, updatedAt: daysAgo(ago) });
+  const training = /^(consistency|balance|recovery:load|defence|stuck|gap|quiet)/;
+
+  it('replaces every card that asks for training with "get it checked"', () => {
+    const before = recommend(busy(), NOW);
+    expect(before.filter((r) => training.test(r.id)).length).toBeGreaterThan(3);
+    for (const mark of [off(0, 'sick'), off(2, 'hurt'), off(COACH_THRESHOLDS.unwellDays, 'hurt')]) {
+      const recs = recommend({ ...busy(), daysOff: [mark] }, NOW);
+      expect(recs[0]).toMatchObject({ id: CHECK_FIRST_ID, title: 'Get it checked before you train', priority: 100 });
+      expect(ids(recs).filter((id) => training.test(id))).toEqual([]);
+      expect(ids(recs)).toContain('review-due'); // recall costs nothing on the mat
+    }
+  });
+
+  it('also speaks when there is nothing else to say, and after a long break', () => {
+    expect(ids(recommend(quiet({ daysOff: [off(1, 'hurt')] }), NOW))).toEqual([CHECK_FIRST_ID]);
+    expect(ids(recommend(quiet({ sessions: [session(daysAgo(30))], daysOff: [off(1, 'sick')] }), NOW))).not.toContain('consistency:return');
+  });
+
+  it('ignores old marks, future marks and other reasons', () => {
+    const plain = ids(recommend(busy(), NOW));
+    for (const mark of [off(COACH_THRESHOLDS.unwellDays + 1, 'hurt'), off(-1, 'sick'), off(0, 'rest'), off(1, 'busy'), off(2, 'skipped')]) {
+      expect(ids(recommend({ ...busy(), daysOff: [mark] }, NOW))).toEqual(plain);
+    }
   });
 });
 
@@ -730,6 +766,16 @@ describe('every recommendation', () => {
     }
   });
 
+  it('gives its reason in one short plain sentence, with no scheduler jargon', () => {
+    const all = [...recs, ...recommend(quiet({ sessions: [], progress: [] }), NOW), ...recommend(quiet({ sessions: [session(daysAgo(15))] }), NOW), ...recommend(quiet({ daysOff: [{ id: isoDate(NOW), reason: 'hurt', updatedAt: daysAgo(0) }] }), NOW)];
+    for (const r of all) {
+      expect(r.why.match(/[.!?](\s|$)/g), `${r.id}: ${r.why}`).toHaveLength(1);
+      expect(r.why.length, `${r.id}: ${r.why}`).toBeLessThanOrEqual(170);
+      expect(r.why, r.id).not.toMatch(/SM-2|spaced|encyclopedia/i);
+    }
+    for (const rule of RULES) expect(rule.description, rule.id).not.toMatch(/SM-2/);
+  });
+
   it('is sorted by priority with unique ids, and is deterministic', () => {
     expect(new Set(ids(recs)).size).toBe(recs.length);
     for (let i = 1; i < recs.length; i++) expect(recs[i - 1].priority).toBeGreaterThanOrEqual(recs[i].priority);
@@ -758,53 +804,5 @@ describe('every recommendation', () => {
       for (const text of [r.title, r.why, r.evidence, r.action?.label ?? '']) expect(text, r.id).not.toMatch(banned);
     }
     for (const rule of RULES) expect(rule.description, rule.id).not.toMatch(banned);
-  });
-});
-
-describe('buildCoachContext and goals', () => {
-  it('does not let a goal show through the order of the recommendations', () => {
-    const withGoal = busy();
-    withGoal.profile = { ...withGoal.profile, goals: ['Escapes and defence', 'Competition'] };
-    expect(buildCoachContext(withGoal, NOW)).toEqual(buildCoachContext(busy(), NOW));
-  });
-});
-
-describe('buildCoachContext (optional external-AI seam; nothing calls it by default)', () => {
-  const input = busy();
-  input.tournaments = [tournament(10, { name: 'Winter Open', location: 'Secretville', division: 'Master 2 Blue', notes: 'cut weight' })];
-  const context = buildCoachContext(input, NOW);
-  const json = JSON.stringify(context);
-
-  it('contains only aggregates, technique ids and rule ids', () => {
-    expect(context.schema).toBe(1);
-    expect(context.generatedOn).toBe('2026-12-17');
-    expect(context.rank).toEqual({ system: 'adult', belt: 'blue', stripes: 1 });
-    expect(context.volume).toMatchObject({ sessionsTotal: 12, sessionsLast30Days: 12, sessionsThisWeek: 4, daysSinceLastSession: 0 });
-    expect(context.attire).toEqual({ gi: 0, nogi: 12, n: 12 });
-    expect(context.review).toEqual({ due: 2, retention30Days: 0, retentionN: 1 });
-    expect(context.topCaughtBy).toEqual([{ techniqueId: 'triangle', count: 12 }, { techniqueId: 'kimura', count: 6 }]);
-    expect(context.topHit).toEqual([{ techniqueId: 'armbar', count: 6 }]);
-    expect(context.nextTournament).toEqual({ inDays: 10, rulesetId: 'ibjjf', attire: 'gi' });
-    expect(context.recommendations.length).toBe(recommend(input, NOW).length);
-    expect(Object.values(context.proficiency).reduce((a, b) => a + b, 0)).toBe(TECHNIQUES.length);
-  });
-
-  it('leaves out the name, academy, goals, notes, tags and tournament details', () => {
-    for (const secret of ['Zebedee', 'Quux', 'Hidden Valley', 'masters worlds', 'secret note', 'shoulder', 'private-tag', 'Winter Open', 'Secretville', 'Master 2', 'cut weight', 'tour-1']) {
-      expect(json, secret).not.toContain(secret);
-    }
-    // no free text at all: every string value is a short identifier, a date or an enum
-    const strings: string[] = [];
-    JSON.parse(json, (_k, v) => {
-      if (typeof v === 'string') strings.push(v);
-      return v;
-    });
-    for (const s of strings) expect(s, s).toMatch(/^[a-z0-9-]{1,40}$/i);
-  });
-
-  it('drops technique ids that are not in the encyclopedia', () => {
-    const odd = busy();
-    odd.sessions = [...odd.sessions, session(daysAgo(1), { techniques: [st('my private note typed as an id', 'got-caught', 50)] })];
-    expect(JSON.stringify(buildCoachContext(odd, NOW))).not.toContain('private note');
   });
 });

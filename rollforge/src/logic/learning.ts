@@ -143,7 +143,7 @@ export function mistakeComparison(technique: Technique): { mistakes: string[]; i
   const demoId = demoForTechnique(technique.id)?.id;
   return {
     mistakes: technique.commonMistakes, instead: technique.keyDetails, ...(demoId ? { demoId } : {}),
-    note: demoId ? 'The mistake is not animated. The demonstration shows only the movement as written.' : 'No 3D animation yet, so the mistake is not animated either.',
+    note: demoId ? 'The 3D demonstration shows the movement as written, not the mistakes.' : '',
   };
 }
 

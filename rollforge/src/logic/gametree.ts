@@ -194,8 +194,6 @@ export function collapsedAbove(id: string, collapsed: Iterable<string>, ix: Grap
 // ------------------------------------------------------------------------------------------------
 // Boxes
 
-export const nodeBox = (p: Point, size: Size = { w: NODE_W, h: NODE_H }): Box => ({ x0: p.x - size.w / 2, y0: p.y - size.h / 2, x1: p.x + size.w / 2, y1: p.y + size.h / 2 });
-export const boxesOverlap = (a: Box, b: Box, margin = 0): boolean => a.x0 < b.x1 + margin && b.x0 < a.x1 + margin && a.y0 < b.y1 + margin && b.y0 < a.y1 + margin;
 
 /** Pairs of nodes whose boxes overlap (ids). Used by the tests and by the "tidy on expand" check. */
 export function findOverlaps(nodes: Pick<GameNode, 'id' | 'x' | 'y'>[], size: Size = { w: NODE_W, h: NODE_H }, margin = 0): [string, string][] {

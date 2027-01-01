@@ -7,7 +7,7 @@ import { coachInputOf } from './useCoach';
 
 const NOW = new Date(2026, 11, 27, 18, 0, 0);
 const profile: Profile = { ...defaultProfile(), rank: { system: 'adult', belt: 'blue', stripes: 2 }, onboarded: true };
-const empty = { sessions: [], progress: [], reviews: [], marks: [], tournaments: [] };
+const empty = { sessions: [], progress: [], reviews: [], marks: [], tournaments: [], daysOff: [] };
 const mark = (key: string): CurriculumMark => {
   const cut = key.lastIndexOf(':');
   return { id: key, stageId: key.slice(0, cut), itemId: key.slice(cut + 1), done: true, updatedAt: '2026-01-01T00:00:00' };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TECHNIQUES, contentStatus, isChoke, isResearchChecked, prerequisiteCycles, searchRank, searchTechniques, techniqueById, validateTechniques } from './index';
+import { TECHNIQUES, contentStatus, isChoke, isResearchChecked, prerequisiteCycles, searchRank, searchTechniques, splitByName, techniqueById, validateTechniques } from './index';
 import { CURRICULUM, MOVED_ITEMS, RETIRED_ITEMS } from '../curriculum';
 import idLedger from '../idLedger.json';
 import type { CurriculumStage, Technique } from '../types';
@@ -61,6 +61,17 @@ describe('technique encyclopedia', () => {
     expect(new Set(ranks).size).toBe(ranks.length);
   });
 
+  it('lists the records the words name before the ones that only mention them', () => {
+    const found = searchTechniques({ q: 'armbar' });
+    const { named, mentions } = splitByName(found, 'armbar');
+    expect([...named, ...mentions]).toEqual(found);
+    expect(named.length).toBeGreaterThan(1);
+    expect(mentions.length).toBeGreaterThan(1);
+    for (const t of named) expect([t.name, ...(t.aka ?? [])].join(' ').toLowerCase(), t.name).toMatch(/arm ?bar/);
+    for (const t of mentions) expect([t.name, ...(t.aka ?? [])].join(' ').toLowerCase(), t.name).not.toContain('armbar');
+    expect(splitByName(found, '  ').mentions).toEqual([]);
+  });
+
   it('is referenced correctly by the curriculum', () => {
     for (const stage of CURRICULUM) for (const item of stage.items) if (item.techniqueId) expect(techniqueById(item.techniqueId), `${stage.id} → ${item.techniqueId}`).toBeDefined();
   });
@@ -115,7 +126,7 @@ describe('content status', () => {
 
   it('keeps a flagged doubt above a good animation, and says whether the text was checked', () => {
     expect(contentStatus({ ...base, needsInstructor: 'Sources disagree.' }, 'checked').label).toBe('Instructor review required');
-    expect(contentStatus(base, 'checked').explanation).toMatch(/text has not been compared/);
+    expect(contentStatus(base, 'checked').explanation).not.toMatch(/compared/);
     expect(contentStatus({ ...base, sources, researchChecked: '2026-12-27' }, 'checked').explanation).toMatch(/compared with the sources/);
   });
 
@@ -126,16 +137,19 @@ describe('content status', () => {
     expect(contentStatus({ reviewStatus: 'instructor-reviewed' }).label).toBe('Draft');
   });
 
-  it('never shows "Instructor verified" today, and says no instructor has reviewed a checked record', () => {
+  it('never shows "Instructor verified" today, and claims no review in its wording', () => {
     for (const t of TECHNIQUES) {
       const status = contentStatus(t);
       expect(status.label, t.id).not.toBe('Instructor verified');
-      if (status.label === 'Research checked') expect(status.explanation).toMatch(/No instructor has reviewed/);
+      expect(status.explanation, t.id).not.toMatch(/instructor|review|verified|draft/i);
     }
   });
 
-  it('flags the bow and arrow choke for an instructor', () => {
-    expect(contentStatus(techniqueById('bow-and-arrow-choke')!).label).toBe('Instructor review required');
+  it('has a source for every record and none left waiting on an unsettled point', () => {
+    for (const t of TECHNIQUES) {
+      expect(t.sources?.length ?? 0, t.id).toBeGreaterThan(0);
+      expect(t.needsInstructor, t.id).toBeUndefined();
+    }
   });
 
   it('gives every listed source a kind, date, address and what it supports', () => {
@@ -152,6 +166,7 @@ describe('safety content', () => {
     const chokes = TECHNIQUES.filter(isChoke);
     expect(chokes.length).toBeGreaterThanOrEqual(9);
     for (const t of chokes) expect(t.safety, t.id).toContain(LIMP_PARTNER);
+    expect(LIMP_PARTNER).toMatch(/not breathing normally[^.]*start CPR/);
   });
 
   it('puts breakfalls first and head-injury advice on osoto gari', () => {

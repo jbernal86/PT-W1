@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { db, useLive } from '../data/db';
-import type { CurriculumMark, Profile, ReviewLog, Session, TechniqueProgress, Tournament } from '../data/types';
+import type { CurriculumMark, DayOff, Profile, ReviewLog, Session, TechniqueProgress, Tournament } from '../data/types';
 import { TECHNIQUES } from '../data/techniques';
 import { CURRICULUM, withMovedMarks } from '../data/curriculum';
 import { recommend, type CoachInput, type Recommendation } from '../logic/coach';
@@ -18,13 +18,14 @@ export interface StoredTraining {
   reviews?: ReviewLog[];
   marks?: CurriculumMark[];
   tournaments?: Tournament[];
+  daysOff?: DayOff[];
 }
 
 /** What the coach reads, or null until every part of it has been read. Study items that moved to another stage keep their tick. */
 export function coachInputOf(profile: Profile | null | undefined, d: StoredTraining): CoachInput | null {
-  const { sessions, progress, reviews, marks, tournaments } = d;
-  if (!profile || !sessions || !progress || !reviews || !marks || !tournaments) return null;
-  return { profile, sessions, progress, reviews, techniques: TECHNIQUES, curriculum: CURRICULUM, marks: withMovedMarks(marks), tournaments };
+  const { sessions, progress, reviews, marks, tournaments, daysOff } = d;
+  if (!profile || !sessions || !progress || !reviews || !marks || !tournaments || !daysOff) return null;
+  return { profile, sessions, progress, reviews, techniques: TECHNIQUES, curriculum: CURRICULUM, marks: withMovedMarks(marks), tournaments, daysOff };
 }
 
 export function useCoachInput(profile: Profile | null | undefined): CoachInput | null {
@@ -33,7 +34,8 @@ export function useCoachInput(profile: Profile | null | undefined): CoachInput |
   const reviews = useStoredReviews();
   const marks = useLive(() => db.curriculumMarks.toArray(), []);
   const tournaments = useLive(() => db.tournaments.toArray(), []);
-  return useMemo(() => coachInputOf(profile, { sessions, progress, reviews, marks, tournaments }), [profile, sessions, progress, reviews, marks, tournaments]);
+  const daysOff = useLive(() => db.daysOff.toArray(), []);
+  return useMemo(() => coachInputOf(profile, { sessions, progress, reviews, marks, tournaments, daysOff }), [profile, sessions, progress, reviews, marks, tournaments, daysOff]);
 }
 
 /** The coach's input with your notes and questions: what the before and after class screens read. */

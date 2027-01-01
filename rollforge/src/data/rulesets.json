@@ -48,7 +48,7 @@
           "action": "Back control",
           "id": "back-control",
           "points": 4,
-          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2). Both heels must be between the thighs with the legs not crossed. A body triangle, crossed feet or a trapped arm earns an advantage at most (art. 4.5, 5.6.5)."
+          "note": "Position must be stabilized for 3 seconds (Rules Book art. 3.1, 2.5.2). Both heels between the thighs, legs not crossed. One arm may be trapped by your leg if the leg does not pass above the shoulder line. Crossed legs, a body triangle, only one heel inside, or both arms trapped earns an advantage at most (art. 4.5, 5.6.5)."
         },
         {
           "action": "Submission defense exits the match area",
@@ -594,7 +594,7 @@
           "note": "Art. 6.2.3 J. Severe foul."
         }
       ],
-      "notes": "Read from the official PDF (cover: VERSION 7.0, NOV 2026). IBJJF states the changes take effect on 2027-01-01 (https://ibjjf.com/rule-changes-2027), so v6.1 applied on the access date. Adult weight limits are not in the Rules Book; they are the division labels on official IBJJF event pages: gi lb https://ibjjf.com/events/3452/athletes-list-by-divisions, gi kg https://ibjjf.com/events/2926/results, no-gi lb https://ibjjf.com/events/3033/results, no-gi kg https://ibjjf.com/events/3313/results. Athletes weigh in once wearing the match uniform (art. 8.3.1, 8.3.3), so gi limits include the gi. A class without a weight has no upper limit. The illegal-technique table was read visually from the page-29 graphic."
+      "notes": "Read from the official PDF (cover: VERSION 7.0, NOV 2026). In force since 1 January 2027 (https://ibjjf.com/rule-changes-2027). Adult weight limits are not in the Rules Book; they are the division labels on official IBJJF event pages: gi lb https://ibjjf.com/events/3452/athletes-list-by-divisions, gi kg https://ibjjf.com/events/2926/results, no-gi lb https://ibjjf.com/events/3033/results, no-gi kg https://ibjjf.com/events/3313/results. Athletes weigh in once wearing the match uniform (art. 8.3.1, 8.3.3), so gi limits include the gi. A class without a weight has no upper limit. New in v7.0: after a double guard pull with no top position or score in 20 seconds, both are penalized and restart standing, even with a submission in progress (art. 6.2.1 C); holding the lapel or belt in 50/50, or with your own leg wrapped, gives 20 seconds to progress (art. 6.2.1 F, G); the IBJJF may also impose a disciplinary disqualification (art. 6.1.7, 6.1.8)."
     },
     {
       "id": "adcc",
@@ -1647,62 +1647,62 @@
     {
       "id": "sjjif",
       "name": "Sport Jiu-Jitsu International Federation (SJJIF)",
-      "sourceUrl": "https://files.sjjif.com/public/assets/2018%20SJJIF%20Rulebook.pdf",
-      "edition": "Rules and Regulations 'last updated on November 1st, 2017' (file name: 2018 SJJIF Rulebook); currency unconfirmed",
-      "verified": false,
+      "sourceUrl": "https://files.sjjif.com/public/assets/2026%20SJJIF%20Rulebook_June%20Version.pdf",
+      "edition": "2026 SJJIF Rulebook, June version (linked from sjjif.com/rule-book)",
+      "verified": true,
       "scoring": [
         {
           "action": "Takedown",
           "id": "takedown",
           "points": 2,
-          "note": ""
+          "note": "Points are given at once (art. 42.6)."
         },
         {
           "action": "Sweep",
           "id": "sweep",
           "points": 2,
-          "note": ""
+          "note": "From a guard to a top position held for 3 seconds (art. 42.8)."
         },
         {
           "action": "Knee on belly",
           "id": "knee-on-belly",
           "points": 2,
-          "note": ""
+          "note": "Held for 3 seconds (art. 42.7)."
         },
         {
           "action": "Guard pass",
           "id": "guard-pass",
           "points": 3,
-          "note": ""
+          "note": "Control past the guard for 3 seconds (art. 42.9)."
         },
         {
           "action": "Mount",
           "id": "mount",
           "points": 4,
-          "note": ""
+          "note": "Held for 3 seconds, with no feet or knees on their leg (art. 42.10)."
         },
         {
           "action": "Back mount / back control",
           "id": "back-control",
           "points": 4,
-          "note": ""
+          "note": "Held for 3 seconds: knees around the waist and ankles on the inner thighs, or chest to back with the legs hooking one thigh and one arm (art. 42.11)."
         },
         {
           "action": "Unintentional out of bounds during a submission",
           "id": "submission-out-of-bounds",
           "points": 2,
-          "note": ""
+          "note": "For the athlete who was applying the submission (art. 43.7)."
         },
         {
           "action": "Penalty point",
           "id": "penalty",
           "points": -1,
-          "note": "Fouls and stalling combine; third penalty point = disqualification."
+          "note": "Fouls and stalling are counted together; the third penalty point disqualifies (art. 43.6)."
         }
       ],
       "advantages": false,
       "penalties": {
-        "description": "Negative points (-1) for fouls and stalling, combined; disqualification on the third penalty point. Brown and black belts receive a negative point on the first offense; other belts receive a verbal warning first. No advantages and no referee decisions: a tie goes to 'sudden death' overtime of unregulated length, where the first score or submission wins and a negative point loses (art. 42.4, 46.2)."
+        "description": "Negative points (-1) for minor fouls and stalling, counted together; disqualification on the third penalty point (art. 43). Brown and black belts receive a negative point on their first minor foul; stalling, and minor fouls by other belts, start with a verbal warning. No advantages and no referee decisions: a tie goes to 'sudden death' overtime of unregulated length, where the first score or submission wins and a negative point loses (art. 42.4, 46.2)."
       },
       "matchDurations": [
         {
@@ -1797,8 +1797,140 @@
         }
       ],
       "weightClasses": [],
-      "illegal": [],
-      "notes": "Numbers were read from the rulebook on SJJIF's file server, which states it was last updated 2017-11-01. The current rule-book page (sjjif.com/rule-book) could not be opened (HTTP 403), so the current edition could not be confirmed and this is marked unverified. Illegal techniques and weight classes not extracted (an empty list means not collected)."
+      "illegal": [
+        {
+          "technique": "Spinal lock, cervical lock or neck crank",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Suplex that drives the head or neck into the ground",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Slamming from the guard",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Slamming to escape a submission",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Bending fingers backwards",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Bent knee lock",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Lateral leg lock",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Reaping the knee",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Straight foot lock turning inward, forcing the knee",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Outward toe hold, putting outward pressure on the knee",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Heel hook",
+          "appliesTo": "All ages and belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Bicep lock or slicer",
+          "appliesTo": "All kids, and juvenile and adult white, blue and purple belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Calf lock or slicer",
+          "appliesTo": "All kids, and juvenile and adult white, blue and purple belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Knee bar",
+          "appliesTo": "All kids, and juvenile and adult white, blue and purple belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Toe hold",
+          "appliesTo": "All kids, and juvenile and adult white, blue and purple belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Sock lock",
+          "appliesTo": "All kids, and juvenile and adult white, blue and purple belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Scissor takedown",
+          "appliesTo": "All kids, and juvenile and adult white, blue and purple belts",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Straight ankle lock",
+          "appliesTo": "Kid 1 to Kid 6",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Front guillotine",
+          "appliesTo": "Kid 1 to Kid 6",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Wrist lock",
+          "appliesTo": "Kid 1 to Kid 6",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Frontal ezekiel choke",
+          "appliesTo": "Kid 1 to Kid 6",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Squeezing the body or head with the legs (do-jime)",
+          "appliesTo": "Kid 1 to Kid 6",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Pulling on the head in a triangle",
+          "appliesTo": "Kid 1 to Kid 4",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Omoplata",
+          "appliesTo": "Kid 1 to Kid 4",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Baratoplata and tarikoplata",
+          "appliesTo": "Kid 1 to Kid 4",
+          "note": "Rules Book art. 44.1."
+        },
+        {
+          "technique": "Any submission, lock or stretch from the waist down",
+          "appliesTo": "Kid 4 to Kid 6",
+          "note": "Rules Book art. 44.2."
+        }
+      ],
+      "notes": "Points, penalties, match lengths and the illegal-technique table were read from the rule book linked on sjjif.com/rule-book. The list covers art. 44 only; serious fouls in art. 45 also disqualify. Submission-only, team and invitational events have their own extra rules. Weight classes are not collected here.",
+      "accessedOn": "2027-01-01"
     },
     {
       "id": "sub-only-ebi",

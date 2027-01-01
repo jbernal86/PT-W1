@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDraftState } from '../app/useDraft';
 import { IS_ARTIFACT } from '../app/env';
-import { StaleWriteError, db, downloadJson, exportBackup, getProfile, kvGet, kvSet, localDate, restoredFrom, safetyCopy, saveProfile, undoRestore, useLive, useProfile, wipeAll } from '../data/db';
+import { StaleWriteError, db, downloadJson, exportBackup, getProfile, kvGet, kvSet, localDate, restoredFrom, safetyCopies, saveProfile, undoRestore, useLive, useProfile, wipeAll } from '../data/db';
 import type { Profile } from '../data/types';
 import { TECHNIQUES, validateTechniques } from '../data/techniques';
 import { dateProblem } from '../logic/dates';
@@ -229,10 +229,10 @@ function DataPage() {
   const [err, setErr] = useState<string | null>(null);
   const [wipe, setWipe] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [copy, setCopy] = useState<Awaited<ReturnType<typeof safetyCopy>>>(null);
-  const [undo, setUndo] = useState(false);
+  const [copies, setCopies] = useState<Awaited<ReturnType<typeof safetyCopies>>>([]);
+  const [undo, setUndo] = useState<Awaited<ReturnType<typeof safetyCopies>>[number] | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
-  const readCopy = () => { safetyCopy().then(setCopy, () => setCopy(null)); };
+  const readCopy = () => { safetyCopies().then(setCopies, () => setCopies([])); };
   useEffect(readCopy, []);
   useEffect(() => { (async () => setPersisted(navigator.storage?.persisted ? await navigator.storage.persisted() : null))().catch(() => setPersisted(null)); }, []);
 
@@ -292,12 +292,12 @@ function DataPage() {
         <span className="label">Restore</span>
         <p className="small muted">Load a backup file made on this or another device. You see what the file holds next to what is here now, before anything changes.</p>
         <RestoreBackup onRestored={readCopy} />
-        {copy && (
-          <div className="note" data-testid="safety-copy" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <div className="grow" style={{ minWidth: 200 }}><b>Safety copy from {fmtInstant(copy.at)}.</b> Your data as it was before the last {copy.reason === 'undo' ? 'undo' : 'restore'}: {copy.sessions} session{copy.sessions === 1 ? '' : 's'}.</div>
-            <button className="btn sm" onClick={() => setUndo(true)}>{copy.reason === 'undo' ? 'Go back to it' : 'Undo the restore'}</button>
+        {copies.map((copy, i) => (
+          <div key={copy.at} className="note" data-testid={i === 0 ? 'safety-copy' : 'safety-copy-older'} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="grow" style={{ minWidth: 200 }}><b>Safety copy from {fmtInstant(copy.at)}.</b> Your data as it was before {i === 0 ? 'the last' : 'an earlier'} {copy.reason === 'undo' ? 'undo' : 'restore'}: {copy.sessions} session{copy.sessions === 1 ? '' : 's'}.</div>
+            <button className="btn sm" onClick={() => setUndo(copy)}>{copy.reason === 'undo' || i > 0 ? 'Go back to it' : 'Undo the restore'}</button>
           </div>
-        )}
+        ))}
       </section>
 
       <section className="stack tight" aria-label="Erase">
@@ -306,10 +306,10 @@ function DataPage() {
         <button className="btn danger block" onClick={() => setWipe(true)}><ITrash size={18} />Erase everything on this device</button>
       </section>
 
-      {undo && copy && (
-        <Confirm title="Go back to the safety copy?" confirm="Go back" onClose={() => setUndo(false)}
-          body={`Everything here is replaced with your data as it was at ${fmtInstant(copy.at)}. What is here now becomes the new safety copy, so you can switch back.`}
-          onConfirm={() => { void save(undoRestore, 'Your earlier data is back').then(readCopy); }} />
+      {undo && (
+        <Confirm title="Go back to the safety copy?" confirm="Go back" onClose={() => setUndo(null)}
+          body={`Everything here is replaced with your data as it was at ${fmtInstant(undo.at)}. What is here now becomes the new safety copy, so you can switch back.`}
+          onConfirm={() => { const at = undo.at; void save(() => undoRestore(at), 'Your earlier data is back').then(readCopy); }} />
       )}
 
       {wipe && (

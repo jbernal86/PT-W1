@@ -19,7 +19,7 @@ export const LIBRARY_COUNTS = { techniques: 96, in3D: 8 };
 export function libraryLine(total: number, in3D: number): string {
   if (in3D <= 0) return `Study ${total} written techniques`;
   if (in3D >= total) return `Rotate all ${total} techniques in 3D`;
-  return `Study ${total} written techniques, ${in3D} of them in rotating 3D so far`;
+  return `Study ${total} written techniques, ${in3D} of them in rotating 3D`;
 }
 
 /**

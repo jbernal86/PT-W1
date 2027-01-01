@@ -45,9 +45,11 @@ Two details worth knowing, neither of which changes a requirement:
 - Ruleset ids: `ibjjf`, `adcc`, `grappling-industries`, `agf`, `jjwl`, `naga-nogi`, `naga-gi`, `sjjif`,
   `sub-only-ebi`. NAGA is split in two because it uses advantages in the gi and not in no-gi.
 - `verified: true` means the numbers were read from the organisation's own current document.
-- `verified: false` is used for `naga-nogi`, `naga-gi` and `sjjif` (numbers read from the organisation's
-  own PDF, but it could not be confirmed that the PDF is the current edition) and for `sub-only-ebi` (no
-  official rulebook found).
+- `verified: false` is used for `naga-nogi` and `naga-gi` (numbers read from the organisation's own PDF,
+  but it could not be confirmed that the PDF is the current edition) and for `sub-only-ebi` (no official
+  rulebook found). The app lists only verified rulesets; the rest stay in the file so saved records open.
+- Tried again on 2027-01-01: NAGA's home and rules pages still answered 403, and ebiofficial.com redirected
+  to a third-party shop blog. SJJIF's rule-book page opened and was used (D.5).
 - `null` in a weight limit means "no upper limit". `null` in `minutes` or `minTimeMonths` means "not
   confirmed or not defined"; the `note` or `division` text says which.
 - An empty `weightClasses` or `illegal` array means "not collected", not "none".
@@ -196,8 +198,9 @@ Manual) `[S1]`, linked from `[S2]`. Effective 2027-01-01 `[S3][S4]`.
 | Back control | 4 |
 
 - Points require the position to be stabilised for 3 seconds `[S1 art. 3.1]`.
-- Back control needs both heels between the opponent's thighs with the legs not crossed `[S1 art. 4.5]`. A body
-  triangle (figure-four), crossed feet or trapped arms earn an advantage at most `[S1 art. 5.6.5]`. ADCC differs: see C.2.
+- Back control needs both heels between the opponent's thighs with the legs not crossed `[S1 art. 4.5]`. One arm
+  may be trapped by your leg if the leg does not pass above the shoulder line. Crossed legs, a body triangle, only
+  one heel inside, or both arms trapped earns an advantage at most `[S1 art. 4.5, 5.6.5]`. ADCC differs: see C.2.
 - Points are cumulative across a sequence, for example guard pass then mount = 7 `[S1 art. 3.4]`.
 - No points for giving up a position and retaking it `[S1 art. 3.2]`.
 - 2 points to the attacker when a submission defence takes the match out of bounds `[S1 art. 3.1.1]`, and
@@ -557,18 +560,18 @@ NAGA rules web pages refused automated access, so whether a newer edition exists
 - No-gi heel hooks: illegal for novice and beginner adults; legal for intermediate and expert adults.
   Slams illegal.
 
-### D.5 SJJIF — [OFFICIAL document, old edition] `[S24]`
+### D.5 SJJIF — [OFFICIAL document, current] `[S24]`
 
-Read from the rulebook on SJJIF's file server, which states it "was last updated on November 1st, 2017".
-The current SJJIF rule-book page refused automated access, so currency is **UNVERIFIED**.
+Read on 2027-01-01 from the "2026 SJJIF Rulebook, June version" linked on sjjif.com/rule-book.
 
-- Durations: Kids 2–4 min by age band; Juvenile 5 min; Adult white 5, blue 6, purple 7, brown 8, black 8;
-  Master 30 white/blue 5, purple/brown/black 6; Master 36+ 5 min.
-- Points: takedown 2, sweep 2, knee on belly 2, guard pass 3, mount 4, back mount/back control 4;
-  penalties −1.
+- Durations (art. 33.2): Kids 1–2 2 min, Kids 3 3 min, Kids 4–6 4 min; Juvenile 5 min; Adult white 5, blue 6,
+  purple 7, brown 8, black 8; Master 30 white/blue 5, purple/brown/black 6; Master 36+ 5 min.
+- Points (art. 42.5, 43.7): takedown 2, sweep 2, knee on belly 2, guard pass 3, mount 4, back mount/back
+  control 4, unintentional out of bounds during a submission 2; penalty −1.
 - **No advantages.** Ties go to "sudden death" overtime of unregulated length: the first athlete to score
   or submit wins, and a negative point ends it for the opponent (art. 42.4, 46.2).
-- A third penalty point disqualifies.
+- Fouls and stalling are counted together; a third penalty point disqualifies (art. 43).
+- Illegal techniques by age and level: the art. 44 table, copied into `rulesets.json`.
 
 ### D.6 Submission-only with EBI overtime — **UNVERIFIED (no official rulebook found)**
 
@@ -829,7 +832,7 @@ default to frequent small milestones, and never display adult time-in-grade mini
 | 1 | ADCC World Championship weight classes (men −66/−77/−88/−99/+99 kg; women −55/−65/+65 kg) | Only a 2024 FloGrappling article `[S17]`; official PDF lists Opens classes only; `adcombat.com` returned 403 | Secondary source only |
 | 2 | EBI overtime: regulation length, number of rounds, per-round time limit | No official rulebook exists that could be found; secondary sources conflict | UNVERIFIED |
 | 3 | NAGA rulebook currency | PDF is on NAGA's site but dated 2023/2024; NAGA rules and "updates for 2025" pages returned 403 | Numbers verified in that PDF; edition currency unverified |
-| 4 | SJJIF rulebook currency | Only the edition "last updated on November 1st, 2017" was reachable; `sjjif.com/rule-book` returned 403 | Numbers verified in that PDF; edition currency unverified |
+| 4 | SJJIF weight classes | Art. 34 was not transcribed | Points, penalties, match lengths and art. 44 verified in the current edition (2027-01-01) |
 | 5 | Grappling Industries technique chart column headings | Columns 2–4 are headed by belt-colour icons, not text | Rows verified; column-to-belt mapping is an icon reading |
 | 6 | IBJJF black belt minimum age of 19 for non-champions | v3.4 prints "18 years old or older*" with a champion-only footnote; 19 is the reading of that footnote, not a printed number | Inferred from official text |
 | 7 | Gracie Barra GB1 length of 16 weeks | Stated on a GB school page `[S30]`, not on the central GB1 program page `[S28]` | School-level source |
@@ -873,7 +876,7 @@ All accessed 2026-12-27.
 | S21 | JJWL Rules and Regulations (PDF, "2023 Rules - Revised 02/01/24") | https://jjworldleague.com/rulebook.pdf |
 | S22 | Gracie University FAQ | https://www.gracieuniversity.com/Pages/Public/FAQ |
 | S23 | NAGA rules (PDF, © 2023, modified 2024-07) | https://www.nagafighter.com/wp-content/uploads/naga-rules.pdf |
-| S24 | SJJIF Rules and Regulations (PDF, updated 2017-11-01) | https://files.sjjif.com/public/assets/2018%20SJJIF%20Rulebook.pdf |
+| S24 | SJJIF Rulebook, June 2026 version (PDF, linked from sjjif.com/rule-book; read 2027-01-01) | https://files.sjjif.com/public/assets/2026%20SJJIF%20Rulebook_June%20Version.pdf |
 | S25 | Digitsu EBI ruleset page — secondary | https://digitsu.com/rulesets/ebi |
 | S26 | Sherdog: Eddie Bravo Invitational 3 (2015-02-18) — secondary | https://www.sherdog.com/news/news/Eddie-Bravo-Invitational-3-Takes-Place-March-22-in-LA-Features-170Pound-Tournament-81999 |
 | S27 | Alliance: Nossa Metodologia (Portuguese) | https://www.allianceofficial.com/nossa-metodologia/ |

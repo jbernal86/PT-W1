@@ -162,7 +162,6 @@ export const openDatabase = () => openStorage(async () => {
 export const useProfile = () => useLive(() => db.profile.get('me').then((p) => p ?? null), []);
 export const useSessions = () => useLive(() => db.sessions.orderBy('date').reverse().toArray(), [], [] as Session[]);
 export const useProgress = () => useLive(() => db.progress.toArray(), [], [] as TechniqueProgress[]);
-export const useReviews = () => useLive(() => db.reviews.toArray(), [], [] as ReviewLog[]);
 export const useDaysOff = () => useLive(() => db.daysOff.toArray(), [], [] as DayOff[]);
 
 export function progressMap(list: TechniqueProgress[]): Map<string, TechniqueProgress> {
@@ -173,7 +172,7 @@ export function progressMap(list: TechniqueProgress[]): Map<string, TechniquePro
 // Backup / restore: see backup.ts
 
 export {
-  dropSafetyCopy, exportBackup, exportReadable, importBackup, readBackupFile, readBackupText, restoreBackup, restoredFrom, safetyCopy, tableCount, TABLE_LABEL,
+  dropSafetyCopy, exportBackup, exportReadable, importBackup, readBackupFile, readBackupText, restoreBackup, restoredFrom, safetyCopies, safetyCopy, SAFETY_COPIES_KEPT, tableCount, TABLE_LABEL,
   undoRestore, validateBackup, wipeAll, type BackupCheck, type CheckedBackup, type ImportReport, type SafetyCopy,
 } from './backup';
 export { isStorageError, saveErrorText, StaleWriteError } from './storage';

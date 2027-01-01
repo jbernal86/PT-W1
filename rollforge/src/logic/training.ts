@@ -5,7 +5,7 @@ import { POSITION_LABEL, type PositionId, type Proficiency, type Session, type S
 import { problemById, type ProblemId } from '../data/problems';
 import { demoForTechnique } from '../demos';
 import { isMatSession, LOW_DATA_MIN_SESSIONS, outcomeByTechnique, positionStruggles, sessionsInLastDays, sortedSessions } from './analytics';
-import { confidenceFromN, dueForReview, recommend, type CoachInput, type Confidence } from './coach';
+import { CHECK_FIRST_ID, confidenceFromN, dueForReview, recommend, type CoachInput, type Confidence, type Recommendation } from './coach';
 import { dayDiff, dayLabel, parseDate, startOfWeek } from './dates';
 import { problemEvidence, problemPlan, problemsInSession, rankProblems, type ProblemEvidence } from './problems';
 import { instructorQuestions, resurface, type Resurfaced } from './studyNotes';
@@ -59,23 +59,42 @@ function tools(input: TrainingInput) {
 
 const matSessions = (sessions: Session[], now: Date) => sortedSessions(sessionsInLastDays(sessions, now, ANALYSIS_DAYS)).filter(isMatSession);
 
-/** One thing to work on today, and up to two more in case that one does not fit the class. */
+/** Coach cards that are jobs in the app (plan, set up, read rules, count sessions), not something to do on the mat. */
+const APP_CHORES = new Set(['getting-started:first-session', 'getting-started:rate-known', 'balance:attire', 'consistency:weekly-target']);
+const onTheMat = (r: Recommendation) => r.ruleId !== 'competition' && !APP_CHORES.has(r.id);
+
+/** Where the drill of last resort comes from, in this order. */
+const FUNDAMENTALS: Technique['category'][] = ['movement', 'escape', 'position'];
+
+/**
+ * One thing to work on today, and up to two more in case that one does not fit the class. Always something to do on the
+ * mat (a technique, a drill or a review). What you wrote down comes before anything worked out from counts.
+ */
 export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; also: Focus[] } {
-  const { refs } = tools(input);
+  const { refs, gate } = tools(input);
   const recent = matSessions(input.sessions, now);
   const lately = recent.slice(-FOCUS_WINDOW);
   const found: Focus[] = [];
+  const recs = recommend(input, now);
+  const fromCoach = (r: Recommendation): Focus => ({
+    source: 'coach', title: r.title, why: r.why, evidence: r.evidence, n: r.n, confidence: r.confidence,
+    techniques: refs(r.techniqueIds ?? []),
+    ...(r.action && r.action.route !== '/train/log' ? { route: r.action.route, routeLabel: r.action.label } : {}),
+  });
+
+  // hurt or sick: getting it checked comes before anything to train, and only recall is offered beside it
+  const check = recs.find((r) => r.id === CHECK_FIRST_ID);
+  if (check) return { focus: fromCoach(check), also: recs.filter((r) => r.id === 'review-due').map(fromCoach) };
 
   const last = recent.at(-1);
-  if (last && (last.next?.trim() || last.nextTechniqueIds?.length) && dayDiff(parseDate(last.date), now) <= STATED_DAYS) {
+  const fresh = !!last && dayDiff(parseDate(last.date), now) <= STATED_DAYS;
+  const own = (title: string, why: string, techniques: TechniqueRef[]): Focus => ({
+    source: 'stated', title, why, evidence: `From your own entry, ${dayLabel(parseDate(last!.date), now)}.`, n: 1, confidence: 'high', techniques,
+  });
+  if (last && fresh && (last.next?.trim() || last.nextTechniqueIds?.length)) {
     const techniques = refs(last.nextTechniqueIds ?? []);
     const words = last.next?.trim() || techniques.map((t) => t.name).join(', ');
-    if (words) {
-      found.push({
-        source: 'stated', title: 'What you said you would work on', why: words,
-        evidence: `From your own entry, ${dayLabel(parseDate(last.date), now)}.`, n: 1, confidence: 'high', techniques,
-      });
-    }
+    if (words) found.push(own('What you said you would work on', words, techniques));
   }
 
   const problems = lately.length
@@ -88,7 +107,7 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
     found.push({
       source: 'problem', problemId: e.problemId, position: plan.problem.explore.position,
       title: `Work on: ${plan.problem.short.toLowerCase()}`,
-      why: plan.steps.find((x) => x.when === 'now')?.text ?? plan.problem.understanding,
+      why: plan.steps.find((x) => x.when === 'now')?.text ?? plan.problem.drill,
       evidence: `Seen in ${e.sessions} of your last ${s_(lately.length, 'mat session')}.`,
       n: lately.length, confidence: confidenceFromN(lately.length),
       techniques: refs([...(plan.focus ? [plan.focus.id] : []), ...plan.techniques.map((t) => t.id)]),
@@ -103,25 +122,29 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
     const from = input.techniques.filter((t) => t.position === row.position && (t.category === 'escape' || t.category === 'defense'));
     found.push({
       source: 'position', position: row.position, title: `Work on getting out of ${label}`,
-      why: `You logged being stuck in ${label}. Start positional rounds there and work one way out.`,
+      why: 'Start some rounds there and work one way out.',
       evidence: `Stuck there in ${times} of your last ${s_(lately.length, 'mat session')}.`,
       n: lately.length, confidence: confidenceFromN(lately.length), techniques: refs(from.sort((a, b) => a.difficulty - b.difficulty).map((t) => t.id)),
     });
   }
 
-  if (found.length < 3) {
-    for (const r of recommend(input, now).slice(0, 3 - found.length)) {
-      found.push({
-        source: 'coach', title: r.title, why: r.why, evidence: r.evidence, n: r.n, confidence: r.confidence,
-        techniques: refs(r.techniqueIds ?? []), ...(r.action ? { route: r.action.route, routeLabel: r.action.label } : {}),
-      });
-    }
+  // what you said you struggled with comes before a review or any other suggestion
+  if (last && fresh && last.struggles?.trim() && !found.some((f) => f.source === 'stated')) {
+    found.push(own('What you struggled with last time', last.struggles.trim(), []));
   }
+
+  found.push(...recs.filter(onTheMat).slice(0, Math.max(0, 3 - found.length)).map(fromCoach));
+
   if (!found.length) {
-    // the coach has nothing to say either: say that, rather than invent something
+    // nothing points anywhere: a basic movement is still worth drilling, and saying why claims no more than that
+    const basic = input.techniques
+      .filter((t) => t.level === 'white' && FUNDAMENTALS.includes(t.category) && gate(t))
+      .sort((a, b) => FUNDAMENTALS.indexOf(a.category) - FUNDAMENTALS.indexOf(b.category) || a.difficulty - b.difficulty || a.id.localeCompare(b.id))[0];
     found.push({
-      source: 'coach', title: 'Log your next session', why: 'Nothing in your log points to one thing to work on right now.',
-      evidence: `${s_(recent.length, 'mat session')} logged in the last ${ANALYSIS_DAYS} days.`, n: recent.length, confidence: confidenceFromN(recent.length), techniques: [],
+      source: 'coach', title: basic ? `Drill a fundamental: ${basic.name}` : 'Drill one movement you already know',
+      why: 'A few clean reps of a basic movement are always worth it.',
+      evidence: `${s_(recent.length, 'mat session')} logged in the last ${ANALYSIS_DAYS} days.`, n: recent.length, confidence: confidenceFromN(recent.length),
+      techniques: basic ? refs([basic.id]) : [],
     });
   }
   return { focus: found[0], also: found.slice(1, 3) };
@@ -234,13 +257,18 @@ export interface WeeklyObjective {
 /** One aim for the week, chosen from what was known when it started so that it does not change under your feet. */
 export function weeklyObjective(input: TrainingInput, now: Date): WeeklyObjective {
   const start = startOfWeek(now);
+  const week = sortedSessions(input.sessions).filter((s) => isMatSession(s) && parseDate(s.date).getTime() >= start.getTime() && parseDate(s.date).getTime() <= now.getTime() + 86_400_000);
+  const target = Math.max(1, input.profile.weeklyTarget);
+  if (recommend(input, now).some((r) => r.id === CHECK_FIRST_ID)) {
+    const { focus } = todaysFocus(input, now);
+    return { focus, target, done: week.length, sessionsThisWeek: week.length, title: focus.title, evidence: 'Your weekly target waits while you are hurt or sick.' };
+  }
   const before = input.sessions.filter((s) => parseDate(s.date).getTime() < start.getTime());
   let { focus } = todaysFocus({ ...input, sessions: before }, start);
   if (focus.source === 'coach') focus = todaysFocus(input, now).focus;
-  const week = sortedSessions(input.sessions).filter((s) => isMatSession(s) && parseDate(s.date).getTime() >= start.getTime() && parseDate(s.date).getTime() <= now.getTime() + 86_400_000);
-  const target = Math.max(1, input.profile.weeklyTarget);
   const ids = new Set(focus.techniques.map((t) => t.id));
-  const about = focus.source !== 'coach' || ids.size > 0;
+  // words with no technique, position or problem attached cannot be matched against a session, so they are not counted
+  const about = ids.size > 0 || !!focus.problemId || !!focus.position;
   const touches = (s: Session) =>
     s.techniques.some((t) => ids.has(t.techniqueId)) ||
     (!!focus.problemId && problemsInSession(s, input.techniques).includes(focus.problemId)) ||

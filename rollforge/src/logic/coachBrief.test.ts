@@ -34,6 +34,23 @@ describe('what the coach is sent', () => {
     expect(turns[2]).toEqual({ role: 'user', content: 'and next week?' });
   });
 
+  it('gives the coach no attacks for a youth belt beyond their study plan, and says so in its rules', () => {
+    const youth = { ...profile, rank: { ...profile.rank, system: 'youth' as const, belt: 'grey' as const } };
+    const list = coachBrief({ profile: youth, sessions: [], daysOff: [], techniques: TECHNIQUES, with3d: new Set(), now }).split('MOVES IN THE APP')[1];
+    for (const id of ['toe-hold', 'bicep-slicer', 'calf-slicer', 'kneebar', 'guillotine-choke']) {
+      const { name } = TECHNIQUES.find((t) => t.id === id)!;
+      expect(brief, id).toContain(`${name} (submission)`);
+      expect(list, id).not.toContain(`${name} (submission)`);
+    }
+    expect(list).toMatch(/Mount/);
+    const turn = coachInput('log', [{ role: 'user', content: 'hi' }])[0].content;
+    expect(turn).toMatch(/youth belt/);
+    expect(turn).toMatch(/Never coach a submission/);
+    expect(turn).toMatch(/Never explain how to finish a heel hook/);
+    expect(turn).toMatch(/stop training and see a doctor today/);
+    expect(turn).not.toMatch(/draft/i);
+  });
+
   it('copes with an empty log', () => {
     const empty = coachBrief({ profile, sessions: [], daysOff: [], techniques: TECHNIQUES, with3d: new Set(), now });
     expect(empty).toContain('No session logged yet');

@@ -74,6 +74,16 @@ export const readTypos = typoReader(nameWords, new Set([...haystack.values()].fl
   sidecontrol: 'side control', halfguard: 'half guard', closedguard: 'closed guard', openguard: 'open guard', backcontrol: 'back control', northsouth: 'north south',
 });
 
+/** The rank of a record that only mentions the words: neither its name nor another name for it holds them. */
+const MENTION_RANK = 11;
+
+/** Search results split for the screen: records the words name, then the ones that only mention them. Order is kept. */
+export function splitByName(list: Technique[], query: string): { named: Technique[]; mentions: Technique[] } {
+  const q = readTypos(query);
+  const mentions = plain(q) ? list.filter((t) => searchRank(t, q) >= MENTION_RANK) : [];
+  return { named: list.filter((t) => !mentions.includes(t)), mentions };
+}
+
 /** The one search behind the library, the log sheet and every technique picker: filters, then the best match first. */
 export function searchTechniques(f: TechniqueFilter, list: Technique[] = TECHNIQUES): Technique[] {
   const q = f.q ? readTypos(f.q) : '';
