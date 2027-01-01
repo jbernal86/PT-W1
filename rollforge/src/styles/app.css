@@ -542,7 +542,7 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 
 /* ---------- home hero ---------- */
 .hero { position: relative; background: var(--ob-1); border-radius: var(--r-1); overflow: hidden; }
-.hero-stage { height: 168px; touch-action: pan-y; }
+.hero-stage { height: 208px; touch-action: pan-y; }
 .hero-over { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 14px var(--s-4) 12px; pointer-events: none; }
 .hero-over > * { pointer-events: auto; }
 .hero-over > .hero-rank:only-child { margin-top: auto; }

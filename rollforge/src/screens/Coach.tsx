@@ -13,6 +13,7 @@ import { TECHNIQUES } from '../data/techniques';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { attendance, recordStart } from '../logic/attendance';
 import { coachBrief, coachInput, OVERALL_ASK, type Turn } from '../logic/coachBrief';
+import { isYouth } from '../logic/youth';
 import { lastTrainedText } from '../ui/Attendance';
 import { Collapsible, PageHeader, PageSkeleton, Section } from '../ui/kit';
 import { withShownNames } from '../ui/shownNames';
@@ -149,7 +150,7 @@ export function Coach() {
         <Section title="Work on next" action={<a href={href('/progress/coach')}>All</a>}>
           <div className="list">
             {recs.slice(0, 4).map((r) => {
-              const body = <div className="grow"><div className="item-t">{withShownNames(r.title)}</div><div className="item-s">{withShownNames(r.why)}</div><div className="item-s dim">{withShownNames(r.evidence)}</div></div>;
+              const body = <div className="grow"><div className="item-t">{withShownNames(r.title)}</div><div className="item-s">{withShownNames(r.why)}</div>{isYouth(profile.rank) && <div className="item-s dim">{withShownNames(r.evidence)}</div>}</div>;
               return r.action ? <a key={r.id} className="item" href={href(r.action.route)}>{body}</a> : <div key={r.id} className="item">{body}</div>;
             })}
           </div>
