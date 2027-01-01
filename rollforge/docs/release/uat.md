@@ -24,3 +24,11 @@ Also required each round, run separately: unit tests, movement checks on all bod
 data, offline, performance.
 
 ## Rounds
+
+| Round | Build tested | Result | What it found | Fixed by |
+|---|---|---|---|---|
+| 1 | Before the fix wave | 6 of 14 | Work-in-progress labels on screens, chore-style focus, missed days hard to mark, faulty demos offered | Content, screens and 3D fix passes |
+| 2 | After the content and screen fixes, before the 3D repair | 13 of 14 | U10 only: the test misread "nothing here goes on your record" on the scoring screen | Test wording corrected |
+| 3 | After the 3D repair (commit 04791b7) | 14 of 14 | Nothing open. 8 demos offered and working, 136 screens crawled | Not needed |
+
+All rounds are simulated by the developer on an emulated phone. The owner has not tried these builds on a real phone.

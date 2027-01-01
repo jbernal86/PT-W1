@@ -1,77 +1,64 @@
 # Known limitations
 
-Written to be read before trusting the app with anything that matters. Nothing here is hidden elsewhere.
+Written to be read before trusting the app with anything that matters. The screens carry no draft or work-in-progress notes
+(owner, 1 January 2027), so this file is where the gaps are written down.
 
-- **AI coach:** on in the private page, but tested here only with a stand-in, never a real Claude answer. It is not in the
-  laptop or web build. It sees at most the 30 newest sessions and can be wrong.
-- **Moves in 3D:** 8 of 96 records. Simplifying the list did not add any.
-- **Small tap targets:** four controls on the Next, Position and Session screens at some widths are under the size the
-  checker wants. Older than this round; not fixed.
-- **Days before the first record:** the calendar lets any past day be filled in, so it cannot tell "before I used the app"
-  from "nothing logged" unless the day is marked.
+- **AI coach:** on in the private phone page, but tested here only with a stand-in, never with a real Claude answer. It is not
+  in the laptop or web build. It sees at most the 30 newest sessions and can be wrong.
+- **3D:** 7 of the 96 records show a movement, plus the five position demos. The rest show written steps only.
+- **Not tried on a real phone.**
 
 ## Content accuracy
 
-- **No instructor has reviewed anything.** All 96 technique records, the 26-stage curriculum, every coaching cue and every 3D
-  animation were written by the developer. 35 records were compared with outside sources and say "Research checked"; 59 say
-  "Draft" (34 of them have sources for a part of the text only); 2 say "Instructor review required" because sources disagree or
-  are missing. Treat all of it as a study aid to check against your own coach.
-- **Open technical questions** are listed per record in `docs/technique-database.md` ("Open questions for instructor review").
+- **No instructor has reviewed anything.** All 96 technique records, the curriculum, every coaching cue and every 3D animation
+  were written by the developer. Every record now lists outside sources on its page. One line in Settings > About says no
+  instructor has reviewed the text or the animations. Treat all of it as a study aid to check against your own coach.
+- **Four records are only partly sourced:** forward roll, stack defense against the armbar, knee shield half guard, snap down.
+  Have an instructor look at these first.
+- **Open technical questions** are listed per record in `docs/technique-database.md`.
 - **Alternative names** in Portuguese and Japanese were written from memory and need a native-speaker check.
-- **No escape or submission defense has a 3D demo.** The five technique demos are the hip escape drill, side control to
-  mount, the Americana, the rear naked choke (withheld) and the scissor sweep.
-- **Five demos are known to be wrong somewhere** and say so in their data (`beingCorrected`). The rear naked choke (arms
-  pass through both athletes and the choking arm leaves the neck) is the worst, so its animation is withheld in the
-  player. The Americana has no check errors on ten of the eleven body pairs, but the arm going under still overlaps the partner's
-  arm and chest (visible on close looks), and it goes through the chest with two very big athletes.
-  The scissor sweep has hands that sink in or snap round on some body pairs, back control has overlapping arms on several,
-  and in closed guard one hand sinks into a forearm when the bottom athlete is much more heavily built than the
-  top one. Their tests
-  fail where they are wrong, so `npm test` and `npm run check` do not pass. Details: `docs/technique-inventory.md`.
-- **The `beingCorrected` sentence shows only after tapping the "Being corrected" tag** on the player.
+- **3D demos offered:** stance, closed guard, side control, mount, back control, hip escape, side control to mount, Americana
+  from mount. No escape or submission defense has one.
+- **Two demos were taken out** because limbs passed through bodies: the rear naked choke and the scissor sweep. Their written
+  pages are unchanged. The source is kept for repair (`REMOVED_DEMOS` in `src/demos/index.ts`).
+- **The Americana is the weakest demo shown.** No check errors on any of the 11 body pairs, but the threading upper arm dents
+  up to about 8 cm into the partner's upper arm and shoulder, mostly under the attacker's chest, and the thread is hard to see
+  from most views.
 - **3D demos show the shape of a technique, not its fine detail.** Grips are approximate attachments, not finger-accurate.
-  There is no cloth simulation: the gi is part of the body surface, so collar and sleeve grips are shown at anchor points.
-  No arm or leg passes more than 2.5 cm (middle of the limb) through the partner on the 11 body pairs; smaller
-  pass-throughs are still reported as warnings. Skin and cloth also dent into each other,
-  by up to about 7 cm on some body pairs where limbs are tightly entangled (choke, Americana, scissor sweep), and grips
-  can sit several centimetres off. Open visual faults are listed in `docs/testing-report.md`, sections 8 and 9.
+  There is no cloth simulation. The movement checks report smaller pass-throughs as warnings, and grips can sit several
+  centimetres off. Per demo: `docs/release/review-animation.md`.
 - **The movement checks use simplified bodies.** They catch passing through, sliding, lost grips, lost contact and joints past
   their limit. They cannot judge whether weight, timing or leverage would convince a coach.
-- **The hips are flatter than real in deep bends.** Lying with the knees to the chest, the pelvis curls less than a real one does;
-  the drawn seat hides most of it. A coach may notice in closed guard and the sweep.
-- **Both partners are shown at the same height in the 3D player**, halfway between the two you set. Build and body type stay as
-  chosen. A real size difference changes a technique, and these demos do not teach that. The athlete settings say so next to the height slider.
-- **Only 10 demos exist: 5 positions and 5 techniques.** 8 of the 96 encyclopedia records show a 3D movement (a ninth,
-  the rear naked choke, is withheld; the standing stance has no record). The rest show "No 3D animation yet".
+- **The hips are flatter than real in deep bends.** A coach may notice in closed guard.
+- **Both partners are shown at the same height in the 3D player**, halfway between the two you set. A real size difference
+  changes a technique, and these demos do not teach that. The athlete settings say so next to the height slider.
 
 ## Rules and curriculum
 
-- **Competition rules change.** Rulesets were checked against official sources on the date shown in the app
-  (`RULES_ACCESSED_ON`). IBJJF rules book v6.1 applies until 31 December 2026 and v7.0 from 1 January 2027; the app notes
-  where the two differ on items it models. Always read the organiser's current rules before competing.
-- **NAGA, SJJIF and EBI rulesets are marked Unverified.** NAGA and SJJIF numbers were read from rules documents on the
-  organisers' own sites, but their current rules pages refused automated access, so it could not be confirmed those
-  documents are the current editions. EBI details come from secondary sources only. Each is shown with an Unverified
-  label and its reason.
+- **Competition rules change.** Rulesets were checked against official sources on the date shown in the app. IBJJF rules book
+  v6.1 applied until 31 December 2026 and v7.0 from 1 January 2027; the app notes where the two differ on items it models.
+  Always read the organiser's current rules before competing.
+- **NAGA and EBI rulesets are not offered in the lists**, because their current rules could not be confirmed. A tournament
+  saved on one of them still opens and says "Unverified".
 - **Minimum age for black belt (19)** is inferred from the IBJJF graduation table rather than quoted directly.
 - **The curriculum is a study suggestion.** Only the items labelled Official come from a federation document, and those are
-  minimum time-in-grade and age rules. Everything else is labelled suggested, academy or personal. The app never awards,
-  predicts or implies eligibility for a belt or stripe.
+  minimum time-in-grade and age rules. The app never awards, predicts or implies eligibility for a belt or stripe.
 - **Youth content** is adult material mapped to youth belts and has not been reviewed for age-appropriateness by an instructor.
   The coach only suggests throws, sweeps, passes and submissions to youth belts when the plan for that belt lists them, and
   never suggests moves barred for the youngest age a belt covers. The library itself still shows every record.
+- **Athlete belts:** the 3D athlete draws a plain belt for degrees 7 to 10 and for the striped youth belts.
 
 ## Coach and analytics
 
-- **The coach is a rules engine, not an AI.** It reads only what you logged and applies a fixed set of rules you can read on the
+- **The built-in coach is a rules engine, not an AI.** It reads only what you logged and applies a fixed set of rules you can read on the
   "How it works" page. It cannot see technique, it does not know your academy's syllabus, and it does not replace a coach.
 - **Small samples.** Strengths and weaknesses stay silent below 5 mat sessions in the window. Everything shows its `n`.
   With a few weeks of data the numbers are descriptive at best.
 - **The belt-level heuristics** behind "category gap" suggestions (which categories matter at which belt) are the developer's.
 - **Quiz distractors** are other techniques' real details filtered only for exact duplicates, so an answer marked wrong can
   occasionally also be true of the technique in question.
-- **External AI coach is not wired.** The app builds a redacted summary (`buildCoachContext`) that such a feature could use,
-  but nothing calls it and no network request is ever made.
+- **The AI coach is the one exception to "nothing leaves the device".** In the private phone page, asking it a question sends a
+  summary of the training log and the question to Claude. It is not in the laptop or web build, which make no such request.
 
 ## Platform
 
@@ -124,8 +111,8 @@ Judged only in software WebGL on the build machine, never on a phone.
 - **The extra quiz kinds draw from the whole library** up to your level; "My techniques" applies to the key-facts quiz only.
 - **One "After class" line is offered after logging**, and the questions appear on an entry for three days.
 - **A study screen can put a button under the sticky bar before you scroll**, as any long screen with a bar does.
-- **All new study text is draft**: the problem list, the position priorities and the guidance per level were written for
-  ROLLFORGE and no instructor has reviewed them.
+- **The problem list, the position priorities and the guidance per level** were written for ROLLFORGE; no instructor has
+  reviewed them.
 - **Typed or dictated notes are read by simple English phrase matching**, both for problems and for "next time". It misses
   other wordings and can misread one; screens should show what was picked up before saving it.
 - **"Before the next session" means whenever it is opened.** The app does not know your class times and sends no reminder.
