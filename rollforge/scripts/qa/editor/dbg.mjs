@@ -2,7 +2,7 @@ import { launch, newPage, BASE, stageReady, demoOf, saved } from './lib.mjs';
 const browser = await launch();
 const page = await newPage(browser, 390, 844, { touch: true });
 page.on('console', (m) => { if (m.text().startsWith('SAVE')) console.log(m.text()); });
-await page.goto(BASE + '#/lab/editor/new?from=tech-scissor-sweep&q=low');
+await page.goto(BASE + '#/lab/editor/new?from=tech-side-to-mount&q=low');
 await page.waitForSelector('.ed[data-mode="edit"]');
 await stageReady(page);
 await page.evaluate(() => { const el = document.querySelector('.ed-save'); const t0 = performance.now(); new MutationObserver(() => console.log('SAVE', Math.round(performance.now() - t0), el.getAttribute('data-save-state'))).observe(el, { attributes: true }); });

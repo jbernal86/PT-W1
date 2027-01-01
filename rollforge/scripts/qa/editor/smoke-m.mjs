@@ -5,7 +5,7 @@ await page.goto(BASE + '#/lab/editor?q=low');
 await page.waitForSelector('[data-screen="editor-list"]');
 await page.waitForTimeout(800);
 await page.screenshot({ path: SHOTS + '/smoke-m-list.png', fullPage: false });
-await page.tap('[data-builtin="tech-scissor-sweep"]');
+await page.tap('[data-builtin="tech-side-to-mount"]');
 await page.waitForSelector('.ed[data-mode="edit"]');
 await stageReady(page);
 await page.screenshot({ path: SHOTS + '/smoke-m-editor.png' });

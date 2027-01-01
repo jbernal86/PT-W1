@@ -12,7 +12,7 @@ async function drag(key, dx, dy) {
   const ha = await handleBox(page, key);
   return [ha.x - hb.x, ha.y - hb.y];
 }
-for (const from of ['pos-mount', 'tech-scissor-sweep']) {
+for (const from of ['pos-mount', 'tech-side-to-mount']) {
   await page.goto(BASE + `#/lab/editor/new?from=${from}&q=low`);
   await page.waitForSelector('.ed[data-mode="edit"]');
   await stageReady(page);

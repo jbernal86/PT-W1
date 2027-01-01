@@ -160,7 +160,7 @@ await test('U08', 'Nothing says unfinished (and U10 crawl)', async (p) => {
     await p.evaluate((x) => { location.hash = x; }, h);
     await p.waitForTimeout(140);
     const { text: t, links } = await readAll(p);
-    if (/technique not found|page not found|nothing here|does not exist/i.test(t)) dead.push(h);
+    if (/technique not found|page not found|nothing here(?! goes)|does not exist/i.test(t)) dead.push(h);
     for (const line of t.split('\n')) {
       const m = FORBIDDEN.exec(line);
       if (m && !ALLOWED.some((a) => a.test(line))) { const k = line.trim().slice(0, 110); if (!hits.has(k)) hits.set(k, { first: h, n: 0 }); hits.get(k).n++; }

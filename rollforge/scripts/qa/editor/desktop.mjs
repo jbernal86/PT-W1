@@ -45,7 +45,7 @@ await section('list', async () => {
 });
 
 await section('open copy', async () => {
-  await page.click('[data-builtin="tech-scissor-sweep"]');
+  await page.click('[data-builtin="tech-side-to-mount"]');
   await page.waitForSelector('.ed[data-mode="edit"]');
   await stageReady(page);
   url = page.url();
@@ -534,7 +534,7 @@ await section('preview', async () => {
 });
 
 await section('routes', async () => {
-  await page.goto(BASE + '#/lab/editor/tech-rnc?q=low');
+  await page.goto(BASE + '#/lab/editor/tech-americana-mount?q=low');
   await page.waitForSelector('.empty');
   check('route: /lab/editor/<builtInId> explains and offers a copy', /built-in demo/.test(await page.locator('.empty').innerText()));
   await page.click('.empty .btn');

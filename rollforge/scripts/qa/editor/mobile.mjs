@@ -37,8 +37,8 @@ await section('list', async () => {
   check('mobile list: no horizontal scroll', s.doc <= 390 && s.main <= 390, J(s));
   const small = await smallTargets(page, '[data-screen="editor-list"]');
   check('mobile list: touch targets are at least 44 px', small.length === 0, small.join(' | '));
-  await page.locator('[data-builtin="tech-scissor-sweep"]').scrollIntoViewIfNeeded();
-  await page.tap('[data-builtin="tech-scissor-sweep"]');
+  await page.locator('[data-builtin="tech-side-to-mount"]').scrollIntoViewIfNeeded();
+  await page.tap('[data-builtin="tech-side-to-mount"]');
   await page.waitForSelector('.ed[data-mode="edit"]');
   await stageReady(page);
   url = page.url();

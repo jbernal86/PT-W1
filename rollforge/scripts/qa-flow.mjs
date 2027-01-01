@@ -123,7 +123,7 @@ check('quiz presents a question with options', (await page.locator('.page button
 // lab
 await go('#/lab'); await page.waitForTimeout(400);
 if ((page.viewportSize()?.width ?? 0) < 960) check('on a phone the 3D lab opens on its list, not inside a demo', (await page.locator('a.item[href*="/lab/d/"]').count()) > 5 && (await page.locator('.viewport').count()) === 0);
-await go('#/lab/d/tech-scissor-sweep'); check('3D lab loads a demo', await stageReady());
+await go('#/lab/d/tech-side-to-mount'); check('3D lab loads a demo', await stageReady());
 await options(); await page.selectOption('select:has(option[value=arena])', 'arena').catch(() => {}); await page.waitForTimeout(600); await shut();
 check('environment can be changed', (await idb('profile', 'me'))?.environment === 'arena');
 

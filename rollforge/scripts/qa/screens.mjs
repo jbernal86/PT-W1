@@ -26,7 +26,7 @@ function history() {
   const note = (id, kind, text, more) => ({ id, kind, text, status: 'open', createdAt: t, updatedAt: t, ...more });
   data.notes = [
     note('n-q', 'question', 'Where does my near elbow go when they step over?', { position: 'side-control', problemId: 'stuck-side-control' }),
-    note('n-b', 'bookmark', 'Watch the hip angle here', { techniqueId: 'scissor-sweep', moment: { demoId: 'tech-scissor-sweep', step: 2, time: 4.2 } }),
+    note('n-b', 'bookmark', 'Watch the hip angle here', { techniqueId: 'scissor-sweep', moment: { demoId: 'tech-side-to-mount', step: 2, time: 4.2 } }),
     note('n-n', 'note', 'Frame first, then move the hips', { position: 'side-control' }),
   ];
   data.collections = [{ id: 'col-1', name: 'Side control week', techniqueIds: ['hip-escape', 'scissor-sweep'], noteIds: ['n-n'], createdAt: t, updatedAt: t }];

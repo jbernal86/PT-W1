@@ -5,7 +5,7 @@ await page.goto(BASE + '#/lab/editor?q=low');
 await page.waitForSelector('[data-screen="editor-list"]');
 await page.waitForTimeout(800);
 await page.screenshot({ path: SHOTS + '/smoke-list.png' });
-await page.click('[data-builtin="tech-scissor-sweep"]');
+await page.click('[data-builtin="tech-side-to-mount"]');
 await page.waitForSelector('.ed[data-mode="edit"]');
 const t0 = Date.now();
 await stageReady(page);

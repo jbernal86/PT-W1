@@ -46,7 +46,7 @@ async function stage() {
   await seedPage(page, makeHistory(5));
   const ready = () => page.waitForFunction(() => !document.querySelector('.viewport .loader') && !!window.__stage?.A?.mesh && !window.__stage.planning, null, { timeout: 60000 });
   const go = async (h) => { await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(300); };
-  await go('#/lab/d/tech-scissor-sweep'); await ready(); await page.waitForTimeout(800);
+  await go('#/lab/d/tech-side-to-mount'); await ready(); await page.waitForTimeout(800);
   const c = await throttle(page, 4);
   const seek = await page.evaluate(() => { const s = window.__stage; s.pause(); let sum = 0; for (let i = 0; i < 1500; i++) { const t = performance.now(); s.seek(((i % 300) / 300) * 6); sum += performance.now() - t; } return +(sum / 1500).toFixed(2); });
   check('pose two athletes', seek, 1, 'ms per frame');
@@ -61,7 +61,7 @@ async function stage() {
   await c.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await c.send('HeapProfiler.enable');
   const heap = async () => { await c.send('HeapProfiler.collectGarbage'); await c.send('HeapProfiler.collectGarbage'); return (await c.send('Runtime.getHeapUsage')).usedSize / 1e6; };
-  const visit = async (i) => { await go(i % 2 ? '#/lab/d/tech-rnc' : '#/lab/d/tech-scissor-sweep'); await ready(); await go('#/settings'); };
+  const visit = async (i) => { await go(i % 2 ? '#/lab/d/tech-americana-mount' : '#/lab/d/tech-side-to-mount'); await ready(); await go('#/settings'); };
   for (let i = 0; i < 4; i++) await visit(i); // warm the caches first
   const h0 = await heap(); for (let i = 0; i < 10; i++) await visit(i);
   check('memory kept after 10 more visits to the 3D player', +((await heap()) - h0).toFixed(1), 2, 'MB');
