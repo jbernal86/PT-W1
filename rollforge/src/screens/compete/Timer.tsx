@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { kvGet, kvSet } from '../../data/db';
 import {
-  createTimer, describeConfig, formatClock, normalizeConfig, pause, reset, resume, skip, start, tick, view,
+  createTimer, describeConfig, formatClock, normalizeConfig, packTimer, pause, reset, resume, skip, start, tick, unpackTimer, view,
   type TimerConfig, type TimerCue, type TimerState, type TimerView,
 } from '../../logic/timer';
 import { IFull, IPause, IPlay, IReplay, IStepF } from '../../ui/icons';
@@ -47,8 +47,23 @@ function readPrefs(raw: unknown): TimerPrefs {
 }
 const configOf = (prefs: TimerPrefs): TimerConfig => TIMER_PRESETS.find((p) => p.id === prefs.presetId)?.config ?? prefs.custom;
 
-// A running timer survives leaving the screen and coming back (same page load). Sound only plays while the screen is open.
-let kept: TimerState | null = null;
+// A running timer survives leaving the screen, and a reload (Android drops pages in the background). Sound only plays while the
+// screen is open.
+const KEEP_KEY = 'rollforge:timer';
+const readKept = (): TimerState | null => { try { return unpackTimer(localStorage.getItem(KEEP_KEY), Date.now()); } catch { return null; } };
+let kept: TimerState | null = readKept();
+let stored = '';
+/** Written when the clock is started, paused, skipped or cleared, not on every tick. */
+function keep(state: TimerState) {
+  kept = state.status === 'idle' ? null : state;
+  const mark = `${state.status}|${state.baseMs}|${state.anchorMs}`;
+  if (mark === stored) return;
+  stored = mark;
+  try {
+    const packed = packTimer(state, Date.now());
+    if (packed) localStorage.setItem(KEEP_KEY, packed); else localStorage.removeItem(KEEP_KEY);
+  } catch { /* storage refused: the clock still runs */ }
+}
 const beeper = new Beeper();
 if (import.meta.env.DEV) (window as unknown as { __cpBeeper?: Beeper }).__cpBeeper = beeper;
 
@@ -94,7 +109,7 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
   const pump = useCallback(() => {
     const r = tick(stateRef.current, Date.now());
     stateRef.current = r.state;
-    kept = r.state.status === 'idle' ? null : r.state;
+    keep(r.state);
     if (r.cues.length) onCues(r.cues);
     setV((prev) => (sameView(prev, r.view) ? prev : r.view));
   }, [onCues]);

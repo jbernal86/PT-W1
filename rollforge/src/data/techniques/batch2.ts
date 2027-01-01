@@ -1249,7 +1249,7 @@ export const TECHNIQUES_2: Technique[] = [
       'A figure-four shoulder lock from mount on an arm that is bent with the hand near the head. You pin the wrist to the mat, lock the figure-four and slide the hand down the mat while lifting the elbow.',
     objective: 'Pin the wrist, lock the figure-four and rotate the shoulder until they tap.',
     steps: [
-      'From mount, pin their wrist to the mat beside their head with the hand directly above it, leaning your weight through that arm.',
+      'From mount, pin their wrist to the mat beside their head with your hand on that side (your left hand on their right wrist), leaning your weight through that arm.',
       'Drop that elbow to the mat close to their head.',
       'Slide your other hand under their upper arm, just above the elbow, and grab your own wrist to complete the figure-four.',
       'Keep their arm bent at about ninety degrees and your chest low.',
@@ -1562,7 +1562,7 @@ export const TECHNIQUES_2: Technique[] = [
         'knee reaping is illegal in every division except Adult brown and black belt No-Gi. A foot across the vertical midline is a serious foul; a foot past the far side of the body, or reaping with a submission applied, is a severe foul (disqualification).',
       ),
       ibjjf(
-        'turning toward the foot that is not under attack during a straight foot lock is illegal for every division that may not use the foot lock. From v7.0 it is not listed as illegal for blue belts and above in Adult and Master divisions (it was illegal for blue and purple belts under v6.1).',
+        'during a straight foot lock, turning toward the foot that is not under attack is a severe foul (disqualification) for ages 4–17 and for white belts in Adult and Master divisions. From v7.0 it is not listed as illegal for blue belts and above (under v6.1 it was illegal for blue and purple belts too).',
       ),
       {
         ruleset: 'adcc',

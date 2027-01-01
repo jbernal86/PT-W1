@@ -238,7 +238,6 @@ export const TECHNIQUES_3: Technique[] = [
       'Pull your elbow tight to your ribs straight away.',
       'Give the hand something to hold: your own collar, belt or thigh.',
       'Turn toward them so the elbow stays in front of you.',
-      'Kimura from their closed guard: move toward them as their guard opens, push down the leg on the other side, and step over it to take the angle away.',
       'When they give up the grip, get your frames back and carry on with your escape.',
       'If your elbow is off your ribs and the hand is already turning, tap.',
     ],
@@ -247,6 +246,7 @@ export const TECHNIQUES_3: Technique[] = [
       'Do not push at their face or chest with straight arms from underneath. That is how most of these start.',
       'Holding your own clothes buys time. Use it to fix your position, not to rest.',
       'The other arm matters too. Keep that elbow in, so you do not trade one lock for another.',
+      'A different spot: caught in a kimura while you are on top in their closed guard, move toward them as the guard opens, push down the leg on the other side, and step over it to take the angle away.',
     ],
     commonMistakes: [
       'Waiting for pain before defending.',

@@ -1,7 +1,7 @@
 // COACH. The AI coach reads the log and talks it through. It runs only where the page has been given Claude, and only
 // when the user taps: the exact text that would be sent is on the screen to read first. Elsewhere the app's own
 // rule-based suggestions stand in.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { keepAsk, keepChat, keptAsk, keptChat } from '../app/coachChat';
 import { untilStopped } from '../app/coachRequest';
 import { IS_ARTIFACT } from '../app/env';
@@ -15,6 +15,8 @@ import { attendance, recordStart } from '../logic/attendance';
 import { coachBrief, coachInput, OVERALL_ASK, type Turn } from '../logic/coachBrief';
 import { isYouth } from '../logic/youth';
 import { lastTrainedText } from '../ui/Attendance';
+import { FocusMoves } from '../ui/FocusMoves';
+import { todaysFocus } from '../logic/training';
 import { Collapsible, PageHeader, PageSkeleton, Section } from '../ui/kit';
 import { withShownNames } from '../ui/shownNames';
 
@@ -59,7 +61,7 @@ function Reply({ text }: { text: string }) {
   }
   return <>{blocks.filter((b) => b.lines.length).map((b, i) => (b.list
     ? <ul key={i} className="prose">{b.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>
-    : <p key={i}>{b.lines.join(' ')}</p>))}</>;
+    : <p key={i}>{b.lines.map((l, k) => <Fragment key={k}>{k > 0 && <br />}{l}</Fragment>)}</p>))}</>;
 }
 
 export function Coach() {
@@ -83,7 +85,9 @@ export function Coach() {
   useEffect(() => { keepChat(turns); }, [turns]);
 
   const now = useMemo(() => new Date(), [clock, sessions, daysOff]); // eslint-disable-line react-hooks/exhaustive-deps
-  const brief = useMemo(() => (profile ? coachBrief({ profile, sessions, daysOff, techniques: TECHNIQUES, with3d: DEMO_TECHNIQUE_IDS, now }) : ''), [profile, sessions, daysOff, now]);
+  // the same focus Home shows, so the two screens never give different advice
+  const focus = useMemo(() => (input && input.sessions.length ? todaysFocus({ ...input, notes: [] }, now).focus : null), [input, now]);
+  const brief = useMemo(() => (profile ? coachBrief({ profile, sessions, daysOff, techniques: TECHNIQUES, with3d: DEMO_TECHNIQUE_IDS, now, ...(focus && { focus }) }) : ''), [profile, sessions, daysOff, now, focus]);
   // until the log has been read, "Coach me" would coach an empty one
   if (!profile || loading || !input) return <PageSkeleton rows={4} />;
   const a = attendance(sessions, daysOff, recordStart(sessions, daysOff, profile.createdAt), now);
@@ -116,7 +120,17 @@ export function Coach() {
 
   return (
     <div className="page">
-      <PageHeader title="Coach" sub={a.lastTrained === null ? 'No session logged yet.' : `${lastTrainedText(a)}. ${a.trained} of the last ${a.span} days trained.`} />
+      <PageHeader title="Coach" sub={a.lastTrained === null ? 'No session logged yet.' : `${lastTrainedText(a)}.${a.span > 1 ? ` ${a.trained} of the last ${a.span} days trained.` : ''}`} />
+
+      {focus && (
+        <Section title="Today’s focus">
+          <div>
+            <div className="item-t">{withShownNames(focus.title)}</div>
+            <div className="item-s">{withShownNames(focus.why)}</div>
+            <FocusMoves focus={focus} />
+          </div>
+        </Section>
+      )}
 
       {sample ? (
         <div className="stack">
@@ -147,9 +161,9 @@ export function Coach() {
       ) : sample === undefined && <p className="note"><span>Opening the coach…</span></p>}
 
       {!sample && (
-        <Section title="Work on next" action={<a href={href('/progress/coach')}>All</a>}>
+        <Section title={focus ? 'Also worth doing' : 'Work on next'} action={<a href={href('/progress/coach')}>All</a>}>
           <div className="list">
-            {recs.slice(0, 4).map((r) => {
+            {recs.filter((r) => r.title !== focus?.title).slice(0, focus ? 3 : 4).map((r) => {
               const body = <div className="grow"><div className="item-t">{withShownNames(r.title)}</div><div className="item-s">{withShownNames(r.why)}</div>{isYouth(profile.rank) && <div className="item-s dim">{withShownNames(r.evidence)}</div>}</div>;
               return r.action ? <a key={r.id} className="item" href={href(r.action.route)}>{body}</a> : <div key={r.id} className="item">{body}</div>;
             })}

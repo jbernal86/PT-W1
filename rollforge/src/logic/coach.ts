@@ -378,15 +378,9 @@ export function ruleGettingStarted(ctx: RuleContext): Recommendation[] {
           ruleId: 'getting-started',
           kind: 'getting-started',
           priority: 90,
-          title: fromCurriculum
-            ? ids.length === 1
-              ? 'Start with the first curriculum item'
-              : `Start with the first ${ids.length} curriculum items`
-            : `Start with ${plural(ids.length, 'fundamental')}`,
-          why: fromCurriculum
-            ? `The first open items on your suggested study plan are ${listNames(ids.map((id) => nameOf(ctx, id)))}.`
-            : `Start with the simplest fundamentals: ${listNames(ids.map((id) => nameOf(ctx, id)))}.`,
-          evidence: `${plural(ctx.introducedCount, 'technique is', 'techniques are')} marked introduced or better.`,
+          title: `Start with ${listNames(ids.map((id) => nameOf(ctx, id)))}`,
+          why: fromCurriculum ? 'The first open moves on the study plan for your belt.' : 'The simplest fundamentals in the library.',
+          evidence: ctx.introducedCount ? `${plural(ctx.introducedCount, 'technique is', 'techniques are')} marked introduced or better.` : 'Nothing is rated yet, so this starts at the beginning.',
           n: ctx.introducedCount,
           basis: 'record',
           techniqueIds: ids,

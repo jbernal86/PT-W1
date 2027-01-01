@@ -89,9 +89,11 @@ export function AttendanceCalendar({ sessions, daysOff, created, now, weeks = 5 
           </button>
         ))}
       </div>
-      <p className="tiny dim">
-        Last {a.span} day{a.span === 1 ? '' : 's'}: {a.trained} trained{off.map((r) => `, ${a.off[r]} ${DAY_OFF_LABEL[r].toLowerCase()}`).join('')}, {a.blank} with nothing logged.
-      </p>
+      {a.span > 1 && (
+        <p className="tiny dim">
+          Last {a.span} days: {a.trained} trained{off.map((r) => `, ${a.off[r]} ${DAY_OFF_LABEL[r].toLowerCase()}`).join('')}, {a.blank} with nothing logged.
+        </p>
+      )}
       <p className="tiny dim">{REASONS.map((r) => `${MARK[r]} ${DAY_OFF_LABEL[r].toLowerCase()}`).join(' · ')}</p>
       {open && <DaySheet day={open} onClose={() => setOpen(null)} />}
     </div>

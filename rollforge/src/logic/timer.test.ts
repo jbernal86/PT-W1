@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildSegments, createTimer, cuesBetween, describeConfig, formatClock, normalizeConfig, pause, reopen, reset, resume, skip, start, tick, totalMs, view,
-  type TimerConfig, type TimerCue, type TimerState,
-} from './timer';
+import { buildSegments, createTimer, cuesBetween, describeConfig, formatClock, normalizeConfig, pause, reopen, reset, resume, skip, start, tick, totalMs, view, type TimerConfig, type TimerCue, type TimerState, elapsedAt, packTimer, unpackTimer } from './timer';
 
 // 3 rounds of 60 s, 20 s rest, 10 s prep: prep 0–10, R1 10–70, rest 70–90, R2 90–150, rest 150–170, R3 170–230.
 const CFG: TimerConfig = { rounds: 3, workSec: 60, restSec: 20, prepSec: 10 };
@@ -302,5 +299,30 @@ describe('reopen', () => {
     expect(reopen(stopped, sec(40), true).status).toBe('running');
     expect(view(reopen(stopped, sec(40), true), sec(40))).toMatchObject({ phase: view(stopped, sec(40)).phase, remainingMs: view(stopped, sec(40)).remainingMs });
     expect(reopen(stopped, sec(40), false)).toBe(stopped);
+  });
+});
+
+describe('a clock that survives a reload', () => {
+  const cfg = { rounds: 2, workSec: 60, restSec: 30, prepSec: 0 };
+  const running = start(createTimer(cfg), 1000);
+
+  it('comes back where it would be, without ringing the bells it missed', () => {
+    const back = unpackTimer(packTimer(running, 1000), 71_000)!;
+    expect(elapsedAt(back, 71_000)).toBe(70_000);
+    expect(tick(back, 71_000).cues).toEqual([]);
+  });
+
+  it('comes back paused where it was paused', () => {
+    const back = unpackTimer(packTimer(pause(running, 11_000), 11_000), 500_000)!;
+    expect(back.status).toBe('paused');
+    expect(elapsedAt(back, 500_000)).toBe(10_000);
+  });
+
+  it('is dropped when it ran out, is hours old, was never started or is unreadable', () => {
+    expect(unpackTimer(packTimer(running, 1000), 200_000)).toBeNull();
+    expect(unpackTimer(packTimer(pause(running, 11_000), 11_000), 4 * 3_600_000)).toBeNull();
+    expect(packTimer(createTimer(cfg), 1000)).toBeNull();
+    expect(unpackTimer('{"state":', 1000)).toBeNull();
+    expect(unpackTimer('{"state":{"status":"running"},"savedAt":1000}', 1000)).toBeNull();
   });
 });

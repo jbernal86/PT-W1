@@ -51,6 +51,18 @@ describe('what the coach is sent', () => {
     expect(turn).not.toMatch(/draft/i);
   });
 
+  it('gives the coach the rule book limits, so it never has to guess what is legal', () => {
+    const notes = brief.split('IBJJF NOTES')[1];
+    const line = notes.split('\n').find((l) => l.includes('straight foot lock is illegal'))!;
+    expect(line).toMatch(/Straight Ankle Lock/i);
+    expect(line).toMatch(/white belts/);
+  });
+
+  it('carries the focus the rest of the app shows', () => {
+    const with_ = coachBrief({ profile, sessions: [], daysOff: [], techniques: TECHNIQUES, with3d: new Set(), now, focus: { title: 'Work on: getting mounted', why: 'Start there.' } });
+    expect(with_).toContain("THE APP'S FOCUS FOR TODAY: Work on: getting mounted. Start there.");
+  });
+
   it('copes with an empty log', () => {
     const empty = coachBrief({ profile, sessions: [], daysOff: [], techniques: TECHNIQUES, with3d: new Set(), now });
     expect(empty).toContain('No session logged yet');

@@ -205,6 +205,29 @@ export function reset(state: TimerState): TimerState {
   return createTimer(state.config);
 }
 
+/** A clock left longer than this belongs to another training session. */
+const KEEP_MS = 3 * 60 * 60 * 1000;
+
+/** What to keep on the device so a page the phone threw away comes back mid-round. Nothing for a clock that is not in use. */
+export function packTimer(state: TimerState, nowMs: number): string | null {
+  return state.status === 'running' || state.status === 'paused' ? JSON.stringify({ state, savedAt: nowMs }) : null;
+}
+
+export function unpackTimer(raw: string | null, nowMs: number): TimerState | null {
+  if (!raw) return null;
+  try {
+    const { state, savedAt } = JSON.parse(raw) as { state: TimerState; savedAt: number };
+    const clock = state.status === 'running' ? typeof state.anchorMs === 'number' : state.status === 'paused';
+    if (!clock || typeof state.baseMs !== 'number' || !state.config || !(nowMs - savedAt < KEEP_MS)) return null;
+    const back: TimerState = { ...state, config: normalizeConfig(state.config) };
+    const elapsed = elapsedAt(back, nowMs);
+    // ran out while away: start clean. Otherwise the bells that passed in the meantime are not rung all at once
+    return elapsed >= totalMs(back.config) ? null : { ...back, cuedMs: Math.max(back.cuedMs, elapsed) };
+  } catch {
+    return null;
+  }
+}
+
 /** Read-only view at `nowMs`. Does not consume cues. */
 export function view(state: TimerState, nowMs: number): TimerView {
   const segments = buildSegments(state.config);

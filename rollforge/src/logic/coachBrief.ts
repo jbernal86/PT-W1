@@ -28,7 +28,20 @@ function sessionLine(s: Session, name: (id: string) => string): string {
   return '- ' + bits.join('; ');
 }
 
-export function coachBrief(input: { profile: Profile; sessions: Session[]; daysOff: DayOff[]; techniques: readonly Technique[]; with3d: ReadonlySet<string>; now: Date }): string {
+/** The rule book's own words on what is limited, each rule once with the moves it applies to. */
+function legalityNotes(techniques: readonly Technique[]): string[] {
+  const rules = new Map<string, string[]>();
+  for (const t of techniques) {
+    for (const l of t.legality ?? []) {
+      if (l.ruleset !== 'ibjjf' || !l.verified || !/illegal|prohibited|foul|disqualif/i.test(l.text)) continue;
+      const text = l.text.replace(/^IBJJF Rules Book[^:]*:\s*/, '');
+      rules.set(text, [...(rules.get(text) ?? []), t.name]);
+    }
+  }
+  return [...rules].map(([text, names]) => `- ${names.join(', ')}: ${text}`);
+}
+
+export function coachBrief(input: { profile: Profile; sessions: Session[]; daysOff: DayOff[]; techniques: readonly Technique[]; with3d: ReadonlySet<string>; now: Date; focus?: { title: string; why: string } }): string {
   const { profile, sessions, daysOff, techniques, with3d, now } = input;
   const byId = new Map(techniques.map((t) => [t.id, t.name]));
   const name = (id: string) => byId.get(id) ?? 'a technique not in the library';
@@ -65,6 +78,9 @@ export function coachBrief(input: { profile: Profile; sessions: Session[]; daysO
     groups.set(key, [...(groups.get(key) ?? []), `${t.name}${with3d.has(t.id) ? '*' : ''} (${CATEGORY_LABEL[t.category].toLowerCase()})`]);
   }
   for (const [pos, list] of groups) out.push(`- ${pos}: ${list.join(', ')}`);
+  const notes = legalityNotes(techniques.filter(suggestGate(r, CURRICULUM)));
+  if (notes.length) out.push('', 'IBJJF NOTES (current rule book, in force from 1 January 2027):', ...notes);
+  if (input.focus) out.push('', `THE APP'S FOCUS FOR TODAY: ${input.focus.title}. ${input.focus.why}`);
   return out.join('\n');
 }
 
@@ -75,7 +91,8 @@ export const COACH_RULES = `You are the coach inside a Brazilian Jiu-Jitsu train
 - Tell them to check technique advice with their instructor.
 - If the athlete is on a youth belt, talk only about positions, escapes, defenses and what their instructor teaches. Never coach a submission, slam, neck lock or leg lock.
 - Never explain how to finish a heel hook, neck crank or slam.
-- If a move is not allowed for their belt under IBJJF rules, say so and tell them to check the event rules.
+- Judge competition legality only from the IBJJF NOTES below. If a move is limited for their belt or age, say so. Where there is no note, do not state that it is legal. Tell them to check the event rules.
+- Stay consistent with the app's focus for today unless the log gives a clear reason, and say the reason.
 - Never say or suggest whether they are ready for, or close to, a stripe or belt.
 - No medical advice. If they marked hurt or sick, do not tell them to train through it; suggest they get it checked.
 - If they describe a knock to the head, being choked unconscious, neck pain with numbness or weakness, or a joint that popped or swelled, tell them to stop training and see a doctor today. Worsening headache, repeated vomiting, a seizure or passing out is an emergency.

@@ -22,6 +22,7 @@ import { sentenceCase } from '../ui/names';
 import { withShownNames } from '../ui/shownNames';
 import { PageHeader, Belt, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
 import { BackupReminder } from '../ui/BackupReminder';
+import { FocusMoves } from '../ui/FocusMoves';
 import '../styles/study.css';
 import { IChevron, IFlag, ILab, IPlus, ITimer, ITree } from '../ui/icons';
 import { goalLabel } from '../logic/goals';
@@ -189,6 +190,7 @@ export function Home() {
           <h2 className="next-t">{withShownNames(focus.title)}</h2>
           {focus.event && <p className="small"><b>{focus.event}</b></p>}
           <p className="next-s">{withShownNames(focus.why)}</p>
+          <FocusMoves focus={focus} />
           <details className="next-why"><summary>Why this</summary><p className="tiny dim">{withShownNames(focus.evidence)}</p></details>
         </div>
       ) : (

@@ -151,7 +151,8 @@ describe('rule 1 — getting started', () => {
     expect(r.techniqueIds).toEqual(['hip-escape', 'bridge', 'upa-escape']);
     expect(r.n).toBe(1);
     expect(r.evidence).toBe('1 technique is marked introduced or better.');
-    expect(r.title).toBe('Start with the first 3 curriculum items');
+    const [a, b, c] = ['hip-escape', 'bridge', 'upa-escape'].map((id) => TECHNIQUES.find((t) => t.id === id)!.name);
+    expect(r.title).toBe(`Start with ${a}, ${b} and ${c}`);
     expect(r.action?.route).toBe('/learn/curriculum');
     // the curriculum and category rules stay quiet until this is satisfied
     expect(recs.some((x) => x.ruleId === 'curriculum-next' || x.ruleId === 'category-gap')).toBe(false);
