@@ -5,10 +5,11 @@ belt-by-belt study plan, a technique encyclopedia, a fast training journal, spac
 rules-based coach, game-plan trees and competition tools.
 
 It is a local-first web app. There is no account, no server and no analytics. Everything you enter stays in the browser on
-your device until you export a backup file.
+your device until you export a backup file. The one exception is the AI coach in the private page inside the Claude app: when
+you tap Coach me or ask it a question, a summary of your log is sent to Claude.
 
-**Read this first:** every technique record and every 3D animation is a developer-written draft. Nothing has been reviewed
-by a qualified instructor, and the app never awards or predicts belts or stripes. See `docs/known-limitations.md`.
+**Read this first:** every technique record and every 3D animation is a developer-written draft in the data. No qualified
+instructor has reviewed any of it, and the app never awards or predicts belts or stripes. See `docs/known-limitations.md`.
 
 ## Run it on a Windows laptop
 

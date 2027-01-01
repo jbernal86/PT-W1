@@ -55,7 +55,7 @@ dashboard.
 </div>
 ```
 
-The app shell (top bar with the brand and the LOG button, bottom navigation HOME / LEARN / 3D LAB / TRAIN / PROGRESS)
+The app shell (top bar with the brand and the LOG button, bottom navigation HOME / MOVES / COACH / JOURNAL / PROGRESS)
 is provided by `src/app/App.tsx`. A screen renders only its own content inside `.app-main`.
 
 Phone first (390 x 800 usable is the reference; check 360 x 640 too):

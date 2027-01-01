@@ -25,7 +25,7 @@ Arena HUD's very large condensed numerals, used only on the round timer and scor
 4. **Squared and cut.** 2 px corners. The primary action and the logo have one 10 px cut corner. No pills, no large radii.
 5. **Belt colours carry meaning.** They appear only on belts and belt-related marks, never as decoration.
 6. **Measured.** The tick ruler (a row of 1 px marks) is the motif for time and progress: scrubber, meters, loaders.
-7. **Honest.** Draft content is tagged Draft. Every statistic shows its sample size. Empty states say what to do next.
+7. **Honest.** Screens carry no draft or work-in-progress notes: what is not good enough to show is left out. Every statistic shows its sample size. Empty states say what to do next.
 
 ## 3. Tokens
 
@@ -139,5 +139,5 @@ Icons: 49 original 24 px line icons, 1.75 px stroke, square caps, drawn in code.
 ## 7. Voice
 
 Plain, direct, second person. Sentence case in body copy, uppercase only through the display and label styles.
-Say what is true: "Draft", "Unverified", "n = 6", "No 3D animation yet". No exclamation marks, no hype, no emoji,
+Say what is true: "n = 6", "Nothing logged yet". Never "Draft", "coming soon" or "not yet". No exclamation marks, no hype, no emoji,
 no streak guilt, no XP, levels or badges. American spelling (defense, color, organizer); `src/data/spelling.test.ts` checks the data and the screens. The youth belt keeps the federation's name, Grey.
