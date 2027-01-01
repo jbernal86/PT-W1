@@ -28,12 +28,14 @@
 .st-two { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .st-two > .btn { flex: 1 1 130px; white-space: normal; text-align: center; padding: 0 var(--s-3); font-size: 0.875rem; letter-spacing: 0.08em; }
 .btn.st-wrap { white-space: normal; text-align: center; min-width: 0; }
+/* the notes of the last entry, as far as they help before class; the entry itself is one tap away */
+.st-lastnote { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 /* the line offered after logging: it takes its own space above the tabs, like the toast dock */
 .st-after { flex: none; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 4px var(--s-2) 4px var(--s-3); background: var(--ob-2); border-top: 1px solid var(--line-2); position: relative; z-index: 6; }
 .st-after-ok { display: inline-flex; align-items: center; gap: 4px; margin-right: auto; position: relative; }
 .st-after-ok svg { color: var(--red); }
-/* on a phone the tick stands alone, so the strip stays one row; the word is still read out */
-@media (max-width: 439px) { .st-after-ok > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* on a phone the word stays and the tick goes, so the strip can still be one row */
+@media (max-width: 439px) { .st-after-ok svg { display: none; } }
 .st-after > .btn { padding: 0 10px; letter-spacing: 0.08em; }
 .st-after > a.btn:not(.quiet) { border-color: var(--text); }
 @media (max-width: 359px) { .st-after { gap: 2px; padding-inline: var(--s-2) 0; } .st-after > .btn { padding: 0 6px; letter-spacing: 0.04em; } }

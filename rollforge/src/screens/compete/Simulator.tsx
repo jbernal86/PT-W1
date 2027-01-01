@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { db, kvGet, kvSet, localIso, saveErrorText, uid } from '../../data/db';
 import { href } from '../../app/router';
 import { ADULT_BELTS, type AdultBelt } from '../../data/types';
-import { RULESETS, matchDuration, rulesetById, type Ruleset, type ScoringAction } from '../../data/rulesets';
+import { VERIFIED_RULESETS, matchDuration, rulesetById, type Ruleset, type ScoringAction } from '../../data/rulesets';
 import { applyEvent, createMatch, matchRules, summary, undo, type LogEntry, type MatchEvent, type MatchState, type MatchSummary, type Side } from '../../logic/scoring';
 import { createTimer, elapsedAt, formatClock, pause, reopen, reset, resume, start, tick, type TimerState } from '../../logic/timer';
 import { IFull, IPause, IPlay, IReplay, ITrash, IUndo } from '../../ui/icons';
@@ -60,14 +60,14 @@ function defaultLength(ruleset: Ruleset, belt: AdultBelt): number | 'custom' {
 }
 
 function defaultSetup(belt: AdultBelt): SimSetup {
-  const ruleset = rulesetById('ibjjf') ?? RULESETS[0];
+  const ruleset = rulesetById('ibjjf') ?? VERIFIED_RULESETS[0];
   return { rulesetId: ruleset?.id ?? '', length: ruleset ? defaultLength(ruleset, belt) : 'custom', customMin: 5, final: false, under15: false };
 }
 
 function readSetup(raw: unknown, belt: AdultBelt): SimSetup {
   const base = defaultSetup(belt);
   const p = (raw && typeof raw === 'object' ? raw : {}) as Partial<SimSetup>;
-  const ruleset = typeof p.rulesetId === 'string' ? rulesetById(p.rulesetId) : undefined;
+  const ruleset = VERIFIED_RULESETS.find((r) => r.id === p.rulesetId);
   if (!ruleset) return base;
   const lengthOk = typeof p.length === 'number' && ruleset.matchDurations[p.length]?.minutes != null;
   return {
@@ -113,7 +113,7 @@ export function SimulatorScreen() {
   const first = useRef<{ setup: SimSetup; belt: AdultBelt } | null>(null);
   if (boot.state === 'ready' && !first.current) first.current = boot.data;
 
-  if (RULESETS.length === 0) {
+  if (VERIFIED_RULESETS.length === 0) {
     return (
       <div className="page">
         <PageHeader title="Scoring simulator" back={{ label: 'Competition', to: href('/compete') }} />
@@ -296,7 +296,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
       <div className="page">
         <PageHeader title="Scoring simulator" back={{ label: 'Competition', to: href('/compete') }} />
         <ErrorNote>The ruleset “{setup.rulesetId}” is not in the data.</ErrorNote>
-        <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => changeSetup({ rulesetId: RULESETS[0].id })}>Use {shortName(RULESETS[0].name)}</button>
+        <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => changeSetup({ rulesetId: VERIFIED_RULESETS[0].id })}>Use {shortName(VERIFIED_RULESETS[0].name)}</button>
       </div>
     );
   }
@@ -360,7 +360,7 @@ function SimulatorBody({ initial, belt }: { initial: SimSetup; belt: AdultBelt }
           <div className="cp-setup">
             <Field label="Ruleset">
               <select className="select" value={setup.rulesetId} onChange={(e) => changeSetup({ rulesetId: e.target.value })} data-testid="sim-ruleset">
-                {RULESETS.map((r) => <option key={r.id} value={r.id}>{shortName(r.name)}{r.verified ? '' : ' — unverified'}</option>)}
+                {VERIFIED_RULESETS.map((r) => <option key={r.id} value={r.id}>{shortName(r.name)}</option>)}
               </select>
             </Field>
             <Field label="Match length">

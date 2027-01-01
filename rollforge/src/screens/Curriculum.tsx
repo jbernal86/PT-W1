@@ -2,14 +2,14 @@
 // official rule / competition legality), and every non-suggested line repeats that label. Nothing here awards or predicts a rank.
 import { useEffect, useMemo, useState } from 'react';
 import { useDraftState } from '../app/useDraft';
-import { db, kvGet, kvSet, localIso, useLive, useProfile, useProgress, progressMap } from '../data/db';
+import { db, localIso, useLive, useProfile, useProgress, progressMap } from '../data/db';
 import type { CurriculumItem, CurriculumMark, CurriculumSection, CurriculumStage, RequirementOrigin } from '../data/types';
 import { TECHNIQUES, searchTechniques, techniqueById } from '../data/techniques';
 import { PROFICIENCY_LABEL } from '../data/types';
 import { SECTION_LABEL } from '../data/curriculumGuide';
 import { addOwnItem, setItemHidden } from '../data/studyItems';
 import { levelView } from '../logic/levelGuide';
-import { CURRICULUM, OFFICIAL_NOTES, PROMOTION_DISCLAIMER, YOUTH_DISCLAIMER, stageId, withMovedMarks } from '../data/curriculum';
+import { CURRICULUM, OFFICIAL_NOTES, YOUTH_DISCLAIMER, stageId, withMovedMarks } from '../data/curriculum';
 import { studyCount, studyItemDone } from '../logic/studyPlan';
 import { sentenceCase } from '../ui/names';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
@@ -18,7 +18,7 @@ import { TechRow } from '../ui/study';
 import { withShownNames } from '../ui/shownNames';
 import { Belt, Collapsible, Confirm, DraftNote, Field, Meter, PageHeader, PageSkeleton, Pip, Seg, Sheet, arrowKeys, tabPanel, useSave } from '../ui/kit';
 import '../styles/study.css';
-import { IBack, ICheck, IChevron, IDown, IInfo, ILab, IPlus, ITrash } from '../ui/icons';
+import { IBack, ICheck, IChevron, IDown, ILab, IPlus, ITrash } from '../ui/icons';
 
 export const ORIGIN_LABEL: Record<RequirementOrigin, string> = {
   official: 'Official rule', legality: 'Competition legality', suggested: 'Suggested milestone', academy: 'My academy', personal: 'Personal goal',
@@ -31,8 +31,6 @@ const ORIGIN_HELP: Record<RequirementOrigin, string> = {
   academy: 'Something you added because your own academy asks for it.',
   personal: 'A goal you set for yourself.',
 };
-const NOTICE_KEY = 'curriculumNoticeSeen';
-
 const stageRank = (s: CurriculumStage) => ({ system: s.system, belt: s.belt, stripes: s.stripe });
 const beltBase = (b: string) => String(b).split('-')[0];
 
@@ -49,14 +47,6 @@ export function Curriculum() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [remove, setRemove] = useState<CurriculumMark | null>(null);
-  // The notice is shown in full the first time, then as one line that expands on request. It is never removed.
-  const [noticeFull, setNoticeFull] = useState(true);
-  useEffect(() => {
-    let alive = true;
-    kvGet<boolean>(NOTICE_KEY, false).then((seen) => { if (!alive) return; if (seen) setNoticeFull(false); else kvSet(NOTICE_KEY, true).catch(() => { /* shown again next time */ }); }, () => { /* stays in full */ });
-    return () => { alive = false; };
-  }, []);
-
   const currentId = profile ? stageId(profile.rank) : null;
   // a link from a technique can ask for the stage that first suggests it
   // read once, outside the search: a hook inside the callback ran a different number of times for each stage
@@ -105,15 +95,6 @@ export function Curriculum() {
     <div className="page">
       <PageHeader title="Study plan" sub="A stage-by-stage study guide you can edit." back={{ label: 'Moves', onClick: () => back('/learn') }} />
 
-      {noticeFull ? (
-        <div className="note" role="note"><IInfo size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>This is a study guide, not a grading sheet.</b> {PROMOTION_DISCLAIMER}</div></div>
-      ) : (
-        <div className="note" role="note" style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 4 }}>
-          <div className="grow small"><b>A study guide, not a grading sheet.</b> Promotions are your instructor’s decision.</div>
-          <button className="linkish" style={{ minHeight: 44, minWidth: 44, flex: 'none' }} aria-expanded={false} onClick={() => setNoticeFull(true)}>More</button>
-        </div>
-      )}
-
       <section className="stack" aria-label="Choose a stage">
         <div className="row between">
           <Seg small label="Belt system" value={system} onChange={pickSystem} options={[{ value: 'adult', label: 'Adult' }, { value: 'youth', label: 'Youth' }]} />
@@ -124,25 +105,28 @@ export function Curriculum() {
             <button key={b} type="button" aria-pressed={b === stage.belt} onClick={() => pickBelt(b)}>
               <i style={{ background: `var(--belt-${beltBase(b)})` }} />
               {beltLabel(b)}
-              {current && current.system === system && current.belt === b && <span className="you">You</span>}
+              {/* one marker only: on your stripe when the stripes of your belt are on screen, else on your belt */}
+              {current && current.system === system && current.belt === b && !(b === stage.belt && beltStages.length > 1) && <span className="you">You</span>}
             </button>
           ))}
         </div>
-        <div className="stripe-pick">
-          <button className="icon-btn" aria-label="Previous stage" disabled={idx <= 0} onClick={() => setOpenId(stages[idx - 1].id)}><IBack size={20} /></button>
-          {beltStages.length > 1 ? (
-            <div role="tablist" aria-label="Stripes held" style={{ display: 'contents' }} onKeyDown={(e) => arrowKeys(e, 'tab')}>
-              {beltStages.map((s) => (
-                <button key={s.id} role="tab" id={`stage-tab-${s.id}`} aria-controls={s.id === stage.id ? 'stage-panel' : undefined} aria-selected={s.id === stage.id} tabIndex={s.id === stage.id ? 0 : -1} onClick={() => setOpenId(s.id)}>
-                  <span className="sr-only">{beltLabel(s.belt)} </span>{s.stripe}<span className="sr-only"> stripe{s.stripe === 1 ? '' : 's'}</span>
-                  {s.id === currentId && <span className="you">You</span>}
-                </button>
-              ))}
+        {beltStages.length > 1 && (
+          <>
+            <div className="stripe-pick">
+              <button className="icon-btn" aria-label="Previous stage" disabled={idx <= 0} onClick={() => setOpenId(stages[idx - 1].id)}><IBack size={20} /></button>
+              <div role="tablist" aria-label="Stripes held" style={{ display: 'contents' }} onKeyDown={(e) => arrowKeys(e, 'tab')}>
+                {beltStages.map((s) => (
+                  <button key={s.id} role="tab" id={`stage-tab-${s.id}`} aria-controls={s.id === stage.id ? 'stage-panel' : undefined} aria-selected={s.id === stage.id} tabIndex={s.id === stage.id ? 0 : -1} onClick={() => setOpenId(s.id)}>
+                    <span className="sr-only">{beltLabel(s.belt)} </span>{s.stripe}<span className="sr-only"> stripe{s.stripe === 1 ? '' : 's'}</span>
+                    {s.id === currentId && <span className="you">You</span>}
+                  </button>
+                ))}
+              </div>
+              <button className="icon-btn" aria-label="Next stage" disabled={idx >= stages.length - 1} onClick={() => setOpenId(stages[idx + 1].id)}><IChevron size={20} /></button>
             </div>
-          ) : <div className="single">One stage for this belt</div>}
-          <button className="icon-btn" aria-label="Next stage" disabled={idx >= stages.length - 1} onClick={() => setOpenId(stages[idx + 1].id)}><IChevron size={20} /></button>
-        </div>
-        {beltStages.length > 1 && <span className="tiny dim" style={{ marginTop: -6 }}>Stripes held on the {beltLabel(stage.belt)} belt. The order is a study order only.</span>}
+            <span className="tiny dim" style={{ marginTop: -6 }}>Stripes held on the {beltLabel(stage.belt)} belt</span>
+          </>
+        )}
       </section>
 
       <div className="stack loose" {...(beltStages.length > 1 ? tabPanel('stage', stage.id) : { role: 'group', 'aria-label': 'Stage' })}>
@@ -169,7 +153,6 @@ export function Curriculum() {
 
       <section className="stack tight" aria-label="Guidance for this stage">
         <div className="section-h"><h2>What to understand</h2><span className="tag">Suggested</span></div>
-        <p className="tiny dim">{view.notice}</p>
         <div className="folds">
           {view.sections.filter((x) => x.suggested.length || x.own.length).map((x, i) => (
             <Collapsible key={`${stage.id}:${x.key}`} level={3} title={x.label} meta={x.suggested.length + x.own.length} defaultOpen={i === 0}>
@@ -284,6 +267,8 @@ export function Curriculum() {
           {OFFICIAL_NOTES.map((n) => <div key={n.id} className="stack tight"><p className="small">{n.text}</p><p className="tiny dim">Source: {n.source}</p></div>)}
         </Collapsible>
       </div>
+
+      <p className="tiny dim">{view.notice} It is not a grading sheet: promotions are your instructor’s decision.</p>
 
       {adding && <AddItem key={stage.id} stage={stage} onClose={() => setAdding(false)} />}
       {remove && <Confirm title="Remove this item?" body={remove.custom?.text} confirm="Remove" danger onClose={() => setRemove(null)} onConfirm={() => save(() => db.curriculumMarks.delete(remove.id), 'Removed')} />}

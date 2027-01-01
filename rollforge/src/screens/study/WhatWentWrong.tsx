@@ -6,7 +6,7 @@ import { useCoachInput } from '../../app/useCoach';
 import { useNow } from '../../app/useNow';
 import { useProfile } from '../../data/db';
 import { queueForReview } from '../../data/notes';
-import { PROBLEM_NOTICE, problemById, type ProblemId } from '../../data/problems';
+import { problemById, type ProblemId } from '../../data/problems';
 import { PROFICIENCY_LABEL, POSITION_LABEL } from '../../data/types';
 import { demoById } from '../../demos';
 import { problemPlan, rankProblems, sampleLine, PROBLEM_WINDOW_DAYS, type PlanWhen } from '../../logic/problems';
@@ -14,6 +14,8 @@ import { ActionBar, Collapsible, PageHeader, PageSkeleton, Section, useSave } fr
 import { sentenceCase } from '../../ui/names';
 import { IChevron, ILab, ILearn, IPlus, ICheck } from '../../ui/icons';
 import { plural, SaveQuestion, TechRow, useStoredNotes } from '../../ui/study';
+
+const COACH_WINS = 'Agree drills with your coach or partner. Your coach’s version wins.';
 
 const WHEN_LABEL: Record<PlanWhen, string> = { now: 'Now', 'next-class': 'Next class', ask: 'Ask your instructor', 'after-class': 'After class', later: 'Later' };
 
@@ -46,7 +48,7 @@ function PickProblem() {
         })}
       </div>
       <p className="small muted">Something else? <a className="source-link" href={href('/train/notes?add=question')}>Write it down as a question for your instructor</a>.</p>
-      <p className="tiny dim">{PROBLEM_NOTICE}</p>
+      <p className="tiny dim">{COACH_WINS}</p>
     </div>
   );
 }
@@ -143,7 +145,7 @@ function Plan({ id }: { id: ProblemId }) {
       </div>
 
       <a className="btn ghost" href={href(`/learn/positions/${problem.explore.position}?side=${problem.explore.side}`)}><ILearn size={18} />Explore {POSITION_LABEL[problem.explore.position].toLowerCase()}, {problem.explore.side}</a>
-      <p className="tiny dim">{plan.notice}</p>
+      <p className="tiny dim">{COACH_WINS}</p>
 
       {focus && (
         <ActionBar>

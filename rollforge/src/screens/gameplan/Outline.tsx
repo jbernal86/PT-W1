@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { GameEdge, GameNode } from '../../data/types';
 import { EDGE_KIND_LABEL, PLAY_ORDER, roots, type GraphIndex } from '../../logic/gametree';
-import { KindSwatch, nodeSub } from './Canvas';
+import { nodeSub } from './Canvas';
 import { IConnect } from './icons';
 
 interface Props {
@@ -48,7 +48,6 @@ export function Outline({ nodes, edges, ix, collapsed, hidden, selNode, selEdge,
       <li key={via?.id ?? id}>
         <div className="gp-o-row">
           <button type="button" className={`gp-o-node${here ? '' : ' ref'}`} aria-current={(here && selNode === id) || undefined} data-node={here ? id : undefined} onClick={() => onNode(id)}>
-            {here && <KindSwatch kind={n.kind} width={34} />}
             <span className="grow">
               <span className="gp-o-kind">{kind}</span>
               <span className="gp-o-t">{name(n)}</span>

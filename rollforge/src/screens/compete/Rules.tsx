@@ -1,8 +1,9 @@
 // Ruleset browser. Everything shown here is read from src/data/rulesets.json; nothing is restated from memory.
-// The Verified / Unverified wording comes only from each ruleset's `verified` flag.
+// The list offers only the rulesets read from the organiser's own document. One saved on an older tournament still
+// opens by its id, with the wording that comes from its `verified` flag.
 import { useMemo } from 'react';
 import { href } from '../../app/router';
-import { RULESETS, RULES_ACCESSED_ON, rulesetById, type Ruleset, type WeightClass } from '../../data/rulesets';
+import { VERIFIED_RULESETS, rulesetAccessedOn, rulesetById, type Ruleset, type WeightClass } from '../../data/rulesets';
 import { IChevron } from '../../ui/icons';
 import { Empty, fmtDate, PageHeader, readableDates } from '../../ui/kit';
 import { AuthorityNote, IExternal, IScoreboard, Provenance, VerifiedTag, shortName, verificationText } from './shared';
@@ -24,21 +25,21 @@ export function RulesScreen({ id }: { id?: string }) {
 }
 
 function RulesIndex() {
-  const accessed = fmtDate(RULES_ACCESSED_ON, { day: 'numeric', month: 'short', year: 'numeric' });
   return (
     <div className="page">
       <PageHeader title="Rulesets" back={{ label: 'Competition', to: href('/compete') }}
-        sub={`Points, penalties, match lengths and illegal techniques, as read from each organizer's document on ${accessed}.`} />
+        sub="Points, penalties, match lengths and illegal techniques, as read from each organizer's document." />
       <AuthorityNote />
-      {RULESETS.length === 0 ? (
+      {VERIFIED_RULESETS.length === 0 ? (
         <Empty title="No ruleset data">The ruleset file is empty. Nothing can be shown until it is restored.</Empty>
       ) : (
         <div className="list">
-          {RULESETS.map((r) => (
+          {VERIFIED_RULESETS.map((r) => (
             <a className="item" key={r.id} href={href(`/compete/rules/${r.id}`)} data-testid="ruleset-item" data-verified={r.verified}>
               <div className="grow">
                 <div className="item-t">{r.name}</div>
                 <div className="item-s clamp-2">{readableDates(r.edition)}</div>
+                <div className="item-s">Read {fmtDate(rulesetAccessedOn(r), { day: 'numeric', month: 'short', year: 'numeric' })}</div>
               </div>
               <VerifiedTag ruleset={r} />
               <IChevron className="chev" size={18} />
@@ -47,13 +48,14 @@ function RulesIndex() {
         </div>
       )}
       <p className="tiny dim">
-        “Verified” means the numbers were read from the organizer's own current document on {accessed}. “Unverified” means the current edition could not be confirmed, or no official rule book was found. Either way, check the organizer's rules for your event.
+        “Verified” means the numbers were read from the organizer's own current document on the date shown. Check the organizer's rules for your event.
       </p>
     </div>
   );
 }
 
 function RulesetDetail({ r }: { r: Ruleset }) {
+  const durations = r.matchDurations.filter((d) => d.minutes !== null);
   const sections = [
     { id: 'scoring', label: 'Scoring' },
     { id: 'advantages', label: 'Advantages' },
@@ -107,17 +109,17 @@ function RulesetDetail({ r }: { r: Ruleset }) {
       </RuleSection>
 
       <RuleSection id="durations" title="Match length" r={r}>
-        {r.matchDurations.length === 0 ? (
+        {durations.length === 0 ? (
           <p className="muted small">Not collected for this ruleset. That does not mean there is no limit.</p>
         ) : (
           <table className="cp-table">
             <thead><tr><th>Division</th><th>Belt</th><th className="n">Minutes</th></tr></thead>
             <tbody>
-              {r.matchDurations.map((d, i) => (
+              {durations.map((d, i) => (
                 <tr key={i}>
                   <td>{d.division}</td>
                   <td style={{ textTransform: 'capitalize' }}>{d.belt}</td>
-                  {d.minutes === null ? <td className="n"><span className="tag draft">Not confirmed</span></td> : <td className="n">{d.minutes}</td>}
+                  <td className="n">{d.minutes}</td>
                 </tr>
               ))}
             </tbody>
@@ -132,13 +134,6 @@ function RulesetDetail({ r }: { r: Ruleset }) {
       <RuleSection id="weights" title="Weight classes" r={r}>
         <WeightTables r={r} />
       </RuleSection>
-
-      {r.notes && (
-        <section className="stack tight">
-          <div className="section-h"><h2>Research notes</h2></div>
-          <p className="muted small" style={{ overflowWrap: 'anywhere' }}>{readableDates(r.notes)}</p>
-        </section>
-      )}
 
       <a className="btn" style={{ alignSelf: 'flex-start' }} href={href('/compete/sim')}><IScoreboard size={20} />Try it in the simulator</a>
       <AuthorityNote />

@@ -23,7 +23,8 @@ await page.click('text=Set up my profile');
 await page.fill('input[placeholder="What should we call you"]', 'Flow Tester');
 await page.click('[role=radio]:has-text("blue")');
 await page.locator('[aria-label="Stripes"] button', { hasText: /^3$/ }).click();
-await page.click('text=Continue'); await page.click('text=Continue');
+// setup ignores a second tap within 300 ms of a step change
+await page.click('text=Continue'); await page.waitForTimeout(400); await page.click('text=Continue');
 await stageReady();
 await page.click('text=Continue'); // athlete step, then the "You're set" screen
 await page.click('text=Enter ROLLFORGE'); await page.waitForSelector('.nav', { timeout: 20000 });
@@ -54,6 +55,8 @@ check('4 category filter narrows the list', (await page.locator('.item').count()
 // 5 watch two athletes, 6 rotate and study
 await go('#/learn/t/scissor-sweep');
 check('5 3D demo loads with two athletes', (await stageReady()) && (await page.evaluate(() => !!window.__stage.A && !!window.__stage.B && window.__stage.A.group.visible && window.__stage.B.group.visible)));
+// play waits for the movement to be worked out, which is slow in software rendering
+await page.waitForFunction(() => !window.__stage.state.planning, null, { timeout: 90000 });
 const t0 = await page.evaluate(() => window.__stage.time);
 await page.click('[aria-label="Play"]'); await page.waitForTimeout(1500);
 const t1 = await page.evaluate(() => window.__stage.time);
@@ -101,7 +104,7 @@ await go('#/train'); check('8 journal lists the session', (await text()).include
 // 9 strengths and weaknesses, 10 recommendations, 12 long-term tracking
 await go('#/progress');
 const prog = await text();
-check('9 strengths and weaknesses refuse to guess on 1 session', prog.includes('needs at least 5'));
+check('9 strengths and weaknesses refuse to guess on 1 session', (await page.locator('[aria-label="What is strong"], [aria-label="What needs work"]').count()) === 0);
 check('12 progress shows totals with sample size', /n\s*=\s*1/.test(prog) && prog.includes('mat time'));
 await go('#/progress/coach');
 const coach = await text();

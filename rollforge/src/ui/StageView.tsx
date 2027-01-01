@@ -19,6 +19,7 @@ import { Loader, useMedia } from './kit';
 import { CameraPanel, OptionsSheet, Pop, SpeedPanel, StepsPanel, speedLabel, type Shown } from './PlayerPanels';
 import { layoutLabels, type Box } from './labelLayout';
 import { playerHasKeys, playerKey } from './playerKeys';
+import { isStill } from './still';
 
 export { webglAvailable };
 
@@ -159,7 +160,10 @@ export function StageView(p: StageViewProps) {
     <div className={`viewport ${p.className ?? ''}`} style={p.style}>
       <div ref={host} style={{ position: 'absolute', inset: 0 }} />
       <div ref={labelHost} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }} />
-      {!ready && !failed && <div style={{ position: 'absolute', inset: 0 }}><Loader label="Forging athletes" /></div>}
+      {/* a stage that only decorates (Home) loads without words over the screen behind it */}
+      {!ready && !failed && <div style={{ position: 'absolute', inset: 0 }}>{p.interactive === false
+        ? <div className="loader" role="status"><i /><span className="sr-only">Loading</span></div>
+        : <Loader label="Forging athletes" />}</div>}
       {failed && (p.fallback ?? <div className="vp-failed"><p className="muted small">{failed}</p></div>)}
       {p.children}
     </div>
@@ -387,6 +391,8 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
 
   const step = demo.steps[st.step];
   const nSteps = demo.steps.length;
+  // one pose is a picture to look round, not a movement: nothing to play, scrub or count
+  const still = useMemo(() => isStill(demo), [demo]);
   const segs = useMemo(() => demo.steps.map((s) => ({ from: s.from, to: s.to, w: s.to - s.from })), [demo]);
   const more = nSteps > 1 || !!step?.details?.length || !!mistakes?.length;
   const fullscreen = () => {
@@ -440,7 +446,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
         </div>
         <Withheld demo={demo} />
         <div className="hud player-low">
-          {st.planning && <div className="player-plan" role="status"><span className="tag lead">Working out the movement</span></div>}
+          {st.planning && <div className="player-plan" role="status"><span className="tag lead">Loading</span></div>}
           {st.free && <button type="button" className="chip player-reset" onClick={() => stage?.resetView(!calm())}>Reset view</button>}
           {written && panel === 'none' && !full && <button type="button" className="player-fab player-more" onClick={written.onClick}>{written.label}<IDown size={16} /></button>}
         </div>
@@ -457,18 +463,24 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
       {step && (
         <div className="player-cap">
           <button type="button" className="cap-step" aria-expanded={panel === 'steps'} title="Show all steps" data-opens="steps" onClick={() => toggle('steps')} disabled={!more}>
-            <span className="step-n">{two(st.step + 1)}<span className="dim"> / {two(nSteps)}</span></span>
+            {nSteps > 1 && <span className="step-n">{two(st.step + 1)}<span className="dim"> / {two(nSteps)}</span></span>}
             <span className="cap-title">{step.title}</span>
             {more && <IDown size={16} />}
           </button>
           <div className="step-card" aria-live="polite" style={{ border: 0, padding: 0 }}>
-            <span className="sr-only">Step {st.step + 1} of {nSteps}: {step.title}. </span>
+            {nSteps > 1 && <span className="sr-only">Step {st.step + 1} of {nSteps}: {step.title}. </span>}
             <p className="cue">{step.cue}</p>
           </div>
         </div>
       )}
 
       <div className="player-bar">
+        {still ? (
+          <div className="transport" role="group" aria-label="View">
+            <button type="button" className="btn sm" aria-pressed={st.mirror} onClick={() => stage?.setMirror(!st.mirror)}>Switch side</button>
+            {!head && optionsButton('icon-btn')}
+          </div>
+        ) : <>
         <div className="player-scrubrow">
           <button type="button" className="icon-btn worded" aria-label="Previous frame" title="Back one frame (left arrow)" onClick={() => stage?.frame(-1)}><IFrameB size={20} /><span aria-hidden="true">Frame</span></button>
           <div className="scrub" ref={scrub} onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); onScrub(e); }} onPointerMove={(e) => e.buttons && onScrub(e)} onKeyDown={onScrubKey}
@@ -489,6 +501,7 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <button type="button" className="icon-btn worded" aria-label="Loop this step" title="Loop this step (R)" aria-pressed={st.loopStep} onClick={() => stage?.setLoopStep(!st.loopStep)}><ILoop size={20} /><span aria-hidden="true">Loop</span></button>
           {!head && optionsButton('icon-btn')}
         </div>
+        </>}
         {docked && panels}
       </div>
       </div>

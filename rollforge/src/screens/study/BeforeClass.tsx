@@ -1,5 +1,5 @@
-// Before class, on one screen: the one thing to work on, what happened last time, what to ask, the notes worth re-reading,
-// what is due, and this week's aim. Nothing here needs filling in.
+// Before class, on one screen: what was written last time, the one thing to work on, what to ask, the notes worth
+// re-reading, and this week's aim. One list and one main action. Nothing here needs filling in.
 import { useMemo, useState } from 'react';
 import { cameFrom, href } from '../../app/router';
 import { useUI } from '../../app/store';
@@ -48,14 +48,39 @@ export function BeforeClassScreen() {
   const { focus, lastSession: last } = b;
   const notes = b.notes.items.filter((i) => i.note.kind !== 'question');
   const since = b.daysSinceLast;
-  const next = b.technique
-    ? { to: '/learn/t/' + b.technique.id, label: `${b.technique.demoId ? 'Watch' : 'Read'} ${sentenceCase(b.technique.name)}` }
+  const review = focus.route === '/train/review';
+  const next = review ? { to: '/train/review', label: 'Start review' }
     : focus.route && focus.route !== '/train/log' ? { to: focus.route, label: withShownNames(focus.routeLabel ?? focus.title) }
-    : focus.problemId ? { to: '/train/wrong/' + focus.problemId, label: 'Open the plan for this' } : null;
+    : focus.problemId ? { to: '/train/wrong/' + focus.problemId, label: 'Open the plan for this' }
+    : b.technique ? { to: '/learn/t/' + b.technique.id, label: `Open ${sentenceCase(b.technique.name)}` } : null;
+
+  // what was written in the last entry. Words that are today's focus are said there, not twice.
+  const entry = last ? input?.sessions.find((x) => x.id === last.id) : undefined;
+  const unsaid = (words?: string) => (words && !(focus.source === 'stated' && focus.why === words.trim()) ? words : undefined);
+  const meant = unsaid(last?.next), struggled = unsaid(last?.struggles);
+  const written = !!last && !!(meant || entry?.notes.trim() || struggled || last.wins || last.stuck.length || last.caughtBy.length || last.problems.length);
+  const day = last ? relDay(last.date) : '';
 
   return (
     <div className="page has-actionbar">
       <PageHeader title="Before class" back={from} sub={since === null ? undefined : since === 0 ? 'You last trained today.' : `You last trained ${plural(since, 'day')} ago.`} />
+
+      {last && written && (
+        <Section title="Last time" action={<a href={href('/train/s/' + last.id)}>Open</a>}>
+          <div className="stack tight">
+            <p className="small muted">{day === fmtDate(last.date) ? day : `${day} · ${fmtDate(last.date)}`}</p>
+            {meant && <p><b className="label">You meant to </b> {meant}</p>}
+            {entry?.notes.trim() && <p className="st-lastnote">{entry.notes.trim()}</p>}
+            {struggled && <p><b className="label">Struggled with </b> {struggled}</p>}
+            {last.wins && <p><b className="label">Went well </b> {last.wins}</p>}
+            {last.stuck.length > 0 && <p><b className="label">Stuck in </b> {last.stuck.map((p) => POSITION_LABEL[p].toLowerCase()).join(', ')}</p>}
+            {last.caughtBy.length > 0 && <p><b className="label">Caught by </b> {last.caughtBy.map((t) => sentenceCase(t.name)).join(', ')}</p>}
+            {last.problems.length > 0 && (
+              <div className="st-actions">{last.problems.map((p) => <a key={p.id} className="btn sm" href={href('/train/wrong/' + p.id)}>{p.short}<IChevron size={16} /></a>)}</div>
+            )}
+          </div>
+        </Section>
+      )}
 
       <section className="panel tick stack tight" aria-label="Today’s focus">
         <span className="label">Today’s focus</span>
@@ -63,31 +88,13 @@ export function BeforeClassScreen() {
         <p>{withShownNames(focus.why)}</p>
         <p className="small dim">{focus.evidence}</p>
         <FocusTechniques items={focus.techniques} />
-        {focus.problemId && <a className="btn sm" style={{ alignSelf: 'flex-start' }} href={href('/train/wrong/' + focus.problemId)}>Open the plan for this<IChevron size={16} /></a>}
-        {b.technique && focus.route && focus.route !== '/train/log' && <a className="btn sm" style={{ alignSelf: 'flex-start' }} href={href(focus.route)}>Open<IChevron size={16} /></a>}
+        {focus.problemId && next?.to !== '/train/wrong/' + focus.problemId && <a className="btn sm" style={{ alignSelf: 'flex-start' }} href={href('/train/wrong/' + focus.problemId)}>Open the plan for this<IChevron size={16} /></a>}
       </section>
 
       {since !== null && also.length > 0 && (
         <div className="folds">
           <Collapsible title="If that does not fit the class" meta={also.length}>{also.map((f) => <AlsoFocus key={f.title} f={f} />)}</Collapsible>
         </div>
-      )}
-
-      {last && (
-        <Section title="Last time" action={<a href={href('/train/s/' + last.id)}>Open</a>}>
-          <div className="stack tight">
-            <p className="small muted">{relDay(last.date)} · {fmtDate(last.date)}</p>
-            {last.next && <p><b className="label">You meant to </b> {last.next}</p>}
-            {last.struggles && <p><b className="label">Struggled with </b> {last.struggles}</p>}
-            {last.wins && <p><b className="label">Went well </b> {last.wins}</p>}
-            {last.stuck.length > 0 && <p><b className="label">Stuck in </b> {last.stuck.map((p) => POSITION_LABEL[p].toLowerCase()).join(', ')}</p>}
-            {last.caughtBy.length > 0 && <p><b className="label">Caught by </b> {last.caughtBy.map((t) => sentenceCase(t.name)).join(', ')}</p>}
-            {last.problems.length > 0 && (
-              <div className="st-actions">{last.problems.map((p) => <a key={p.id} className="btn sm" href={href('/train/wrong/' + p.id)}>{p.short}<IChevron size={16} /></a>)}</div>
-            )}
-            {!last.next && !last.struggles && !last.wins && !last.stuck.length && !last.caughtBy.length && !last.problems.length && <p className="small dim">Nothing was noted about how it went.</p>}
-          </div>
-        </Section>
       )}
 
       <Section title="Ask your instructor" count={b.questions.length || undefined} action={<a href={href('/train/notes')}>All notes</a>}>
@@ -101,17 +108,17 @@ export function BeforeClassScreen() {
         </Section>
       )}
 
-      {b.due.total > 0 && (
-        <Section title="Due for review" count={b.due.total} action={<a href={href('/train/review')}>Review</a>}>
-          <FocusTechniques items={b.due.items} />
-        </Section>
+      {!review && b.due.total > 0 && (
+        <a className="linkish row" href={href('/train/review')} style={{ minHeight: 44 }}>{plural(b.due.total, 'technique')} due for review<IChevron size={16} /></a>
       )}
 
-      <Section title="This week">
-        <p>{withShownNames(week.title)}</p>
-        <Meter value={week.done / week.target} />
-        <p className="small dim">{week.evidence}</p>
-      </Section>
+      {!review && week.focus.route !== '/train/review' && (
+        <Section title="This week">
+          <p>{withShownNames(week.title)}</p>
+          <Meter value={week.done / week.target} />
+          <p className="small dim">{week.evidence}</p>
+        </Section>
+      )}
 
       <p className="tiny dim">{b.notice}</p>
 

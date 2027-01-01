@@ -22,7 +22,6 @@ import { offerUndo } from '../app/undo';
 import { UndoNote } from '../ui/UndoNote';
 import { SessionStudy } from '../ui/SessionStudy';
 import { CollectionScreen, NotesTab } from './study/Notes';
-import { BackupReminder } from '../ui/BackupReminder';
 import { useNow } from '../app/useNow';
 import { useStoredProgress, useStoredReviews, useStoredSessions } from '../app/useCoach';
 import { ActionBar, Chip, Confirm, Empty, PageHeader, PageSkeleton, Pip, Seg, Tabs, arrowKeys, fmtDate, relDay, tabPanel, useSave, useToast } from '../ui/kit';
@@ -152,7 +151,6 @@ function Journal() {
   return (
     <>
       <UndoNote place="session" />
-      <BackupReminder />
       <div className="stack tight">
         <div className="search">
           <ISearch size={20} />

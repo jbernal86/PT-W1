@@ -6,7 +6,7 @@ import { href, nav } from '../../app/router';
 import { offerUndo } from '../../app/undo';
 import { deleteTournament, putBack, type Removed } from '../../data/remove';
 import type { GamePlan, MatchRecord, Tournament } from '../../data/types';
-import { RULESETS, rulesetById, type Ruleset } from '../../data/rulesets';
+import { VERIFIED_RULESETS, rulesetById, type Ruleset } from '../../data/rulesets';
 import { ICheck, IChevron, IClose, IEdit, IPlus, ITrash, ITree } from '../../ui/icons';
 import { addDays, dateProblem, isoDate, parseDate } from '../../logic/dates';
 import { Confirm, DraftNote, Empty, ErrorNote, Field, Loader, Seg, useSave, useToast, PageHeader } from '../../ui/kit';
@@ -129,10 +129,10 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
           <dd>{ruleset ? <a className="cp-factlink" href={href(`/compete/rules/${ruleset.id}`)}>{shortName(ruleset.name)}</a> : t.rulesetId}</dd>
         </div>
         <div><dt>Attire</dt><dd>{t.attire === 'gi' ? 'Gi' : 'No-gi'}</dd></div>
-        <div><dt>Division</dt><dd>{t.division || <span className="dim">Not set</span>}</dd></div>
-        <div><dt>Weight class</dt><dd>{t.weightClass || <span className="dim">Not set</span>}</dd></div>
-        <div><dt>Location</dt><dd>{t.location || <span className="dim">Not set</span>}</dd></div>
-        <div><dt>Placing</dt><dd>{t.placing || <span className="dim">{t.status === 'done' ? 'Not set' : 'Not yet'}</span>}</dd></div>
+        {t.division && <div><dt>Division</dt><dd>{t.division}</dd></div>}
+        {t.weightClass && <div><dt>Weight class</dt><dd>{t.weightClass}</dd></div>}
+        {t.location && <div><dt>Location</dt><dd>{t.location}</dd></div>}
+        {t.placing && <div><dt>Placing</dt><dd>{t.placing}</dd></div>}
       </dl>
 
       <div className="field">
@@ -140,22 +140,21 @@ function TournamentDetail({ t, matches, gamePlans, tournaments, stored }: { t: T
         <Seg label="Status" value={t.status} onChange={setStatus} options={STATUS_OPTIONS} />
       </div>
 
-      <section className="stack">
-        <div className="section-h"><h2>Game plan</h2><a className="cp-tap" href={href(`/compete/t/${t.id}?edit=1`)}>{plan ? 'Change' : 'Link one'}</a></div>
-        {plan ? (
-          <div className="list">
-            <a className="item" href={href(`/game/${plan.id}`)} data-testid="game-plan-link">
-              <ITree />
-              <div className="grow"><div className="item-t">{plan.name}</div><div className="item-s">{plan.nodes.length} {plan.nodes.length === 1 ? 'step' : 'steps'} · {plan.attire === 'both' ? 'gi and no-gi' : plan.attire === 'gi' ? 'gi' : 'no-gi'}</div></div>
-              <IChevron className="chev" size={18} />
-            </a>
-          </div>
-        ) : t.gamePlanId ? (
-          <p className="muted small">The linked game plan no longer exists.</p>
-        ) : (
-          <p className="muted small">No game plan linked. {gamePlans.length === 0 ? 'Build one under Game plans, then link it here.' : 'Pick one in the details.'}</p>
-        )}
-      </section>
+      {/* with no plan linked there is nothing to show: linking one is under Edit details */}
+      {t.gamePlanId && (
+        <section className="stack">
+          <div className="section-h"><h2>Game plan</h2><a className="cp-tap" href={href(`/compete/t/${t.id}?edit=1`)}>Change</a></div>
+          {plan ? (
+            <div className="list">
+              <a className="item" href={href(`/game/${plan.id}`)} data-testid="game-plan-link">
+                <ITree />
+                <div className="grow"><div className="item-t">{plan.name}</div><div className="item-s">{plan.nodes.length} {plan.nodes.length === 1 ? 'step' : 'steps'} · {plan.attire === 'both' ? 'gi and no-gi' : plan.attire === 'gi' ? 'gi' : 'no-gi'}</div></div>
+                <IChevron className="chev" size={18} />
+              </a>
+            </div>
+          ) : <p className="muted small">The linked game plan no longer exists.</p>}
+        </section>
+      )}
 
       <Checklist key={t.id} tournament={t} stored={stored} onError={setError} />
 
@@ -239,7 +238,7 @@ interface TournamentFields {
   status: Status; placing: string; gamePlanId: string; notes: string;
 }
 const fieldsOf = (t?: Tournament): TournamentFields => ({
-  name: t?.name ?? '', date: t?.date.slice(0, 10) ?? '', rulesetId: t?.rulesetId ?? RULESETS[0]?.id ?? '', attire: t?.attire ?? 'gi', division: t?.division ?? '',
+  name: t?.name ?? '', date: t?.date.slice(0, 10) ?? '', rulesetId: t?.rulesetId ?? VERIFIED_RULESETS[0]?.id ?? '', attire: t?.attire ?? 'gi', division: t?.division ?? '',
   weightClass: t?.weightClass ?? '', location: t?.location ?? '', status: t?.status ?? 'planned', placing: t?.placing ?? '', gamePlanId: t?.gamePlanId ?? '', notes: t?.notes ?? '',
 });
 /** Organisers publish dates about a year ahead; anything further out than this is a slipped digit. */
@@ -321,7 +320,9 @@ function TournamentForm({ existing, gamePlans }: { existing?: Tournament; gamePl
         <div className="stack tight">
           <Field label="Ruleset">
             <select className="select" value={rulesetId} onChange={(e) => set({ rulesetId: e.target.value })} data-testid="t-ruleset">
-              {RULESETS.map((r) => <option key={r.id} value={r.id}>{shortName(r.name)}{r.verified ? '' : ' — unverified'}</option>)}
+              {VERIFIED_RULESETS.map((r) => <option key={r.id} value={r.id}>{shortName(r.name)}</option>)}
+              {/* an older tournament keeps the ruleset it was saved with */}
+              {ruleset && !VERIFIED_RULESETS.includes(ruleset) && <option value={ruleset.id}>{shortName(ruleset.name)}</option>}
               {!ruleset && rulesetId && <option value={rulesetId}>{rulesetId} (not in the ruleset data)</option>}
             </select>
           </Field>

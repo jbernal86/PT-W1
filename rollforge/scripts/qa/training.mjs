@@ -21,14 +21,15 @@ await run('onboarding',async()=>{
   ok('no "every technique in 3D"',!/every technique in 3d/i.test(await p.evaluate(()=>document.body.innerText)));
   await p.getByText('Set up my profile').click();
   await p.getByRole('radio',{name:/blue/i}).click(); await p.getByLabel(/name/i).fill('Tester');
-  await p.getByText('Continue').click(); await p.getByRole('button',{name:'Guard passing'}).click();
+  // setup ignores a second tap within 300 ms of a step change, so each move waits that long
+  await p.waitForTimeout(400); await p.getByText('Continue').click(); await p.getByRole('button',{name:'Guard passing'}).click();
   await p.reload(); await p.waitForTimeout(1200);
   ok('refresh keeps the step',/how you train/i.test(await p.evaluate(()=>document.body.innerText)));
   ok('refresh keeps the goal',await p.getByRole('button',{name:'Guard passing'}).getAttribute('aria-pressed')==='true');
   await shot(p, 'onboarding-step2-390.png');
   await p.getByText('Back',{exact:true}).click(); await p.waitForTimeout(300);
   ok('refresh keeps the name',await p.getByLabel(/name/i).inputValue()==='Tester'); await shot(p, 'onboarding-step1-390.png');
-  await p.getByText('Continue').click(); await p.getByText('Continue').click(); await p.waitForTimeout(500); await p.getByText('Continue').click();
+  await p.getByText('Continue').click(); await p.waitForTimeout(400); await p.getByText('Continue').click(); await p.waitForTimeout(500); await p.getByText('Continue').click();
   await p.getByText('Enter ROLLFORGE').click(); await p.locator('.nav').waitFor(); await p.waitForTimeout(800);
   const d=await dump(p); ok('profile stored',d.profile[0].name==='Tester'&&d.profile[0].goals.includes('Guard passing')&&d.profile[0].rank.belt==='blue');
   ok('draft cleared',await p.evaluate(()=>!Object.keys(localStorage).some(k=>k.includes('onboarding'))));

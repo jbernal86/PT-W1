@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveDraft } from './drafts';
-import { openDraft } from './useDraft';
+import { newLogKey, openDraft } from './useDraft';
 
 const stored = { name: 'Blue belt open', date: '2026-06-01' };
 const draft = (base: object, value: object) => saveDraft('form', { base: JSON.stringify(base), value });
@@ -29,5 +29,14 @@ describe('openDraft', () => {
     expect(openDraft('form', stored).value).toEqual({ ...stored, name: 'Typed name' });
     saveDraft('form', { base: '', value: null });
     expect(openDraft('form', stored).value).toBe(stored);
+  });
+});
+
+describe('newLogKey', () => {
+  it('keeps the typing for a picked day apart from the LOG button and from other days', () => {
+    draft(stored, { ...stored, name: 'Typed on the LOG button' });
+    expect(newLogKey()).toBe('log:new');
+    expect(newLogKey('2026-12-29T18:00:00')).toBe('log:new:2026-12-29');
+    expect(newLogKey('2026-12-27T18:00:00')).not.toBe(newLogKey('2026-12-29T18:00:00'));
   });
 });

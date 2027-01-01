@@ -210,10 +210,11 @@ writeFileSync(new URL('./seed.json', import.meta.url), JSON.stringify(dump, null
 // ---------------------------------------------------------------- rules
 const data = JSON.parse((await import('node:fs')).readFileSync('/home/user/PT-W1/rollforge/src/data/rulesets.json', 'utf8'));
 await hash(page, '/compete/rules');
-eq('rules index lists every ruleset in the data', await tid(page, 'ruleset-item').count(), data.rulesets.length);
+const offered = data.rulesets.filter((r) => r.verified);
+eq('rules index lists every verified ruleset in the data', await tid(page, 'ruleset-item').count(), offered.length);
 const tags = await tid(page, 'ruleset-item').evaluateAll((els) => els.map((e) => ({ flag: e.dataset.verified, tag: e.querySelector('.tag').textContent })));
 check('each index row is labelled from its verified flag', tags.every((t) => (t.flag === 'true' ? t.tag === 'Verified' : t.tag === 'Unverified')), JSON.stringify(tags.map((t) => t.tag)));
-eq('unverified count matches the data', tags.filter((t) => t.tag === 'Unverified').length, data.rulesets.filter((r) => !r.verified).length);
+eq('no unverified ruleset is listed', tags.filter((t) => t.tag === 'Unverified').length, 0);
 check('authority line on the index', await page.getByText("The organizer's current rule book is the authority.").first().isVisible());
 await shotFull(page, 'm-rules-index');
 
@@ -240,7 +241,7 @@ await shotFull(page, 'm-rules-ibjjf-full');
 await hash(page, '/compete/rules/naga-nogi');
 await shot(page, 'm-rules-unverified');
 await hash(page, '/compete/rules/sub-only-ebi');
-check('null match lengths are shown as not confirmed', (await tid(page, 'rules-durations').innerText()).includes('NOT CONFIRMED'));
+check('rows without a match length are left out', !/not confirmed/i.test(await tid(page, 'rules-durations').innerText()) && (await page.locator('[data-testid="rules-durations"] tbody tr').count()) === data.rulesets.find((r) => r.id === 'sub-only-ebi').matchDurations.filter((d) => d.minutes !== null).length);
 await shotFull(page, 'm-rules-ebi-full');
 await hash(page, '/compete/rules/nope');
 check('unknown ruleset id shows a not-found state', await page.getByText('Ruleset not found').isVisible());
@@ -317,14 +318,15 @@ await tid(page, 'sim-discard').click();
 eq('discard clears the match', await page.locator('[data-testid="sim-result"]').count(), 0);
 eq('discard saves nothing', await tid(page, 'sim-note-item').count(), 1);
 
-// unverified ruleset: the caveat must say so
-await tid(page, 'sim-ruleset').selectOption('naga-nogi');
-check('unverified ruleset: caveat says unverified', (await tid(page, 'sim-caveat').innerText()).includes('unverified'));
-check('unverified ruleset: provenance label', (await tid(page, 'sim-setup').innerText()).includes('Unverified — confirm with the organizer'));
-// ruleset with no data for points or length
-await tid(page, 'sim-ruleset').selectOption('sub-only-ebi');
-check('EBI: no confirmed length, custom minutes offered', await page.getByText('The data has no confirmed match length for this ruleset.').isVisible());
-await shotFull(page, 'm-sim-ebi-full');
+// only the verified rulesets can be picked; a saved setup naming another falls back to the default
+const values = await tid(page, 'sim-ruleset').locator('option').evaluateAll((els) => els.map((e) => e.value));
+check('unverified rulesets are not offered', values.length === offered.length && offered.every((r) => values.includes(r.id)), JSON.stringify(values));
+await page.evaluate(() => window.RFDB.kv.put({ key: 'compete.sim.setup', value: { rulesetId: 'naga-nogi', length: 0, customMin: 5, final: false, under15: false } }));
+await page.reload();
+await page.waitForSelector('[data-testid="sim-console"]');
+eq('a saved unverified ruleset falls back to IBJJF', await tid(page, 'sim-ruleset').inputValue(), 'ibjjf');
+check('every offered ruleset has a match length to pick', offered.every((r) => r.matchDurations.some((d) => d.minutes !== null)));
+await shotFull(page, 'm-sim-setup-full');
 
 // clock run-out with a frozen-then-jumped clock (what a throttled tab looks like)
 await tid(page, 'sim-ruleset').selectOption('ibjjf');

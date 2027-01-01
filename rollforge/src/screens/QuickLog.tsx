@@ -2,7 +2,7 @@
 // Field order follows how often each thing changes: when, what kind, what you worked on, how it went, then the rest.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IS_ARTIFACT } from '../app/env';
-import { useDraftState } from '../app/useDraft';
+import { newLogKey, useDraftState } from '../app/useDraft';
 import { db, kvGet, localIso, useLive } from '../data/db';
 import { blankSession, saveSession } from '../data/actions';
 import {
@@ -52,11 +52,20 @@ const speechCtor = (): (new () => Rec) | null => {
 
 const formOf = (s: Session): SessionForm => ({ s, tags: s.tags.join(', '), touched: subsTouchedIn(s, categoryOf) });
 
+/** The class or open mat saved last: what a new entry starts from. A private lesson or a competition is not a usual day. */
+async function lastUsual(): Promise<Session | undefined> {
+  const usual = await db.sessions.where('type').anyOf('class', 'open-mat').toArray();
+  const later = (a: Session, b: Session) => b.createdAt.localeCompare(a.createdAt) || b.date.localeCompare(a.date);
+  return usual.sort(later)[0];
+}
+
+interface Start { form: SessionForm; opened?: Session; /** the day picked for a new entry */ day?: string; /** what the defaults came from */ from?: Session }
+
 /** Reads what the form starts from, then opens it. */
 export function QuickLog() {
   const { logDraft, logEditId, closeLog } = useUI();
   const toast = useToast();
-  const [start, setStart] = useState<{ form: SessionForm; opened?: Session } | null>(null);
+  const [start, setStart] = useState<Start | null>(null);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -67,18 +76,18 @@ export function QuickLog() {
         else { toast('That session is no longer in your journal', { error: true }); closeLog(); }
         return;
       }
-      // start from the last session's shape so a routine class is two taps. If it cannot be read, plain defaults do.
-      const prev = await db.sessions.orderBy('date').last().catch(() => undefined);
-      if (alive) setStart({ form: formOf(blankSession({ ...(prev ? { type: prev.type === 'competition' ? 'class' : prev.type, attire: prev.attire, durationMin: prev.durationMin, rounds: prev.rounds } : {}), ...logDraft })) });
+      // start from the last class's shape so a routine class is two taps. If it cannot be read, plain defaults do.
+      const prev = await lastUsual().catch(() => undefined);
+      if (alive) setStart({ form: formOf(blankSession({ ...(prev ? { type: prev.type, attire: prev.attire, durationMin: prev.durationMin, rounds: prev.rounds } : {}), ...logDraft })), day: logDraft?.date, from: prev });
     })().catch(() => { if (alive) { toast('That session could not be opened. Try again.', { error: true }); closeLog(); } });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logEditId]);
   if (!start) return logEditId ? <Sheet title="Edit session" onClose={closeLog}><Loader label="Opening" /></Sheet> : null;
-  return <LogForm key={start.form.s.id} start={start.form} opened={start.opened} extra={logDraft?.techniques} onClose={closeLog} />;
+  return <LogForm key={start.form.s.id} start={start} extra={logDraft?.techniques} onClose={closeLog} />;
 }
 
-function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened?: Session; extra?: SessionTechnique[]; onClose: () => void }) {
+function LogForm({ start: { form: start, opened, day, from }, extra, onClose }: { start: Start; extra?: SessionTechnique[]; onClose: () => void }) {
   const isEdit = !!opened;
   const toast = useToast();
   const write = useSave();
@@ -92,11 +101,11 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
   const earlier = useLive(() => db.sessions.orderBy('date').reverse().limit(40).toArray(), [], []);
 
   // everything typed or tapped is kept on this device until it is saved or discarded
-  const d = useDraftState<SessionForm>(isEdit ? `log:${opened.id}` : 'log:new', start);
+  const d = useDraftState<SessionForm>(isEdit ? `log:${opened.id}` : newLogKey(day), start);
   const { s, tags, touched } = d.value;
   const [q, setQ] = useState('');
   // the short form unless there is already something in the details
-  const [more, setMore] = useState(() => isEdit || !!(s.next || s.positionOutcomes?.length || s.problems?.length || s.intensity || s.feel));
+  const [more, setMore] = useState(() => isEdit || !!(s.positionOutcomes?.length || s.problems?.length || s.intensity || s.feel));
   const [parsed, setParsed] = useState<ParsedLog | null>(null);
   const [answers, setAnswers] = useState<Record<string, PendingAnswer>>({});
   const [voiceOn, setVoiceOn] = useState(false);
@@ -154,11 +163,15 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
     const entry = withoutEmpty(sessionToSave(d.value, new Date(), categoryOf));
     const ok = await write(() => saveSession(entry, !isEdit, opened), isEdit ? 'Session updated' : 'Session logged');
     if (ok) { d.done(); if (!isEdit) useUI.setState({ afterLog: entry.id }); onClose(); return; }
+    d.keep(); // a refused save keeps the typing, even when the other tab cleared the draft
     busy.current = false;
     setSaving(false);
   };
   const leave = () => {
-    if (d.dirty) toast(isEdit ? 'Changes kept as a draft, not saved yet' : 'Kept as a draft. Tap LOG to finish it');
+    if (d.dirty) {
+      d.keep();
+      toast(isEdit ? 'Changes kept, not saved yet.' : day ? 'Kept. Tap that day again to finish it.' : 'Kept. Tap LOG to finish it.');
+    }
     onClose();
   };
 
@@ -201,6 +214,8 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
   })();
   const unused = useMemo(() => (parsed ? unusedSentences(s.notes, TECHNIQUES) : []), [parsed]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // said only while it is true: an untouched new entry still showing what was copied
+  const copied = !isEdit && !d.note && from && s.durationMin === from.durationMin && s.rounds === from.rounds ? from : null;
   const canDictate = voiceOn && !!speechCtor();
   const recent = q ? [] : recentIds.filter((id) => !s.techniques.some((t) => t.techniqueId === id)).slice(0, 6);
 
@@ -256,6 +271,7 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
             <div className="field"><span className="field-l">Duration</span><Stepper label="Duration in minutes" value={s.durationMin} onChange={(v) => { if (v !== s.durationMin) set({ durationMin: stepDuration(s.durationMin, v > s.durationMin) }); }} min={MIN_DURATION} max={MAX_DURATION} step={DURATION_STEP} unit="MIN" /></div>
             <div className="field"><span className="field-l">Live rounds</span><Stepper label="Live rounds" value={s.rounds} onChange={(v) => set({ rounds: v })} min={0} max={40} /></div>
           </div>
+          {copied && <p className="fl-hint">Duration and rounds copied from your last {SESSION_LABEL[copied.type].toLowerCase()}.</p>}
         </div>
 
         <div className="fl-log-sec">
@@ -343,28 +359,29 @@ function LogForm({ start, opened, extra, onClose }: { start: SessionForm; opened
           )}
         </div>
 
+        <div className="fl-log-sec">
+          <Field label="Next time"><input className="input" placeholder="One thing to work on" value={s.next ?? ''} onChange={(e) => set({ next: e.target.value })} /></Field>
+          {fromNotes && !s.next?.trim() && (
+            <button type="button" className="btn sm st-wrap" style={{ alignSelf: 'flex-start', textTransform: 'none', letterSpacing: 0 }}
+              onClick={() => set({ next: fromNotes.text, nextTechniqueIds: [...new Set([...(s.nextTechniqueIds ?? []), ...fromNotes.techniqueIds])] })}>
+              Use from your notes: “{fromNotes.text.length > 80 ? fromNotes.text.slice(0, 79) + '…' : fromNotes.text}”
+            </button>
+          )}
+          {nextChoices.length > 0 && (
+            <div className="stack tight">
+              <span className="fl-hint">Work on again</span>
+              <div className="chips scroll" role="group" aria-label="Techniques to work on next">
+                {nextChoices.map((id) => <Chip key={id} on={s.nextTechniqueIds?.includes(id)} onClick={() => set({ nextTechniqueIds: toggle(s.nextTechniqueIds, id) })}>{shownName(id)}</Chip>)}
+              </div>
+            </div>
+          )}
+        </div>
+
         <button type="button" className="hr-label label" onClick={() => setMore(!more)} aria-expanded={more} style={{ minHeight: 44, width: '100%' }}>
           <span className="row" style={{ gap: 6 }}>{more ? 'Fewer details' : 'Add details: positions, what went wrong, how it felt'}<IDown size={16} style={{ transform: more ? 'rotate(180deg)' : undefined }} /></span>
         </button>
         {more && (
           <div className="stack">
-            <div className="fl-log-sec">
-              <Field label="Next time"><input className="input" placeholder="One thing to work on" value={s.next ?? ''} onChange={(e) => set({ next: e.target.value })} /></Field>
-              {fromNotes && !s.next?.trim() && (
-                <button type="button" className="btn sm st-wrap" style={{ alignSelf: 'flex-start', textTransform: 'none', letterSpacing: 0 }}
-                  onClick={() => set({ next: fromNotes.text, nextTechniqueIds: [...new Set([...(s.nextTechniqueIds ?? []), ...fromNotes.techniqueIds])] })}>
-                  Use from your notes: “{fromNotes.text.length > 80 ? fromNotes.text.slice(0, 79) + '…' : fromNotes.text}”
-                </button>
-              )}
-              {nextChoices.length > 0 && (
-                <div className="stack tight">
-                  <span className="fl-hint">Work on again</span>
-                  <div className="chips scroll" role="group" aria-label="Techniques to work on next">
-                    {nextChoices.map((id) => <Chip key={id} on={s.nextTechniqueIds?.includes(id)} onClick={() => set({ nextTechniqueIds: toggle(s.nextTechniqueIds, id) })}>{shownName(id)}</Chip>)}
-                  </div>
-                </div>
-              )}
-            </div>
             <div className="fl-log-sec">
               <div className="fl-sec"><span className="field-l">Positions</span><span className="fl-hint">Tap where you were held, or got out</span></div>
               {HELD.map(({ outcome, label }) => (

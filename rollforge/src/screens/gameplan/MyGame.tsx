@@ -83,7 +83,7 @@ function Picker({ picking, game, options, onClose, onSave }: {
 function Choice({ label, value, onPick }: { label: string; value: string; onPick: () => void }) {
   return (
     <button type="button" className="item" onClick={onPick}>
-      <span className="grow"><span className="item-s" style={{ display: 'block' }}>{label}</span><span className="item-t" style={{ display: 'block', color: value ? undefined : 'var(--text-3)' }}>{value || 'Not chosen'}</span></span>
+      <span className="grow"><span className="item-s" style={{ display: 'block' }}>{label}</span><span className="item-t" style={{ display: 'block', color: value ? undefined : 'var(--text-3)' }}>{value || 'Choose'}</span></span>
       <IChevron className="chev" size={18} />
     </button>
   );
@@ -162,10 +162,12 @@ export function MyGameScreen() {
   const g = view.game;
   const save = (next: MyGame) => write(() => saveMyGame(next));
   const gaps = allGaps ? view.gaps : view.gaps.slice(0, GAPS_SHOWN);
+  // gaps mean something once there are two choices to connect
+  const chosen = [g.startPosition, g.guard].filter(Boolean).length + g.passing.length + g.controls.length + g.escapes.length + g.submissions.length;
 
   return (
     <div className="page">
-      <PageHeader title="My game" back={from} sub="What you choose to do, and where it does not connect yet" actions={<a className="btn sm" href={href('/game')}><ITree size={16} />Plans</a>} />
+      <PageHeader title="My game" back={from} sub="What you choose to do, and how it connects" actions={<a className="btn sm" href={href('/game')}><ITree size={16} />Plans</a>} />
       {view.youthNote && <div className="note warn" role="note"><div>{view.youthNote}</div></div>}
 
       <Section title="Your choices" tight>
@@ -173,11 +175,11 @@ export function MyGameScreen() {
           {(['startPosition', 'guard'] as const).map((k) => <Choice key={k} label={LABEL[k]} value={g[k] ? POSITION_LABEL[g[k]!] : ''} onPick={() => setPicking({ key: k })} />)}
           {(['passing', 'controls', 'escapes', 'submissions'] as const).map((k) => <Choice key={k} label={LABEL[k]} value={names(g[k])} onPick={() => setPicking({ key: k })} />)}
         </div>
-        {view.empty && <p className="small muted">Choose a few, or tap “Add to my game” on any technique. Gaps are pointed out once there is something to connect.</p>}
+        {view.empty && <p className="small muted">Choose a few, or tap “Add to my game” on any technique. Gaps are pointed out once you have two choices.</p>}
       </Section>
 
-      {view.gaps.length > 0 && (
-        <Section title="Not connected yet" count={view.gaps.length} tight>
+      {chosen >= 2 && view.gaps.length > 0 && (
+        <Section title="Gaps" count={view.gaps.length} tight>
           <ul className="st-questions">
             {gaps.map((gap) => (
               <li key={gap.id}>

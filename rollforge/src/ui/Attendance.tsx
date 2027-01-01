@@ -1,6 +1,7 @@
 // The days you trained and the days you did not. Tap a day to say why, or to log the session you forgot.
 import { useState } from 'react';
 import { setDayOff } from '../data/actions';
+import { localIso } from '../data/db';
 import { DAY_OFF_LABEL, type DayOff, type DayOffReason, type Session } from '../data/types';
 import { attendance, calendar, dayKey, recordStart, type Attendance, type Day } from '../logic/attendance';
 import { useUI } from '../app/store';
@@ -26,7 +27,7 @@ export function DaySheet({ day, onClose }: { day: Day; onClose: () => void }) {
   const mark = async (reason: DayOffReason | null) => {
     if (await write(() => setDayOff(day.key, reason), reason ? `Marked: ${DAY_OFF_LABEL[reason]}` : 'Mark cleared')) onClose();
   };
-  const log = () => { onClose(); openLog(day.today ? undefined : { date: `${day.key}T18:00:00` }); };
+  const log = () => { onClose(); openLog({ date: day.today ? localIso() : `${day.key}T18:00:00` }); };
   const marked = REASONS.includes(day.state as DayOffReason);
   return (
     <Sheet title={day.today ? 'Today' : fmtDate(day.key)} onClose={onClose}>
@@ -79,9 +80,10 @@ export function AttendanceCalendar({ sessions, daysOff, created, now, weeks = 5 
       <p className="small"><b>{lastTrainedText(a)}.</b> <span className="muted">Tap any day to fill it in.</span></p>
       <div className="att-grid" role="group" aria-label="Days trained and not trained">
         {DAYS.map((d, i) => <span key={i} className="att-h" aria-hidden="true">{d}</span>)}
-        {grid.flat().map((d) => (
+        {grid.flat().map((d, i) => (
           <button key={d.key} type="button" className={`att-d ${d.state === 'trained' ? 'on' : REASONS.includes(d.state as DayOffReason) ? 'off' : d.state}${d.today ? ' today' : ''}`}
             disabled={d.state === 'future'} onClick={() => setOpen(d)} aria-label={`${fmtDate(d.key)}${d.state === 'future' ? '' : `, ${stateText(d)}`}`}>
+            {(i === 0 || d.day === 1) && <small className="att-m" aria-hidden="true">{fmtDate(d.key, { month: 'short' })}</small>}
             <span>{d.day}</span>
             {REASONS.includes(d.state as DayOffReason) && <b aria-hidden="true">{MARK[d.state as DayOffReason]}</b>}
           </button>

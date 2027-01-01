@@ -182,7 +182,7 @@ for (const view of ['mobile', 'landscape']) {
   await shot(page, `${p}-timer-full`);
   if (view === 'mobile') {
     await page.keyboard.press('Escape');
-    await tid(page, 'timer-reset').click(); await tid(page, 'timer-reset').click();
+    await tid(page, 'timer-reset').click(); await page.waitForTimeout(600); await tid(page, 'timer-reset').click();
     const planned = seed.tournaments.find((t) => t.status === 'planned');
     await hash(page, `/compete/t/${planned.id}`); await page.waitForSelector('[data-testid="tournament-name"]'); await tapTargets(page, 'mobile tournament detail');
     await hash(page, `/compete/t/${planned.id}?edit=1`); await page.waitForSelector('[data-testid="t-name"]'); await tapTargets(page, 'mobile tournament editor');

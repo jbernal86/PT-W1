@@ -148,7 +148,7 @@ function EditorReady({ plan, stored, view0, onReload }: { plan: GamePlan; stored
         if (lastSaved.current === snapshot) lastSaved.current = prev;
         setSaveState('error');
         // another tab got there first: stop writing and say so
-        if (e instanceof StaleWriteError) { gone.current = true; setStale(e.reason); return; }
+        if (e instanceof StaleWriteError) { gone.current = true; setSheet(null); setStale(e.reason); return; }
         console.error('[gameplan] save failed', e);
         // try again shortly; the edit is still in memory
         if (!gone.current && !timer.current) timer.current = window.setTimeout(() => { void run(); }, 3000);
@@ -643,7 +643,7 @@ function EditorReady({ plan, stored, view0, onReload }: { plan: GamePlan; stored
         </aside>
       </div>
 
-      {!stale && sheet === 'add' && <AddNodeSheet parent={selNode ?? null} existingChildTechniqueIds={existingChildTechniqueIds} onAdd={addNode} onClose={() => setSheet(null)} />}
+      {sheet === 'add' && <AddNodeSheet parent={selNode ?? null} existingChildTechniqueIds={existingChildTechniqueIds} onAdd={addNode} onClose={() => setSheet(null)} />}
       {sheet === 'find' && <FindSheet nodes={doc.nodes} visible={visible} onPick={reveal} onClose={() => setSheet(null)} />}
       {sheet === 'node' && selNode && (
         <Sheet title="Edit node" onClose={() => setSheet(null)} footer={<button className="btn grow" onClick={() => setSheet(null)}>Done</button>}>{nodeForm}</Sheet>
@@ -698,7 +698,7 @@ function EditorReady({ plan, stored, view0, onReload }: { plan: GamePlan; stored
             : 'Your last change was not saved, so nothing from the other tab is lost. Load the plan as it is now, then make the change again.'}</p>
         </Sheet>
       )}
-      {sheet === 'delete' && !stale && (
+      {sheet === 'delete' && (
         <Confirm
           title="Delete this plan?" danger confirm="Delete plan" onClose={() => setSheet(null)} onConfirm={() => { void destroy(); }}
           body={<>“{doc.name || 'Untitled plan'}” and its {doc.nodes.length} {doc.nodes.length === 1 ? 'node' : 'nodes'} will be removed from this device. You can undo this in the list of plans straight afterwards.</>}

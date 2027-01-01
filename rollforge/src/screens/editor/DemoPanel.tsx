@@ -66,7 +66,7 @@ export function DemoPanel({ ed }: { ed: Ed }) {
       <Text name="notes" label="Notes" multiline value={demo.notes ?? ''} placeholder="Authoring notes, open questions for an instructor." onChange={(v) => set({ notes: v || undefined }, 'notes')} onCommit={ed.seal} />
       <Group title="Export">
         <button className="btn sm" data-act="export" onClick={() => { exportCurrent(demo).then((ok) => toast(ok ? 'Demo exported' : 'Export was not saved')); }}><IDownload size={16} />Export JSON</button>
-        <p className="tiny dim">Writes <code>{exportFileName(demo)}</code> in the exact <code>TechniqueDemo</code> shape used in <code>src/demos</code>. Review stays “draft”.</p>
+        <p className="tiny dim">Writes <code>{exportFileName(demo)}</code> in the exact <code>TechniqueDemo</code> shape used in <code>src/demos</code>.</p>
       </Group>
     </div>
   );

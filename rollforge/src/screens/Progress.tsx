@@ -1,5 +1,6 @@
-// PROGRESS: how am I doing. Consistency against your own target first, then mat time, what is strong and what needs work,
-// each with its sample size, then the detail. Nothing here measures or predicts rank.
+// PROGRESS: how am I doing, in numbers. Consistency against your own target first, then mat time, what is strong and what
+// needs work, each with its sample size, then the detail. A section with too little behind it is left out, not drawn empty.
+// What to do about it is on Before class. Nothing here measures or predicts rank.
 import { useMemo, useState } from 'react';
 import { useDaysOff, useProfile } from '../data/db';
 import { AttendanceCalendar } from '../ui/Attendance';
@@ -7,7 +8,7 @@ import { CATEGORY_LABEL, POSITION_LABEL, PROFICIENCY_LABEL, PROFICIENCY_ORDER, t
 import { TECHNIQUES } from '../data/techniques';
 import {
   attireSplit, beltLevel, categoryCoverage, feelTrend, intensityTrend, matTime, positionExposure, proficiencyBreakdown, streaks, strengthsAndWeaknesses,
-  submissionBalance, weeklyVolume, LOW_DATA_MIN_SESSIONS, type Insight, type Trend,
+  submissionBalance, weeklyVolume, type Insight, type Trend,
 } from '../logic/analytics';
 import { retention } from '../logic/srs';
 import { COACH_DISCLAIMER, CONFIDENCE_THRESHOLDS, RULES } from '../logic/coach';
@@ -15,11 +16,11 @@ import { back, href } from '../app/router';
 import { useUI } from '../app/store';
 import { KIND_LABEL, useCoach, useStoredProgress, useStoredReviews, useStoredSessions } from '../app/useCoach';
 import { useNow } from '../app/useNow';
+import { IS_ARTIFACT } from '../app/env';
 import { sentenceCase } from '../ui/names';
 import { withShownNames } from '../ui/shownNames';
 import { useWidth } from '../ui/useWidth';
 import type { Recommendation } from '../logic/coach';
-import { RecItem } from './Home';
 import { Belt, Collapsible, Empty, PageHeader, PageSkeleton, rankLabel } from '../ui/kit';
 import { IChevron, IFlag, IInfo, IPlus, ITree } from '../ui/icons';
 import { Notice } from '../ui/flows/parts';
@@ -54,7 +55,6 @@ function WeekBars({ weeks, target }: { weeks: { weekStart: string; sessions: num
 function TrendLine({ t, label }: { t: Trend; label: string }) {
   const { ref, width: W, text } = useWidth();
   const H = 90, left = text + 6;
-  if (t.points.length < 2) return <p className="small muted">Needs at least two sessions.</p>;
   const x = (i: number) => left + 4 + (i / (t.points.length - 1)) * (W - left - 8);
   const y = (v: number) => H - 12 - ((v - 1) / 4) * (H - 24);
   const path = t.points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.rolling).toFixed(1)}`).join(' ');
@@ -69,9 +69,8 @@ function TrendLine({ t, label }: { t: Trend; label: string }) {
   );
 }
 
-function InsightList({ items, empty }: { items: Insight[]; empty: string }) {
+function InsightList({ items }: { items: Insight[] }) {
   const [all, setAll] = useState(false);
-  if (!items.length) return <p className="small muted">{empty}</p>;
   const CAP = 4;
   return (
     <div className="list">
@@ -85,17 +84,6 @@ function InsightList({ items, empty }: { items: Insight[]; empty: string }) {
         );
       })}
       {items.length > CAP && <button type="button" className="item linkish" style={{ minHeight: 44, justifyContent: 'center' }} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${items.length}`}</button>}
-    </div>
-  );
-}
-
-/** The honest empty state: says what is missing and how far along it is, and guesses nothing. */
-function NotEnough({ have, need, unit, children }: { have: number; need: number; unit: string; children: React.ReactNode }) {
-  return (
-    <div className="fl-need">
-      <div className="row between"><span className="label" style={{ color: 'var(--text-2)' }}>Not enough data yet</span><span className="tag">n = {have}</span></div>
-      <p className="small muted">{children}</p>
-      <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={Math.min(have, need)} aria-label={`${have} of ${need} ${unit}`}><i style={{ width: `${Math.min(1, have / need) * 100}%` }} /></div>
     </div>
   );
 }
@@ -143,11 +131,13 @@ function CoachPage() {
       )}
       <div className="folds">
         <Collapsible title="How the coach decides" meta={`${RULES.length} rules`}>
-          <p className="small muted">These are all of its rules. There is no AI, nothing is sent anywhere and no score is hidden. How sure a suggestion is depends only on how much you have logged: under {CONFIDENCE_THRESHOLDS.medium} is an early signal, {CONFIDENCE_THRESHOLDS.medium} to {CONFIDENCE_THRESHOLDS.high - 1} moderate, {CONFIDENCE_THRESHOLDS.high} or more strong.</p>
+          <p className="small muted">These are all of its rules. {IS_ARTIFACT ? 'They use no AI and no score is hidden.' : 'There is no AI, nothing is sent anywhere and no score is hidden.'} How sure a suggestion is depends only on how much you have logged: under {CONFIDENCE_THRESHOLDS.medium} is an early signal, {CONFIDENCE_THRESHOLDS.medium} to {CONFIDENCE_THRESHOLDS.high - 1} moderate, {CONFIDENCE_THRESHOLDS.high} or more strong.</p>
           <div className="list">{RULES.map((r) => <div key={r.id} className="item" style={{ alignItems: 'flex-start', paddingTop: 10, paddingBottom: 10 }}><div className="grow"><div className="label">{r.id}</div><div className="small">{r.description}</div></div></div>)}</div>
         </Collapsible>
       </div>
-      <p className="fl-hint">There is no AI coach in ROLLFORGE. Suggestions are made on this device, and nothing leaves it.</p>
+      <p className="fl-hint">{IS_ARTIFACT
+        ? 'These suggestions are made on this device by the rules above. The Coach tab is different: when you ask it something, your log is sent to Claude.'
+        : 'There is no AI coach in ROLLFORGE. Suggestions are made on this device, and nothing leaves it.'}</p>
     </div>
   );
 }
@@ -162,7 +152,6 @@ export function Progress({ parts }: { parts: string[] }) {
   const reviews = useStoredReviews();
   const openLog = useUI((s) => s.openLog);
   const now = useNow();
-  const { recs, loading } = useCoach(profile, now);
 
   const a = useMemo(() => {
     if (!profile || !sessions || !progress || !reviews) return null;
@@ -176,7 +165,7 @@ export function Progress({ parts }: { parts: string[] }) {
   }, [profile, sessions, progress, reviews, now]);
 
   if (parts[1] === 'coach') return <CoachPage />;
-  if (!profile || !sessions || !a || loading) return <PageSkeleton rows={6} label="Reading your training" />;
+  if (!profile || !sessions || !a) return <PageSkeleton rows={6} label="Reading your training" />;
 
   const tracked = a.prof.n - a.prof.overall.unseen;
   const cats = (Object.keys(a.cov.categories) as TechniqueCategory[]).filter((c) => a.cov.categories[c].total > 0);
@@ -185,6 +174,13 @@ export function Progress({ parts }: { parts: string[] }) {
   const weeksHit = a.vol.weeks.filter((w) => w.sessions >= target).length;
   const left = Math.max(0, target - a.st.thisWeek);
   const none = sessions.length === 0;
+  // what has enough behind it to be worth drawing
+  // one hit or one catch is not yet a strength or a weakness
+  const strong = a.sw.lowData ? [] : a.sw.strengths.filter((i) => i.n > 1);
+  const weak = a.sw.lowData ? [] : a.sw.weaknesses.filter((i) => i.n > 1);
+  const trends = a.intensity.points.length >= 2 || a.feel.points.length >= 2;
+  const numbers = !none || a.ret.n > 0;
+  const detail = tracked > 0 || a.pos.ranked.length > 0 || trends || numbers;
 
   return (
     <div className="page wide">
@@ -204,7 +200,7 @@ export function Progress({ parts }: { parts: string[] }) {
           <section className="panel tick fl-hero" aria-label="Consistency">
             <div className="row between"><span className="label">Consistency · this week</span><a className="linkish" href={href('/settings/training')}>Target {target} a week</a></div>
             {none ? (
-              <NotEnough have={0} need={1} unit="sessions">No sessions logged yet. Charts fill in as you log, and nothing here is estimated or made up: every number shows how many sessions it is based on.</NotEnough>
+              <p className="small muted">Your weeks show here once you log a session.</p>
             ) : (
               <>
                 <div className="fl-hero-top">
@@ -228,41 +224,39 @@ export function Progress({ parts }: { parts: string[] }) {
             <AttendanceCalendar sessions={sessions} daysOff={daysOff} created={profile.createdAt} now={now} />
           </section>
 
-          <section className="fl-strip" aria-label="Totals">
-            <div><span className="k">Mat time</span><span className="num">{Math.round(a.mat.hours * 10) / 10}<small>H</small></span><span className="n">n = {a.mat.sessions} session{a.mat.sessions === 1 ? '' : 's'}</span></div>
-            <div><span className="k">Live rounds</span><span className="num">{a.mat.rounds}</span><span className="n">logged</span></div>
-            <div><span className="k">Techniques</span><span className="num">{tracked}<small>/ {a.prof.n}</small></span><span className="n">tracked</span></div>
-          </section>
+          {!none && (
+            <section className="fl-strip" aria-label="Totals">
+              <div><span className="k">Mat time</span><span className="num">{Math.round(a.mat.hours * 10) / 10}<small>H</small></span><span className="n">n = {a.mat.sessions} session{a.mat.sessions === 1 ? '' : 's'}</span></div>
+              <div><span className="k">Live rounds</span><span className="num">{a.mat.rounds}</span><span className="n">logged</span></div>
+              <div><span className="k">Techniques</span><span className="num">{tracked}<small>/ {a.prof.n}</small></span><span className="n">tracked</span></div>
+            </section>
+          )}
 
-          <div className="fl-two">
-            <section className="stack tight" aria-label="What is strong">
-              <div className="section-h"><h2>Strong</h2><span className="tiny dim">last {a.sw.windowDays} days · n = {a.sw.n}</span></div>
-              {a.sw.lowData
-                ? <NotEnough have={a.sw.n} need={LOW_DATA_MIN_SESSIONS} unit="mat sessions">Needs at least {LOW_DATA_MIN_SESSIONS} mat sessions in the last {a.sw.windowDays} days before it says anything. You have {a.sw.n}. No guesses until then.</NotEnough>
-                : <InsightList items={a.sw.strengths} empty="Nothing stands out yet. Log technique outcomes (hit, defended) to surface what is working." />}
-            </section>
-            <section className="stack tight" aria-label="What needs work">
-              <div className="section-h"><h2>Needs work</h2><span className="tiny dim">last {a.sw.windowDays} days · n = {a.sw.n}</span></div>
-              {a.sw.lowData
-                ? <p className="small muted">Same threshold: {a.sw.n} of {LOW_DATA_MIN_SESSIONS} mat sessions so far.</p>
-                : <InsightList items={a.sw.weaknesses} empty="No clear gaps in the data. Log what catches you to make this useful." />}
-            </section>
-          </div>
+          {(strong.length > 0 || weak.length > 0) && (
+            <div className="fl-two">
+              {strong.length > 0 && (
+                <section className="stack tight" aria-label="What is strong">
+                  <div className="section-h"><h2>Strong</h2><span className="tiny dim">last {a.sw.windowDays} days · n = {a.sw.n}</span></div>
+                  <InsightList items={strong} />
+                </section>
+              )}
+              {weak.length > 0 && (
+                <section className="stack tight" aria-label="What needs work">
+                  <div className="section-h"><h2>Needs work</h2><span className="tiny dim">last {a.sw.windowDays} days · n = {a.sw.n}</span></div>
+                  <InsightList items={weak} />
+                </section>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="stack loose">
-          <section className="stack tight" aria-label="Coach">
-            <div className="section-h"><h2>What to work on</h2><a href={href('/progress/coach')}>All and why</a></div>
-            {recs.length ? <div className="list">{recs.slice(0, 3).map((r) => <RecItem key={r.id} r={r} />)}</div> : <p className="small muted">No suggestions right now. The coach reads only what you log.</p>}
-            <p className="fl-hint">Made on this device by fixed rules. Not an AI, not an instructor.</p>
-          </section>
-
           <ProgressStudy />
 
-          <section aria-label="Detail">
+          {detail && <section aria-label="Detail">
             <div className="section-h" style={{ marginBottom: 8 }}><h2>The detail</h2></div>
             <div className="folds">
-              <Collapsible title="Technique states" meta={`${tracked} of ${a.prof.n}`} defaultOpen={tracked > 0}>
+              {tracked > 0 && <Collapsible title="Technique states" meta={`${tracked} of ${a.prof.n}`} defaultOpen>
                 <div style={{ display: 'flex', height: 16, border: '1px solid var(--line)' }} role="img" aria-label={STATES.map((st) => `${PROFICIENCY_LABEL[st]} ${a.prof.overall[st]}`).join(', ')}>
                   {STATES.map((st) => a.prof.overall[st] > 0 && <i key={st} style={{ width: `${(a.prof.overall[st] / a.prof.n) * 100}%` }} className={`st-bar p-${st}`} />)}
                 </div>
@@ -270,9 +264,9 @@ export function Progress({ parts }: { parts: string[] }) {
                   {STATES.map((st) => <span key={st}><i className={`st-bar p-${st}`} />{PROFICIENCY_LABEL[st]} <b>{a.prof.overall[st]}</b></span>)}
                 </div>
                 <p className="tiny dim">Self-assessed states across {a.prof.n} moves. They describe your study, not your rank.</p>
-              </Collapsible>
+              </Collapsible>}
 
-              <Collapsible title="Coverage by category" meta={`to ${a.level} level`}>
+              {tracked > 0 && <Collapsible title="Coverage by category" meta={`to ${a.level} level`}>
                 <div className="fl-bars">
                   {cats.map((c) => {
                     const r = a.cov.categories[c];
@@ -287,47 +281,43 @@ export function Progress({ parts }: { parts: string[] }) {
                 </div>
                 <div className="fl-legend"><span><i style={{ background: 'var(--st-drilling)' }} />Drilling or better</span><span><i style={{ background: 'var(--st-live)' }} />Hitting it live</span></div>
                 <p className="tiny dim">Counts are techniques in the library up to the {a.level} belt study level, by the states you set.</p>
-              </Collapsible>
+              </Collapsible>}
 
-              <Collapsible title="Where you spend your time" meta={`n = ${a.pos.sessionsWithPositions}`}>
-                {a.pos.ranked.length > 0 ? (
-                  <>
-                    <div className="fl-bars">
-                      {a.pos.ranked.slice(0, 8).map((r) => (
-                        <div key={r.position}>
-                          <span className="t">{POSITION_LABEL[r.position]}</span>
-                          <span className="b"><i style={{ width: `${(r.sessions / maxPos) * 100}%`, background: 'var(--ti-2)' }} /></span>
-                          <span className="v">{r.sessions}</span>
-                        </div>
-                      ))}
+              {a.pos.ranked.length > 0 && <Collapsible title="Where you spend your time" meta={`n = ${a.pos.sessionsWithPositions}`}>
+                <div className="fl-bars">
+                  {a.pos.ranked.slice(0, 8).map((r) => (
+                    <div key={r.position}>
+                      <span className="t">{POSITION_LABEL[r.position]}</span>
+                      <span className="b"><i style={{ width: `${(r.sessions / maxPos) * 100}%`, background: 'var(--ti-2)' }} /></span>
+                      <span className="v">{r.sessions}</span>
                     </div>
-                    <p className="tiny dim">Sessions that touched each position, from the positions and techniques you logged. n = {a.pos.sessionsWithPositions} of {a.pos.n} sessions carry that detail.</p>
-                  </>
-                ) : <p className="small muted">Not enough data yet. Add techniques or positions when you log and this fills in.</p>}
-              </Collapsible>
+                  ))}
+                </div>
+                <p className="tiny dim">Sessions that touched each position, from the positions and techniques you logged. n = {a.pos.sessionsWithPositions} of {a.pos.n} sessions carry that detail.</p>
+              </Collapsible>}
 
-              <Collapsible title="Intensity and feel" meta={`n = ${a.intensity.n}`}>
-                {sessions.length >= 2 ? (
-                  <>
-                    <span className="label">Intensity · average {a.intensity.mean?.toFixed(1) ?? '–'} of 5</span>
-                    <TrendLine t={a.intensity} label="Intensity" />
-                    <span className="label">How it felt · average {a.feel.mean?.toFixed(1) ?? '–'} of 5</span>
-                    <TrendLine t={a.feel} label="How sessions felt" />
-                    <p className="tiny dim">Dots are sessions, oldest on the left. The line is a 3-session rolling average.</p>
-                  </>
-                ) : <p className="small muted">Not enough data yet. Needs at least two sessions; you have {sessions.length}.</p>}
-              </Collapsible>
+              {trends && <Collapsible title="Intensity and feel" meta={`n = ${a.intensity.n}`}>
+                {a.intensity.points.length >= 2 && <>
+                  <span className="label">Intensity · average {a.intensity.mean?.toFixed(1) ?? '–'} of 5</span>
+                  <TrendLine t={a.intensity} label="Intensity" />
+                </>}
+                {a.feel.points.length >= 2 && <>
+                  <span className="label">How it felt · average {a.feel.mean?.toFixed(1) ?? '–'} of 5</span>
+                  <TrendLine t={a.feel} label="How sessions felt" />
+                </>}
+                <p className="tiny dim">Dots are sessions, oldest on the left. The line is a 3-session rolling average.</p>
+              </Collapsible>}
 
-              <Collapsible title="Submissions, attire, recall" meta="more numbers">
+              {numbers && <Collapsible title="Submissions, attire, recall" meta="more numbers">
                 <div className="fl-strip" style={{ gridTemplateColumns: '1fr 1fr' }}>
                   <div><span className="k">Subs for · 90 d</span><span className="num">{a.subs.subsFor}</span><span className="n">{a.subs.forPerRound === null ? 'no rounds logged' : `${a.subs.forPerRound.toFixed(2)} a round · n = ${a.subs.n}`}</span></div>
                   <div><span className="k">Subs against · 90 d</span><span className="num">{a.subs.subsAgainst}</span><span className="n">{a.subs.againstPerRound === null ? 'no rounds logged' : `${a.subs.againstPerRound.toFixed(2)} a round · n = ${a.subs.n}`}</span></div>
                   <div><span className="k">Gi / no-gi</span><span className="num">{a.attire.gi}<small>/ {a.attire.nogi}</small></span><span className="n">n = {a.attire.n} mat sessions</span></div>
                   <div><span className="k">30-day recall</span><span className="num">{a.ret.rate === null ? '–' : Math.round(a.ret.rate * 100)}{a.ret.rate !== null && <small>%</small>}</span><span className="n">{a.ret.n ? `n = ${a.ret.n} reviews` : 'no reviews yet'}</span></div>
                 </div>
-              </Collapsible>
+              </Collapsible>}
             </div>
-          </section>
+          </section>}
 
           <p className="fl-hint">Nothing on this page measures or predicts a promotion. Belts and stripes are your instructor’s decision.</p>
 

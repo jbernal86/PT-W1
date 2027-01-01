@@ -4,7 +4,7 @@ import { StaleWriteError, db, localIso, putIfUnchanged, saveErrorText, useLive }
 import { checklistKey } from '../../data/remove';
 import type { MatchRecord, Tournament } from '../../data/types';
 import { href } from '../../app/router';
-import { RULES_ACCESSED_ON, type Ruleset } from '../../data/rulesets';
+import { rulesetAccessedOn, type Ruleset } from '../../data/rulesets';
 import { fmtDate } from '../../ui/kit';
 
 // ------------------------------------------------------------------------------------------------
@@ -86,9 +86,9 @@ export async function saveRow(table: 'tournaments' | 'matches', next: Tournament
 // Small shared UI
 
 /** The wording is fixed by the product brief; the choice between the two comes only from the data's `verified` flag. */
-export function verificationText(ruleset: Pick<Ruleset, 'verified'>): string {
+export function verificationText(ruleset: Ruleset): string {
   return ruleset.verified
-    ? `Verified against the official rule book on ${fmtDate(RULES_ACCESSED_ON, { year: 'numeric', month: 'short', day: 'numeric' })}`
+    ? `Verified against the official rule book on ${fmtDate(rulesetAccessedOn(ruleset), { year: 'numeric', month: 'short', day: 'numeric' })}`
     : 'Unverified — confirm with the organizer';
 }
 

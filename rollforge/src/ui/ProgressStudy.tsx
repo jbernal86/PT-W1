@@ -25,12 +25,16 @@ export function ProgressStudy() {
   }, [input]);
   if (!data) return null;
   const { w, f, q } = data;
+  // nothing is drawn before there is something to say
+  const struggles = w.enough && (w.problems.length > 0 || w.positions.length > 0 || w.caughtBy.length > 0 || w.unfinished.length > 0);
+  const quiet = f.items.length > 0;
+  if (!struggles && !quiet && !q.length) return null;
   return (
     <section aria-label="Look closer">
       <div className="section-h" style={{ marginBottom: 8 }}><h2>Look closer</h2></div>
       <div className="folds">
-        <Collapsible title="Where you struggle" meta={`n = ${w.n}`}>
-          <p className="tiny dim">{plural(w.n, 'mat session')} in the last {w.windowDays} days.{w.enough ? '' : ' Too few to call anything a weakness yet; these are only the counts.'}</p>
+        {struggles && <Collapsible title="Where you struggle" meta={`n = ${w.n}`}>
+          <p className="tiny dim">{plural(w.n, 'mat session')} in the last {w.windowDays} days.</p>
           {w.problems.length > 0 && (
             <Block title="Problems in your journal">
               <div className="list">
@@ -58,14 +62,11 @@ export function ProgressStudy() {
               <div className="list">{w.unfinished.map((c) => <TechRow key={c.id} id={c.id} name={c.name} sub={`Hit ${c.hit} of ${plural(c.attempted, 'try', 'tries')}`} />)}</div>
             </Block>
           )}
-          {!w.problems.length && !w.positions.length && !w.caughtBy.length && !w.unfinished.length && <p className="small muted">Nothing logged against you. Mark what got stuck or caught you when you log and it shows here.</p>}
-        </Collapsible>
-        <Collapsible title="Gone quiet" meta={f.total || undefined}>
-          {f.items.length > 0 ? (
-            <div className="list">{f.items.slice(0, 8).map((t) => <TechRow key={t.id} id={t.id} name={t.name} sub={`${PROFICIENCY_LABEL[t.state]} · not seen for ${t.daysSince} days`} demoId={t.demoId} />)}</div>
-          ) : <p className="small muted">Nothing you rated drilling or better has been absent for {f.days} days.</p>}
+        </Collapsible>}
+        {quiet && <Collapsible title="Gone quiet" meta={f.total}>
+          <div className="list">{f.items.slice(0, 8).map((t) => <TechRow key={t.id} id={t.id} name={t.name} sub={`${PROFICIENCY_LABEL[t.state]} · not seen for ${t.daysSince} days`} demoId={t.demoId} />)}</div>
           <p className="tiny dim">Checked {plural(f.checked, 'rated technique')} against your journal and reviews.</p>
-        </Collapsible>
+        </Collapsible>}
       </div>
       {q.length > 0 && <a className="btn sm" style={{ alignSelf: 'flex-start', marginTop: 12 }} href={href('/train/notes')}>Questions for your instructor · {q.length}<IChevron size={16} /></a>}
     </section>

@@ -34,9 +34,10 @@ async function step(name, fn) {
 // ---------- a new user: nothing logged ----------
 {
   const { ctx, page, go, log } = await start(makeHistory(0, { now: NOW, belt: 'white', stripes: 0 }));
-  await step('empty: What went wrong is one tap from Home', async () => {
-    await click(page, 'link', 'What went wrong');
-    ok((await hash(page)) === '#/train/wrong', 'empty: Home does not lead to What went wrong');
+  await step('empty: Home offers only logging, and What went wrong still opens', async () => {
+    ok((await page.getByRole('link', { name: 'What went wrong', exact: true }).count()) === 0, 'empty: Home offers What went wrong before anything is logged');
+    await go('#/train/wrong');
+    ok((await hash(page)) === '#/train/wrong', 'empty: What went wrong does not open');
     ok(/No mat sessions logged/.test(await main(page)), 'empty: the list does not say nothing is logged');
   });
   await step('empty: a problem gives a plan, and its question can be saved', async () => {
@@ -94,6 +95,11 @@ async function step(name, fn) {
 // ---------- a long-time user ----------
 {
   const { ctx, page, go, log } = await start(makeHistory(60, { now: NOW, belt: 'blue', stripes: 2 }));
+  await step('history: What went wrong is one tap from Home', async () => {
+    await click(page, 'link', 'What went wrong');
+    ok((await hash(page)) === '#/train/wrong', 'history: Home does not lead to What went wrong');
+    await go('#/home');
+  });
   await step('backup: the reminder shows, can be put off, and stays off after a reload', async () => {
     ok(/no backup yet/i.test(await main(page)), 'backup: no reminder with 60 sessions and no backup');
     await click(page, 'button', 'Not now');

@@ -9,7 +9,7 @@ import {
 import { IFull, IPause, IPlay, IReplay, IStepF } from '../../ui/icons';
 import { Loader, Meter, PageHeader } from '../../ui/kit';
 import { Beeper, WakeLock, canVibrate, soundFor, vibrate, type WakeState } from './audio';
-import { cameFrom } from '../../app/router';
+import { cameFrom, openSheetEntry } from '../../app/router';
 import { IMute, IScreen, ISound, IVibrate, KV } from './shared';
 
 interface Preset {
@@ -74,6 +74,7 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
   const [full, setFull] = useState(false);
   const [wake, setWake] = useState<WakeState>(WakeLock.supported() ? 'off' : 'unsupported');
   const [armed, setArmed] = useState(false);
+  const armedAt = useRef(0);
   const wakeRef = useRef<WakeLock | null>(null);
 
   const setPrefs = (next: TimerPrefs) => {
@@ -119,9 +120,11 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
 
   useEffect(() => {
     if (!full) return;
+    // full screen has its own history entry, so the phone's Back leaves full screen and not the timer
+    const entry = openSheetEntry(() => setFull(false));
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); entry.release(); };
   }, [full]);
   useEffect(() => {
     if (!armed) return;
@@ -150,7 +153,9 @@ function TimerBody({ initial }: { initial: TimerPrefs }) {
     else act((s) => start(reset(s), Date.now()));
   }
   function onReset() {
-    if (v.status === 'running' && !armed) { setArmed(true); return; }
+    if (v.status === 'running' && !armed) { armedAt.current = Date.now(); setArmed(true); return; }
+    // the second tap of a double tap is not an answer to "Sure?"
+    if (armed && Date.now() - armedAt.current < 500) return;
     setArmed(false);
     act((s) => reset(s));
   }

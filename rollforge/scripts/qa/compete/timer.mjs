@@ -111,6 +111,9 @@ check('cues slept through are not sounded late', beeps3.filter((b) => b === 'sta
 await tid(page, 'timer-reset').click();
 eq('reset asks first while running', (await tid(page, 'timer-reset').innerText()).toUpperCase(), 'SURE?');
 await tid(page, 'timer-reset').click();
+eq('a double tap does not throw the round away', (await phase()).toUpperCase(), 'ROLL');
+await page.clock.runFor(600);
+await tid(page, 'timer-reset').click();
 eq('reset returns to READY', (await phase()).toUpperCase(), 'READY');
 
 // full-screen (mat) mode in portrait
