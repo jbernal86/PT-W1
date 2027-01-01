@@ -92,7 +92,7 @@ How it connects: the hub has one extra link, the Home Base link. It is separate 
    node homebase/apply.mjs <home-base.html> <out.html>
    ```
 
-   Home Base's connector list also needs one more entry before the new page is published: server `AI Hub Home Base`, tools `hub_overview`, `hub_read_note`, `hub_create_note`, `hub_edit_note`, `hub_post_message`, `hub_resolve_tag`.
+   Home Base's connector list also needs one more entry before the new page is published: server `AI Hub Home Base`, tools `hub_overview`, `hub_read_note`, `hub_create_note`, `hub_post_message`, `hub_resolve_tag`.
 5. Open Home Base, go to AI team, and choose Allow when Claude asks.
 
 What shows on the AI team page: who is connected, what is waiting on you (with Done, Allow and Decline), the notes, and each note's thread with Tag buttons and a message box. The three panels already there stay as they are.
