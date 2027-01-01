@@ -72,7 +72,7 @@ const app = async (width, height, hash) => {
   return { ctx, p, lost };
 };
 { // laptop library: the list and the player are on one screen, and each keeps its own keys
-  const { ctx, p } = await app(1440, 900, '#/learn?sel=scissor-sweep');
+  const { ctx, p } = await app(1440, 900, '#/learn?sel=side-control-to-mount');
   const playing = () => p.evaluate(() => window.__stage.playing);
   await p.evaluate(() => { window.__stage.pause(); document.querySelector('.item[aria-current]').focus(); });
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('Space'); await p.waitForTimeout(300);
@@ -91,7 +91,7 @@ const app = async (width, height, hash) => {
   await ctx.close();
 }
 { // 360 px: contact labels at the times where most are on
-  const { ctx, p } = await app(360, 640, '#/learn/t/scissor-sweep');
+  const { ctx, p } = await app(360, 640, '#/learn/t/side-control-to-mount');
   await p.evaluate(() => window.__stage.pause());
   const times = await p.evaluate(() => window.__stage.demo.keys.map((k) => k.t));
   let most = 0; const hits = [];
@@ -101,7 +101,7 @@ const app = async (width, height, hash) => {
     most = Math.max(most, r.n); hits.push(...r.x);
   }
   ok('contact labels never lie over each other at 360', most > 1 && !hits.length, { most, hits });
-  await p.evaluate(() => { location.hash = '#/lab?demo=scissor-sweep'; });
+  await p.evaluate(() => { location.hash = '#/lab?demo=side-control-to-mount'; });
   await p.waitForSelector('.lab-name', { timeout: 30000 });
   const cut = [];
   const names = await p.evaluate(() => { const e = document.querySelector('.lab-name'), keep = e.textContent; const out = []; for (const n of ['Bow and arrow choke', 'Double leg takedown', 'Side control underhook escape', 'Cross collar choke from closed guard']) { e.textContent = n; if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) out.push(n); } e.textContent = keep; return out; });

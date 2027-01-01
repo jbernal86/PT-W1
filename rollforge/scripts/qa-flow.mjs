@@ -19,7 +19,7 @@ const text = async (sel = '.page') => (await page.locator(sel).first().innerText
 
 // 1 create athlete, 2 belt and stripes
 await page.goto(BASE); await page.waitForSelector('text=Set up my profile', { timeout: 30000 });
-await page.click('text=Set up my profile');
+await page.click('text=Set up my profile'); await page.waitForTimeout(400);
 await page.fill('input[placeholder="What should we call you"]', 'Flow Tester');
 await page.click('[role=radio]:has-text("blue")');
 await page.locator('[aria-label="Stripes"] button', { hasText: /^3$/ }).click();

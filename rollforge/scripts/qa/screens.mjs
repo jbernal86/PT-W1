@@ -10,7 +10,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ?
 const has = (n) => process.argv.includes('--' + n);
 const SIZES = { 320: [320, 640], 360: [360, 740], 375: [375, 667], 390: [390, 844], 412: [412, 915], 430: [430, 932], 740: [740, 360], 844: [844, 390], 768: [768, 1024], 1024: [1024, 768], 1440: [1440, 900], 2560: [2560, 1080] };
 const sizes = arg('sizes', '320,360,390,430,844,768,1440').split(',');
-const SCREENS = { home: '#/home', learn: '#/learn', coach: '#/coach', technique: '#/learn/t/scissor-sweep', plan: '#/learn/curriculum', lab: '#/lab', editor: '#/lab/editor', train: '#/train', log: '#/train/log', review: '#/train/review', game: '#/game', progress: '#/progress', coachRules: '#/progress/coach', compete: '#/compete', rules: '#/compete/rules', timer: '#/compete/timer', settings: '#/settings',
+const SCREENS = { home: '#/home', learn: '#/learn', coach: '#/coach', technique: '#/learn/t/side-control-to-mount', plan: '#/learn/curriculum', lab: '#/lab', editor: '#/lab/editor', train: '#/train', log: '#/train/log', review: '#/train/review', game: '#/game', progress: '#/progress', coachRules: '#/progress/coach', compete: '#/compete', rules: '#/compete/rules', timer: '#/compete/timer', settings: '#/settings',
   wrong: '#/train/wrong', problem: '#/train/wrong/stuck-side-control', next: '#/train/next', notes: '#/train/notes', collection: '#/train/collections/col-1', session: '#/train/s/s-7-0', positions: '#/learn/positions', position: '#/learn/positions/side-control?side=bottom', mine: '#/game/mine',
   sim: '#/compete/sim', rule: '#/compete/rules/ibjjf', event: '#/compete/t/t-1', quiz: '#/train/quiz', plan2: '#/game/gp-1', walk: '#/game/gp-1/play', profile: '#/settings/profile', training: '#/settings/training', athlete: '#/settings/athlete', graphics: '#/settings/graphics', data: '#/settings/data', about: '#/settings/about' };
 const only = arg('only')?.split(',');
@@ -141,7 +141,7 @@ async function behaviour() {
   };
   { // focus rings, skip link, focus on the heading, one study-plan count
     const { ctx, page, go } = await start(390, 844);
-    const FOCUS = { '#/home': ['.btn.primary', '.nav a', '.next a, .next button', '.topbar a, .topbar button', '.hero-custom'], '#/learn': ['.search input', '.chips.scroll > *', '.rail > *', '.folds summary'], '#/learn/t/scissor-sweep': ['.transport .play', '.transport .speed', '.player .cap-step', '[role=radio]', '.actionbar .btn.primary'], '#/train': ['[role=tab][aria-selected=true]', '[role=tab][aria-selected=false]', '.item'], '#/learn/curriculum': ['.belt-pick button', '.stripe-pick [role=tab]', '[role=checkbox]'], '#/compete/sim': ['.cp-act', '.cp-clockmain', 'select'], '#/settings/training': ['.stepper button', '.chip'] };
+    const FOCUS = { '#/home': ['.btn.primary', '.nav a', '.next a, .next button', '.topbar a, .topbar button', '.hero-custom'], '#/learn': ['.search input', '.chips.scroll > *', '.rail > *', '.folds summary'], '#/learn/t/side-control-to-mount': ['.transport .play', '.transport .speed', '.player .cap-step', '[role=radio]', '.actionbar .btn.primary'], '#/train': ['[role=tab][aria-selected=true]', '[role=tab][aria-selected=false]', '.item'], '#/learn/curriculum': ['.belt-pick button', '.stripe-pick [role=tab]', '[role=checkbox]'], '#/compete/sim': ['.cp-act', '.cp-clockmain', 'select'], '#/settings/training': ['.stepper button', '.chip'] };
     for (const [hash, sels] of Object.entries(FOCUS)) {
       await go(hash);
       for (const s of sels) {
@@ -150,7 +150,7 @@ async function behaviour() {
         if (r < 0.9) bad(`focus: ${s} on ${hash} has no clear ring (${r.toFixed(2)} of its outline changes)`);
       }
     }
-    await go('#/learn/t/scissor-sweep'); // the speeds open from their button; the chosen one and the others both show focus
+    await go('#/learn/t/side-control-to-mount'); // the speeds open from their button; the chosen one and the others both show focus
     await page.locator('.transport .speed').click();
     for (const s of ['.player-speed [aria-pressed=false]', '.player-speed [aria-pressed=true]']) {
       if (!(await page.locator(s).count())) { bad(`focus: nothing matches ${s} in the speed panel`); continue; }
@@ -190,7 +190,7 @@ async function behaviour() {
   }
   for (const [w, h] of [[360, 640], [390, 800], [844, 390]]) { // Play is on screen and nothing lies over it, without scrolling
     const { ctx, page, go } = await start(w, h);
-    await go('#/learn/t/scissor-sweep');
+    await go('#/learn/t/side-control-to-mount');
     const top = await page.evaluate(() => { const e = document.querySelector('.transport .play'), r = e?.getBoundingClientRect(); return !r ? 'missing' : [0.1, 0.5, 0.9].every((k) => e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height * k))) ? '' : 'covered or off the screen'; });
     if (top) bad(`Play is ${top} at ${w}x${h}`);
     for (const y of [40, 80, 120, 200]) {
@@ -213,7 +213,7 @@ async function behaviour() {
   // ---------- the second screen review (2026-12-28), one block per fault it found ----------
   for (const [w, h] of [[360, 640], [375, 667], [412, 740], [412, 785], [412, 830], [412, 915]]) { // the player and what follows it: whole or out of sight
     const { ctx, page, go } = await start(w, h);
-    await go('#/learn/t/scissor-sweep'); await page.waitForSelector('.actionbar');
+    await go('#/learn/t/side-control-to-mount'); await page.waitForSelector('.actionbar');
     const cut = await page.evaluate(() => {
       const nav = document.querySelector('.nav').getBoundingClientRect().top, bar = document.querySelector('.actionbar').getBoundingClientRect();
       const out = [];
@@ -282,7 +282,7 @@ async function behaviour() {
   }
   { // laptop library: typing does not swap the open record, a linked one is in view, no filter is cut
     const { ctx, page, go } = await start(1440, 900);
-    await go('#/learn?sel=scissor-sweep');
+    await go('#/learn?sel=side-control-to-mount');
     const seen = await page.evaluate(() => { const r = document.querySelector('.item[aria-current]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; });
     if (!seen) bad('library: the linked technique is not in view in the list at 1440');
     if (await page.evaluate(() => [...document.querySelectorAll('.duo-pane .chips')].some((c) => c.scrollWidth > c.clientWidth + 1))) bad('library: the filter row is cut at 1440');
