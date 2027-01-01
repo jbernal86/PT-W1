@@ -92,3 +92,58 @@ positions. The other 32 were read for sense only. No wrong side found in the tak
 - Wikipedia's Seoi nage page refused the fetch (HTTP 429).
 - The other 32 records against their sources.
 - Whether the technique content is right on the mat: that needs a qualified instructor.
+
+## Second pass: the other 32 records (code at dd4112d)
+
+All 32 are now compared with the text of their cited pages (videos not watched), which closes that line under "Not
+checked". Two faults in `batch5.ts`, and one wrong-side fault on the Positions screen that also hits three records from the
+first pass (I missed it then). No other fault that a cited page settles. No code or data changed.
+
+### 1. `sit-out`: wrong side
+
+`src/data/techniques/batch5.ts`, step 2.
+
+- Now: `'Post on one hand and lift the knee on the other side.',`
+- Use: `'Post on one hand, take the other off the mat and lift the knee on the posting side.',`
+- BJJ Atlas, turtle escapes: "Post same-side hand on mat" and "Kick same-side leg back and under your body".
+  Jitsu IQ, sit-out: "Post one hand on the mat while framing against your opponent with the other to create space."
+
+### 2. `bow-and-arrow-escape`: wrong end position
+
+Same file.
+
+- Now: `endPosition: 'side-control',` (this record)
+- Use: `endPosition: 'half-guard',`
+- Grapplearts: "going from having an opponent on your back to being on top in his half guard is definitely a huge step up in
+  the positional hierarchy of BJJ."
+- Make this with fix 3, or the screen will say "half guard, bottom".
+
+### 3. Four escapes that end on top say "bottom"
+
+Learn, Positions shows "Leads to ..., bottom" for these. `resultOf` (`src/logic/positionExplorer.ts`) gives every escape
+"bottom" unless `END_SIDE` says otherwise. Confirmed by running `explorePosition`.
+
+| Record | Shown now | The record's own steps | Cited page |
+|---|---|---|---|
+| `front-headlock-escape` | back control, bottom | "circle behind" | Evolve University: "place your chest on their back for control and take the back mount" |
+| `hitchhiker-escape` | side control, bottom | "Come up on top" | Grapplearts: "you're safe from the submission and past the guard" |
+| `crucifix-escape` | side control, bottom | "Drive in on top into side control." | Grapplearts: "drive yourself into cross side position" |
+| `bow-and-arrow-escape` | side control, bottom | "come up on top" | Grapplearts: the sentence in fix 2 |
+
+In `src/data/positionGuide.ts`, now:
+
+```
+  'guard-pull': 'bottom',
+};
+```
+
+Use:
+
+```
+  'guard-pull': 'bottom',
+  'front-headlock-escape': 'top',
+  'hitchhiker-escape': 'top',
+  'crucifix-escape': 'top',
+  'bow-and-arrow-escape': 'top',
+};
+```

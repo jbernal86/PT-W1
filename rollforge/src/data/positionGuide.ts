@@ -212,4 +212,8 @@ export const END_SIDE: Record<string, Side | 'either'> = {
   'armbar-escape-bottom': 'top',
   'back-escape': 'either', // "turn toward them to come on top or to put your legs back in front"
   'guard-pull': 'bottom',
+  'front-headlock-escape': 'top',
+  'hitchhiker-escape': 'top',
+  'crucifix-escape': 'top',
+  'bow-and-arrow-escape': 'top',
 };

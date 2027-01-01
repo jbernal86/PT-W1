@@ -787,7 +787,7 @@ export const TECHNIQUES_5: Technique[] = [
     objective: 'Move your hips out from under a partner on your back or head and turn to face them.',
     steps: [
       'Start on hands and knees with your elbows close.',
-      'Post on one hand and lift the knee on the other side.',
+      'Post on one hand, take the other off the mat and lift the knee on the posting side.',
       'Kick that leg through the gap underneath you and out to the side.',
       'Turn so that your hip comes to the mat and your back leans back.',
       'Keep turning to your knees to face them, or come back to the start.',
@@ -2207,7 +2207,7 @@ export const TECHNIQUES_5: Technique[] = [
     aka: ['bow and arrow defense'],
     category: 'escape',
     position: 'back-control',
-    endPosition: 'side-control',
+    endPosition: 'half-guard',
     role: 'defending-back',
     attire: 'gi',
     level: 'blue',
