@@ -23,6 +23,17 @@ export const HOLDS: Record<string, HoldSpec[]> = {
     { who: 'A', part: 'footL', on: 'self:ankleR', from: 0, to: 2, gap: 0.12 },
     { who: 'A', part: 'handL', on: 'opp:sleeveR', from: 0, to: 2, gap: 0.07 },
   ],
+  // the frames the cues name: on the hip side at the start, on the knee during the first shrimp, on the other hip for the second
+  'tech-mount-escape': [
+    { who: 'B', part: 'handL', on: 'thighR', from: 1.5, to: 3.0, gap: 0.04 },
+    { who: 'B', part: 'forearmL', on: 'thighR', from: 3.8, to: 5.0, gap: 0.04 },
+    { who: 'B', part: 'handR', on: 'thighL', from: 10.5, to: 12.5, gap: 0.04 },
+    // the guard is closed at the end: both shins round the top player, both hands still on their chest
+    { who: 'B', part: 'shinL', on: 'waist', from: 19.0, to: 19.8, gap: 0.03 },
+    { who: 'B', part: 'shinR', on: 'hips', from: 19.0, to: 19.8, gap: 0.03 },
+    { who: 'B', part: 'handL', on: 'chest', from: 19.0, to: 19.8, gap: 0.04 },
+    { who: 'B', part: 'handR', on: 'chest', from: 19.0, to: 19.8, gap: 0.04 },
+  ],
   // the chest stays heavy on the partner until the knee is through
   'tech-side-to-mount': [{ who: 'A', part: 'chest', on: 'chest', from: 0, to: 5, gap: 0.08 }, { who: 'A', part: 'handR', on: 'mat', from: 0, to: 0.6, gap: 0.05 },
     // it is a knee slide, not a step over: the crossing shin rides on the bottom athlete's hips all the way across

@@ -27,6 +27,7 @@ Duration is the time of the last key. "Paired" means both athletes are shown; "s
 | `tech-hip-escape` | Hip escape (shrimp) | `hip-escape` | technique | solo | no errors, warnings |
 | `tech-side-to-mount` | Side control to mount — knee slide | `side-control-to-mount` | technique | paired | no errors, warnings |
 | `tech-americana-mount` | Americana from mount | `americana-from-mount` | technique | paired | no errors, warnings (see below) |
+| `tech-mount-escape` | Elbow-knee mount escape | `elbow-knee-mount-escape` | technique | paired | no errors, warnings |
 
 All are drafts. All but the closed guard work for gi and no-gi.
 
@@ -77,14 +78,14 @@ The limits compare simplified bodies (capsules), so small surface contact in the
 
 | Measure | Value |
 |---|---|
-| Demos shown | 8 (5 position, 3 technique) |
+| Demos shown | 9 (5 position, 4 technique) |
 | Demos authored but taken out | 2 technique |
-| Encyclopedia records with a demo | 7 of 162 |
+| Encyclopedia records with a demo | 8 of 162 |
 | Demos without a linked record | 1 (`pos-stance`) |
 | Demos marked `instructor-reviewed` | 0 |
 
 Records with a demo: `closed-guard-position`, `side-control-position`, `mount-position`, `back-control-position`,
-`hip-escape`, `side-control-to-mount`, `americana-from-mount`.
+`hip-escape`, `side-control-to-mount`, `americana-from-mount`, `elbow-knee-mount-escape`.
 
 A record without a demo shows its written steps. No placeholder animation is generated.
 

@@ -101,5 +101,20 @@
     "research": "docs/research/technique-mechanics.md",
     "defects": ["The hip folds a few degrees past its range and the left foot slides for about 2 s (warnings)"],
     "corrections": ["Refitted to joint ranges"]
+  },
+  "tech-mount-escape": {
+    "seen": "2027-01-01",
+    "views": "ten views over sixteen moments on the reference bodies; the player's default view at phone size, also in the running app; a few moments on two other body pairs (both big, small on big) and in no-gi",
+    "defects": [
+      "The turn to the second side is small, so that step reads mostly from which arm frames",
+      "The bottom player's hidden forearm and hand turn quickly at 14.1 s (about 950 degrees a second, a warning)",
+      "The top player's right upper arm sits 5 to 6 cm into the bottom player's left upper arm at 11.9 s (a warning; not seen in close-up)",
+      "The bottom player's hip and elbows go a few degrees past their range while the second leg comes round and the guard closes (warnings)",
+      "On two very big athletes the crossed ankles and the top player's waist overlap by about 5 cm as the guard closes (warnings)"
+    ],
+    "corrections": [
+      "The bottom player's left shin passed through the top player's right thigh as the guard closed; refitted, and mountEscape.test.ts now holds the legs apart on all eleven pairs",
+      "The second half of the escape is two steps, each with its own camera: from the first camera the second frame and the second knee were hidden"
+    ]
   }
 }

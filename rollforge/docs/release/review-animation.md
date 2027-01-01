@@ -110,4 +110,35 @@ pairs or mirrored.
 **Elbow-knee mount escape: not added.** A first authoring pass of the record's six steps, on the reference pair only, gave
 16 errors and 42 findings: both of the bottom player's legs have to travel past the top player's shins, and the hands
 collide while framing. It was not looked at, is not in the source tree and is not linked to the technique, which keeps
-showing its written steps. Making it would be a piece of work of its own.
+showing its written steps. Making it would be a piece of work of its own. (Done in the third round, below.)
+
+## Third round: elbow-knee mount escape added
+
+`tech-mount-escape` is linked to `elbow-knee-mount-escape`. Seven steps over 19.8 s: frames and turn, bottom leg flat, hips
+away, bottom knee out into half guard, frame on the other side, second knee out, closed guard. The record's fifth step is two
+steps here, because from one camera either the second frame or the second knee was hidden. Keys are in
+`src/demos/mountEscapeKeys.ts` (fitted by search, not angle by angle by hand), the demo in `mountEscape.ts`, its contacts in
+`holds.ts` (frame on the hip, forearm on the knee, frame on the other hip, shins round the waist and hands on the chest at the
+end). No engine change, so `PLANNER_VERSION` stays.
+
+**Checks.** No errors on the 11 body pairs, and none authored mirrored. The movement check only warns when one leg goes
+through another, which is how a fault got past it: the bottom player's left shin went into the top player's right thigh and
+swapped sides at 15.4 to 15.8 s. Fixed, and `mountEscape.test.ts` now fails if a leg goes 5 cm or more into a leg of the
+other athlete on any pair (it fails on 10 of 11 pairs with the old keys).
+
+**Looked at.** Ten views over sixteen moments on the reference pair, and the player's default framing at 384 × 673 both in the
+lab harness and in the running app (headless Chromium, software WebGL). No limb was seen passing through a body. A few moments
+on two other pairs (both big, small on big) and in no-gi. Not looked at: the other body pairs, the mirrored view as a whole, a real phone.
+
+**What reads well and what does not.** The frames, the forearm on the knee, the bottom knee coming out into half guard, the
+second knee coming out behind and the ankles crossing can be followed. The turn to the second side is small (chest about 30
+degrees, hips about 10), so that step reads mostly from which arm is framing. It is a draft: no instructor has reviewed it.
+
+**Warnings that remain** (`check:demos -- mount-escape --bodies` lists them): the bottom player's hidden forearm turns at about
+950 degrees a second at 14.1 s; a hip 96 degrees turned out (limit 100) and 7 degrees past its spread at 14.7 to 15.7 s; elbows
+2 to 3 degrees past at 18 s; upper arms 5 to 6 cm into each other at 11.9 s; about 5 cm at the crossed ankles on two big
+athletes. The mirrored authoring check also warns of the top player's forearm 5 cm into a thigh at 18.7 s; the app mirrors the
+planned movement rather than the authored one, so that plan is not shown to anyone.
+
+**For the owner of `src/logic`:** `mount-escape-logic.patch` raises `LIBRARY_COUNTS.in3D` to 8 and updates two expectations
+(the mount escape is now what "mount, bottom" and the getting-mounted problem offer in 3D). Without it three tests fail.
