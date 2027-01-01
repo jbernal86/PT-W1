@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 export const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
 export const BASE = (process.env.BASE || 'http://localhost:5173').replace(/\/$/, '') + '/dev/compete.html';
-export const SHOTS = new URL('./shots/', import.meta.url).pathname;
+export const SHOTS = fileURLToPath(new URL('./shots/', import.meta.url));
 export const VIEW = {
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },

@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseSync } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { CURRICULUM } from './curriculum';
@@ -42,7 +43,7 @@ describe('spelling', () => {
     expect(found(GOALS.map(goalLabel))).toEqual([]);
   });
   it('is American in what the screens say', () => {
-    const root = new URL('..', import.meta.url).pathname;
+    const root = fileURLToPath(new URL('..', import.meta.url));
     const files = ['app', 'screens', 'ui', 'logic'].flatMap((d) => (readdirSync(root + d, { recursive: true }) as string[]).map((f) => `${root}${d}/${f}`)).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f));
     expect(files.length).toBeGreaterThan(40);
     // 'Escapes and defence' in coach.ts is a stored value, kept for old profiles; `goalLabel` shows it as "defense" (checked above)
