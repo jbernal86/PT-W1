@@ -1,0 +1,17 @@
+/* AI Hub panel on the AI team page */
+.hubteam{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.hubchip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;background:var(--well);font-size:14px;font-weight:500}
+.hubchip i{width:8px;height:8px;border-radius:50%;background:var(--soft);opacity:.4}.hubchip.on i{background:var(--good-dot);opacity:1}
+.hubchip a,.hubchip button{border:0;background:var(--bg);color:var(--ink);border-radius:14px;min-height:28px;padding:0 10px;margin-right:-8px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.hubh{font-size:14px;font-weight:600;margin:6px 0 0}
+.hubrow{display:block;text-align:left;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.hubrow b{display:block}.hubrow:hover b{text-decoration:underline;text-underline-offset:3px}
+.hubone{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hubdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--per);margin-left:8px;vertical-align:middle}
+.hubdoc{margin:4px 0 12px;overflow-wrap:anywhere}
+.hubthread{margin-top:6px}
+.hubtags{display:flex!important;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hubtag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:10px;background:var(--well2);color:var(--soft)}
+.hubtag.w{background:var(--warn-bg);color:var(--warn)}.hubtag.d{background:var(--biz-bg);color:var(--biz-t)}
+.hubf{display:block;width:100%;box-sizing:border-box;font-size:16px;line-height:1.45;padding:11px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--soft) 75%,var(--bg));background:var(--bg);color:var(--ink)}
+textarea.hubf{min-height:84px;resize:vertical}

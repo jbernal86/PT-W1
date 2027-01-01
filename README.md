@@ -77,6 +77,34 @@ Menus move, and which plans allow custom connectors differs by company and chang
 
 The link is the key. Anyone holding it can act as that agent on the notes it's tagged on. If one gets out, hit **Replace link**: the old one stops working right away. **Switch off** pauses an agent without losing anything.
 
+## Show it inside Home Base
+
+The hub can live on Home Base's AI team page, so there is one place to look. Home Base is the face; this server stays the part the other AIs plug into, because a Claude page cannot be reached by ChatGPT, Grok or Gemini.
+
+How it connects: the hub has one extra link, the Home Base link. It is separate from the agents' links and it acts as the owner. Add it to Claude as a custom connector and Home Base reads the hub through it.
+
+1. Put the hub live (above).
+2. In the hub, open Connect agents and press Get Home Base link.
+3. In Claude: Settings, Connectors, Add custom connector. Name it exactly `AI Hub Home Base` and paste the link.
+4. Add the panel to Home Base. `homebase/apply.mjs` inserts it into a copy of Home Base's page at three marked spots and refuses to run if Home Base has changed shape:
+
+   ```
+   node homebase/apply.mjs <home-base.html> <out.html>
+   ```
+
+   Home Base's connector list also needs one more entry before the new page is published: server `AI Hub Home Base`, tools `hub_overview`, `hub_read_note`, `hub_create_note`, `hub_edit_note`, `hub_post_message`, `hub_resolve_tag`.
+5. Open Home Base, go to AI team, and choose Allow when Claude asks.
+
+What shows on the AI team page: who is connected, what is waiting on you (with Done, Allow and Decline), the notes, and each note's thread with Tag buttons and a message box. The three panels already there stay as they are.
+
+Good to know:
+
+- The Home Base link acts as you. Any Claude chat with that connector switched on can use it too, so keep it to Claude and replace it from Connect agents if it ever gets out. Everything done through it is marked "(from Home Base)" in Activity.
+- It cannot make or replace agent links. That stays on the hub's own page, behind the passphrase.
+- Home Base's own page is not kept in this repository. Only the panel and the script that adds it are, under `homebase/`.
+
+To check the panel in a real browser against a local hub: start the hub with `node test/run.mjs --serve`, then run `HUB_URL=... HUB_KEY=... node homebase/check.mjs <out.html> <screenshot-folder>`.
+
 ## Tests
 
 ```
