@@ -570,3 +570,7 @@ Scripts changed to follow the new layout, with no assertion removed: `training.m
 first; `qa-flow.mjs` picks the category in the Filters sheet; `qa-platform.mjs` opens a position before tapping a move and
 looks for "Moves" on the back link; `screens.mjs` has the Coach screen and the new names; `failure.mjs` opens the database at
 version 1000 for its "newer version" case, because 20 is now older than the app's own.
+
+On 1 January 2027 the private page was updated to this build with `sample` declared (owner's approval). 82 files are listed
+on the page; the hashes of `index.html`, the main script and styles, and the Coach, Progress, Home, Learn and log scripts
+match the local build. Not opened on a phone from here.

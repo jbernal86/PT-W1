@@ -2,7 +2,7 @@
 
 Written to be read before trusting the app with anything that matters. Nothing here is hidden elsewhere.
 
-- **AI coach:** not switched on, and never run against the real Claude: tested only with a stand-in. It is not in the
+- **AI coach:** on in the private page, but tested here only with a stand-in, never a real Claude answer. It is not in the
   laptop or web build. It sees at most the 30 newest sessions and can be wrong.
 - **Moves in 3D:** 8 of 96 records. Simplifying the list did not add any.
 - **Small tap targets:** four controls on the Next, Position and Session screens at some widths are under the size the

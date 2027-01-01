@@ -70,6 +70,5 @@ Newest first. One line for what, one for why. Older decisions are in `docs/progr
 - Days off are their own table (schema 3). A day with nothing on it is "nothing logged", never "skipped".
 - The AI coach uses the page's `sample` capability, so it exists only in the private page inside the Claude app. It sends
   the text shown under "What the coach is sent" (no name, academy, instructor, notes or tags), only when tapped.
-  **Not switched on:** it needs the owner's yes. To switch on, declare the whole set first, `downloads`,
-  `ui: {claims: "all"}` and `sample`, then update the page. To leave it off, update the page without declaring `sample`:
-  the Coach tab then shows the rule-based suggestions.
+  **Switched on 1 January 2027** with the owner's yes ("Yes, update it and turn on the AI coach"): the page declares
+  `downloads`, `ui: {claims: "all"}` and `sample`. To switch it off, update the page and then declare without `sample`.
