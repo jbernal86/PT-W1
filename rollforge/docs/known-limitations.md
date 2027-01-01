@@ -5,7 +5,7 @@ Written to be read before trusting the app with anything that matters. The scree
 
 - **AI coach:** on in the private phone page, but tested here only with a stand-in, never with a real Claude answer. It is not
   in the laptop or web build. It sees at most the 30 newest sessions and can be wrong.
-- **3D:** 8 of the 162 records show a movement, plus the five position demos. The rest show written steps only.
+- **3D:** 7 of the 162 records show a movement, plus the five position demos. The rest show written steps only.
 - **Not tried on a real phone.**
 
 ## Content accuracy

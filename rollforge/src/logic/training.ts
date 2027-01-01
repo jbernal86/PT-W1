@@ -278,10 +278,12 @@ export function weeklyObjective(input: TrainingInput, now: Date): WeeklyObjectiv
   const ids = new Set(focus.techniques.map((t) => t.id));
   // words with no technique, position or problem attached cannot be matched against a session, so they are not counted
   const about = ids.size > 0 || !!focus.problemId || !!focus.position;
+  // with techniques to work on, only a session that records one counts: getting caught there again is not working on it
   const touches = (s: Session) =>
-    s.techniques.some((t) => ids.has(t.techniqueId)) ||
-    (!!focus.problemId && problemsInSession(s, input.techniques).includes(focus.problemId)) ||
-    (!!focus.position && s.positions.includes(focus.position));
+    ids.size > 0
+      ? s.techniques.some((t) => ids.has(t.techniqueId))
+      : (!!focus.problemId && problemsInSession(s, input.techniques).includes(focus.problemId)) ||
+        (!!focus.position && s.positions.includes(focus.position));
   const done = about ? week.filter(touches).length : week.length;
   return {
     focus, target, done, sessionsThisWeek: week.length,

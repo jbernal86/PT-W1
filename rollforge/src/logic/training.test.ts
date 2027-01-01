@@ -205,10 +205,21 @@ describe('this week’s objective', () => {
   const weekStartStable = [session('a', 12, stuck('side-control')), session('b', 9, stuck('side-control'))];
 
   it('is set from what was known when the week began and counts this week’s sessions', () => {
-    const o = weeklyObjective(input({ sessions: [...weekStartStable, session('c', 1, stuck('side-control')), session('d', 0, { techniques: [{ techniqueId: 'armbar-from-mount', outcome: 'drilled' }] })] }), NOW);
+    const id = weeklyObjective(input({ sessions: weekStartStable }), NOW).focus.techniques[0].id;
+    const onIt = session('c', 1, { ...stuck('side-control'), techniques: [{ techniqueId: id, outcome: 'drilled' }] });
+    const o = weeklyObjective(input({ sessions: [...weekStartStable, onIt, session('d', 0, { techniques: [{ techniqueId: 'armbar-from-mount', outcome: 'drilled' }] })] }), NOW);
     expect(o.focus.problemId).toBe('stuck-side-control');
     expect(o).toMatchObject({ target: 3, done: 1, sessionsThisWeek: 2 });
     expect(o.evidence).toContain('1 of your 2 mat sessions this week');
+  });
+
+  it('does not count getting caught there again as working on it', () => {
+    const o = weeklyObjective(input({ sessions: [...weekStartStable, session('c', 1, stuck('side-control'))] }), NOW);
+    expect(o.focus.techniques.length).toBeGreaterThan(0);
+    expect(o).toMatchObject({ done: 0, sessionsThisWeek: 1 });
+    const id = o.focus.techniques[0].id;
+    const worked = weeklyObjective(input({ sessions: [...weekStartStable, session('c', 1, { techniques: [{ techniqueId: id, outcome: 'drilled' }] })] }), NOW);
+    expect(worked.done).toBe(1);
   });
 
   it('asks only for showing up when there is nothing to work from', () => {

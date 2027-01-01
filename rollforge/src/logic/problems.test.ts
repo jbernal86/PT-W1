@@ -134,7 +134,7 @@ describe('the plan for one problem', () => {
   it('gives one focus, mistakes from the records, a drill, questions with the count, and steps', () => {
     const plan = problemPlan('getting-mounted', input(logged));
     expect(plan.focus?.id).toBe('elbow-knee-mount-escape');
-    expect(plan.focus?.demoId).toBe('tech-mount-escape');
+    expect(plan.focus?.demoId).toBeUndefined();
     expect(plan.techniques.find((t) => t.id === 'hip-escape')?.demoId).toBe('tech-hip-escape');
     const elbow = TECHNIQUES.find((t) => t.id === 'elbow-knee-mount-escape')!;
     expect(plan.mistakes).toContainEqual({ text: elbow.commonMistakes[0], techniqueId: elbow.id });

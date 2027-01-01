@@ -632,14 +632,15 @@ youth-barred submissions (mounted triangle, side control triangle, wrist lock); 
 finishes instead of two, and its examples of moves the library lacks are now gogoplata and twister instead of uchi mata and
 berimbolo. `voiceParse.ts` now reads five spoken forms of the new names (d arce, wristlock, fireman carry, k guard, fifty fifty).
 
-## 17. Elbow-knee mount escape demo, merged with batch 5 (1 January 2027)
+## 17. Second independent review: escape demo pulled, corrections (1 January 2027)
 
-Software rendering in the build container; no real phone, no instructor.
+`docs/release/review-release-2.md`. Software rendering; no real phone, no instructor.
 
-- `tsc -b` clean; `vitest run` 1121 of 1121; `check:demos` exit 0 (notes, no errors).
-- `check:demos -- mount-escape --bodies` and `--mirror` (run while building it): 0 errors on all 11 body pairs and mirrored.
-- Production builds (web and phone page) built; acceptance run 14 of 14; `scripts/qa/player.mjs` all passed.
-- Looked at by eye: ten-view sheet and the running player at 384x673, default bodies. No limb seen passing through a body.
-- Weak points: the turn to the second side is small; the frames in step 1 are partly hidden behind the top player;
-  a hidden forearm turns fast at 14.1 s. Most body pairs and the mirrored view were not checked by eye.
+- The elbow-knee mount escape demo was built, passed the movement checker, and was then removed: the elbow never meets
+  the knee and the arms straighten, which the record lists as a mistake. A passing checker did not show this.
+- Corrected in the text: clock choke, loop choke, side control triangle (bottom leg, checked against the cited page),
+  standing guillotine defence, mounted triangle, body triangle, crucifix (limp-partner warning), seoi nage.
+- The weekly objective no longer counts being caught in a position as working on the techniques for it (new test; one
+  existing test now logs a focus technique in the session it expects to count, assertions unchanged).
+- Left open: the other P3 items in that review.
 

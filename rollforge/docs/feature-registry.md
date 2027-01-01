@@ -82,7 +82,7 @@ draft; none has been reviewed by a qualified instructor, and no test checks BJJ 
 | Filters kept in the URL query | `Learn.tsx` | Built | not verified |
 | Technique page: summary, steps, key details, mistakes, safety, grips, reactions, drills | `src/screens/TechniqueDetail.tsx` | Built | screenshot review (technique with and without 3D) |
 | Draft tag on every record and "About this record" statement | `TechniqueDetail.tsx`, `ReviewTag` in `src/ui/kit.tsx` | Built | `techniques.test.ts` (all draft); screenshot review |
-| 3D demo embedded when one exists | `TechniqueDetail.tsx` | Built | `scripts/qa-flow.mjs` 5; `scripts/qa-offline.mjs` (loads offline). 8 of 162 records have a demo |
+| 3D demo embedded when one exists | `TechniqueDetail.tsx` | Built | `scripts/qa-flow.mjs` 5; `scripts/qa-offline.mjs` (loads offline). 7 of 162 records have a demo |
 | "No 3D animation yet" when there is no demo | `TechniqueDetail.tsx` | Built | screenshot review |
 | Demos start mirrored for a left-dominant user | `TechniqueDetail.tsx`, `DemoPlayer` `mirror` prop | Built | testing report section 2 ("Separately verified": stage flag and button state read back) |
 | Legality notes with "Checked against rule book" or "Unverified" tag | `TechniqueDetail.tsx` | Built | not verified. 29 notes on 16 records; 27 flagged verified in the data |

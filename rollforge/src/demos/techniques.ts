@@ -5,7 +5,6 @@ import type { TechniqueDemo } from '../engine/demo';
 import { arm, change, leg, on, pose, turn, w, type Body, type Pair } from './author';
 import { AMERICANA } from './americana';
 import { fitted } from './fitted';
-import { MOUNT_ESCAPE } from './mountEscape';
 import { BACK_CONTROL, CLOSED_GUARD, MOUNT, SIDE_CONTROL, supine } from './positions';
 
 const keys = (...k: [number, Pair | null, string?][]): TechniqueDemo['keys'] => {
@@ -378,4 +377,4 @@ export const SHRIMP: TechniqueDemo = {
   ],
 };
 
-export const TECHNIQUE_DEMOS: TechniqueDemo[] = [SHRIMP, SIDE_TO_MOUNT, AMERICANA, RNC, SCISSOR_SWEEP, MOUNT_ESCAPE].map(fitted);
+export const TECHNIQUE_DEMOS: TechniqueDemo[] = [SHRIMP, SIDE_TO_MOUNT, AMERICANA, RNC, SCISSOR_SWEEP].map(fitted);
