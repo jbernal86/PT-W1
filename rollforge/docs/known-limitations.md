@@ -5,16 +5,18 @@ Written to be read before trusting the app with anything that matters. The scree
 
 - **AI coach:** on in the private phone page, but tested here only with a stand-in, never with a real Claude answer. It is not
   in the laptop or web build. It sees at most the 30 newest sessions and can be wrong.
-- **3D:** 7 of the 96 records show a movement, plus the five position demos. The rest show written steps only.
+- **3D:** 7 of the 162 records show a movement, plus the five position demos. The rest show written steps only.
 - **Not tried on a real phone.**
 
 ## Content accuracy
 
-- **No instructor has reviewed anything.** All 96 technique records, the curriculum, every coaching cue and every 3D animation
+- **No instructor has reviewed anything.** All 162 technique records, the curriculum, every coaching cue and every 3D animation
   were written by the developer. Every record now lists outside sources on its page. One line in Settings > About says no
   instructor has reviewed the text or the animations. Treat all of it as a study aid to check against your own coach.
 - **Four records are only partly sourced:** forward roll, stack defense against the armbar, knee shield half guard, snap down.
   Have an instructor look at these first.
+- **Five records added on 1 January 2027 are also only partly sourced:** duck under, fireman's carry, front headlock go-behind,
+  deep half guard pass, knee on belly collar choke.
 - **Open technical questions** are listed per record in `docs/technique-database.md`.
 - **Alternative names** in Portuguese and Japanese were written from memory and need a native-speaker check.
 - **3D demos offered:** stance, closed guard, side control, mount, back control, hip escape, side control to mount, Americana

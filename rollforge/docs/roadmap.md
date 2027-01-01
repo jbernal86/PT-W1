@@ -48,7 +48,7 @@ has been reviewed by a qualified instructor.
 
 | Item | State | Evidence |
 |---|---|---|
-| Technique records | Done (draft): 96 records, target was 50 | `src/data/techniques/` |
+| Technique records | Done (draft): 162 records, target was 50 | `src/data/techniques/` |
 | Interactive demos | Done (draft): 5 technique demos and 5 position demos, target was 5 | `src/demos/` |
 | Encyclopedia screens | Done | `src/screens/Learn.tsx`, `TechniqueDetail.tsx`; `scripts/qa-flow.mjs` checks 4 and 7 |
 | Study plan: 21 adult and 5 youth stages | Done (draft) | `src/data/curriculum.ts`, `src/screens/Curriculum.tsx`; `scripts/qa-flow.mjs` check 3 |
@@ -109,7 +109,7 @@ Not exercised in the browser runs, by area (testing report section 5):
 
 ## Next, in priority order
 
-### 1. Instructor review pass on all 96 records and all animations
+### 1. Instructor review pass on all 162 records and all animations
 
 - Work through "Open questions for instructor review" in `docs/technique-database.md` first.
 - Review every record, the ten demos and the avatar idle. Set `instructor-reviewed` and `reviewedBy` only on items actually reviewed.

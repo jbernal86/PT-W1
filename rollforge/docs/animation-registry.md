@@ -79,7 +79,7 @@ The limits compare simplified bodies (capsules), so small surface contact in the
 |---|---|
 | Demos shown | 8 (5 position, 3 technique) |
 | Demos authored but taken out | 2 technique |
-| Encyclopedia records with a demo | 7 of 96 |
+| Encyclopedia records with a demo | 7 of 162 |
 | Demos without a linked record | 1 (`pos-stance`) |
 | Demos marked `instructor-reviewed` | 0 |
 

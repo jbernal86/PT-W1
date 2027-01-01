@@ -6,6 +6,7 @@ import { TECHNIQUES_1 } from './batch1';
 import { TECHNIQUES_2 } from './batch2';
 import { TECHNIQUES_3 } from './batch3';
 import { TECHNIQUES_4 } from './batch4';
+import { TECHNIQUES_5 } from './batch5';
 import { RESEARCH } from './research';
 import { isCompleteSource } from './status';
 import { typoReader } from './typos';
@@ -14,10 +15,9 @@ export { contentStatus, isResearchChecked } from './status';
 export type { ContentStatus, DemoCheckStatus } from './status';
 
 /** Every record, with what was read for it (research.ts) merged in. */
-export const TECHNIQUES: Technique[] = [...TECHNIQUES_1, ...TECHNIQUES_2, ...TECHNIQUES_3, ...TECHNIQUES_4].map((t) => ({
-  ...t,
-  ...RESEARCH[t.id],
-}));
+export const TECHNIQUES: Technique[] = [...TECHNIQUES_1, ...TECHNIQUES_2, ...TECHNIQUES_3, ...TECHNIQUES_4, ...TECHNIQUES_5].map(
+  (t) => ({ ...t, ...RESEARCH[t.id] }),
+);
 
 const byId = new Map(TECHNIQUES.map((t) => [t.id, t]));
 export const techniqueById = (id: string): Technique | undefined => byId.get(id);

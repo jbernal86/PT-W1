@@ -72,7 +72,7 @@ draft; none has been reviewed by a qualified instructor, and no test checks BJJ 
 
 | Feature | Where | Status | How verified |
 |---|---|---|---|
-| 96 technique records, each with a content status | `src/data/techniques/` | Built | `techniques.test.ts`; `scripts/qa-flow.mjs` 4 (96 listed) |
+| 162 technique records, each with a content status | `src/data/techniques/` | Built | `techniques.test.ts`; `scripts/qa-flow.mjs` 4 (162 listed; not run since batch 5) |
 | Search (accent-insensitive, over name, aliases, category, position, summary, tags) | `src/screens/Learn.tsx`, `searchTechniques` | Built | `techniques.test.ts`; `scripts/qa-flow.mjs` 4 ("triangle" gives 5) |
 | Category chips | `Learn.tsx` | Built | `scripts/qa-flow.mjs` 4 (Submission gives 16) |
 | Filters for position, level, attire | `Learn.tsx` | Built | screenshot review |
@@ -82,7 +82,7 @@ draft; none has been reviewed by a qualified instructor, and no test checks BJJ 
 | Filters kept in the URL query | `Learn.tsx` | Built | not verified |
 | Technique page: summary, steps, key details, mistakes, safety, grips, reactions, drills | `src/screens/TechniqueDetail.tsx` | Built | screenshot review (technique with and without 3D) |
 | Draft tag on every record and "About this record" statement | `TechniqueDetail.tsx`, `ReviewTag` in `src/ui/kit.tsx` | Built | `techniques.test.ts` (all draft); screenshot review |
-| 3D demo embedded when one exists | `TechniqueDetail.tsx` | Built | `scripts/qa-flow.mjs` 5; `scripts/qa-offline.mjs` (loads offline). 9 of 96 records have a demo |
+| 3D demo embedded when one exists | `TechniqueDetail.tsx` | Built | `scripts/qa-flow.mjs` 5; `scripts/qa-offline.mjs` (loads offline). 7 of 162 records have a demo |
 | "No 3D animation yet" when there is no demo | `TechniqueDetail.tsx` | Built | screenshot review |
 | Demos start mirrored for a left-dominant user | `TechniqueDetail.tsx`, `DemoPlayer` `mirror` prop | Built | testing report section 2 ("Separately verified": stage flag and button state read back) |
 | Legality notes with "Checked against rule book" or "Unverified" tag | `TechniqueDetail.tsx` | Built | not verified. 29 notes on 16 records; 27 flagged verified in the data |
@@ -282,7 +282,7 @@ production build (testing report section 3).
 |---|---|---|---|
 | Web app manifest: name, standalone display, three icons, shortcuts | `vite.config.ts`, `public/icons/` | Built | `scripts/qa-offline.mjs` (manifest linked; name, display and icons present). Shortcuts not verified |
 | Service worker registers and activates; 48 files precached | `vite.config.ts`, `src/app/pwa.ts` | Built | `scripts/qa-offline.mjs`; command: 48 precache entries counted in `dist/sw.js` |
-| Offline use: shell reloads, library lists 96 records, a 3D demo loads from cache, the lazily loaded competition screen opens, a session can be logged | `vite.config.ts` | Built (not tested on a physical device) | `scripts/qa-offline.mjs` |
+| Offline use: shell reloads, library lists 162 records, a 3D demo loads from cache, the lazily loaded competition screen opens, a session can be logged | `vite.config.ts` | Built (not tested on a physical device) | `scripts/qa-offline.mjs` |
 | Data survives a reload | `src/data/db.ts` | Built | `scripts/qa-offline.mjs` (profile and a logged session) |
 | Install prompt, install panel and home-screen launch | `src/app/pwa.ts`, `/settings/about` | Built (not tested on a physical device) | not verified (needs a real device) |
 | Update prompt when a new version is deployed | `src/app/pwa.ts`, `App.tsx` | Built (not tested on a physical device) | not verified |

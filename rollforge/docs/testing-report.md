@@ -612,3 +612,22 @@ version 1000 for its "newer version" case, because 20 is now older than the app'
 On 1 January 2027 the private page was updated to this build with `sample` declared (owner's approval). 82 files are listed
 on the page; the hashes of `index.html`, the main script and styles, and the Coach, Progress, Home, Learn and log scripts
 match the local build. Not opened on a phone from here.
+
+## 16. Batch 5 technique records (1 January 2027)
+
+66 written records added (96 to 162). Run in the build environment only. **No instructor has read them, and nothing was tried
+on a phone.** No 3D demo was added.
+
+| Check | Result |
+|---|---|
+| `tsc -b` | 0 errors |
+| `vitest run` | 1,105 of 1,105 pass |
+| `check:curriculum` | no problems (162 techniques, 26 stages; research checked 119, draft 43) |
+| `technique-inventory.ts` | regenerated; 162 records, 8 demos, every demo 0 errors |
+| Production build, headless Chromium 390x800 | 162 moves listed after setup; searches for "darce", "50/50" and "leg locks" answered; five new record pages opened with no page errors and no sideways overflow. One screen (D'Arce choke) was looked at |
+| Not run | `qa-flow.mjs`, `qa-offline.mjs`, the other `qa:` suites |
+
+Test expectation lists changed because the library's content changed (no check was removed): `coach.test.ts` lists three more
+youth-barred submissions (mounted triangle, side control triangle, wrist lock); `librarySearch.test.ts` expects four triangle
+finishes instead of two, and its examples of moves the library lacks are now gogoplata and twister instead of uchi mata and
+berimbolo. `voiceParse.ts` now reads five spoken forms of the new names (d arce, wristlock, fireman carry, k guard, fifty fifty).

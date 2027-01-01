@@ -137,7 +137,7 @@ describe('more everyday questions', () => {
       expect(all(ask(q), (t) => t.category !== 'pass'), q).toEqual([]);
       expect(hrefs(ask(q)), q).toContain('/train/wrong/guard-passed');
     }
-    expect(ids(ask('how to finish the triangle'))).toEqual(['triangle-choke', 'arm-triangle-choke']);
+    expect(ids(ask('how to finish the triangle'))).toEqual(['triangle-choke', 'arm-triangle-choke', 'mounted-triangle', 'triangle-from-side-control']);
   });
 
   it('knows which side you are on when someone has your back', () => {
@@ -186,7 +186,7 @@ describe('more everyday questions', () => {
       expect([ids(r), hrefs(r)], q).toEqual([[], []]);
       expect(r.note, q).toMatch(/nothing on/i);
     }
-    for (const q of ['uchi mata', 'berimbolo', 'how do I berimbolo']) expect(ids(ask(q)), q).toEqual([]);
+    for (const q of ['gogoplata', 'twister', 'how do I twister']) expect(ids(ask(q)), q).toEqual([]);
     for (const q of ['how do I delete my data', 'my cardio is bad']) expect([ids(ask(q)), ask(q).readAs], q).toEqual([[], undefined]);
     expect(hrefs(ask('how to stop getting swept'))).toEqual(['/learn/positions']);
     expect(ids(ask('how to stop getting swept'))).toEqual([]);

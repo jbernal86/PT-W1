@@ -389,7 +389,7 @@ describe('goals', () => {
 describe('youth belts', () => {
   const RANKS = ['white', 'grey-white', 'grey', 'grey-black', 'yellow-white', 'yellow', 'yellow-black', 'orange-white', 'orange', 'orange-black', 'green-white', 'green', 'green-black'] as const;
   // what the app's own rule data bars at 4–15 (docs/research/rulesets.json, IBJJF v7.0 illegal moves)
-  const BARRED = ['triangle-choke', 'guillotine-choke', 'arm-triangle-choke', 'ezekiel-choke', 'omoplata', 'straight-ankle-lock', 'kneebar', 'toe-hold', 'bicep-slicer', 'calf-slicer'];
+  const BARRED = ['triangle-choke', 'guillotine-choke', 'arm-triangle-choke', 'ezekiel-choke', 'omoplata', 'straight-ankle-lock', 'kneebar', 'toe-hold', 'bicep-slicer', 'calf-slicer', 'mounted-triangle', 'triangle-from-side-control', 'wrist-lock'];
 
   it('reads every barred submission from the library’s own legality notes', () => {
     expect(LIBRARY.filter(barredForYouth).map((t) => t.id).sort()).toEqual([...BARRED].sort());

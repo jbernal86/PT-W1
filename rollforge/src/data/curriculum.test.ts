@@ -30,6 +30,19 @@ const TECHNIQUE_IDS = new Set([
   'de-la-riva-guard', 'spider-guard', 'lasso-guard', 'single-leg-x-guard', 'x-guard-sweep', 'half-guard-back-take',
   'body-lock-pass', 'north-south-choke', 'straight-ankle-lock-escape', 'leg-entanglement-escape', 'toe-hold', 'bicep-slicer',
   'calf-slicer', 'heel-hook-awareness',
+  // batch 5
+  'ankle-pick', 'body-lock-takedown', 'ouchi-gari', 'duck-under', 'seoi-nage', 'uchi-mata', 'harai-goshi',
+  'deashi-harai', 'firemans-carry', 'tomoe-nage', 'sumi-gaeshi', 'front-headlock-position', 'front-headlock-go-behind',
+  'front-headlock-escape', 'darce-choke', 'anaconda-choke', 'darce-choke-defense', 'von-flue-choke', 'clock-choke',
+  'granby-roll', 'sit-out', 'lumberjack-sweep', 'omoplata-sweep', 'omoplata-defense', 'loop-choke', 'wrist-lock',
+  'hitchhiker-escape', 'stack-pass', 'x-pass', 'smash-pass', 'leg-weave-pass', 'backstep-pass', 'hip-switch-pass',
+  'headquarters-position', 'deep-half-guard-pass', 'deep-half-guard', 'waiter-sweep', 'half-butterfly-sweep',
+  'butterfly-guard-position', 'reverse-de-la-riva-guard', 'x-guard-position', 'de-la-riva-sweep', 'berimbolo',
+  'single-leg-x-sweep', 'balloon-sweep', 'k-guard', 'fifty-fifty-guard', 'lapel-guard', 'kesa-gatame',
+  'baseball-bat-choke', 'armbar-from-side-control', 'triangle-from-side-control', 'buggy-choke', 'high-mount',
+  'technical-mount', 's-mount', 'mounted-triangle', 'body-triangle', 'crucifix', 'crucifix-escape',
+  'bow-and-arrow-escape', 'backdoor-escape', 'toe-hold-defense', 'leg-pummeling', 'standing-guillotine-defense',
+  'knee-on-belly-collar-choke',
 ]);
 
 /** Submissions (and their defences) that the research lists as restricted in children's divisions. */

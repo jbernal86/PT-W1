@@ -116,6 +116,8 @@ const EXTRA_NAMES: Record<string, string[]> = {
   'mount escape': ['trap-and-roll-mount-escape', 'elbow-knee-mount-escape'], 'side control escape': ['side-control-guard-recovery', 'side-control-underhook-escape'],
   'armbar escape': ['armbar-defense-stack'], 'triangle escape': ['triangle-defense-posture'], 'rnc escape': ['rnc-defense'], 'rear naked choke escape': ['rnc-defense'],
   'back take': ['back-take-from-turtle', 'mount-to-back-take', 'arm-drag-to-back'],
+  // spoken forms that the record's own name does not give
+  'd arce': ['darce-choke'], wristlock: ['wrist-lock'], 'fireman carry': ['firemans-carry'], 'k guard': ['k-guard'], 'fifty fifty': ['fifty-fifty-guard'],
 };
 /** An everyday name that says less than the one record behind it: ask, even though there is only one candidate. */
 const VAGUE = new Set(['armbar escape', 'triangle escape', 'rnc escape', 'rear naked choke escape', 'half guard sweep']);
