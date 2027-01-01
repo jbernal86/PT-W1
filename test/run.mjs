@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const state = path.join(root, "test/.out/state");
 const port = process.env.HUB_TEST_PORT ?? "8799";
+const state = path.join(root, "test/.out", `state-${port}`);
 const key = "test-passphrase-123456";
 const wrangler = path.join(root, "node_modules/.bin/wrangler");
 
