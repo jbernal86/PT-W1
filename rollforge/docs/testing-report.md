@@ -1,3 +1,41 @@
+# Testing report — owner brief 4 (1 January 2027)
+
+Run in the build environment: Linux, headless Chromium with software WebGL, made-up data only. **Nothing was tried on a
+physical phone**, in Safari or in Firefox, and no instructor checked any BJJ content.
+
+| Check | Result |
+|---|---|
+| Type check | 0 errors |
+| Unit tests | 1,096 of 1,096 |
+| Curriculum, colour contrast | pass |
+| Movement checks on 11 body pairs | 0 errors on every demo offered (warnings remain, see `release/review-animation.md`) |
+| Acceptance tests (`release/uat.md`) | round 4: 14 of 14 |
+| Core flows | 28 of 28 |
+| Production build, offline and update | 20 of 20; update with two tabs passes |
+| 3D player, Back/drafts/storage, journal and reviews, ten made-up users | pass |
+| Data: failed saves, integrity, import fuzzing, network requests | pass |
+| 38 screens at 8 phone and tablet sizes | no problems |
+| Same screens with the accessibility checker | 4 flags, all a row partly under the pinned bottom bar before scrolling; each is 44 px or more |
+
+Performance (4x CPU slow-down, 1,000 sessions, software rendering):
+
+| Measure | Result | Budget |
+|---|---|---|
+| First visit on slow 4G | 2,177 ms | 3,000 ms |
+| Returning visit | 521 ms | 1,000 ms |
+| First download | **502 KB (over)** | 480 KB |
+| Journal opens with 1,000 sessions | 70 ms | 500 ms |
+| One search key | 44 ms | 100 ms |
+| Posing two athletes | 0.64 ms per frame | 1 ms |
+| Frames drawn while paused or scrolled away | 0 | 0 |
+| Memory kept after 10 more visits to the player | 0.7 MB | 2 MB |
+
+Before and after: `release/before-after.jpg`.
+
+Older rounds follow.
+
+---
+
 # Testing report — build 2 (27 December 2026)
 
 What was tested, how, and what was not. Everything here was run in the build environment: Linux, Node 22, headless Chromium
