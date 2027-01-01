@@ -167,9 +167,8 @@ describe('the 3D view offered for each side', () => {
   });
 
   it('offers the bottom player’s own movement, names it, or offers nothing', () => {
-    for (const position of ['side-control', 'mount'] as const) {
-      expect(view(position, 'bottom').main3d).toEqual({ demoId: 'tech-hip-escape', to: '/learn/t/hip-escape', label: 'Hip escape (shrimp) in 3D' });
-    }
+    expect(view('side-control', 'bottom').main3d).toEqual({ demoId: 'tech-hip-escape', to: '/learn/t/hip-escape', label: 'Hip escape (shrimp) in 3D' });
+    expect(view('mount', 'bottom').main3d).toEqual({ demoId: 'tech-mount-escape', to: '/learn/t/elbow-knee-mount-escape', label: 'Elbow-knee mount escape in 3D' });
     expect(view('back-control', 'bottom').main3d).toBeUndefined();
     expect(view('side-control', 'top').main3d).toEqual({ demoId: 'pos-side-control', to: '/learn/t/side-control-position', label: 'See it in 3D' });
     expect(view('closed-guard', 'bottom').main3d?.to).toBe('/learn/t/closed-guard-position');

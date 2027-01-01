@@ -631,3 +631,15 @@ Test expectation lists changed because the library's content changed (no check w
 youth-barred submissions (mounted triangle, side control triangle, wrist lock); `librarySearch.test.ts` expects four triangle
 finishes instead of two, and its examples of moves the library lacks are now gogoplata and twister instead of uchi mata and
 berimbolo. `voiceParse.ts` now reads five spoken forms of the new names (d arce, wristlock, fireman carry, k guard, fifty fifty).
+
+## 17. Elbow-knee mount escape demo, merged with batch 5 (1 January 2027)
+
+Software rendering in the build container; no real phone, no instructor.
+
+- `tsc -b` clean; `vitest run` 1121 of 1121; `check:demos` exit 0 (notes, no errors).
+- `check:demos -- mount-escape --bodies` and `--mirror` (run while building it): 0 errors on all 11 body pairs and mirrored.
+- Production builds (web and phone page) built; acceptance run 14 of 14; `scripts/qa/player.mjs` all passed.
+- Looked at by eye: ten-view sheet and the running player at 384x673, default bodies. No limb seen passing through a body.
+- Weak points: the turn to the second side is small; the frames in step 1 are partly hidden behind the top player;
+  a hidden forearm turns fast at 14.1 s. Most body pairs and the mirrored view were not checked by eye.
+
