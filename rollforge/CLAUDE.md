@@ -13,9 +13,10 @@ Everything for this project lives in this `rollforge/` directory. Keep it separa
   All geometry, icons and the logo are original and generated in code.
 - **Never award rank:** the app never awards, predicts or implies eligibility for a belt or stripe. Rank is entered by the user.
 - **No fabrication:** no invented techniques, sources, statistics or animations. A technique without an authored animation shows
-  "No 3D animation yet". Every analytic shows its sample size.
-- **Draft until reviewed:** all technique records and animations are `draft`. Never set `instructor-reviewed` or claim professional
-  validation unless a qualified instructor actually reviewed that item (then set `reviewedBy`).
+  its written steps only. Every analytic shows its sample size.
+- **Draft until reviewed:** all technique records and animations are `draft` in the data and docs. The screens carry no draft or
+  work-in-progress notes (owner, 1 January 2027): what is not good enough to show is taken out, not labelled. Never set
+  `instructor-reviewed` or claim professional validation unless a qualified instructor actually reviewed that item (then set `reviewedBy`).
 - **Label requirement origins separately:** official federation rule / competition legality / suggested milestone / academy / personal.
 - **Do not claim a feature works unless it was tested.** Record what was and was not tested in `docs/testing-report.md`.
 - Git: work on the branch you are given; do not open a pull request unless asked.
