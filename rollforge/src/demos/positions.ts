@@ -28,22 +28,22 @@ export const STANCE: Pair = {
 /** A = bottom (guard player), B = top, kneeling inside the guard, posture broken by the collar grip, hands on the belt line. */
 export const CLOSED_GUARD: Pair = {
   A: supine({
-    root: { p: [0, 0.17, 0.02], r: [0, -90, 0] },
-    spine: [22, 0, 0], head: [24, 0, 0],
+    root: { p: [-0.064, 0.17, 0.038], r: [3.117, -90, 0] },
+    spine: [19.222, 0, 0], head: [28.744, 0, 0],
     // right hand deep in B's right collar across the body, left hand on B's right sleeve
-    armR: arm(on('opp:collarR', 0.01, -0.07, 0.045), w(-0.3, 0.2, -0.22), 'fist'),
-    armL: arm(on('opp:sleeveR', 0, 0, 0), w(0.42, 0.24, -0.2), 'grip'),
-    // thighs clamp the waist, shins run across the lower back, ankles crossed
-    legL: leg(on('opp:pelvis', -0.02, 0.1, -0.25), w(0.4, 0.4, 0.38), 'flex'),
-    legR: leg(on('opp:pelvis', 0.02, 0.19, -0.26), w(-0.4, 0.42, 0.38), 'flex'),
+    armR: arm(on('opp:collarR', -0.062, -0.049, 0.01), w(-0.064, 0.353, -0.538), 'fist'),
+    armL: arm(on('opp:sleeveR', 0, 0, 0.006), w(0.445, 0.199, -0.085), 'grip'),
+    // thighs clamp the waist, the shins come round behind and the ankles cross at the small of the back, at belt height
+    legL: leg(on('opp:beltBack', 0.015, 0.014, -0.058), w(0.554, 0.371, 0.169), 'point', { footRot: [10.908, -58.311] }),
+    legR: leg(on('opp:beltBack', 0.005, -0.048, -0.079), w(-0.364, 0.161, 0.416), 'point', { footRot: [-61.715, 42.606] }),
   }),
   B: {
-    root: { p: [0, 0.39, 0.46], r: [180, 46, 0] },
-    spine: [22, 0, 0], head: [-22, 0, 0],
-    armL: arm(on('opp:beltFront', -0.13, -0.05, 0.03), w(-0.34, 0.34, 0.1), 'open', { palm: [0, -1, 0] }),
-    armR: arm(on('opp:beltFront', 0.12, -0.02, 0.02), w(0.34, 0.34, 0.1), 'open', { palm: [0, -1, 0] }),
-    legL: leg(w(-0.16, 0.055, 0.72), w(-0.24, 0.05, 0.3)),
-    legR: leg(w(0.16, 0.055, 0.72), w(0.24, 0.05, 0.3)),
+    root: { p: [-0.057, 0.422, 0.429], r: [180, 49.496, 0] },
+    spine: [22.368, 0, 0], head: [-14.515, 0, 0],
+    armL: arm(on('opp:beltFront', -0.128, -0.118, 0.014), w(-0.34, 0.329, 0.147), 'open', { palm: [0, -1, 0] }),
+    armR: arm(on('opp:beltFront', 0.12, -0.028, 0.02), w(0.389, 0.372, 0.03), 'open', { palm: [0, -1, 0] }),
+    legL: leg(w(-0.157, 0.055, 0.72), w(-0.264, 0.05, 0.3)),
+    legR: leg(w(0.157, 0.055, 0.72), w(0.264, 0.05, 0.3)),
   },
 };
 
@@ -87,25 +87,25 @@ export const MOUNT: Pair = {
 /** A = on the back with hooks and a seatbelt (right arm over, left arm under), B = seated in front, two hands on the choking arm. */
 export const BACK_CONTROL: Pair = {
   A: {
-    root: { p: [0, 0.15, -0.14], r: [0, -20, 0] },
-    spine: [22, 0, 0], head: [10, 18, -6],
-    // the under hand closes over the back of the over hand
-    armR: arm(on('opp:sternum', 0.06, -0.05, 0.035), w(-0.22, 0.66, 0.08), 'fist', { palm: [0, 0, -1] }),
-    armL: arm(on('opp:sternum', 0.035, -0.06, 0.08), w(0.33, 0.36, 0.0), 'grip', { palm: [0, 0.2, -1] }),
+    root: { p: [0.009, 0.15, -0.111], r: [3.476, -15.272, 0] },
+    spine: [30.086, -0.808, -0.523], head: [5.076, 33.88, 2.893],
+    // seatbelt: the right (choking) arm comes over the right shoulder, the left goes under the left armpit, and the under
+    // hand closes on the over hand on the partner's chest. The head is beside theirs on the over-arm side
+    armR: arm(on('opp:sternum', 0.181, -0.042, 0.062), w(-0.227, 0.64, 0.153), 'fist', { palm: [0, 0, -1] }),
+    armL: arm(on('opp:sternum', 0.045, -0.074, 0.08), w(0.312, 0.358, -0.053), 'grip', { palm: [0, 0.2, -1] }),
     // hooks: each leg comes round the outside of that hip, the shin crosses over the thigh and the foot turns down inside it.
     // The feet stay apart, one inside each thigh: never crossed, never resting on the belly
-    legL: leg(on('opp:thighL', -0.1, -0.21, 0.066), on('opp:hipL', 0.33, 0.2, 0.05), 'free', { footRot: [-20, 90] }),
-    legR: leg(on('opp:thighR', 0.1, -0.21, 0.066), on('opp:hipR', -0.33, 0.2, 0.05), 'free', { footRot: [-20, 90] }),
+    legL: leg(on('opp:thighL', -0.107, -0.231, 0.064), on('opp:hipL', 0.247, 0.206, -0.01), 'free', { footRot: [-31.938, 76.523] }),
+    legR: leg(on('opp:thighR', 0.107, -0.231, 0.064), on('opp:hipR', -0.247, 0.206, -0.01), 'free', { footRot: [-31.938, 76.523] }),
   },
   B: {
-    root: { p: [0, 0.15, 0.1], r: [0, -26, 0] },
-    spine: [26, 0, 0], head: [18, 0, 0],
-    // two hands on the arm that threatens the neck, side by side from the elbow to the wrist
-    // (the arm lies on the chest there, so the lower hand presses on it from the front instead of closing round it)
-    armL: arm(on('opp:forearmR', -0.1, -0.17, -0.03), undefined, 'open', { palm: [0, 0, -1], pole: [1, -0.6, 0.5], poleWorld: true }),
-    armR: arm(on('opp:forearmR', -0.06, -0.06, 0.03), w(-0.34, 0.36, 0.28), 'grip'),
-    legL: leg(w(0.38, 0.085, 0.7), w(0.36, 0.38, 0.44)),
-    legR: leg(w(-0.38, 0.085, 0.7), w(-0.36, 0.38, 0.44)),
+    root: { p: [0, 0.15, 0.081], r: [-0.762, -37.525, 0] },
+    spine: [26, 0.139, 0], head: [21.565, 45.87, -17.792],
+    // two hands on the arm that threatens the neck, one nearer the elbow and one nearer the wrist
+    armL: arm(on('opp:forearmR', -0.217, -0.102, 0.025), w(0.656, 0.4, 0.455), 'grip'),
+    armR: arm(on('opp:forearmR', -0.061, -0.03, -0.043), w(-0.467, 0.272, 0.224), 'grip'),
+    legL: leg(w(0.325, 0.084, 0.692), w(0.392, 0.355, 0.335)),
+    legR: leg(w(-0.325, 0.084, 0.692), w(-0.392, 0.355, 0.335)),
   },
 };
 
@@ -121,21 +121,19 @@ export const POSITION_DEMOS: TechniqueDemo[] = [
   still('pos-stance', 'Standing — collar tie', STANCE, { A: 'Athlete one', B: 'Athlete two' }, 'Hips back, head up, one hand behind the neck and one controlling the elbow.',
     ['Staggered feet, weight on the balls of the feet', 'Elbows in — do not reach with straight arms', 'Forehead level with your partner’s, never looking at the mat'],
     { grips: [{ who: 'A', hand: 'R', label: 'Collar tie' }, { who: 'A', hand: 'L', label: 'Elbow control' }] }),
-  // a light top partner inside a heavily built one: the hand on the arm goes in
-  { ...still('pos-closed-guard', 'Closed guard', CLOSED_GUARD, { A: 'Bottom — guard player', B: 'Top — inside the guard' }, 'Ankles locked behind the back, knees squeezing. The bottom player breaks posture with collar and sleeve; the top player works to win it back.',
+  still('pos-closed-guard', 'Closed guard', CLOSED_GUARD, { A: 'Bottom — guard player', B: 'Top — inside the guard' }, 'Ankles locked behind the back, knees squeezing. The bottom player breaks posture with collar and sleeve; the top player works to win it back.',
     ['Bottom: cross-collar grip and same-side sleeve', 'Top wants the opposite: hands on the torso, back straight, head over hips', 'The guard is closed only while the ankles are crossed'],
     { grips: [{ who: 'A', hand: 'R', label: 'Cross collar' }, { who: 'A', hand: 'L', label: 'Sleeve' }], highlight: { A: ['legL', 'legR'] } },
-    'gi'), beingCorrected: 'When the bottom athlete is much more heavily built than the top one, one of the top athlete’s hands sinks into their forearm.' }, // gi: collar and sleeve grips need one
+    'gi'), // gi: collar and sleeve grips need one
   still('pos-side-control', 'Side control', SIDE_CONTROL, { A: 'Top', B: 'Bottom' }, 'Chest on chest, cross-face under the head, hips low and heavy.',
     ['Top: near knee blocks the hip, far leg sprawled for base', 'Top: cross-face turns the head away', 'Bottom: frames on the hip and shoulder keep space to breathe and move'],
     { highlight: { A: ['armL'] }, contacts: [{ who: 'A', at: on('self:spine2', 0, 0.05, 0.12), label: 'Chest pressure' }] }),
   still('pos-mount', 'Mount', MOUNT, { A: 'Top', B: 'Bottom' }, 'Hips low, knees tight, hands light on the chest and ready to post wide.',
     ['Top: feet tucked close to the hips', 'Bottom: elbows tight, hands framing on the hips', 'Top: weight drops through the hips, not the hands'],
     { highlight: { A: ['hips'] } }),
-  // on builds unlike the reference pair the defender's hands on the choking arm overlap the attacker's arms
-  { ...still('pos-back-control', 'Back control', BACK_CONTROL, { A: 'On the back', B: 'Defending' }, 'Seatbelt grip — one arm over the shoulder, one under the arm — with both hooks in.',
+  still('pos-back-control', 'Back control', BACK_CONTROL, { A: 'On the back', B: 'Defending' }, 'Seatbelt grip — one arm over the shoulder, one under the arm — with both hooks in.',
     ['Chest glued to the back, head beside the head', 'Hooks inside the thighs, never crossed at the ankles', 'Defender: two hands on the choking arm, chin down'],
-    { grips: [{ who: 'A', hand: 'R', label: 'Seatbelt — over' }, { who: 'A', hand: 'L', label: 'Seatbelt — under' }], highlight: { A: ['legL', 'legR'] } }), beingCorrected: 'On some body shapes the defender’s hands overlap the attacker’s arms.' },
+    { grips: [{ who: 'A', hand: 'R', label: 'Seatbelt — over' }, { who: 'A', hand: 'L', label: 'Seatbelt — under' }], highlight: { A: ['legL', 'legR'] } }),
 ];
 
 export { AVATAR_IDLE } from './idle';

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
-import { ALL_DEMOS } from '../demos';
-import { arm, change, on, pose } from '../demos/author';
+import { ALL_DEMOS, AUTHORED_DEMOS } from '../demos';
+import { arm, change, on, pose, w } from '../demos/author';
 import { CLOSED_GUARD, MOUNT, supine } from '../demos/positions';
 import { HOLDS } from '../demos/holds';
 import saved from '../logic/fixtures/demos.build2.json';
@@ -16,7 +16,8 @@ import { validateDemo } from './validate';
 vi.setConfig({ testTimeout: 60_000 });
 
 const old = (id: string) => (saved as unknown as TechniqueDemo[]).find((d) => d.id === id)!;
-const now = (id: string) => ALL_DEMOS.find((d) => d.id === id)!;
+// the movement as it is authored today, whether or not the app shows it: these cases are about the check, not about the app
+const now = (id: string) => AUTHORED_DEMOS.find((d) => d.id === id)!;
 const errors = (d: TechniqueDemo, kind: string, holds = HOLDS[d.id]) => validateDemo(d, { holds }).filter((w) => w.severity === 'error' && w.kind === kind).map((w) => w.message);
 
 // what an independent reviewer saw in build 2 and the first version of the check did not
@@ -51,10 +52,12 @@ describe('faults the first check missed', () => {
   });
 
   it('sees a contact the movement depends on being lost', () => {
-    const d = now('tech-rnc'), end = demoDuration(d);
+    // Until 1 January 2027 this used the rear naked choke, which was then taken out of the app for faults of its own, so
+    // it could no longer be the sound case. Side control to mount keeps chest on chest only until the top player sits up.
+    const d = now('tech-side-to-mount'), end = demoDuration(d);
     expect(errors(d, 'hold')).toEqual([]);
-    // the same choke, asked to be on the neck from the start: it is not there yet
-    expect(errors(d, 'hold', [{ who: 'A', part: 'forearmR', on: 'neck', from: 0, to: end, gap: 0.03 }]).length).toBe(1);
+    // the same movement, asked to keep the chest there to the very end: by then the top player is sitting up in mount
+    expect(errors(d, 'hold', [{ who: 'A', part: 'chest', on: 'chest', from: 0, to: end, gap: 0.08 }]).length).toBe(1);
   });
 });
 
@@ -193,10 +196,18 @@ describe('which side of an arm the threading arm goes', () => {
 // ... and the planner has to be told: left to avoid collisions its own way, it takes the arm over the top
 describe('the planner and the threading arm', () => {
   it('keeps the arm under with `under`, and not without it', () => {
-    const d = ALL_DEMOS.find((x) => x.id === 'tech-americana-mount')!;
-    const bare = { ...d, keys: d.keys.map((k) => ({ ...k, pose: { A: { ...k.pose.A, armR: { ...k.pose.A.armR, under: undefined } }, B: k.pose.B } })) };
-    const order = (demo: TechniqueDemo) => validateDemo(demo, { holds: HOLDS[d.id] }).filter((i) => i.kind === 'order' && i.severity === 'error');
-    expect(order(d)).toEqual([]);
-    expect(order(bare).length).toBeGreaterThan(0);
+    // This was the Americana with `under` struck out. Its keys have since been fitted so that the arm stays under either
+    // way, so that no longer went wrong and proved nothing. A still pose that does: from a rolled mount, A reaches for a
+    // place on the far side of B's raised forearm, and the shortest way there for the elbow is over the top of it.
+    const held = (under: boolean) => {
+      const k = pose(change(MOUNT, {
+        root: { r: [180, 60, 0] },
+        armR: arm(w(-0.4, 0.28, -0.58), w(-0.2, 0.34, -0.11), 'open', under ? { under: 'armR' } : {}),
+      }, { armR: arm(w(-0.67, 0.44, -0.43), w(-0.44, 0.43, -0.39), 'relaxed', { pinned: true }) }));
+      return { ...now('pos-mount'), keys: [{ t: 0, pose: k }, { t: 0.4, pose: k }] } as TechniqueDemo;
+    };
+    const order = (d: TechniqueDemo) => validateDemo(d, { holds: [{ who: 'A', part: 'forearmR', on: 'upperArmR', from: 0, to: 0.4, under: true }] }).filter((i) => i.kind === 'order');
+    expect(order(held(true))).toEqual([]);
+    expect(order(held(false)).map((i) => i.severity)).toEqual(['error']);
   });
 });

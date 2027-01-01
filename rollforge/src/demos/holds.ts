@@ -17,6 +17,12 @@ const hooks = (from: number, to: number): HoldSpec[] => (['L', 'R'] as const).fl
 
 export const HOLDS: Record<string, HoldSpec[]> = {
   'pos-back-control': hooks(0, 2),
+  // the ankles are crossed at the small of the back (not up between the shoulders, not under the seat), and the grips are on
+  'pos-closed-guard': [
+    ...(['L', 'R'] as const).map((s): HoldSpec => ({ who: 'A', part: 'foot' + s, on: 'opp:beltBack', at: [0, 0, -0.06], from: 0, to: 2, gap: 0.12 })),
+    { who: 'A', part: 'footL', on: 'self:ankleR', from: 0, to: 2, gap: 0.12 },
+    { who: 'A', part: 'handL', on: 'opp:sleeveR', from: 0, to: 2, gap: 0.07 },
+  ],
   // the chest stays heavy on the partner until the knee is through
   'tech-side-to-mount': [{ who: 'A', part: 'chest', on: 'chest', from: 0, to: 5, gap: 0.08 }, { who: 'A', part: 'handR', on: 'mat', from: 0, to: 0.6, gap: 0.05 }],
   // the hand under the arm is on the own wrist while the lock is on

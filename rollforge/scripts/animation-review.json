@@ -1,67 +1,80 @@
 {
   "pos-stance": {
-    "seen": "2026-12-28",
+    "seen": "2027-01-01",
     "views": "nine views, still position, reference bodies",
     "defects": ["Head, hands and feet are simple shapes: fingers do not wrap a neck or elbow closely"],
     "corrections": ["Elbows and wrists held inside joint ranges"]
   },
   "pos-closed-guard": {
-    "seen": "2026-12-28",
-    "views": "nine views, still position, reference bodies",
-    "defects": ["The crossed ankles behind the partner's back are hard to see from most angles"],
-    "corrections": ["Arms and legs held inside joint ranges"]
+    "seen": "2027-01-01",
+    "views": "nine views on the reference bodies; six views of the fitted pose before it was applied",
+    "research": "docs/research/technique-mechanics.md",
+    "defects": ["The grips are approximate: fingers do not close round cloth"],
+    "corrections": [
+      "Ankles used to cross high above the partner's back; they now cross at the small of the back",
+      "A hand sank into a forearm on one body pair; all eleven pairs now pass with no note"
+    ]
   },
   "pos-side-control": {
-    "seen": "2026-12-28",
+    "seen": "2027-01-01",
     "views": "nine views, still position, reference bodies",
     "defects": ["The arm under the head is hidden from every view but the far side"],
     "corrections": ["Arms posed so no elbow or shoulder leaves its range"]
   },
   "pos-mount": {
-    "seen": "2026-12-28",
+    "seen": "2027-01-01",
     "views": "nine views, still position, reference bodies",
     "defects": ["Hands rest on the chest with little visible pressure"],
     "corrections": ["Base position reused, unchanged, by the Americana"]
   },
   "pos-back-control": {
-    "seen": "2026-12-28",
-    "views": "nine views, still position, reference bodies",
-    "defects": ["On seven of the eleven body pairs the defender's arms overlap the attacker's arms"],
-    "corrections": ["Arms posed inside joint ranges on the reference pair", "Marked as being corrected"]
+    "seen": "2027-01-01",
+    "views": "nine views on the reference bodies; three views on big on small and both big",
+    "defects": [
+      "On two very big builds the left toes sit 3 cm off the thigh (a warning)",
+      "Feet of the hooks are simple shapes"
+    ],
+    "corrections": [
+      "Seatbelt rebuilt: the over arm now crosses the right shoulder (it used to go under the armpit with the other), the head is beside the defender's on that side",
+      "Defender's two hands on the choking arm no longer pass through the attacker's arms on six body pairs",
+      "A test now checks the over arm, the under arm and the head on all eleven pairs"
+    ]
   },
   "tech-americana-mount": {
-    "seen": "2026-12-28",
-    "views": "eight views and grip close-ups over twelve moments, and the phone player, gi and no-gi",
+    "seen": "2027-01-01",
+    "views": "six views over six critical moments, six views over nine moments, reference bodies",
     "research": "docs/research/americana-from-mount.md",
     "defects": [
-      "The threading arm overlaps the partner's arm and chest as it goes under (4.3 to 5.4 s), a warning on the reference pair",
-      "On two big builds the arm goes through the chest (5.5 s), the pinning forearm comes off the head (3.6 s) and the hands sink into each other (9.0 s)",
-      "The arm going under the partner's upper arm is hard to see from the chosen views",
+      "The threading upper arm still overlaps the partner's upper arm and shoulder by up to 8 cm, and its middle passes up to 1.8 cm inside the drawn chest (warnings, mostly hidden under the attacker's chest)",
+      "The arm going under the partner's upper arm is hard to see from most views",
+      "The attacker's left foot stops 4 to 6 cm above the mat at 1.8 s",
       "Thumb position cannot be judged on these hands",
       "The attacker takes the wrist with one hand; some sources add the second hand at the elbow",
       "The wrist rises about 3 cm during the lift instead of staying flat on the mat"
     ],
     "corrections": [
-      "Key poses rebuilt: wrist pin, palm up, elbow near a right angle, figure-four on the own wrist, slide before lift, two taps, ordered release",
-      "Own-wrist grip closed at the moment of the lock",
-      "Viewing direction chosen per step",
-      "Marked as being corrected"
+      "Arm paths refitted so that no body pair has an error (very big pairs had three: arm through the chest, forearm off the head, hands sinking into each other)",
+      "The on-screen notice was removed"
     ]
   },
   "tech-side-to-mount": {
-    "seen": "2026-12-28",
-    "views": "six views over thirteen moments, reference bodies",
+    "seen": "2027-01-01",
+    "views": "five views over thirteen moments, three views over seven moments, reference bodies",
     "research": "docs/research/technique-mechanics.md",
     "defects": [
       "At about 1.15 s the posting hand swings high above the partner's back before it reaches the hip",
       "No far-arm trap is shown, which two sources treat as central",
       "The knee crosses at the belt line; many coaches take it higher, and the step text says so"
     ],
-    "corrections": ["Refitted over all eleven body pairs", "Posting hand relaxed and its mat contact checked", "Step text says this is the simple version"]
+    "corrections": [
+      "Refitted over all eleven body pairs",
+      "Posting hand relaxed and its mat contact checked",
+      "Step text says this is the simple version"
+    ]
   },
   "tech-rnc": {
-    "seen": "2026-12-28",
-    "views": "four views over nine moments, reference bodies",
+    "seen": "2027-01-01",
+    "views": "earlier sheets; not shown in the app",
     "research": "docs/research/technique-mechanics.md",
     "defects": [
       "Arms pass through the partner and through their own arms between about 1 and 6 s",
@@ -69,22 +82,22 @@
       "Hands sink into chests and forearms",
       "The defender's arms reach up over the head in a way that reads as confused"
     ],
-    "corrections": ["Partial refit of key poses on the reference pair (worse than the authored keys on some other builds)", "Marked as being corrected"]
+    "corrections": ["Taken out of the app on 1 January 2027 (REMOVED_DEMOS in src/demos/index.ts)"]
   },
   "tech-scissor-sweep": {
-    "seen": "2026-12-28",
-    "views": "five views over twelve moments, reference bodies",
+    "seen": "2027-01-01",
+    "views": "five views over twelve moments; not shown in the app",
     "research": "docs/research/technique-mechanics.md",
     "defects": [
-      "With a small bottom player against a reference-size partner the collar hand snaps round at 4.8 s",
-      "The tipped partner's free arm lifts beside the head in a way no one would choose",
-      "The scissoring action of the legs is hard to read from the front"
+      "A shin goes through the top player's hips as they are tipped over (seven of eleven body pairs have errors)",
+      "Hands spin or sink as the partner is tipped over",
+      "The tipped partner's free arm lifts beside the head in a way no one would choose"
     ],
-    "corrections": ["Refitted over all eleven body pairs; errors remain on several of them", "Marked as being corrected"]
+    "corrections": ["Taken out of the app on 1 January 2027 (REMOVED_DEMOS in src/demos/index.ts)"]
   },
   "tech-hip-escape": {
-    "seen": "2026-12-28",
-    "views": "contact sheet of the solo drill, reference body",
+    "seen": "2027-01-01",
+    "views": "five views over nine moments",
     "research": "docs/research/technique-mechanics.md",
     "defects": ["The hip folds a few degrees past its range and the left foot slides for about 2 s (warnings)"],
     "corrections": ["Refitted to joint ranges"]

@@ -160,11 +160,10 @@ const RN8 = change(RN7b, {
   armR: arm(on('opp:shoulderR', 0.02, 0.03, 0.02), w(-0.44, 0.56, -0.06), 'open'),
   armL: arm(on('opp:shoulderL', -0.02, 0.03, 0.02), w(0.44, 0.56, -0.06), 'open'),
 }, { head: [14, 0, 0] });
+// Not shown in the app (REMOVED_DEMOS in ./index.ts says why). Authored here so that it can be repaired.
 export const RNC: TechniqueDemo = {
   id: 'tech-rnc', level: true, name: 'Rear naked choke', techniqueId: 'rear-naked-choke', kind: 'technique', attire: 'both',
   roles: { A: 'On the back — attacking', B: 'Defending' }, review: 'draft', camera: 'front',
-  beingCorrected: 'Arms pass through the partner and through their own arms at several moments, and the choking arm leaves the neck. Rely on the written steps for now.',
-  withheld: true,
   keys: keys([0, RN0], [0.8, null], [1.02, RN0x], [1.28, RN0a], [1.52, RN0b], [1.95, RN1], [2.5, RN2], [3.15, RN3], [3.4, RN3a], [3.65, RN3b], [3.95, RN3c], [4.35, RN4], [4.75, null], [5.05, RN6], [5.55, RN7u], [5.75, RN6t], [5.95, RN7u], [6.15, RN6t], [6.4, RN7a], [6.65, RN7c], [7.0, RN7b], [7.6, RN8], [8.1, null]),
   steps: [
     { title: 'Seatbelt and hooks', from: 0, to: 0.8, cue: 'Chest to back, hooks in, hands locked.', camera: 'iso', grips: [{ who: 'A', hand: 'R', label: 'Over' }, { who: 'A', hand: 'L', label: 'Under' }] },
@@ -299,10 +298,10 @@ const SS6 = change(SS7, {
 });
 // the knee is put out wide on the way down, so that it does not come down on the partner
 const SS6b = change(SS7, { legR: leg(w(0.42, 0.08, 0.66), w(0.9, 0.06, 0.8), 'point', { bend: w(0.9, 0.06, 0.8) }) });
+// Not shown in the app (REMOVED_DEMOS in ./index.ts says why). Authored here so that it can be repaired.
 export const SCISSOR_SWEEP: TechniqueDemo = {
   id: 'tech-scissor-sweep', name: 'Scissor sweep', techniqueId: 'scissor-sweep', kind: 'technique', attire: 'gi',
   roles: { A: 'Bottom — sweeping', B: 'Top — in the guard' }, review: 'draft', camera: 'iso',
-  beingCorrected: 'On some body shapes the collar hand snaps round as the partner is tipped over.',
   keys: keys([0, SS0], [0.8, null], [1.3, SS0b], [1.9, SS1], [2.7, SS2], [3.05, SS2b], [3.6, SS3], [3.95, SS3b], [4.3, SS4], [4.7, SS4b], [4.95, SS4c], [5.3, SS5], [5.95, SS6], [6.35, SS6b], [6.75, SS7], [7.6, null]),
   steps: [
     // from the side: a camera behind the bottom player's head filled the frame with it and hid the guard

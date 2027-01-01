@@ -18,7 +18,6 @@ const CLEAR: PairPose = { A: K.over.A, B: { ...K.over.B, armR: { t: { p: [-0.5, 
 export const AMERICANA: TechniqueDemo = {
   id: 'tech-americana-mount', name: 'Americana from mount', techniqueId: 'americana-from-mount', kind: 'technique', attire: 'both',
   roles: { A: 'Top — attacking', B: 'Bottom' }, review: 'draft', camera: 'iso',
-  beingCorrected: 'The top athlete’s arm still presses into the partner’s arm and chest as it goes under to lock, most on very big athletes.',
   keys: [
     // wait, then take the wrist to the mat
     { t: 0, pose: START }, { t: 0.8, pose: START }, { t: 0.97, pose: CLEAR }, { t: 1.15, pose: K.over }, { t: 1.5, pose: K.drift }, { t: 1.95, pose: K.reach }, { t: 2.25, pose: K.grip }, { t: 2.6, pose: K.pin }, { t: 3, pose: K.pin },

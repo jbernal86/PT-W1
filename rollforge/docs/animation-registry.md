@@ -4,27 +4,45 @@
 They were written by the development team from widely taught fundamentals. The checks cover mechanics only. They do not say
 whether a technique is taught correctly.
 
-Facts below were read from `src/demos/` and from `npm run check:demos` on 28 December 2026. Every record, with errors and
+Facts below were read from `src/demos/` and from `npm run check:demos` on 1 January 2027. Every record, with errors and
 what was seen: `docs/technique-inventory.md` (generated).
 
-## 1. Bundled demos
+**Rule since 1 January 2027 (owner):** a demo that is not good enough is taken out of the app, not labelled. The list and the
+reason are `REMOVED_DEMOS` in `src/demos/index.ts`. A demo named there has no player, list entry, count or 3D tag, and the
+app shows no notice for it; the movement stays in the source (`AUTHORED_DEMOS`) so that it can be repaired.
+
+## 1. Demos
 
 Duration is the time of the last key. "Paired" means both athletes are shown; "solo" means only athlete A.
 
-| id | Name | Linked technique id | Kind | Solo / paired | State (reference bodies, 11 pairs) |
+### Shown in the app
+
+| id | Name | Linked technique id | Kind | Solo / paired | Check (11 body pairs) |
 |---|---|---|---|---|---|
-| `pos-stance` | Standing — collar tie | – | position | paired | clean |
-| `pos-closed-guard` | Closed guard | `closed-guard-position` | position | paired | clean |
-| `pos-side-control` | Side control | `side-control-position` | position | paired | clean |
+| `pos-stance` | Standing — collar tie | – | position | paired | no errors; 1 warning on one pair |
+| `pos-closed-guard` | Closed guard | `closed-guard-position` | position | gi only, paired | clean |
+| `pos-side-control` | Side control | `side-control-position` | position | paired | no errors; warnings on 5 pairs |
 | `pos-mount` | Mount | `mount-position` | position | paired | clean |
-| `pos-back-control` | Back control | `back-control-position` | position | paired | being corrected (other body pairs) |
+| `pos-back-control` | Back control | `back-control-position` | position | paired | no errors; 1 warning on one pair |
 | `tech-hip-escape` | Hip escape (shrimp) | `hip-escape` | technique | solo | no errors, warnings |
 | `tech-side-to-mount` | Side control to mount — knee slide | `side-control-to-mount` | technique | paired | no errors, warnings |
-| `tech-americana-mount` | Americana from mount | `americana-from-mount` | technique | paired | being corrected |
-| `tech-rnc` | Rear naked choke | `rear-naked-choke` | technique | paired | being corrected |
-| `tech-scissor-sweep` | Scissor sweep | `scissor-sweep` | technique | gi only, paired | being corrected (one body pair) |
+| `tech-americana-mount` | Americana from mount | `americana-from-mount` | technique | paired | no errors, warnings (see below) |
 
-All are drafts. All but the scissor sweep work for gi and no-gi.
+All are drafts. All but the closed guard work for gi and no-gi.
+
+The Americana is the weakest of those shown: the threading upper arm still dents into the partner's upper arm and chest under
+the attacker's body, and the thread itself is hard to see from most views (`scripts/animation-review.json`). It should be
+the first one a qualified instructor looks at.
+
+### Taken out of the app
+
+| id | Name | Why |
+|---|---|---|
+| `tech-rnc` | Rear naked choke | Arms pass through the partner and through their own arms, and the choking arm leaves the neck (errors on all 11 pairs) |
+| `tech-scissor-sweep` | Scissor sweep | A shin goes through the top player's hips and hands spin or sink as the partner is tipped over (errors on 7 of 11 pairs) |
+
+To repair one: work on it through `AUTHORED_DEMOS`, and remove its line from `REMOVED_DEMOS` only when it has no error on
+any body pair and has been looked at. `npm run check:demos` reads the shown demos only.
 
 ## 2. Avatar idle
 
@@ -59,24 +77,27 @@ The limits compare simplified bodies (capsules), so small surface contact in the
 
 | Measure | Value |
 |---|---|
-| Bundled demos | 10 (5 position, 5 technique) |
-| Encyclopedia records with a demo | 9 of 96 |
+| Demos shown | 8 (5 position, 3 technique) |
+| Demos authored but taken out | 2 technique |
+| Encyclopedia records with a demo | 7 of 96 |
 | Demos without a linked record | 1 (`pos-stance`) |
 | Demos marked `instructor-reviewed` | 0 |
 
 Records with a demo: `closed-guard-position`, `side-control-position`, `mount-position`, `back-control-position`,
-`hip-escape`, `side-control-to-mount`, `americana-from-mount`, `rear-naked-choke`, `scissor-sweep`.
+`hip-escape`, `side-control-to-mount`, `americana-from-mount`.
 
-A record without a demo shows "No 3D animation yet" on its page. No placeholder animation is generated.
+A record without a demo shows its written steps. No placeholder animation is generated.
 
 Demos made in the editor are stored on the device in the `customDemos` table and listed under "My demos" in the Lab.
-They are always tagged Draft and are not part of this registry.
+They are not part of this registry.
 
 ### How the demos were exercised
 
 | Check | Result | Source |
 |---|---|---|
-| Every demo moves without mechanical errors on the default pair, mirrored, and on the harder body pairs; ids and links valid; all draft | **Fails** for the Americana and the rear naked choke | `src/demos/demos.test.ts` |
+| Every shown demo moves without mechanical errors on the default pair, the technique demos also on the four hardest pairs; back control is checked as a seatbelt on all 11; ids and links valid; all draft | Pass | `src/demos/demos.test.ts` |
+| Every shown demo on all 11 body pairs | Pass (0 errors) | `npm run check:demos -- --bodies` |
+| Every shown demo authored mirrored, default pair | 0 errors when contact places are mirrored too (`scripts/mirror.ts` has to flip `opp:` places and offsets) | `npm run check:demos -- --mirror` |
 | Build 2's ghosting leg is still caught by the checker | Pass | `src/engine/motionCheck.test.ts` |
 | Every technique demo watched from 8 views | See the testing report | `scripts/qa/motion-views.mjs` |
 | A technique demo loads with both athletes and playback advances | Pass | `scripts/qa-flow.mjs` check 5 (testing report section 2) |
