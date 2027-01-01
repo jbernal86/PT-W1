@@ -175,7 +175,8 @@ await test('U08', 'Nothing says unfinished (and U10 crawl)', async (p) => {
 
 await test('U09', 'Every offered 3D demo works', async (p) => {
   await go(p, '#/lab');
-  await p.waitForTimeout(600);
+  // wait for the list itself, not a fixed time: a busy machine draws it late
+  await p.waitForSelector('a[href^="#/lab/"]', { timeout: 15000 }).catch(() => {});
   const demos = await p.locator('a[href^="#/lab/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
   assert(demos.length > 0, 'no demos listed');
   const bad = [];
