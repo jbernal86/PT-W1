@@ -1,20 +1,17 @@
 // HOME. The first screen answers three things without scrolling: who am I and what rank, how is this week going against
-// my target, and what is the one thing to work on today. "Before class" and "What went wrong" are one tap away. Everything
-// else (other suggestions, study plan, shortcuts, journal) follows.
+// my target, and what is the one thing to work on today. "Before class" and "What went wrong" are one tap away. Then the
+// athlete, a few shortcuts and the last session.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { localIso, useDaysOff, useProfile } from '../data/db';
 import { attendance, dayKey, recordStart } from '../logic/attendance';
-import { DaySheet, lastTrainedText } from '../ui/Attendance';
+import { DaySheet, MissedDaySheet, lastTrainedText } from '../ui/Attendance';
 import { DAY_OFF_LABEL, SESSION_LABEL } from '../data/types';
-import { TECHNIQUES, techniqueName } from '../data/techniques';
-import { stageFor } from '../data/curriculum';
-import { DEMO_TECHNIQUE_IDS } from '../demos';
+import { techniqueName } from '../data/techniques';
 import { AVATAR_IDLE } from '../demos/idle';
 import type { Stage } from '../engine/stage';
 import { streaks } from '../logic/analytics';
-import { greeting, varied } from '../logic/home';
+import { greeting } from '../logic/home';
 import { todaysFocus } from '../logic/training';
-import { studyCount } from '../logic/studyPlan';
 import { href, nav } from '../app/router';
 import { useUI } from '../app/store';
 import { KIND_LABEL, useCoach } from '../app/useCoach';
@@ -23,17 +20,14 @@ import { StageView } from '../ui/StageView';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
 import { withShownNames } from '../ui/shownNames';
-import { PageHeader, Belt, Collapsible, Meter, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
+import { PageHeader, Belt, PageSkeleton, Section, fmtDate, rankLabel, relDay, useMedia } from '../ui/kit';
 import { BackupReminder } from '../ui/BackupReminder';
 import '../styles/study.css';
-import { IArrow, IChevron, IFlag, ILab, ILearn, IPlus, IQuiz, ITimer, ITree } from '../ui/icons';
+import { IChevron, IFlag, ILab, IPlus, ITimer, ITree } from '../ui/icons';
 import { goalLabel, type Recommendation } from '../logic/coach';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const LOG_ROUTE = '/train/log';
 const FOCUS_FROM = { stated: 'Your words', problem: 'From your log', position: 'From your log', coach: 'Suggestion' } as const;
-
-const IN_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length;
 
 /** Evidence tag for a suggestion: how much data is behind it. Shown wherever a sample-based suggestion appears. */
 function EvidenceTag({ r }: { r: Recommendation }) {
@@ -81,12 +75,12 @@ export function Home() {
   const profile = useProfile();
   const openLog = useUI((s) => s.openLog);
   const clock = useNow();
-  const { recs, input, loading } = useCoach(profile, clock);
+  const { input, loading } = useCoach(profile, clock);
   const stageRef = useRef<Stage | null>(null);
   const wide = useMedia('(min-width: 960px)');
 
   const now = useMemo(() => new Date(), [clock, input]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { sessions, progress } = useMemo(() => ({ sessions: input?.sessions ?? [], progress: input?.progress ?? [] }), [input]);
+  const sessions = useMemo(() => input?.sessions ?? [], [input]);
   const focus = useMemo(() => (input && input.sessions.length ? todaysFocus({ ...input, notes: [] }, now).focus : null), [input, now]);
   const look = useMemo(() => (profile ? { ...profile.look, ...rankToLook(profile.rank) } : undefined), [profile]);
   const st = useMemo(() => streaks(sessions, now, profile?.weeklyTarget ?? 3), [sessions, now, profile?.weeklyTarget]);
@@ -105,9 +99,25 @@ export function Home() {
 
   const reduce = !!profile?.reduceMotion;
   const [today, setToday] = useState(false);
+  const [missed, setMissed] = useState(false);
   const gap = useMemo(() => attendance(sessions, daysOff, recordStart(sessions, daysOff, profile?.createdAt ?? localIso(now)), now), [sessions, daysOff, profile?.createdAt, now]);
   const todayKey = dayKey(now);
   const todayDay = { key: todayKey, day: now.getDate(), today: true, state: sessions.some((s) => s.date.slice(0, 10) === todayKey) ? 'trained' as const : daysOff.find((d) => d.id === todayKey)?.reason ?? 'blank' as const };
+  // the idle athlete is drawn only while someone is looking: not behind a sheet, and it rests after a few breaths
+  const covered = useUI((s) => s.logOpen) || today || missed;
+  useEffect(() => {
+    if (reduce || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (covered) { stageRef.current?.pause(); return; }
+    let rest = 0;
+    const wake = () => {
+      stageRef.current?.play();
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => stageRef.current?.pause(), 12_000);
+    };
+    wake();
+    window.addEventListener('pointerdown', wake, { passive: true });
+    return () => { window.clearTimeout(rest); window.removeEventListener('pointerdown', wake); };
+  }, [covered, reduce]);
   const onStage = useCallback((s: Stage | null) => {
     stageRef.current = s;
     if (!s) return;
@@ -125,29 +135,12 @@ export function Home() {
 
   // nothing about the user is said until it has been read: a full journal must never be greeted as an empty one
   if (!profile || !look || loading || !input) return <PageSkeleton rows={4} />;
-  const stage = stageFor(profile.rank);
-  const studied = stage ? studyCount(stage, input.marks, new Map(progress.map((p) => [p.techniqueId, p]))) : { done: 0, total: 0 };
   const last = sessions[0];
 
-  const more = varied(recs.filter((r) => !(sessions.length === 0 && r.action?.route === LOG_ROUTE)), 3, []);
   const weekNote = st.thisWeek >= st.target ? 'Target met' : `${st.target - st.thisWeek} to go`;
 
   const hero = (
     <section className="hero" aria-label="Your athlete, rank and week">
-      <StageView demo={AVATAR_IDLE} solo interactive={false} lookA={look} environment={profile.environment} quality={profile.quality} labels={false} className="hero-stage" onStage={onStage} fallback={<p className="hero-no3d tiny muted">This device cannot show your athlete in 3D</p>}>
-        <div className="hero-over" style={{ background: 'linear-gradient(90deg, rgba(7,8,10,.94) 0%, rgba(7,8,10,.82) 38%, rgba(7,8,10,0) 72%)' }}>
-          {wide && (
-            <div className="hero-id">
-              <span className="label">{greeting(now)}</span>
-              <h1 className="hero-name">{profile.name || 'Athlete'}</h1>
-            </div>
-          )}
-          <div className="hero-rank">
-            <Belt rank={profile.rank} small />
-            <div className="row"><span className="cond">{rankLabel(profile.rank)}</span><a className="linkish hero-custom" href={href('/settings/athlete')}>Customize</a></div>
-          </div>
-        </div>
-      </StageView>
       <div className="hero-week">
         <div>
           <span className="label" style={{ display: 'block', marginBottom: 4 }}>This week</span>
@@ -163,9 +156,23 @@ export function Home() {
             ))}
           </div>
           <span className="tiny dim">{weekNote}{st.current > 0 ? ` · ${st.current} week${st.current > 1 ? 's' : ''} on target` : ''} · {lastTrainedText(gap)}</span>
-          <button type="button" className="linkish" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => setToday(true)}>{todayDay.state === 'trained' ? 'Missed a day?' : todayDay.state === 'blank' ? 'Didn’t train today?' : `Today: ${DAY_OFF_LABEL[todayDay.state].toLowerCase()}. Change`}</button>
+          <button type="button" className="linkish" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => (todayDay.state === 'trained' ? setMissed(true) : setToday(true))}>{todayDay.state === 'trained' ? 'Missed a day?' : todayDay.state === 'blank' ? 'Didn’t train today?' : `Today: ${DAY_OFF_LABEL[todayDay.state].toLowerCase()}. Change`}</button>
         </div>
       </div>
+      <StageView demo={AVATAR_IDLE} solo interactive={false} lookA={look} environment={profile.environment} quality={profile.quality} labels={false} className="hero-stage" onStage={onStage} fallback={<p className="hero-no3d tiny muted">This device cannot show your athlete in 3D</p>}>
+        <div className="hero-over" style={{ background: 'linear-gradient(90deg, rgba(7,8,10,.94) 0%, rgba(7,8,10,.82) 38%, rgba(7,8,10,0) 72%)' }}>
+          {wide && (
+            <div className="hero-id">
+              <span className="label">{greeting(now)}</span>
+              <h1 className="hero-name">{profile.name || 'Athlete'}</h1>
+            </div>
+          )}
+          <div className="hero-rank">
+            <Belt rank={profile.rank} small />
+            <div className="row"><span className="cond">{rankLabel(profile.rank)}</span><a className="linkish hero-custom" href={href('/settings/athlete')}>Customize</a></div>
+          </div>
+        </div>
+      </StageView>
     </section>
   );
 
@@ -178,8 +185,8 @@ export function Home() {
       {focus ? (
         <div>
           <h2 className="next-t">{withShownNames(focus.title)}</h2>
-          <p className="next-s clamp-2">{withShownNames(focus.why)}</p>
-          <p className="tiny dim" style={{ marginTop: 4 }}>{withShownNames(focus.evidence)}</p>
+          <p className="next-s">{withShownNames(focus.why)}</p>
+          <details className="next-why"><summary>Why this</summary><p className="tiny dim">{withShownNames(focus.evidence)}</p></details>
         </div>
       ) : (
         <div>
@@ -191,31 +198,19 @@ export function Home() {
         {focus
           ? <button className="btn primary" onClick={() => nav('/train/next')}>Before class</button>
           : <button className="btn primary" onClick={() => openLog()}><IPlus size={20} />Log a session</button>}
-        <a className="btn" href={href('/train/wrong')}>What went wrong</a>
+        {sessions.length > 0 && <a className="btn" href={href('/train/wrong')}>What went wrong</a>}
       </div>
     </section>
-  );
-
-  const work = more.length > 0 && (
-    <div className="folds">
-      <Collapsible title="Work on next" meta={more.length} defaultOpen={wide}>
-        <div className="list">{more.map((r) => <RecItem key={r.id} r={r} />)}</div>
-        <a className="linkish" style={{ alignSelf: 'flex-start', minHeight: 44, display: 'inline-flex', alignItems: 'center' }} href={href('/progress/coach')}>All suggestions</a>
-        <p className="tiny dim">Suggestions use only what you have logged on this device. Your instructor comes first.</p>
-      </Collapsible>
-    </div>
   );
 
   const tiles = (
     <Section title="Go to">
       <nav className="tiles" aria-label="Shortcuts">
         {[
-          { to: '/lab', Icon: ILab, t: '3D Lab', s: `${IN_3D} techniques in 3D so far` },
-          { to: '/learn', Icon: ILearn, t: 'Moves', s: `All ${TECHNIQUES.length}, by position` },
-          { to: '/game/mine', Icon: ITree, t: 'My game', s: 'Choices, gaps and plans' },
-          { to: '/train/quiz', Icon: IQuiz, t: 'Quiz', s: 'Test your recall' },
+          { to: '/lab', Icon: ILab, t: '3D moves', s: 'Watch and rotate' },
           { to: '/compete/timer', Icon: ITimer, t: 'Round timer', s: 'Rounds and rest' },
-          { to: '/compete', Icon: IFlag, t: 'Competition', s: 'Rules, scoring, record' },
+          { to: '/game/mine', Icon: ITree, t: 'My game', s: 'Choices and plans' },
+          { to: '/compete', Icon: IFlag, t: 'Competition', s: 'Rules and scoring' },
         ].map(({ to, Icon, t, s }) => (
           <a key={to} className="tile" href={href(to)}>
             <Icon size={22} />
@@ -223,16 +218,6 @@ export function Home() {
           </a>
         ))}
       </nav>
-    </Section>
-  );
-
-  const study = stage && (
-    <Section title="Study plan" action={<a href={href('/learn/curriculum')}>Open</a>}>
-      <a className="panel stack tight" href={href('/learn/curriculum')}>
-        <div className="row between"><span className="item-t">{stage.title}</span><span className="num" style={{ fontSize: '1.375rem' }}>{studied.done}<span className="dim"> / {studied.total}</span></span></div>
-        <Meter value={studied.total ? studied.done / studied.total : 0} />
-        <span className="tiny dim">A study guide only. Promotions are your instructor’s decision.</span>
-      </a>
     </Section>
   );
 
@@ -261,13 +246,13 @@ export function Home() {
         <div className="stack loose">
           {!wide && <PageHeader title={profile.name || 'Athlete'} eyebrow={greeting(now)} />}
           {!wide && nextCard}
-          {hero}{wide && tiles}{wide && study}
+          {hero}{wide && tiles}
         </div>
-        <div className="stack loose">{wide && nextCard}<BackupReminder />{work}{wide && lastSession}</div>
+        <div className="stack loose">{wide && nextCard}<BackupReminder />{wide && lastSession}</div>
       </div>
       {today && <DaySheet day={todayDay} onClose={() => setToday(false)} />}
+      {missed && <MissedDaySheet sessions={sessions} daysOff={daysOff} created={profile.createdAt ?? localIso(now)} now={now} onClose={() => setMissed(false)} />}
       {!wide && tiles}
-      {!wide && study}
       {!wide && lastSession}
     </div>
   );

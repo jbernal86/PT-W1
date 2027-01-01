@@ -316,7 +316,6 @@ function Review({ profile, now: clock }: { profile: Profile; now: Date }) {
           <div className="row wrap" style={{ gap: 6 }}>
             <span className="tag">{POSITION_LABEL[t.position]}</span>
             {p && <span className="tag"><Pip state={p.state} />&nbsp;{PROFICIENCY_LABEL[p.state]}</span>}
-            <span className="tag draft">Draft</span>
           </div>
           {!shown ? (
             <>
@@ -444,7 +443,7 @@ function Quiz({ profile }: { profile: Profile }) {
           </div>}
           <button className="btn primary block" onClick={start}><IQuiz size={20} />Start quiz</button>
         </div>
-        <p className="fl-hint">Self-study recall practice. Questions quote draft technique records that have not been instructor reviewed. The first answer on a technique you track adjusts its review date.{isYouth(profile.rank) ? ` ${YOUTH_NOTE}` : ''}</p>
+        <p className="fl-hint">Recall practice from the move library. The first answer on a move you track adjusts its review date.{isYouth(profile.rank) ? ` ${YOUTH_NOTE}` : ''}</p>
       </div>
     );
   }
@@ -462,7 +461,7 @@ function Quiz({ profile }: { profile: Profile }) {
         <div className="fl-card">
           <span className="label">You recalled</span>
           <div className="num fl-result-num">{score}<small> of {qs.length}</small></div>
-          <p className="small muted">This is self-study recall practice on draft technique records. It is not a test result and it says nothing about rank.</p>
+          <p className="small muted">This is recall practice, not a test result. It says nothing about rank.</p>
           {requeued > 0 && <p className="small muted">{requeued === 1 ? '1 technique you track is' : `${requeued} techniques you track are`} back in your review queue for tomorrow.</p>}
         </div>
         {missed.length > 0 && (
@@ -524,7 +523,7 @@ function Quiz({ profile }: { profile: Profile }) {
       )}
       <ActionBar label="Quiz">
         {picked === null
-          ? <span className="fl-bar-note">Choose an answer. Draft record, not instructor reviewed.</span>
+          ? <span className="fl-bar-note">Choose an answer.</span>
           : <button className="btn primary block" style={{ minHeight: 52 }} onClick={() => { useStudy.setState({ quiz: nextQuestion(run, Date.now()) }); toTop(); }}>{i + 1 === qs.length ? 'See result' : 'Next question'}</button>}
       </ActionBar>
     </>

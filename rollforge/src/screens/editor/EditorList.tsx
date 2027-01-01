@@ -88,7 +88,7 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
   return (
     <div className="page wide ed-listpage" data-screen="editor-list">
       <PageHeader title="Technique editor" back={{ label: from.label, to: from.to }}
-        sub="Pose two athletes, set the movement between poses and write the steps. What you make stays on this device as a draft that no instructor has checked." />
+        sub="Pose two athletes, set the movement between poses and write the steps. What you make stays on this device." />
 
       <section className="stack">
         <div className="section-h"><h2>Start something</h2></div>
@@ -124,7 +124,7 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
           </ErrorNote>
         )}
         {importNote && (
-          <div className="note" data-note="import-ok"><div><b>Imported “{importNote.name}”.</b> It is in your demos below as a draft.{importNote.notes.map((n, i) => <span key={i}> {n}</span>)}</div></div>
+          <div className="note" data-note="import-ok"><div><b>Imported “{importNote.name}”.</b> It is in your demos below.{importNote.notes.map((n, i) => <span key={i}> {n}</span>)}</div></div>
         )}
         {failed && <ErrorNote>{failed}</ErrorNote>}
       </section>
@@ -143,7 +143,6 @@ export function EditorList({ editorPath }: { editorPath: (id: string) => string 
                     <div className="item-t">{c.demo.name || 'Untitled'}</div>
                     <div className="item-s">{summary(c.demo)} · edited {relDay(c.updatedAt).toLowerCase()}</div>
                   </div>
-                  <span className="tag draft">Draft</span>
                   <IChevron className="chev" size={18} />
                 </a>
                 <div className="ed-demo-acts">

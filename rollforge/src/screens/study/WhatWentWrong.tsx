@@ -102,7 +102,7 @@ function Plan({ id }: { id: ProblemId }) {
         <Section title="Start with">
           <div className="list">
             <TechRow id={focus.id} name={focus.name} demoId={focus.demoId}
-              sub={<>{focus.why}<br />{PROFICIENCY_LABEL[focus.state]}{focus.due ? ' · review due' : ''}{focus.demoId ? '' : ' · No 3D animation yet'}</>} />
+              sub={<>{focus.why}<br />{PROFICIENCY_LABEL[focus.state]}{focus.due ? ' · review due' : ''}</>} />
           </div>
         </Section>
       )}
@@ -114,7 +114,7 @@ function Plan({ id }: { id: ProblemId }) {
         </Collapsible>
         <Collapsible title="Techniques" meta={plan.techniques.length}>
           {plan.techniques.length ? (
-            <div className="list">{plan.techniques.map((t) => <TechRow key={t.id} id={t.id} name={t.name} demoId={t.demoId} sub={<>{t.why}<br />{PROFICIENCY_LABEL[t.state]}{t.due ? ' · review due' : ''}{t.demoId ? '' : ' · No 3D animation yet'}</>} />)}</div>
+            <div className="list">{plan.techniques.map((t) => <TechRow key={t.id} id={t.id} name={t.name} demoId={t.demoId} sub={<>{t.why}<br />{PROFICIENCY_LABEL[t.state]}{t.due ? ' · review due' : ''}</>} />)}</div>
           ) : <p className="small muted">Nothing from this list is suggested at your level. Ask your instructor what to work on.</p>}
         </Collapsible>
         <Collapsible title="Mistakes to watch for" meta={plan.mistakes.length}>
@@ -132,7 +132,6 @@ function Plan({ id }: { id: ProblemId }) {
             <div className="list">{demos.map((d) => (
               <a key={d.id} className="item" href={href('/lab/d/' + d.id)}><ILab size={18} style={{ flex: 'none' }} /><span className="grow item-t">{sentenceCase(d.name)}</span><IChevron className="chev" size={18} /></a>
             ))}</div>
-            <p className="tiny dim">Draft animations, not reviewed by an instructor. Each shows only what its title says.</p>
           </Collapsible>
         )}
         {linked.length > 0 && (

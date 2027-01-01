@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { setDayOff } from '../data/actions';
 import { DAY_OFF_LABEL, type DayOff, type DayOffReason, type Session } from '../data/types';
-import { attendance, calendar, recordStart, type Attendance, type Day } from '../logic/attendance';
+import { attendance, calendar, dayKey, recordStart, type Attendance, type Day } from '../logic/attendance';
 import { useUI } from '../app/store';
 import { fmtDate, Sheet, useSave } from './kit';
 
@@ -42,6 +42,26 @@ export function DaySheet({ day, onClose }: { day: Day; onClose: () => void }) {
             {marked && <button className="btn ghost block" onClick={() => mark(null)}>Clear the mark</button>}
           </div>
         )}
+      </div>
+    </Sheet>
+  );
+}
+
+/** "Missed a day?": pick which of the last seven days, then say why or log it. */
+export function MissedDaySheet({ sessions, daysOff, created, now, onClose }: { sessions: Session[]; daysOff: DayOff[]; created: string; now: Date; onClose: () => void }) {
+  const [picked, setPicked] = useState<Day | null>(null);
+  const today = dayKey(now);
+  const days = calendar(sessions, daysOff, recordStart(sessions, daysOff, created), now, 2).flat().filter((d) => d.key < today).slice(-7).reverse();
+  if (picked) return <DaySheet day={days.find((d) => d.key === picked.key) ?? picked} onClose={onClose} />;
+  return (
+    <Sheet title="Which day?" onClose={onClose}>
+      <div className="list">
+        {days.map((d, i) => (
+          <button key={d.key} type="button" className="item" onClick={() => setPicked(d)}>
+            <span className="grow item-t">{i === 0 ? 'Yesterday' : fmtDate(d.key)}</span>
+            <span className="item-s">{stateText(d)}</span>
+          </button>
+        ))}
       </div>
     </Sheet>
   );

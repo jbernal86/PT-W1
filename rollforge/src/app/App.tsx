@@ -194,17 +194,19 @@ export function App() {
   if (needsOnboarding) {
     return (
       <ToastHost>
-        <div className="app"><main className="app-main"><Suspense fallback={<Loader label="Opening" />}><Onboarding /></Suspense></main></div>
+        <div className="app"><main className="app-main"><Boundary resetKey="welcome"><Suspense fallback={<Loader label="Opening" />}><Onboarding /></Suspense></Boundary></main></div>
       </ToastHost>
     );
   }
   const tab = parts[0] ?? 'home';
+  // "Before class" and "What went wrong" are opened from Home and belong to it, though they live under the journal's address
+  const lit = tab === 'lab' ? 'learn' : tab === 'train' && (parts[1] === 'next' || parts[1] === 'wrong') ? 'home' : tab;
   const section = parts.length > 1 && !(tab === 'game' && parts[1] === 'mine') ? OFF_TAB[tab] : undefined;
   // The tabs come first in the document where they are drawn first (the rail on the left), and last where they are the bottom bar
   const tabs = (
     <nav className="nav" aria-label="Primary" key="nav">
       {TABS.map(({ id, label, Icon }) => (
-        <a key={id} href={href('/' + id)} aria-current={(tab === 'lab' ? 'learn' : tab) === id ? 'page' : undefined}>
+        <a key={id} href={href('/' + id)} aria-current={lit === id ? 'page' : undefined}>
           <Icon size={24} />
           <span>{label}</span>
         </a>

@@ -279,7 +279,7 @@ function NewPlanSheet({ context, onClose, onError }: { context: PlanContext; onC
           </button>
         ))}
         {profile && isYouth(profile.rank) && templates.length < TEMPLATES.length && <p className="tiny dim">{count(TEMPLATES.length - templates.length, 'starter')} not offered. {YOUTH_NOTE}</p>}
-        {template && <p className="tiny dim">Starter chains link to draft encyclopedia records that have not been checked by a qualified instructor. Change anything that does not match how you were taught.</p>}
+        {template && <p className="tiny dim">Starter chains link to moves in the library. Change anything that does not match how you were taught.</p>}
       </div>
       <label className="field"><span>Name</span>
         <input className="input" value={name} maxLength={80} placeholder={template?.name ?? 'Untitled plan'} onChange={(e) => setD({ ...d, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && !busy) void create(); }} />

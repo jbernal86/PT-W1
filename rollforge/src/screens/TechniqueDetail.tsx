@@ -7,7 +7,7 @@ import { useDraftState } from '../app/useDraft';
 import { StaleWriteError, db, useLive, useProfile, useSessions } from '../data/db';
 import { patchProgress, setProficiency } from '../data/actions';
 import { CATEGORY_LABEL, OUTCOME_LABEL, POSITION_LABEL, PROFICIENCY_HELP, PROFICIENCY_LABEL, PROFICIENCY_ORDER, type Proficiency, type SourceKind, type TechniqueOutcome } from '../data/types';
-import { TECHNIQUES, contentStatus, isResearchChecked, techniqueById } from '../data/techniques';
+import { TECHNIQUES, isResearchChecked, techniqueById } from '../data/techniques';
 import { queueForReview, addToCollection } from '../data/notes';
 import { gripGuide, mistakeComparison, relatedTechniques } from '../logic/learning';
 import { recommendedStages } from '../logic/levelGuide';
@@ -25,8 +25,8 @@ import { FavoriteButton } from '../ui/FavoriteButton';
 import { SceneControls } from '../ui/SceneControls';
 import { rankToLook } from '../ui/AthleteCustomizer';
 import { sentenceCase } from '../ui/names';
-import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, ReviewTag, Sheet, arrowKeys, fmtDate, relDay, reviewDue, useMedia, useSave } from '../ui/kit';
-import { IBookmark, ICheck, IChevron, IInfo, IPlay, IPlus, IShield, IWarn } from '../ui/icons';
+import { ActionBar, Collapsible, Empty, DraftNote, PageHeader, Pip, Sheet, arrowKeys, fmtDate, relDay, reviewDue, useMedia, useSave } from '../ui/kit';
+import { IBookmark, ICheck, IChevron, IPlay, IPlus, IShield, IWarn } from '../ui/icons';
 
 const STATES: Proficiency[] = [...PROFICIENCY_ORDER, 'needs-review'];
 
@@ -123,7 +123,8 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const wide = useMedia('(min-width: 960px) and (min-height: 521px)') && !pane;
   const loaded = useLive(async () => ({ id, row: await db.progress.get(id) }), [id]);
   const progress = loaded?.row;
-  const demo = useMemo(() => demoForTechnique(id), [id]);
+  // a movement that is not good enough to show is treated as not there: the written steps stand on their own
+  const demo = useMemo(() => { const d = demoForTechnique(id); return d?.withheld ? undefined : d; }, [id]);
   // a phone with a 3D demo opens on the demonstration: the app's bars step aside and the header below is the way back
   const first = !!demo && !wide && !pane;
   const study = first && !!t && webglAvailable();
@@ -160,8 +161,8 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const fit = (l: typeof lookA) => (l && attireForDemo && l.outfit.attire !== attireForDemo ? undefined : l);
   const attireMismatch = !!profile && !!attireForDemo && profile.look.outfit.attire !== attireForDemo;
   const pick = (s: Proficiency) => save(() => setProficiency(id, s), `Marked: ${PROFICIENCY_LABEL[s]}`);
-  const status = contentStatus(t, demo ? 'draft' : 'none');
   const checked = isResearchChecked(t);
+  const legality = (t.legality ?? []).filter((l) => l.verified);
   const note = progress?.note ?? '';
   const related = profile ? relatedTechniques(id, { techniques: TECHNIQUES, rank: profile.rank, curriculum: CURRICULUM, limit: 10 }) : [];
   const compare = mistakeComparison(t);
@@ -172,11 +173,10 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const kitNote = attireMismatch && <p className="tiny dim">Made for {attireForDemo === 'gi' ? 'the gi' : 'no-gi'}, so the athletes wear the default {attireForDemo === 'gi' ? 'gi' : 'no-gi'} kit.</p>;
   // under a study player the tags are one line, so the first screen stays the demonstration
   const tags = (
-    <div className={`row${first ? ' tech-tags' : ' wrap'}`} style={{ gap: 6 }} {...(first ? { role: 'group', 'aria-label': 'Type, position, attire and status', tabIndex: 0 } : {})}>
+    <div className={`row${first ? ' tech-tags' : ' wrap'}`} style={{ gap: 6 }} {...(first ? { role: 'group', 'aria-label': 'Type, position and attire', tabIndex: 0 } : {})}>
       <span className="tag">{CATEGORY_LABEL[t.category]}</span>
       <span className="tag">{POSITION_LABEL[t.position]}</span>
       <span className="tag">{t.attire === 'both' ? 'Gi + No-gi' : t.attire === 'gi' ? 'Gi' : 'No-gi'}</span>
-      <ReviewTag status={status} />
     </div>
   );
   const header = (
@@ -207,21 +207,12 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
       height={wide ? undefined : pane ? 'clamp(240px, 44dvh, 460px)' : '176px'} lookA={fit(lookA)} lookB={fit(profile?.opponentLook)} environment={profile?.environment} quality={profile?.quality} mirror={profile?.dominantSide === 'left'} />
     {!study && kitNote}
     </>
-  ) : (
-    <div className="note" role="note">
-      <IInfo size={18} style={{ flex: 'none', marginTop: 1 }} />
-      <div>
-        <b>No 3D animation yet.</b> This one is written only. Animations are made by hand, one at a time.
-        <div className="row wrap" style={{ gap: 16, marginTop: 4 }}><a className="linkish" href={href('/lab')}>See available 3D demos</a></div>
-      </div>
-    </div>
-  );
+  ) : null;
 
   const overview = (
     <section className="stack tight" aria-label="Overview">
       <p>{t.summary}</p>
       <p className="small muted"><b style={{ color: 'var(--text)' }}>Goal.</b> {t.objective}</p>
-      {t.aka && t.aka.length > 0 && <p className="small dim">Also called: {t.aka.join(' · ')}</p>}
     </section>
   );
 
@@ -326,21 +317,20 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
           </div>
         </Collapsible>
       )}
-      {t.legality && t.legality.length > 0 && (
-        <Collapsible title="Rules" meta={[...new Set(t.legality.map((l) => l.ruleset.toUpperCase()))].join(' · ')} defaultOpen={wide}>
-          {t.legality.map((l, i) => (
+      {legality.length > 0 && (
+        <Collapsible title="Rules" meta={[...new Set(legality.map((l) => l.ruleset.toUpperCase()))].join(' · ')} defaultOpen={wide}>
+          {legality.map((l, i) => (
             <div key={i} className="stack tight">
-              <div className="row" style={{ gap: 6 }}><span className="tag">{l.ruleset.toUpperCase()}</span><span className={`tag ${l.verified ? 'ok' : 'draft'}`}>{l.verified ? 'Checked against rule book' : 'Unverified'}</span></div>
+              <div className="row" style={{ gap: 6 }}><span className="tag">{l.ruleset.toUpperCase()}</span><span className="tag ok">Checked against rule book</span></div>
               <p className="small">{l.text}</p>
             </div>
           ))}
           <p className="tiny dim"><IWarn size={12} /> Rules change and differ by organizer, age and belt. Confirm with the current rule book and your coach. <a className="linkish" href={href('/compete/rules')}>Rulesets</a></p>
         </Collapsible>
       )}
-      <Collapsible title="About this record" meta={t.sources?.length ? `${t.sources.length} source${t.sources.length === 1 ? '' : 's'}` : status.label}>
-        <div className="row wrap" style={{ gap: 6 }}><ReviewTag status={status} /></div>
-        <p className="small muted">{status.explanation}{t.reviewStatus === 'instructor-reviewed' ? '' : ' Your coach’s version wins.'}</p>
-        <p className="tiny dim">Usually introduced around {t.level} belt · difficulty {t.difficulty}/5 (a study suggestion, not a requirement).</p>
+      <Collapsible title="Level and sources" meta={t.sources?.length ? `${t.sources.length} source${t.sources.length === 1 ? '' : 's'}` : `${t.level} belt`}>
+        {t.aka && t.aka.length > 0 && <p className="small dim">Also called: {t.aka.join(' · ')}</p>}
+        <p className="tiny dim">Usually introduced around {t.level} belt · difficulty {t.difficulty}/5 (a study suggestion, not a requirement). Your coach’s version wins.</p>
         {stageRef && <a className="linkish st-link" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }} href={href('/learn/curriculum?stage=' + stageRef.stageId)}>In the suggested study plan: {stageRef.belt} belt, {stageRef.stripe} stripe{stageRef.stripe === 1 ? '' : 's'}</a>}
         {t.sources && t.sources.length > 0 && (
           <div className="stack tight">
@@ -363,10 +353,6 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const youthNote = profile && isYouth(profile.rank) && !suggestGate(profile.rank, CURRICULUM)(t) && (
     <div className="note warn" role="note"><IWarn size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>Not suggested for a youth belt.</b> This is not in the study plan for your belt, and many children’s divisions restrict or ban moves like it. Only practice it if your coach has taught it to you and is there.</div></div>
   );
-  const statusLine = t.reviewStatus !== 'instructor-reviewed' && (t.needsInstructor
-    ? <div className="note red" role="note"><IWarn size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>{status.label}.</b> {status.explanation}</div></div>
-    : <p className="tiny dim">{checked ? `Text compared with public sources on ${fmtDate(t.researchChecked!, { day: 'numeric', month: 'short', year: 'numeric' })}. No instructor has reviewed it yet.` : 'Draft content. No instructor has reviewed it yet.'} Your coach’s version wins.</p>);
-
   if (pane) {
     return (
       <>
@@ -374,13 +360,12 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
         {player}
         <div className="row wrap">{actions}<a className="btn ghost" href={href('/learn/t/' + id)}>Own page<IChevron size={16} /></a></div>
         {youthNote}
-        {mine}
         {overview}
-        {t.needsInstructor && statusLine}
-        {safety}
         {content}
+        {safety}
+        {mine}
         {context}
-        {!t.needsInstructor && statusLine}
+
       </>
     );
   }
@@ -390,7 +375,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
       <div className="page wide">
         {!demo && header}
         <div className="split">
-          <div className="stack loose">{player}{youthNote}{overview}{t.needsInstructor && statusLine}{safety}{content}{!t.needsInstructor && statusLine}</div>
+          <div className="stack loose">{player}{youthNote}{overview}{content}{safety}</div>
           <aside className="stack loose">
             <div className="row">{actions}</div>
             {mine}
@@ -409,15 +394,15 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
         {first && tags}
         {study && kitNote}
         {youthNote}
-        {mine}
         {overview}
-        {t.needsInstructor && statusLine}
+
         <div ref={text} className="stack loose" tabIndex={-1} role="group" aria-label={t.safety?.length ? 'Steps and safety' : 'Written steps'}>
-          {safety}
           {content}
+          {safety}
         </div>
+        {mine}
         {context}
-        {!t.needsInstructor && statusLine}
+
         <ActionBar label="Technique actions">{actions}</ActionBar>
       </div>
     </div>

@@ -4,7 +4,7 @@ import { useDraftState } from '../app/useDraft';
 import { IS_ARTIFACT } from '../app/env';
 import { StaleWriteError, db, downloadJson, exportBackup, getProfile, kvGet, kvSet, localDate, restoredFrom, safetyCopy, saveProfile, undoRestore, useLive, useProfile, wipeAll } from '../data/db';
 import type { Profile } from '../data/types';
-import { TECHNIQUES, isResearchChecked, validateTechniques } from '../data/techniques';
+import { TECHNIQUES, validateTechniques } from '../data/techniques';
 import { dateProblem } from '../logic/dates';
 import { DEMO_TECHNIQUE_IDS, POSITION_DEMOS } from '../demos';
 import { ENVIRONMENTS } from '../engine/environments';
@@ -17,7 +17,7 @@ import { AthleteCustomizer, rankToLook } from '../ui/AthleteCustomizer';
 import { arrowKeys, ActionBar, Belt, Confirm, DraftNote, ErrorNote, Field, Loader, PageHeader, Seg, Sheet, rankLabel, useSave, useToast } from '../ui/kit';
 import { DATA_ROWS, RestoreBackup, fmtInstant } from '../ui/RestoreBackup';
 import { IChevron, IDownload, IShield, ITrash, IWarn } from '../ui/icons';
-import { AthletePreview, Notice } from '../ui/flows/parts';
+import { AthletePreview } from '../ui/flows/parts';
 import { ATTIRE_LABEL, RankPicker, TrainingFields } from './Onboarding';
 import { promptInstall, useOnline, usePwa } from '../app/pwa';
 import '../styles/flows.css';
@@ -285,7 +285,7 @@ function DataPage() {
         <div className="fl-count">
           {DATA_ROWS.map(([k, l]) => <div key={k}><span>{l}</span><b className="num">{c[k] ?? 0}</b></div>)}
         </div>
-        <div className="note"><IShield size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>No account, no server, no analytics.</b> ROLLFORGE makes no network requests with your training data. {persisted === true ? 'This browser has granted persistent storage, so it will not clear the data to free space.' : persisted === false ? (IS_ARTIFACT ? 'Storage here is not guaranteed to persist; keep a backup.' : 'This browser has not granted persistent storage. Installing the app to your home screen usually grants it; keep a backup either way.') : ''}</div></div>
+        <div className="note"><IShield size={18} style={{ flex: 'none', marginTop: 1 }} /><div><b>No account, no server, no analytics.</b> {IS_ARTIFACT ? 'Your log is sent to Claude only when you tap Coach me or ask the coach a question.' : 'ROLLFORGE makes no network requests with your training data.'} {persisted === true ? 'This browser has granted persistent storage, so it will not clear the data to free space.' : persisted === false ? (IS_ARTIFACT ? 'Storage here is not guaranteed to persist; keep a backup.' : 'This browser has not granted persistent storage. Installing the app to your home screen usually grants it; keep a backup either way.') : ''}</div></div>
       </section>
 
       <section className="stack tight" aria-label="Restore">
@@ -337,11 +337,13 @@ function CoachSettings() {
         <p className="small">Suggestions made on this device from what you have logged. It follows fixed rules you can read, and it is not an AI.</p>
         <a className="linkish row" href={href('/progress/coach')} style={{ minHeight: 44 }}>See every rule it uses<IChevron size={16} /></a>
       </section>
-      <section className="panel stack tight">
-        <div className="row between"><span className="label">External AI coach</span><span className="tag">Not connected</span></div>
-        <p className="small muted">This version has none. Nothing is sent anywhere, and there is no switch that could turn one on by accident.</p>
-        <Notice summary={<b>What it would involve</b>}>A coach you could talk to would have to send a summary of your training to an AI company. ROLLFORGE leaves that out on purpose. If it is ever offered, it will be off until you turn it on, and you will see what it would send first.</Notice>
-      </section>
+      {IS_ARTIFACT && (
+        <section className="panel stack tight">
+          <div className="row between"><span className="label">AI coach</span><span className="tag ok">On</span></div>
+          <p className="small">When you tap Coach me or ask a question, your training log is sent to Claude. Nothing is sent otherwise. The Coach tab lists what is included.</p>
+          <a className="linkish row" href={href('/coach')} style={{ minHeight: 44 }}>Open the Coach<IChevron size={16} /></a>
+        </section>
+      )}
       <section className="panel stack">
         <div className="row between"><span className="label">Voice dictation in the log</span><span className={`tag ${voice ? 'draft' : ''}`}>{voice ? 'On' : 'Off'}</span></div>
         <p className="small muted"><b style={{ color: 'var(--text)' }}>Recommended: use your keyboard’s microphone key</b> in the notes field, then press “Fill from notes”. That needs no setting here and the text parsing happens on this device.</p>
@@ -366,7 +368,7 @@ function InstallPanel() {
     <section className="panel stack tight">
       <span className="label">Where this is running</span>
       <p className="small muted">You are using ROLLFORGE inside the Claude app, as a page only you can open. It needs a connection to load, and there is no home-screen install from here.</p>
-      <p className="small muted">Your training data is kept in this app’s storage on this device. It is not sent anywhere and it does not follow you to another device. The app can clear that storage, so export a backup file from Your data now and then.</p>
+      <p className="small muted">Your training data is kept in this app’s storage on this device. It leaves this device only when you ask the AI coach, which sends your log to Claude. It does not follow you to another device. The app can clear that storage, so export a backup file from Your data now and then.</p>
       <a className="btn" href={href('/settings/data')}><IDownload size={18} />Go to Your data</a>
     </section>
   );
@@ -385,24 +387,19 @@ const IN_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length;
 
 function AboutPage() {
   const errs = useMemo(() => validateTechniques(), []);
-  const compared = TECHNIQUES.filter(isResearchChecked).length;
-  const reviewed = TECHNIQUES.filter((t) => t.reviewStatus === 'instructor-reviewed').length;
   return (
     <div className="page">
       <PageHeader title="About" back={{ label: 'Settings', onClick: toSettings }} />
       <p className="small muted" style={{ marginTop: -8 }}>{`ROLLFORGE ${APP_VERSION} · ${TECHNIQUES.length} technique records · ${IN_3D} of them in 3D`}</p>
       <InstallPanel />
-      <section className="note warn"><div className="stack tight">
-        <b>Technical accuracy has not been professionally validated.</b>
-        <span>{`Every technique record and 3D animation was made by the development team. ${compared} of ${TECHNIQUES.length} written records have been compared with public sources, which are listed on each page. ${reviewed ? `${reviewed} have been reviewed by a qualified instructor.` : 'None has been reviewed by a qualified instructor yet.'} Treat it as study support; your coach’s instruction comes first.`}</span>
-      </div></section>
       <section className="panel stack tight">
         <span className="label">Train safely</span>
         <p className="small muted">Jiu-jitsu is a contact sport with real injury risk. Learn techniques under qualified supervision, tap early, and release submissions the moment your partner taps. Nothing in this app is medical advice.</p>
+        <p className="small muted">No instructor has reviewed the technique text or the animations. Sources are listed on each move’s page.</p>
       </section>
       <section className="panel stack tight">
         <span className="label">Rules and rank</span>
-        <p className="small muted">Competition rules are quoted from the rule books cited on each ruleset page and marked verified or unverified. Federation graduation facts cite their source. ROLLFORGE never awards, predicts or implies eligibility for a belt or stripe.</p>
+        <p className="small muted">Competition rules are quoted from the rule books cited on each ruleset page and Federation graduation facts cite their source. ROLLFORGE never awards, predicts or implies eligibility for a belt or stripe.</p>
         <a className="linkish row" href={href('/compete/rules')} style={{ minHeight: 44 }}>Rulesets and sources<IChevron size={16} /></a>
       </section>
       <section className="panel stack tight">
@@ -432,11 +429,11 @@ function Index({ p }: { p: Profile }) {
     ] },
     { label: 'Training', rows: [
       { to: '/settings/training', t: 'Training', s: `${p.weeklyTarget} a week · ${ATTIRE_LABEL[p.attire]} · ${p.dominantSide}-sided${p.competes ? ' · competing' : ''}` },
-      { to: '/settings/coach', t: 'Coach and voice', s: `Rules coach on · in-app dictation ${voice && !IS_ARTIFACT ? 'on' : 'off'}` },
+      { to: '/settings/coach', t: 'Coach and voice', s: `${IS_ARTIFACT ? 'AI coach and rules coach on' : 'Rules coach on'} · in-app dictation ${voice && !IS_ARTIFACT ? 'on' : 'off'}` },
     ] },
     { label: 'App', rows: [
       { to: '/settings/graphics', t: 'Scene and graphics', s: `${env} · ${cap(p.quality)} quality${p.reduceMotion ? ' · reduced motion' : ''}` },
-      { to: '/lab/editor', t: 'Pose and technique editor', s: 'Make or change 3D demonstrations' },
+      ...(st?.counts.customDemos ? [{ to: '/lab/editor', t: 'My 3D demos', s: 'Demonstrations you made' }] : []),
       { to: '/settings/about', t: 'About', s: `Version ${APP_VERSION} · ${IS_ARTIFACT ? 'running in the Claude app' : 'install and offline'} · where the content comes from` },
     ] },
     { label: 'Data', rows: [
@@ -470,7 +467,7 @@ function Index({ p }: { p: Profile }) {
         </section>
       ))}
       </div>
-      <p className="fl-hint">ROLLFORGE {APP_VERSION} · no account, no server · everything you enter stays on this device.</p>
+      <p className="fl-hint">ROLLFORGE {APP_VERSION} · no account, no server · {IS_ARTIFACT ? 'your log leaves this device only when you ask the coach.' : 'everything you enter stays on this device.'}</p>
     </div>
   );
 }

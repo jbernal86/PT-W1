@@ -269,7 +269,7 @@ export function Progress({ parts }: { parts: string[] }) {
                 <div className="fl-legend">
                   {STATES.map((st) => <span key={st}><i className={`st-bar p-${st}`} />{PROFICIENCY_LABEL[st]} <b>{a.prof.overall[st]}</b></span>)}
                 </div>
-                <p className="tiny dim">Self-assessed states across {a.prof.n} draft records. They describe your study, not your rank.</p>
+                <p className="tiny dim">Self-assessed states across {a.prof.n} moves. They describe your study, not your rank.</p>
               </Collapsible>
 
               <Collapsible title="Coverage by category" meta={`to ${a.level} level`}>

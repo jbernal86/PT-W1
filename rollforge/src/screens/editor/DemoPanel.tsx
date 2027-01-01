@@ -25,7 +25,7 @@ export function DemoPanel({ ed }: { ed: Ed }) {
   return (
     <div className="ed-pane" data-pane="demo">
       <div className="note warn" data-note="review">
-        <div><b>Authored locally — not instructor reviewed.</b> Everything made in this editor is a draft. It checks that bodies can reach and stay above the mat, not that the technique is correct.</div>
+        <div><b>Made on this device.</b> It checks that bodies can reach and stay above the mat, not that the technique is correct.</div>
       </div>
       <Text name="name" label="Name" value={demo.name} onChange={(v) => set({ name: v }, 'name')} onCommit={ed.seal} />
       <div className="field ed-field"><span>Id</span><code className="ed-code" data-readout="id">{demo.id}</code></div>

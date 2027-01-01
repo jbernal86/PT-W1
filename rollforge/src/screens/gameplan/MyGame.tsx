@@ -194,7 +194,7 @@ export function MyGameScreen() {
             ))}
           </ul>
           {view.gaps.length > GAPS_SHOWN && <button type="button" className="btn sm quiet" style={{ alignSelf: 'flex-start' }} onClick={() => setAllGaps(!allGaps)}>{allGaps ? 'Show fewer' : `Show all ${view.gaps.length}`}</button>}
-          <p className="tiny dim">From the draft technique records. They are options, not a style you have to copy.</p>
+          <p className="tiny dim">These are options, not a style you have to copy.</p>
         </Section>
       )}
 

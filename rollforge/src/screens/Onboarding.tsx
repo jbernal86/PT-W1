@@ -113,7 +113,7 @@ export function Onboarding() {
     return (
       <div className="fl-welcome">
         <div className="fl-welcome-stage">
-          <AthletePreview look={look} environment="forge" interactive={false} orbit aside={wide ? 0 : 0.2}>
+          <AthletePreview look={look} environment="forge" interactive={false} orbit={!window.matchMedia('(prefers-reduced-motion: reduce)').matches} aside={wide ? 0 : 0.2}>
             <Brand className="hud fl-welcome-brand" />
           </AthletePreview>
         </div>

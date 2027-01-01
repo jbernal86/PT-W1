@@ -2,11 +2,12 @@
 // when the user taps: the exact text that would be sent is on the screen to read first. Elsewhere the app's own
 // rule-based suggestions stand in.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { keepChat, keptChat } from '../app/coachChat';
 import { IS_ARTIFACT } from '../app/env';
 import { href } from '../app/router';
 import { useCoach } from '../app/useCoach';
 import { useNow } from '../app/useNow';
-import { useDaysOff, useProfile, useSessions } from '../data/db';
+import { useDaysOff, useProfile } from '../data/db';
 import { TECHNIQUES } from '../data/techniques';
 import { DEMO_TECHNIQUE_IDS } from '../demos';
 import { attendance, recordStart } from '../logic/attendance';
@@ -41,28 +42,42 @@ const WHY: Record<string, string> = {
   not_granted: 'This page was not allowed to ask Claude. Reload it and allow it when asked.',
 };
 
-/** kept while the app is open, so looking up a move does not lose the conversation; never stored */
-let kept: Turn[] = [];
+/** The answer as plain lines and lists. A model can send markdown even when asked not to. */
+function Reply({ text }: { text: string }) {
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const raw of text.replace(/\*\*|__|`/g, '').split('\n')) {
+    const item = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(raw);
+    const line = item ? item[1] : raw.replace(/^\s*#+\s*/, '').trim();
+    if (!line) { blocks.push({ list: false, lines: [] }); continue; }
+    const last = blocks.at(-1);
+    if (last && last.list === !!item && last.lines.length) last.lines.push(line);
+    else blocks.push({ list: !!item, lines: [line] });
+  }
+  return <>{blocks.filter((b) => b.lines.length).map((b, i) => (b.list
+    ? <ul key={i} className="prose">{b.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>
+    : <p key={i}>{b.lines.join(' ')}</p>))}</>;
+}
 
 export function Coach() {
   const profile = useProfile();
-  const sessions = useSessions();
   const daysOff = useDaysOff();
   const clock = useNow();
-  const { recs } = useCoach(profile, clock);
+  const { recs, input, loading } = useCoach(profile, clock);
+  const sessions = useMemo(() => input?.sessions ?? [], [input]);
   const sample = useSample();
-  const [turns, setTurns] = useState<Turn[]>(kept);
+  const [turns, setTurns] = useState<Turn[]>(keptChat);
   const [live, setLive] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
   const [ask, setAsk] = useState('');
   const stop = useRef<AbortController | null>(null);
   const tail = useRef<HTMLDivElement>(null);
   useEffect(() => () => stop.current?.abort(), []);
-  useEffect(() => { kept = turns; }, [turns]);
+  useEffect(() => { keepChat(turns); }, [turns]);
 
   const now = useMemo(() => new Date(), [clock, sessions, daysOff]); // eslint-disable-line react-hooks/exhaustive-deps
   const brief = useMemo(() => (profile ? coachBrief({ profile, sessions, daysOff, techniques: TECHNIQUES, with3d: DEMO_TECHNIQUE_IDS, now }) : ''), [profile, sessions, daysOff, now]);
-  if (!profile) return <PageSkeleton rows={4} />;
+  // until the log has been read, "Coach me" would coach an empty one
+  if (!profile || loading || !input) return <PageSkeleton rows={4} />;
   const a = attendance(sessions, daysOff, recordStart(sessions, daysOff, profile.createdAt), now);
   const busy = live !== null;
 
@@ -98,8 +113,9 @@ export function Coach() {
           )}
           {turns.map((t, i) => (t.role === 'user'
             ? <p key={i} className="coach-you">{t.content === OVERALL_ASK ? 'Coach me on the whole picture' : t.content}</p>
-            : <p key={i} className="panel coach-say">{t.content}</p>))}
-          {busy && <p className="panel coach-say" aria-busy="true">{live || 'Reading your log…'}</p>}
+            : <div key={i} className="panel coach-say"><Reply text={t.content} /></div>))}
+          {busy && <div className="panel coach-say" aria-busy="true">{live ? <Reply text={live} /> : 'Reading your log…'}</div>}
+          {busy && <button type="button" className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => stop.current?.abort()}>Stop</button>}
           <div ref={tail} />
           {problem && <div className="note red" role="alert"><div>{problem}</div></div>}
           <form className="coach-ask" onSubmit={(e) => { e.preventDefault(); void send(ask); }}>
@@ -113,9 +129,7 @@ export function Coach() {
           <div className="folds"><Collapsible title="What the coach is sent"><pre className="coach-brief">{brief}</pre></Collapsible></div>
           <p className="tiny dim">An AI coach can be wrong. Check technique advice with your instructor.</p>
         </div>
-      ) : (
-        <p className="note"><span>{sample === undefined ? 'Looking for the AI coach…' : 'The AI coach is not on in this version. These suggestions come from simple rules on your log.'}</span></p>
-      )}
+      ) : sample === undefined && <p className="note"><span>Opening the coach…</span></p>}
 
       {!sample && (
         <Section title="Work on next" action={<a href={href('/progress/coach')}>All</a>}>

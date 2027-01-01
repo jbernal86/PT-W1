@@ -184,7 +184,6 @@ export function Learn({ query }: { query: URLSearchParams }) {
       {!(list.length === 0 && active === 0 && (found.note || found.links.length > 0)) && <section className="stack tight" aria-label="Results">
         <div className="row between">
           <span className="label" role="status">{list.length} technique{list.length === 1 ? '' : 's'}</span>
-          {!TECHNIQUES.some((t) => t.reviewStatus === 'instructor-reviewed') && <span className="tiny dim">Not yet reviewed by an instructor</span>}
         </div>
 
         {list.length === 0 ? (

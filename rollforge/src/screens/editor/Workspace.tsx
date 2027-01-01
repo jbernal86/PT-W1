@@ -361,7 +361,6 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
       <a className="icon-btn" href={listHref} aria-label="Back to the editor list" title="All demos"><IBack /></a>
       <div className="ed-title">
         <span className="ed-name" title={demo.name}>{demo.name || 'Untitled'}</span>
-        <span className="tag draft" title="Authored locally — not instructor reviewed">Draft</span>
       </div>
       <span className={`ed-save s-${saveShown}`} data-save-state={saveShown} role="status">{SAVE_LABEL[saveShown]}</span>
       <button className="icon-btn" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)" data-act="undo" disabled={!ed.canUndo || preview} onClick={doUndo}><IUndo /></button>
@@ -381,7 +380,7 @@ export function Workspace({ id, initial, quality, listHref }: { id: string; init
         {bar}
         <div className="ed-preview">
           <div className="ed-preview-in">
-            <div className="note warn"><div><b>Learner view.</b> This is the standard player with your demo in it. Authored locally — not instructor reviewed.</div></div>
+            <div className="note warn"><div><b>Learner view.</b> This is the standard player with your demo in it. </div></div>
             <DemoPlayer demo={demo} lookA={profile?.look} lookB={profile?.opponentLook} environment={profile?.environment} quality={stageQuality} height="min(58dvh, 560px)" />
           </div>
         </div>

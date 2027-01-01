@@ -17,7 +17,7 @@ import { POSITION_LABEL } from '../../data/types';
 
 export function FocusTechniques({ items }: { items: TechniqueRef[] }) {
   if (!items.length) return null;
-  return <div className="list">{items.map((t) => <TechRow key={t.id} id={t.id} name={t.name} demoId={t.demoId} sub={t.demoId ? undefined : 'No 3D animation yet'} />)}</div>;
+  return <div className="list">{items.map((t) => <TechRow key={t.id} id={t.id} name={t.name} demoId={t.demoId} />)}</div>;
 }
 
 function AlsoFocus({ f }: { f: Focus }) {

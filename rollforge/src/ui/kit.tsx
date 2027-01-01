@@ -3,7 +3,6 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { createPortal } from 'react-dom';
 import type { AdultBelt, Proficiency, Rank, YouthBelt } from '../data/types';
 import { PROFICIENCY_LABEL } from '../data/types';
-import type { ContentStatus } from '../data/techniques/status';
 import { StaleWriteError, isStorageError, saveErrorText } from '../data/storage';
 import { openSheetEntry } from '../app/router';
 import { IBack, IClose, IDown, IWarn } from './icons';
@@ -128,12 +127,6 @@ export function Meter({ value, tone }: { value: number; tone?: 'red' | 'ok' }) {
 
 export function Pip({ state }: { state: Proficiency }) {
   return <i className={`pip p-${state}`} role="img" title={PROFICIENCY_LABEL[state]} aria-label={PROFICIENCY_LABEL[state]} />;
-}
-
-const STATUS_TAG: Record<ContentStatus['tone'], string> = { ok: 'ok', info: 'info', warn: 'draft', red: 'red' };
-/** The content state of a record, from `contentStatus()`. Only a named instructor's review ever reads as verified. */
-export function ReviewTag({ status }: { status: ContentStatus }) {
-  return <span className={`tag ${STATUS_TAG[status.tone]}`} title={status.explanation}>{status.label}</span>;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
