@@ -20,8 +20,10 @@ import { IS_ARTIFACT } from '../app/env';
 import { sentenceCase } from '../ui/names';
 import { withShownNames } from '../ui/shownNames';
 import { useWidth } from '../ui/useWidth';
+import { FocusMoves } from '../ui/FocusMoves';
+import { todaysFocus } from '../logic/training';
 import type { Recommendation } from '../logic/coach';
-import { Belt, Collapsible, Empty, PageHeader, PageSkeleton, rankLabel } from '../ui/kit';
+import { Belt, Collapsible, Empty, PageHeader, PageSkeleton, rankLabel, Section } from '../ui/kit';
 import { IChevron, IFlag, IInfo, IPlus, ITree } from '../ui/icons';
 import { Notice } from '../ui/flows/parts';
 import '../styles/flows.css';
@@ -110,7 +112,10 @@ function RecCard({ r }: { r: Recommendation }) {
 
 function CoachPage() {
   const profile = useProfile();
-  const { recs, loading } = useCoach(profile, useNow());
+  const now = useNow();
+  const { recs, loading, input } = useCoach(profile, now);
+  // the same focus Home and the Coach tab show, so the full list never leads with different advice
+  const focus = input && input.sessions.length ? todaysFocus({ ...input, notes: [] }, now).focus : null;
   // "no suggestions" is only true once the journal has been read
   if (loading) return <PageSkeleton rows={4} label="Reading your training" />;
   return (
@@ -119,10 +124,19 @@ function CoachPage() {
       <Notice icon={<IInfo size={18} />} summary={<><b>Fixed rules, not an AI and not an instructor.</b> Read the limits</>}>
         {COACH_DISCLAIMER}
       </Notice>
+      {focus && (
+        <Section title="Today’s focus">
+          <div>
+            <div className="item-t">{withShownNames(focus.title)}</div>
+            <div className="item-s">{withShownNames(focus.why)}</div>
+            <FocusMoves focus={focus} />
+          </div>
+        </Section>
+      )}
       {recs.length ? (
         <section className="stack" aria-label="Suggestions">
-          <div className="section-h"><h2>Suggestions<span className="count"> {recs.length}</span></h2><span className="tiny dim">most useful first</span></div>
-          {recs.map((r) => <RecCard key={r.id} r={r} />)}
+          <div className="section-h"><h2>{focus ? 'Also worth doing' : 'Suggestions'}<span className="count"> {recs.filter((r) => r.title !== focus?.title).length}</span></h2><span className="tiny dim">most useful first</span></div>
+          {recs.filter((r) => r.title !== focus?.title).map((r) => <RecCard key={r.id} r={r} />)}
         </section>
       ) : (
         <Empty title="No suggestions right now" action={<a className="btn" href={href('/train/log')}><IPlus size={18} />Log a session</a>}>
