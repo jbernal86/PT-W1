@@ -68,15 +68,15 @@ Asked for by the owner after using build 1 on a phone: better-looking athletes, 
 - A validator that solves every frame and reports unreachable targets and limbs through the mat.
 
 ### Phase 3 · Functional app — done
-- Onboarding (name, rank, training habits, athlete), bottom navigation HOME / LEARN / 3D LAB / TRAIN / PROGRESS,
+- Onboarding (name, rank, training habits, athlete), bottom navigation HOME / MOVES / COACH / JOURNAL / PROGRESS,
   LOG reachable from every screen.
 - Local database with backup export, restore (replace or merge) and erase.
 - Journal with a quick-log sheet that remembers your defaults, plus "fill from notes" parsing of typed or dictated text.
 - Settings for profile, athletes, graphics, data, coach and about.
 
 ### Phase 4 · Content — done, all draft
-- 96 technique records across 11 categories with steps, details, common mistakes, safety notes, grips, reactions, drills
-  and links. None is instructor reviewed and each says so.
+- 162 technique records across 11 categories with steps, details, common mistakes, safety notes, grips, reactions, drills
+  and links. None is instructor reviewed.
 - 26-stage study plan (adult white to black, youth belts) with every item labelled by origin.
 
 ### Phase 5 · Intelligence — done

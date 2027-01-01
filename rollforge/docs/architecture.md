@@ -58,7 +58,7 @@ screens (src/screens) render the result; writes go back through src/data/actions
 Static content (technique records, curriculum, rulesets, demos) is TypeScript or JSON bundled with the app. It is not stored
 in IndexedDB. User data references it by id, which is why technique ids and curriculum item ids are permanent.
 
-### Tables (schema version 1)
+### Tables (schema version 3)
 
 | Table | Key and indexes | Holds |
 |---|---|---|
@@ -72,6 +72,9 @@ in IndexedDB. User data references it by id, which is why technique ids and curr
 | `curriculumMarks` | `id, stageId` | Manual ticks and custom study-plan items |
 | `customDemos` | `id` | Demos made in the editor |
 | `kv` | `key` | Small settings: last backup time, dictation toggle, timer and simulator preferences, tournament checklists, game-plan view state (`gameplan-view:<planId>`), editor pose library (`editor.poseLibrary`) |
+| `notes` | `id, status, techniqueId, sessionId` | Questions and notes (version 2) |
+| `collections` | `id` | Saved review collections (version 2) |
+| `daysOff` | `id` | Days not trained and why: rest, hurt, sick, skipped (version 3) |
 
 One exception to "everything is in IndexedDB": when the page is hidden or closed with unsaved edits, the pose editor writes
 the current demo to `localStorage` under `rollforge.editor.pending:<demoId>` and finishes that save the next time the demo
@@ -264,14 +267,14 @@ part of the bundled set.
 
 ## 7. Backup, restore and schema versioning
 
-- `exportBackup()` returns a `BackupFile`: `{ app: 'rollforge', schema: 1, exportedAt, data: { …ten tables } }`.
+- `exportBackup()` returns a `BackupFile`: `{ app: 'rollforge', schema: SCHEMA_VERSION, exportedAt, data: { …every table } }`.
   Settings downloads it as `rollforge-backup-YYYY-MM-DD.json` and records the time in `kv` (`backup.last`).
 - `validateBackup(x)` rejects a file that is not a ROLLFORGE backup, has `schema` greater than `SCHEMA_VERSION`
   ("made by a newer version"), has no `data`, or has a table that is not an array. It returns row counts for the confirm dialog.
 - `importBackup(file, mode)` runs in one read-write transaction. `replace` clears each table and writes the file's rows.
   `merge` writes the file's rows over existing keys and leaves other rows alone.
 - `wipeAll()` clears every table. `requestPersistence()` asks the browser for persistent storage after onboarding.
-- `SCHEMA_VERSION` is 1 and the Dexie database has one `version(1)`. There is no migration code yet. Changing a table shape
+- `SCHEMA_VERSION` is 3. Versions 2 and 3 only added tables, so there is no upgrade function yet. Changing a table shape
   needs a new `db.version(n)` with an upgrade function and a new `SCHEMA_VERSION`, plus an import path for older backups.
 - Game plans and editor demos also have their own single-item export files (`rollforge-game-plan-<name>.json`, `<id>.demo.json`).
 
