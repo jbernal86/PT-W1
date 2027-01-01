@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bernal-ai-hub",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "vars": { "OWNER_NAME": "Josh" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai-hub",
+      // Filled in once by: npx wrangler d1 create ai-hub --update-config --binding DB
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

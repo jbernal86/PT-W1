@@ -1,0 +1,19 @@
+{
+  "name": "ai-hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Josh's AI Hub: one shared workspace his AI tools plug into.",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply ai-hub --local && wrangler dev --local --port 8787",
+    "test": "node test/run.mjs",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler d1 migrations apply ai-hub --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "typescript": "^5.7.0",
+    "wrangler": "^4.177.0"
+  }
+}
