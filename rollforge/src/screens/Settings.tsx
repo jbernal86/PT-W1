@@ -92,13 +92,13 @@ function ProfilePage({ p }: { p: Profile }) {
     <div className="page has-actionbar fl-fill">
       <PageHeader title="Profile and rank" back={{ label: 'Settings', onClick: toSettings }} sub="Your rank is whatever your instructor has awarded." />
       <DraftNote note={form.note} onDiscard={form.discard} />
-      <Field label="Name"><input className="input" value={d.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" /></Field>
+      <Field label="Name"><input className="input" value={d.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} autoComplete="off" /></Field>
       <RankPicker rank={d.rank} onChange={(rank) => set({ rank })} />
       <div className="fl-pair">
         <Field label="At this belt since"><input className="input" type="date" value={d.beltSince} max={localDate()} onChange={(e) => set({ beltSince: e.target.value })} style={{ colorScheme: 'dark' }} /></Field>
         <Field label="Started training"><input className="input" type="date" value={d.startedTraining} max={localDate()} onChange={(e) => set({ startedTraining: e.target.value })} style={{ colorScheme: 'dark' }} /></Field>
       </div>
-      <Field label="Academy (optional)"><input className="input" value={d.academy} onChange={(e) => set({ academy: e.target.value })} autoComplete="off" /></Field>
+      <Field label="Academy (optional)"><input className="input" value={d.academy} maxLength={60} onChange={(e) => set({ academy: e.target.value })} autoComplete="off" /></Field>
       {error && <ErrorNote>{error}</ErrorNote>}
       <ActionBar label="Save profile">
         {dirty ? <button className="btn ghost" onClick={() => { setError(null); form.discard(); }}>Discard</button> : <span className="fl-bar-note">No unsaved changes</span>}
@@ -383,14 +383,13 @@ function InstallPanel() {
   );
 }
 
-const IN_3D = TECHNIQUES.filter((t) => DEMO_TECHNIQUE_IDS.has(t.id)).length;
 
 function AboutPage() {
   const errs = useMemo(() => validateTechniques(), []);
   return (
     <div className="page">
       <PageHeader title="About" back={{ label: 'Settings', onClick: toSettings }} />
-      <p className="small muted" style={{ marginTop: -8 }}>{`ROLLFORGE ${APP_VERSION} · ${TECHNIQUES.length} technique records · ${IN_3D} of them in 3D`}</p>
+      <p className="small muted" style={{ marginTop: -8 }}>{`ROLLFORGE ${APP_VERSION} · ${TECHNIQUES.length} techniques`}</p>
       <InstallPanel />
       <section className="panel stack tight">
         <span className="label">Train safely</span>
@@ -429,12 +428,12 @@ function Index({ p }: { p: Profile }) {
     ] },
     { label: 'Training', rows: [
       { to: '/settings/training', t: 'Training', s: `${p.weeklyTarget} a week · ${ATTIRE_LABEL[p.attire]} · ${p.dominantSide}-sided${p.competes ? ' · competing' : ''}` },
-      { to: '/settings/coach', t: 'Coach and voice', s: `${IS_ARTIFACT ? 'AI coach and rules coach on' : 'Rules coach on'} · in-app dictation ${voice && !IS_ARTIFACT ? 'on' : 'off'}` },
+      { to: '/settings/coach', t: 'Coach and voice', s: IS_ARTIFACT ? 'AI coach and voice notes' : `Voice notes · dictation ${voice ? 'on' : 'off'}` },
     ] },
     { label: 'App', rows: [
       { to: '/settings/graphics', t: 'Scene and graphics', s: `${env} · ${cap(p.quality)} quality${p.reduceMotion ? ' · reduced motion' : ''}` },
       ...(st?.counts.customDemos ? [{ to: '/lab/editor', t: 'My 3D demos', s: 'Demonstrations you made' }] : []),
-      { to: '/settings/about', t: 'About', s: `Version ${APP_VERSION} · ${IS_ARTIFACT ? 'running in the Claude app' : 'install and offline'} · where the content comes from` },
+      { to: '/settings/about', t: 'About', s: `${IS_ARTIFACT ? 'Safety and' : 'Install, offline, safety and'} sources` },
     ] },
     { label: 'Data', rows: [
       { to: '/settings/data', t: 'Your data', s: dataLine, tag: st ? { text: st.label, tone: st.stale ? 'draft' : st.never ? '' : 'ok' } : undefined },

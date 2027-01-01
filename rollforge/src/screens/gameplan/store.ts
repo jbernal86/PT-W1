@@ -1,6 +1,6 @@
 // Storage helpers and the undo history for the game plan screens.
 import { useCallback, useMemo, useReducer } from 'react';
-import { db, downloadJson, kvGet, localIso, uid } from '../../data/db';
+import { db, downloadJson, kvGet, localIso, putIfUnchanged, StaleWriteError, uid } from '../../data/db';
 import { deletePlan, planViewKey, putBack } from '../../data/remove';
 import { offerUndo } from '../../app/undo';
 import type { Attire, PlanContext, GameEdge, GameNode, GamePlan, Technique } from '../../data/types';
@@ -48,6 +48,19 @@ export async function createPlan(opts: { name?: string; attire?: Attire; templat
     await saveView(plan.id, DEFAULT_VIEW);
   });
   return plan;
+}
+
+/**
+ * The editor's autosave. `opened` is the stored row the editor loaded or last wrote: when the stored plan is no longer
+ * that one (saved or deleted in another tab) nothing is written and StaleWriteError is thrown, so an editor left open
+ * can neither wipe newer steps nor bring a deleted plan back. `next` is null when only the view changed.
+ */
+export async function saveEditedPlan(opened: GamePlan, next: GamePlan | null, view: PlanView): Promise<void> {
+  await db.transaction('rw', db.gamePlans, db.kv, async () => {
+    if (next) await putIfUnchanged(db.gamePlans, next, opened);
+    else if (!(await db.gamePlans.get(opened.id))) throw new StaleWriteError('deleted');
+    await saveView(opened.id, view);
+  });
 }
 
 /** A new plan from the user's own techniques. */

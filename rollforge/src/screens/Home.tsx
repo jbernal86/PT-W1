@@ -135,7 +135,8 @@ export function Home() {
 
   // nothing about the user is said until it has been read: a full journal must never be greeted as an empty one
   if (!profile || !look || loading || !input) return <PageSkeleton rows={4} />;
-  const last = sessions[0];
+  // a mis-dated session in the future is not the last one trained
+  const last = sessions.find((s) => s.date.slice(0, 10) <= localIso(now).slice(0, 10));
 
   const weekNote = st.thisWeek >= st.target ? 'Target met' : `${st.target - st.thisWeek} to go`;
 
@@ -228,7 +229,7 @@ export function Home() {
           <a className="item" href={href('/train/s/' + last.id)}>
             <div className="grow">
               <div className="item-t">{SESSION_LABEL[last.type]} · {last.attire === 'gi' ? 'Gi' : 'No-gi'}</div>
-              <div className="item-s">{relDay(last.date)} · {fmtDate(last.date)} · {last.durationMin} min · {last.rounds} round{last.rounds === 1 ? '' : 's'}</div>
+              <div className="item-s">{relDay(last.date) === fmtDate(last.date) ? fmtDate(last.date) : `${relDay(last.date)} · ${fmtDate(last.date)}`} · {last.durationMin} min · {last.rounds} round{last.rounds === 1 ? '' : 's'}</div>
               {last.techniques.length > 0 && <div className="item-s">{last.techniques.slice(0, 3).map((t) => sentenceCase(techniqueName(t.techniqueId))).join(', ')}</div>}
             </div>
             <IChevron className="chev" size={18} />

@@ -1,7 +1,7 @@
 // Game plan editor: toolbar, canvas, selection dock (mobile) / side panel (desktop), sheets, undo history, autosave.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { href, nav } from '../../app/router';
-import { db, localIso, uid } from '../../data/db';
+import { db, localIso, StaleWriteError, uid } from '../../data/db';
 import type { Attire, GameEdge, GameEdgeKind, GameNode, GameNodeKind, GamePlan, Technique } from '../../data/types';
 import { techniqueById } from '../../data/techniques';
 import {
@@ -14,7 +14,7 @@ import { AddNodeSheet, EdgeKindPicker, NodeKindPicker, TechniquePicker, defaultE
 import { Canvas, EdgeSwatch, KindSwatch, nodeSub, type CanvasHandle } from './Canvas';
 import { IConnect, IFit, IFold, IList, IMap, IMinus, ISwap, IUnfold } from './icons';
 import { Outline } from './Outline';
-import { copyPlan, docOf, exportPlan, loadView, removePlan, saveView, useHistory, type Doc, type PlanView } from './store';
+import { copyPlan, docOf, exportPlan, loadView, removePlan, saveEditedPlan, useHistory, type Doc, type PlanView } from './store';
 
 /** above this many nodes on screen the editor offers the folded overview */
 const BIG_PLAN = 48;
@@ -25,10 +25,12 @@ const chosenMap = () => { try { return localStorage.getItem(VIEW_KEY) === 'map';
 
 type Selection = { type: 'node' | 'edge'; id: string } | null;
 type SheetName = null | 'add' | 'find' | 'plan' | 'node' | 'edge' | 'link' | 'delete';
-type LoadState = { status: 'loading' } | { status: 'missing' } | { status: 'error'; message: string } | { status: 'ready'; plan: GamePlan; view: PlanView };
+type LoadState = { status: 'loading' } | { status: 'missing' } | { status: 'error'; message: string } | { status: 'ready'; plan: GamePlan; stored: GamePlan; view: PlanView };
 
 export function Editor({ planId }: { planId: string }) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
+  // bumped to read the plan again after another tab changed it
+  const [read, setRead] = useState(0);
   useEffect(() => {
     let alive = true;
     setState({ status: 'loading' });
@@ -37,14 +39,14 @@ export function Editor({ planId }: { planId: string }) {
         if (!alive) return;
         if (!plan) { setState({ status: 'missing' }); return; }
         // a stored plan is repaired on the way in so the canvas never has to deal with a dangling connection
-        setState({ status: 'ready', plan: { ...plan, ...repairPlan({ nodes: plan.nodes ?? [], edges: plan.edges ?? [] }).plan }, view });
+        setState({ status: 'ready', plan: { ...plan, ...repairPlan({ nodes: plan.nodes ?? [], edges: plan.edges ?? [] }).plan }, stored: plan, view });
       })
       .catch((e: unknown) => { if (alive) setState({ status: 'error', message: e instanceof Error ? e.message : String(e) }); });
     return () => { alive = false; };
-  }, [planId]);
+  }, [planId, read]);
 
   if (state.status === 'loading') return <Loader label="Opening plan" />;
-  if (state.status === 'ready') return <EditorReady plan={state.plan} view0={state.view} />;
+  if (state.status === 'ready') return <EditorReady plan={state.plan} stored={state.stored} view0={state.view} onReload={() => setRead((n) => n + 1)} />;
   return (
     <div className="page">
       <PageHeader title="Game plan" back={{ label: 'Game plans', to: href('/game') }} />
@@ -73,7 +75,7 @@ function tidy(d: Doc, opts: LayoutOpts): Doc {
   return nodes.some((n, i) => n !== d.nodes[i]) ? { ...d, nodes } : d;
 }
 
-function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
+function EditorReady({ plan, stored, view0, onReload }: { plan: GamePlan; stored: GamePlan; view0: PlanView; onReload: () => void }) {
   const toast = useToast();
   const write = useSave();
   const hist = useHistory<Doc>(docOf(plan, view0));
@@ -118,35 +120,46 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
   const timer = useRef(0);
   const gone = useRef(false);
   const writing = useRef(0);
+  /** the stored row this editor loaded or last wrote: anything else there is another tab's work and is left alone */
+  const onDisk = useRef(stored);
+  const queue = useRef(Promise.resolve());
+  const [stale, setStale] = useState<StaleWriteError['reason'] | null>(null);
   const same = (a: { doc: Doc; direction: LayoutDirection; minimap: boolean }, b: { doc: Doc; direction: LayoutDirection; minimap: boolean }) =>
     a.doc === b.doc && a.direction === b.direction && a.minimap === b.minimap;
-  const flush = useCallback(async () => {
+  const flush = useCallback(function run(): Promise<void> {
     window.clearTimeout(timer.current);
     timer.current = 0;
-    const c = cur.current;
-    if (gone.current) return;
-    if (same(lastSaved.current, c)) { if (!writing.current) setSaveState((s) => (s === 'saving' ? 'saved' : s)); return; }
-    const snapshot = { doc: c.doc, direction: c.direction, minimap: c.minimap };
-    const prev = lastSaved.current;
-    lastSaved.current = snapshot;
-    writing.current++;
-    try {
-      await db.transaction('rw', db.gamePlans, db.kv, async () => {
-        if (prev.doc !== snapshot.doc) await db.gamePlans.put(planOf(plan, snapshot.doc));
-        await saveView(plan.id, { collapsed: snapshot.doc.collapsed, direction: snapshot.direction, minimap: snapshot.minimap, auto: snapshot.doc.auto });
-      });
-      writing.current--;
-      if (!writing.current && !timer.current && same(lastSaved.current, cur.current)) setSaveState('saved');
-    } catch (e) {
-      writing.current--;
-      console.error('[gameplan] save failed', e);
-      if (lastSaved.current === snapshot) lastSaved.current = prev;
-      setSaveState('error');
-      // try again shortly; the edit is still in memory
-      if (!gone.current && !timer.current) timer.current = window.setTimeout(() => { void flush(); }, 3000);
-    }
+    const writeNow = async () => {
+      const c = cur.current;
+      if (gone.current) return;
+      if (same(lastSaved.current, c)) { if (!writing.current) setSaveState((s) => (s === 'saving' ? 'saved' : s)); return; }
+      const snapshot = { doc: c.doc, direction: c.direction, minimap: c.minimap };
+      const prev = lastSaved.current;
+      lastSaved.current = snapshot;
+      writing.current++;
+      try {
+        const next = prev.doc !== snapshot.doc ? planOf(plan, snapshot.doc) : null;
+        await saveEditedPlan(onDisk.current, next, { collapsed: snapshot.doc.collapsed, direction: snapshot.direction, minimap: snapshot.minimap, auto: snapshot.doc.auto });
+        if (next) onDisk.current = next;
+        writing.current--;
+        if (!writing.current && !timer.current && same(lastSaved.current, cur.current)) setSaveState('saved');
+      } catch (e) {
+        writing.current--;
+        if (lastSaved.current === snapshot) lastSaved.current = prev;
+        setSaveState('error');
+        // another tab got there first: stop writing and say so
+        if (e instanceof StaleWriteError) { gone.current = true; setStale(e.reason); return; }
+        console.error('[gameplan] save failed', e);
+        // try again shortly; the edit is still in memory
+        if (!gone.current && !timer.current) timer.current = window.setTimeout(() => { void run(); }, 3000);
+      }
+    };
+    // one write at a time, so each one knows what the one before it stored
+    queue.current = queue.current.then(writeNow);
+    return queue.current;
   }, [plan]);
   useEffect(() => {
+    if (gone.current) return;
     if (same(lastSaved.current, { doc, direction, minimap })) {
       // back at what is on disk (an undo followed by a redo): nothing left to write
       window.clearTimeout(timer.current);
@@ -630,7 +643,7 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
         </aside>
       </div>
 
-      {sheet === 'add' && <AddNodeSheet parent={selNode ?? null} existingChildTechniqueIds={existingChildTechniqueIds} onAdd={addNode} onClose={() => setSheet(null)} />}
+      {!stale && sheet === 'add' && <AddNodeSheet parent={selNode ?? null} existingChildTechniqueIds={existingChildTechniqueIds} onAdd={addNode} onClose={() => setSheet(null)} />}
       {sheet === 'find' && <FindSheet nodes={doc.nodes} visible={visible} onPick={reveal} onClose={() => setSheet(null)} />}
       {sheet === 'node' && selNode && (
         <Sheet title="Edit node" onClose={() => setSheet(null)} footer={<button className="btn grow" onClick={() => setSheet(null)}>Done</button>}>{nodeForm}</Sheet>
@@ -675,7 +688,17 @@ function EditorReady({ plan, view0 }: { plan: GamePlan; view0: PlanView }) {
           </div>
         </Sheet>
       )}
-      {sheet === 'delete' && (
+      {stale && (
+        <Sheet
+          title={stale === 'deleted' ? 'Plan deleted in another tab' : 'Plan changed in another tab'} onClose={onReload}
+          footer={<button type="button" className="btn primary grow" onClick={onReload}>{stale === 'deleted' ? 'OK' : 'Load the latest'}</button>}
+        >
+          <p>{stale === 'deleted'
+            ? 'Your last change was not saved, and the plan stays deleted.'
+            : 'Your last change was not saved, so nothing from the other tab is lost. Load the plan as it is now, then make the change again.'}</p>
+        </Sheet>
+      )}
+      {sheet === 'delete' && !stale && (
         <Confirm
           title="Delete this plan?" danger confirm="Delete plan" onClose={() => setSheet(null)} onConfirm={() => { void destroy(); }}
           body={<>“{doc.name || 'Untitled plan'}” and its {doc.nodes.length} {doc.nodes.length === 1 ? 'node' : 'nodes'} will be removed from this device. You can undo this in the list of plans straight afterwards.</>}

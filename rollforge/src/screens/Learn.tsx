@@ -159,7 +159,7 @@ export function Learn({ query }: { query: URLSearchParams }) {
 
       {showRail && (
         <section className="stack tight" aria-label="Techniques with a 3D demonstration">
-          <div className="section-h"><span className="label">With a 3D demo · {WITH_3D.length} of {TECHNIQUES.length}</span><button className="linkish" onClick={() => setParam({ quick: '3d' })}>See all</button></div>
+          <div className="section-h"><span className="label">With 3D</span><button className="linkish" onClick={() => setParam({ quick: '3d' })}>See all</button></div>
           <div className="rail">
             {WITH_3D.map((t) => (
               <a key={t.id} className="rail-card" href={href('/learn/t/' + t.id)}>

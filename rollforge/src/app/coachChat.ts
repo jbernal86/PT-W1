@@ -2,7 +2,11 @@
 import type { Turn } from '../logic/coachBrief';
 
 let kept: Turn[] = [];
+let asking = '';
 export const keptChat = () => kept;
-/** A question without its answer is not kept: it would be sent twice with the next one. */
+/** A question without its answer is not kept as a turn: it would be sent twice with the next one. */
 export const keepChat = (turns: Turn[]) => { kept = turns.at(-1)?.role === 'user' ? turns.slice(0, -1) : turns; };
-export const forgetChat = () => { kept = []; };
+/** What is in the question box, or on its way, so leaving the screen does not lose it. */
+export const keptAsk = () => asking;
+export const keepAsk = (q: string) => { asking = q; };
+export const forgetChat = () => { kept = []; asking = ''; };

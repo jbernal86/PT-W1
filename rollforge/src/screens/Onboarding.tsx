@@ -1,6 +1,6 @@
 // First-run setup: welcome, rank, how you train, athlete look, then a short "you're set" screen.
 // Every step fits a phone screen: the content scrolls, the Back / Continue bar never leaves the bottom edge.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { useDraftState } from '../app/useDraft';
 import { defaultProfile, saveProfile } from '../data/db';
 import { upgradeProfileLooks } from '../engine/looks';
@@ -14,6 +14,7 @@ import { Belt, Chip, DraftNote, Field, MAX_DEGREE, Seg, Stepper, arrowKeys, belt
 import { IArrow, IBack, IChevron, IShield, Mark } from '../ui/icons';
 import { AthletePreview, StepDots } from '../ui/flows/parts';
 import { RestoreBackup } from '../ui/RestoreBackup';
+import { openSheetEntry } from '../app/router';
 import '../styles/flows.css';
 
 const YOUTH_GROUPS: YouthBelt[] = ['white', 'grey-white', 'grey', 'grey-black', 'yellow-white', 'yellow', 'yellow-black', 'orange-white', 'orange', 'orange-black', 'green-white', 'green', 'green-black'];
@@ -73,6 +74,14 @@ function Brand({ className }: { className: string }) {
   return <div className={className}><Mark size={30} /><span className="brand-word" style={{ fontSize: '1.5rem' }}>ROLL<b>FORGE</b></span></div>;
 }
 
+/** One history entry for each setup step taken, so Android's Back goes back a step and does not leave the app. */
+function StepEntry({ onBack }: { onBack: () => void }) {
+  const leave = useRef(onBack);
+  leave.current = onBack;
+  useEffect(() => { const entry = openSheetEntry(() => leave.current()); return () => entry.release(); }, []);
+  return null;
+}
+
 export function Onboarding() {
   // 0 welcome, 1 rank, 2 training, 3 athlete, 4 done
   // Kept on this device while it is being filled in, so a refresh or a closed app picks up at the same step.
@@ -88,7 +97,11 @@ export function Onboarding() {
   const set = (patch: Partial<Profile>) => d.setValue((cur) => ({ ...cur, p: { ...cur.p, ...patch } }));
   const look = useMemo(() => ({ ...p.look, ...rankToLook(p.rank) }), [p.look, p.rank]);
 
+  // a second tap that lands on the next step must not choose something there
+  const moved = useRef(0);
   const go = (to: number) => {
+    if (performance.now() - moved.current < 300) return;
+    moved.current = performance.now();
     // someone who trains only no-gi should not have to say so twice: dress the athlete to match unless they already changed it
     if (step === 2 && to === 3 && !lookTouched) {
       const want = p.attire === 'nogi' ? 'nogi' : 'gi';
@@ -143,6 +156,7 @@ export function Onboarding() {
   const first = p.name.trim().split(/\s+/)[0];
   return (
     <div className="fl-flow">
+      {!done && Array.from({ length: step }, (_, i) => <StepEntry key={i} onBack={() => setStep(i)} />)}
       <div className="fl-flow-top">
         <div className="fl-flow-top-in">
           <div className="row between">
@@ -159,7 +173,7 @@ export function Onboarding() {
             <DraftNote note={d.note ? 'restored' : null} onDiscard={d.discard} />
             <header className="stack tight"><h1 className="display d-lg">Where are you now</h1><p className="muted">Your belt sets where your study plan starts.</p></header>
             <RankPicker rank={p.rank} onChange={(rank) => set({ rank })} />
-            <Field label="Name (optional)"><input className="input" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="What should we call you" autoComplete="off" enterKeyHint="done" /></Field>
+            <Field label="Name (optional)"><input className="input" value={p.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} placeholder="What should we call you" autoComplete="off" enterKeyHint="done" /></Field>
           </div>
         </div>
       )}

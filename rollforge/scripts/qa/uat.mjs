@@ -1,6 +1,6 @@
 // User acceptance tests (docs/release/uat.md) against a built app:  BASE=http://localhost:4173 OUT=dir npx tsx scripts/qa/uat.mjs
 //   ONLY=U08,U09 runs a subset.
-import { launch, open, seedPage, dump, BASE } from './lib.mjs';
+import { launch, open, seedPage, writeTables, dump, BASE } from './lib.mjs';
 import { makeHistory, TECHNIQUES } from './seed.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -114,8 +114,13 @@ await test('U06', 'Mark a missed day', async (p) => {
 
 await test('U07', 'Ask the coach', async (p) => {
   // the AI coach exists only in the phone (inside-Claude) build
-  await p.goto(process.env.BASE_AI || BASE);
-  await p.waitForSelector('.nav', { timeout: 30000 }).catch(() => {});
+  // a different address has its own storage, so the made-up history is written there too
+  const ai = process.env.BASE_AI || BASE;
+  await p.goto(ai);
+  await p.waitForFunction(() => /Set up my profile/i.test(document.body.innerText) || document.querySelector('.nav'), null, { timeout: 30000 });
+  await writeTables(p, makeHistory(24, { now: NOW, belt: 'white', stripes: 2 }));
+  await p.reload();
+  await p.waitForSelector('.nav', { timeout: 30000 });
   await go(p, '#/coach');
   await p.getByRole('button', { name: /coach me/i }).click({ timeout: 15000 });
   await p.getByText(/stand-in coach answer/i).waitFor({ timeout: 10000 });

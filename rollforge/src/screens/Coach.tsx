@@ -2,7 +2,8 @@
 // when the user taps: the exact text that would be sent is on the screen to read first. Elsewhere the app's own
 // rule-based suggestions stand in.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { keepChat, keptChat } from '../app/coachChat';
+import { keepAsk, keepChat, keptAsk, keptChat } from '../app/coachChat';
+import { untilStopped } from '../app/coachRequest';
 import { IS_ARTIFACT } from '../app/env';
 import { href } from '../app/router';
 import { useCoach } from '../app/useCoach';
@@ -42,6 +43,8 @@ const WHY: Record<string, string> = {
   not_granted: 'This page was not allowed to ask Claude. Reload it and allow it when asked.',
 };
 
+const ANSWER_LIMIT = 90_000;
+
 /** The answer as plain lines and lists. A model can send markdown even when asked not to. */
 function Reply({ text }: { text: string }) {
   const blocks: { list: boolean; lines: string[] }[] = [];
@@ -68,10 +71,14 @@ export function Coach() {
   const [turns, setTurns] = useState<Turn[]>(keptChat);
   const [live, setLive] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
-  const [ask, setAsk] = useState('');
+  const [ask, setAsk] = useState(keptAsk);
   const stop = useRef<AbortController | null>(null);
   const tail = useRef<HTMLDivElement>(null);
-  useEffect(() => () => stop.current?.abort(), []);
+  // the box as it is now, for the moment the screen is left: a question still waiting for its answer goes back into it
+  const box = useRef(ask);
+  const sent = useRef('');
+  useEffect(() => { box.current = ask; }, [ask]);
+  useEffect(() => () => { keepAsk(sent.current || box.current); stop.current?.abort(); }, []);
   useEffect(() => { keepChat(turns); }, [turns]);
 
   const now = useMemo(() => new Date(), [clock, sessions, daysOff]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,13 +96,20 @@ export function Coach() {
     window.setTimeout(() => tail.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
     const abort = new AbortController();
     stop.current = abort;
+    sent.current = q;
+    let late = false;
+    const limit = window.setTimeout(() => { late = true; abort.abort(); }, ANSWER_LIMIT);
     try {
-      const r = await sample(coachInput(brief, next), { onText: ({ text }) => setLive(text), signal: abort.signal, cache: false, modelTier: 'default' });
+      const r = await untilStopped(sample(coachInput(brief, next), { onText: ({ text }) => setLive(text), signal: abort.signal, cache: false, modelTier: 'default' }), abort.signal);
+      if (!r.text.trim()) throw new Error('empty');
       setTurns([...next, { role: 'assistant', content: r.truncated ? r.text + ' …' : r.text }]);
     } catch (e) {
       setTurns(turns); setAsk(q); // the question goes back in the box
-      if (!abort.signal.aborted) setProblem(WHY[(e as { code?: string }).code ?? ''] ?? 'The coach could not answer. Check your connection and try again.');
+      if (late) setProblem('The coach took too long. Try again.');
+      else if (!abort.signal.aborted) setProblem(WHY[(e as { code?: string } | null)?.code ?? ''] ?? 'The coach could not answer. Check your connection and try again.');
     }
+    window.clearTimeout(limit);
+    sent.current = '';
     setLive(null);
   };
 
