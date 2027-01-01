@@ -6,7 +6,6 @@ import { BELT_COLORS, IDENTITY, LOOK_A, LOOK_B, okLab, type VisualMode } from '.
 import type { AthleteLook } from '../engine/athlete';
 import type { EnvironmentId } from '../engine/environments';
 import { prepareClips } from '../engine/clips';
-import { Withheld } from './CorrectionNotice';
 import { useRoute } from '../app/router';
 import type { DemoMoment } from '../data/types';
 import { bookmarksFor } from '../logic/studyNotes';
@@ -444,7 +443,6 @@ export function DemoPlayer({ demo, lookA, lookB, environment, quality, height, a
           <span className="tag lead">{key('A')}{demo.roles.A || 'Athlete one'}</span>
           {!demo.solo && <span className="tag">{key('B')}{demo.roles.B || 'Athlete two'}</span>}
         </div>
-        <Withheld demo={demo} />
         <div className="hud player-low">
           {st.planning && <div className="player-plan" role="status"><span className="tag lead">Loading</span></div>}
           {st.free && <button type="button" className="chip player-reset" onClick={() => stage?.resetView(!calm())}>Reset view</button>}

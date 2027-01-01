@@ -123,8 +123,7 @@ export function TechniqueDetail({ id, pane = false }: { id: string; pane?: boole
   const wide = useMedia('(min-width: 960px) and (min-height: 521px)') && !pane;
   const loaded = useLive(async () => ({ id, row: await db.progress.get(id) }), [id]);
   const progress = loaded?.row;
-  // a movement that is not good enough to show is treated as not there: the written steps stand on their own
-  const demo = useMemo(() => { const d = demoForTechnique(id); return d?.withheld ? undefined : d; }, [id]);
+  const demo = useMemo(() => demoForTechnique(id), [id]);
   // a phone with a 3D demo opens on the demonstration: the app's bars step aside and the header below is the way back
   const first = !!demo && !wide && !pane;
   const study = first && !!t && webglAvailable();

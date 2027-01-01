@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PROBLEMS, PROBLEM_IDS } from '../data/problems';
 import { CURRICULUM } from '../data/curriculum';
 import { TECHNIQUES } from '../data/techniques';
-import { ALL_DEMOS } from '../demos';
+import { ALL_DEMOS, AUTHORED_DEMOS } from '../demos';
 import type { Rank, Session, TechniqueProgress } from '../data/types';
 import { problemEvidence, problemPlan, problemsInSession, problemsWritten, rankProblems, sampleLine } from './problems';
 import { suggestGate } from './youth';
@@ -28,7 +28,8 @@ describe('the problem list', () => {
 
   it('connects each problem to concepts, understanding, real techniques, mistakes, a drill, questions and real demos', () => {
     const ids = new Set(TECHNIQUES.map((t) => t.id));
-    const demos = new Set(ALL_DEMOS.map((d) => d.id));
+    // the data may name a demo that is authored but taken out of the app; problemPlan leaves it out
+    const demos = new Set(AUTHORED_DEMOS.map((d) => d.id));
     for (const p of PROBLEMS) {
       expect(p.concepts.length, p.id).toBeGreaterThanOrEqual(3);
       expect(p.understanding.length, p.id).toBeGreaterThan(60);

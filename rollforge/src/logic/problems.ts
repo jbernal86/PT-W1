@@ -240,8 +240,11 @@ export function problemPlan(problemId: ProblemId, input: ProblemInput): ProblemP
   const questions = evidence.sessions
     ? [`I logged this in ${evidence.sessions} of my ${plural(evidence.of, 'mat session')} in the last ${evidence.windowDays} days. What is the first thing you would change?`, ...problem.questions]
     : problem.questions;
+  // a demo that was taken out of the app (demos/index.ts) is not offered
   const demoIds = problem.demoIds.filter((d) => {
-    const shown = byId.get(demoById(d)?.techniqueId ?? '');
+    const demo = demoById(d);
+    if (!demo) return false;
+    const shown = byId.get(demo.techniqueId ?? '');
     return !shown || gate(shown);
   });
   const steps: PlanStep[] = [

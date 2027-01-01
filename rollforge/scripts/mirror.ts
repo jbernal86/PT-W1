@@ -22,9 +22,9 @@ export function mirrorDemo(d: TechniqueDemo): TechniqueDemo {
   };
 }
 
-/** `self:wristL` keeps its prefix; `mat` and the trunk's parts have no side. */
-const flip = (s: string) => (s.startsWith('self:') ? 'self:' + mirrorName(s.slice(5)) : mirrorName(s));
+/** `self:wristL` and `opp:hipL` keep their prefix; `mat` and the trunk's parts have no side. */
+const flip = (s: string) => s.replace(/^((self|opp):)?(.*)$/, (_, prefix = '', __, name) => prefix + mirrorName(name));
 
 export function mirrorHold(h: HoldSpec): HoldSpec {
-  return { ...h, part: flip(h.part), on: flip(h.on) };
+  return { ...h, part: flip(h.part), on: flip(h.on), ...(h.at && { at: [-h.at[0], h.at[1], h.at[2]] as [number, number, number] }) };
 }

@@ -795,9 +795,6 @@ a.item:hover, button.item:hover { background: var(--ob-2); }
 }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 
-/* a movement that is withheld: the scene is covered, the role tags and the tag above stay readable */
-.player-withheld { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; padding: 56px 24px; text-align: center; background: var(--ob-1); }
-.player-withheld p { max-width: 34ch; }
 /* the tag is a button here: a finger-sized box around an ordinary tag, and the sentence it opens sits on the scene */
 
 /* ---------- days trained and not trained ---------- */

@@ -56,7 +56,8 @@ describe('what each side sees', () => {
     expect(ids(v.threats)).toEqual(expect.arrayContaining(['closed-guard-opening-standing']));
     expect(ids(v.sweeps)).not.toContain('closed-guard-opening-standing');
     expect(v.demoIds).toContain('pos-closed-guard');
-    expect(v.demoIds).toContain('tech-scissor-sweep');
+    // the scissor sweep demo was taken out of the app (demos/index.ts): the technique stays listed, with no 3D
+    expect(v.demoIds).not.toContain('tech-scissor-sweep');
   });
 
   it('mount from the bottom: escapes, threats and where each escape leads', () => {

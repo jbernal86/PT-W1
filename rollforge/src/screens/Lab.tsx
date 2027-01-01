@@ -30,19 +30,14 @@ function DemoCard({ d, on, custom, onPick }: { d: TechniqueDemo; on: boolean; cu
   );
 }
 
-// a movement that is not good enough to show is not listed and cannot be opened
-const SHOWN_TECHNIQUES = TECHNIQUE_DEMOS.filter((d) => !d.withheld);
-const SHOWN_POSITIONS = POSITION_DEMOS.filter((d) => !d.withheld);
-const shownById = (id: string) => { const d = demoById(id); return d?.withheld ? undefined : d; };
-
 function DemoLists({ current, customDemos, onPick }: { current: string; customDemos: TechniqueDemo[]; onPick?: () => void }) {
   return (
     <>
-      <Section tight title="Techniques" count={SHOWN_TECHNIQUES.length}>
-        <div className="list">{SHOWN_TECHNIQUES.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} onPick={onPick} />)}</div>
+      <Section tight title="Techniques" count={TECHNIQUE_DEMOS.length}>
+        <div className="list">{TECHNIQUE_DEMOS.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} onPick={onPick} />)}</div>
       </Section>
-      <Section tight title="Positions" count={SHOWN_POSITIONS.length}>
-        <div className="list">{SHOWN_POSITIONS.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} onPick={onPick} />)}</div>
+      <Section tight title="Positions" count={POSITION_DEMOS.length}>
+        <div className="list">{POSITION_DEMOS.map((d) => <DemoCard key={d.id} d={d} on={d.id === current} onPick={onPick} />)}</div>
       </Section>
       {customDemos.length > 0 && (
         <Section tight title="My demos" count={customDemos.length}>
@@ -60,11 +55,11 @@ export function Lab({ demoId }: { demoId?: string }) {
   const [swap, setSwap] = useState(false);
   const [picking, setPicking] = useState(false);
   const customDemos = useMemo(() => custom.map((c) => c.demo as TechniqueDemo).filter((d) => d && Array.isArray(d.keys) && d.keys.length > 0), [custom]);
-  const asked = demoId ? shownById(demoId) ?? customDemos.find((d) => d.id === demoId) : undefined;
+  const asked = demoId ? demoById(demoId) ?? customDemos.find((d) => d.id === demoId) : undefined;
   // `?demo=` names one as well, by its id or its technique's
   const wanted = useRoute().query.get('demo');
-  const named = wanted ? shownById(wanted) ?? SHOWN_TECHNIQUES.find((d) => d.techniqueId === wanted) : undefined;
-  const demo = asked || named || SHOWN_TECHNIQUES.find((d) => !d.solo) || ALL_DEMOS[0];
+  const named = wanted ? demoById(wanted) ?? TECHNIQUE_DEMOS.find((d) => d.techniqueId === wanted) : undefined;
+  const demo = asked || named || TECHNIQUE_DEMOS.find((d) => !d.solo) || ALL_DEMOS[0];
   useEffect(() => { setPicking(false); }, [demo.id]);
   // a phone, either way up, studies with the whole screen; a laptop keeps the lists beside the player
   const phone = !useMedia('(min-width: 960px) and (min-height: 521px)');

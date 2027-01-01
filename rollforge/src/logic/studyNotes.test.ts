@@ -87,8 +87,8 @@ describe('writing notes and collections', () => {
   beforeEach(async () => { await wipeAll(); });
 
   it('saves a bookmark at a step, taking the technique from the demonstration', async () => {
-    const id = await addNote({ kind: 'bookmark', text: '  Where does my foot go?  ', moment: { demoId: 'tech-scissor-sweep', step: 1 } });
-    expect(await db.notes.get(id)).toMatchObject({ kind: 'bookmark', text: 'Where does my foot go?', status: 'open', techniqueId: 'scissor-sweep' });
+    const id = await addNote({ kind: 'bookmark', text: '  Where does my foot go?  ', moment: { demoId: 'tech-side-to-mount', step: 1 } });
+    expect(await db.notes.get(id)).toMatchObject({ kind: 'bookmark', text: 'Where does my foot go?', status: 'open', techniqueId: 'side-control-to-mount' });
   });
 
   it('refuses an empty note or question, but a bare bookmark is fine', async () => {

@@ -76,9 +76,9 @@ describe('quizzes from the records', () => {
 
 describe('grips of a demonstration', () => {
   it('says who holds what, step by step, from the demonstration itself', () => {
-    const g = gripGuide('tech-scissor-sweep')!;
+    const g = gripGuide('pos-closed-guard')!;
     expect(g.hasGrips).toBe(true);
-    expect(g.steps[0].grips).toContainEqual({ who: 'Bottom — sweeping', hand: 'right', label: 'Cross collar' });
+    expect(g.steps[0].grips).toContainEqual({ who: 'Bottom — guard player', hand: 'right', label: 'Cross collar' });
     expect(gripGuide('tech-hip-escape')!.hasGrips).toBe(false);
     expect(gripGuide('no-such-demo')).toBeUndefined();
   });
@@ -86,11 +86,11 @@ describe('grips of a demonstration', () => {
 
 describe('common mistakes beside what to do', () => {
   it('lists the record’s own lines and says what the demonstration does not show', () => {
-    const c = mistakeComparison(byId('scissor-sweep'));
-    expect(c.mistakes).toEqual(byId('scissor-sweep').commonMistakes);
-    expect(c.instead).toEqual(byId('scissor-sweep').keyDetails);
+    const c = mistakeComparison(byId('hip-escape'));
+    expect(c.mistakes).toEqual(byId('hip-escape').commonMistakes);
+    expect(c.instead).toEqual(byId('hip-escape').keyDetails);
     expect(c.note).toMatch(/not the mistakes/i);
-    expect(c.demoId).toBe('tech-scissor-sweep');
+    expect(c.demoId).toBe('tech-hip-escape');
   });
 });
 
