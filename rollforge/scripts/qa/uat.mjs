@@ -104,7 +104,16 @@ await test('U06', 'Mark a missed day', async (p) => {
   const reason = p.getByRole('button', { name: /^(rest|hurt|sick|busy|skipped)\b/i }).first();
   let taps = 2;
   await p.waitForTimeout(400);
-  if (!(await reason.count())) { await p.getByRole('dialog').getByRole('button', { name: /yesterday/i }).click({ timeout: 5000 }); taps = 3; }
+  if (!(await reason.count())) {
+    // the most recent day with nothing logged: one with training on it offers no day-off reason
+    const days = p.getByRole('dialog').locator('button').filter({ hasNotText: /close|session|trained/i });
+    for (let i = 0; i < await days.count(); i++) {
+      await days.nth(i).click(); await p.waitForTimeout(400); taps = 3;
+      if (await reason.count()) break;
+      await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+      await p.getByRole('button', { name: /missed a day|didn.t train|today:/i }).click(); await p.waitForTimeout(400);
+    }
+  }
   await reason.click({ timeout: 8000 });
   await p.waitForTimeout(700);
   assert((await dump(p)).daysOff?.length === 1, 'day off not saved');

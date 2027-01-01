@@ -38,9 +38,9 @@ const PEOPLE = {
     async (page, see) => ({ home: await see('#/', 'home'), plan: await see('#/learn/curriculum', 'plan'), learn: await see('#/learn/t/heel-hook-awareness', 'leglock') })],
   H: ['instructor reading the curriculum', person({ name: 'H', rank: adult('brown', 3) }), async (page, see) => ({ plan: await see('#/learn/curriculum', 'plan'), tech: await see('#/learn/t/scissor-sweep', 'technique') })],
   I: ['back after six months', person({ name: 'I', rank: adult('blue', 0) }, { sessions: Array.from({ length: 50 }, (_, i) => session(185 + i * 3, { techniques: [{ techniqueId: 'scissor-sweep', outcome: 'drilled' }] })), progress: ['scissor-sweep', 'hip-escape', 'triangle-choke', 'rear-naked-choke', 'side-control-to-mount', 'americana-from-mount'].map((t) => prog(t, 'live', -170)) }),
-    async (page, see) => ({ home: await see('#/', 'home') })],
+    async (page, see) => ({ home: await see('#/', 'home'), coach: await see('#/coach', 'coach') })],
   J: ['nine years of history', person({ name: 'J', rank: adult('brown', 1) }, (({ sessions, progress, reviews }) => ({ sessions, progress, reviews }))(makeHistory(1800, { belt: 'brown', stripes: 1 }))),
-    async (page, see) => ({ home: await see('#/', 'home'), train: await see('#/train', 'journal'), prog: await see('#/progress', 'progress') })],
+    async (page, see) => ({ home: await see('#/', 'home'), train: await see('#/train', 'journal'), prog: await see('#/progress', 'progress'), coach: await see('#/coach', 'coach') })],
 };
 // What each person should find. `next` is the one card at the top of Home ("Today's focus"), without its buttons.
 const next = (t) => (t.home.split('Today’s focus')[1] ?? '').split(/Before class|Log a session/)[0];
@@ -52,9 +52,9 @@ const FITS = {
   E: (t) => [['first suggestion is the tournament', /Synthetic Open is in 18 days/.test(next(t))], ['compete screen counts down', /18\s?d/.test(t.compete)]],
   F: (t) => [['weak spots listed with sample sizes', /Needs work.*n ?= ?\d+/.test(t.prog)], ['degree is shown', /1° black belt/.test(t.home)]],
   G: (t) => [['study plan opens on the grey belt', /greyYou/.test(t.plan)], ['coach-led note for children', /your coach decides what is right for a child/.test(t.plan)], ['leg-lock page warns a youth athlete', /youth|child|under 18|kids/i.test(t.learn)]],
-  H: (t) => [['study plan says it is not a grading sheet', /not a grading sheet/.test(t.plan)], ['status of the text and the animation is shown', /Research checked/.test(t.tech) && /Draft animation|Being corrected/.test(t.tech)]],
-  I: (t) => [['first suggestion is an easy way back', /Ease back in/.test(next(t))], ['first review after a break is short', /Review 5 of the 6/.test(t.home)]],
-  J: (t) => [['journal shows all sessions', /1800/.test(t.train)], ['review is capped at 10', /Review 10 of/.test(t.home)]],
+  H: (t) => [['study plan says it is not a grading sheet', /not a grading sheet/.test(t.plan)], ['move page carries no work-in-progress labels and lists its sources', !/\bdraft\b|being corrected|research checked|withheld/i.test(t.tech) && /sources?/i.test(t.tech)]],
+  I: (t) => [['first suggestion is an easy way back', /Ease back in/.test(next(t))], ['first review after a break is short', /Review 5 of the 6/.test(t.coach)]],
+  J: (t) => [['journal shows all sessions', /1800/.test(t.train)], ['review is capped at 10', /Review 10 of/.test(t.coach)]],
 };
 const b = await launch({ webgl: false }), said = {};
 for (const [id, [who, tables, use]] of Object.entries(PEOPLE)) {

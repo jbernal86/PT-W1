@@ -186,6 +186,7 @@ export function Home() {
       {focus ? (
         <div>
           <h2 className="next-t">{withShownNames(focus.title)}</h2>
+          {focus.event && <p className="small"><b>{focus.event}</b></p>}
           <p className="next-s">{withShownNames(focus.why)}</p>
           <details className="next-why"><summary>Why this</summary><p className="tiny dim">{withShownNames(focus.evidence)}</p></details>
         </div>

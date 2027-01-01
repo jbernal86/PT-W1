@@ -128,7 +128,7 @@ await options(); await page.selectOption('select:has(option[value=arena])', 'are
 check('environment can be changed', (await idb('profile', 'me'))?.environment === 'arena');
 
 // settings: rank edit never automatic
-await go('#/settings/about'); check('about page states content is not professionally validated', (await text()).includes('not been professionally validated'));
+await go('#/settings/about'); check('about page states no instructor has reviewed the moves', (await text()).includes('No instructor has reviewed the technique text or the animations.'));
 
 console.log('CONSOLE ERRORS', JSON.stringify([...new Set(errors)].slice(0, 12), null, 1));
 console.log(`${results.filter((r) => r.ok).length}/${results.length} passed`);

@@ -26,6 +26,8 @@ export const STUDY_NOTICE = 'The app is a study aid. Drilling with a partner is 
 
 export interface TechniqueRef { id: string; name: string; demoId?: string }
 export interface Focus {
+  /** a tournament that is close, said beside the focus */
+  event?: string;
   source: 'stated' | 'problem' | 'position' | 'coach';
   title: string;
   why: string;
@@ -147,7 +149,14 @@ export function todaysFocus(input: TrainingInput, now: Date): { focus: Focus; al
       techniques: basic ? refs([basic.id]) : [],
     });
   }
-  return { focus: found[0], also: found.slice(1, 3) };
+  // a tournament within four weeks is said with whatever the focus is: it is why the work matters now
+  const next = input.tournaments
+    .filter((t) => t.status === 'planned')
+    .map((t) => ({ name: t.name, days: dayDiff(now, parseDate(t.date)) }))
+    .filter((t) => t.days >= 0 && t.days <= 28)
+    .sort((a, b) => a.days - b.days)[0];
+  const focus = next ? { ...found[0], event: `${next.name} is ${next.days === 0 ? 'today' : `in ${s_(next.days, 'day')}`}.` } : found[0];
+  return { focus, also: found.slice(1, 3) };
 }
 
 // ------------------------------------------------------------------------------------------------
