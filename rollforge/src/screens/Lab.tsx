@@ -84,6 +84,18 @@ export function Lab({ demoId }: { demoId?: string }) {
 
   // never play something else under a link that asked for this one
   if (demoId && !asked) {
+    // a link kept from before a move's demonstration was taken out still leads to the move
+    const move = demoId.startsWith('tech-') ? techniqueById(demoId.slice(5)) : undefined;
+    if (move) {
+      return (
+        <div className="page">
+          <PageHeader title="3D Lab" />
+          <Empty title="No 3D demo for this move" action={<a className="btn" href={href(`/learn/t/${move.id}`)}>Read the steps</a>}>
+            {sentenceCase(move.name)} has written steps.
+          </Empty>
+        </div>
+      );
+    }
     return (
       <div className="page">
         <PageHeader title="3D Lab" />

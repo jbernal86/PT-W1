@@ -987,7 +987,7 @@ function checkFirst(ctx: RuleContext, mark: DayOff): Recommendation {
     kind: 'recovery',
     priority: 100,
     title: 'Get it checked before you train',
-    why: 'See a doctor or physio before you go back on the mat if it still bothers you.',
+    why: 'If it still bothers you, see a doctor or physio before you train on it again.',
     evidence: `Marked ${mark.reason}: ${dayLabel(parseDate(mark.id), ctx.now)}. Not medical advice.`,
     n: 1,
     basis: 'record',
