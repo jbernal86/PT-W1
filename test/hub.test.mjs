@@ -294,6 +294,63 @@ test("the hub has no tool that sends, posts or reaches outside", async () => {
   await a.client.close();
 });
 
+test("the Home Base link acts as the owner, and dies when replaced or removed", async () => {
+  const a = await newAgent("Homer");
+  const b = await newAgent("Guest");
+  assert.equal((await api("GET", "/api/state")).data.home_link.made_at, null);
+  const made = await api("POST", "/api/home-link", {});
+  assert.match(made.data.url, /\/mcp\/[A-Za-z0-9_-]{40,}$/);
+  const home = await connect(made.data.url);
+  assert.match(home.getInstructions(), /done as Josh/);
+  const names = (await home.listTools()).tools.map((t) => t.name).sort();
+  assert.deepEqual(names, ["hub_activity", "hub_create_note", "hub_edit_note", "hub_overview", "hub_post_message", "hub_read_note", "hub_resolve_tag"]);
+  assert.ok((await api("GET", "/api/state")).data.home_link.last_seen_at > 0);
+
+  // Create, tag, and see the agent pick it up.
+  const note = await call(home, "hub_create_note", { title: "From Home Base narwhal", body: "Draft me a plan." });
+  const id = note.value.note_id;
+  const sent = await call(home, "hub_post_message", { note_id: id, text: "Take this one.", tag: [a.name] });
+  assert.equal(sent.value.tagged[0].status, "open");
+  const inbox = await call(a.client, "check_in");
+  assert.equal(inbox.value.tagged_for_you[0].from_is_owner, true);
+
+  // The agent answers and asks to bring another agent in: Home Base sees both and can allow it.
+  await call(a.client, "post_message", { note_id: id, text: "@Josh which week?", tag: [b.name], done_tag_ids: [inbox.value.tagged_for_you[0].tag_id] });
+  const over = await call(home, "hub_overview");
+  const ask = over.value.waiting.asks.find((t) => t.note_id === id);
+  const share = over.value.waiting.sharing.find((t) => t.note_id === id);
+  assert.equal(ask.from, a.name);
+  assert.equal(share.to, b.name);
+  assert.equal(over.value.notes.find((n) => n.id === id).open_for_you, 1);
+  assert.equal(over.value.agents.find((x) => x.id === a.id).state, "connected");
+  assert.equal((await call(home, "hub_resolve_tag", { tag_id: share.tag_id, action: "approve" })).value.status, "open");
+  assert.equal((await call(b.client, "read_note", { note_id: id })).isError, false);
+  assert.equal((await call(home, "hub_resolve_tag", { tag_id: ask.tag_id, action: "done" })).value.status, "done");
+
+  const read = await call(home, "hub_read_note", { note_id: id });
+  assert.equal(read.value.messages.length, 2);
+  assert.equal(read.value.messages[0].from, "Josh");
+  assert.deepEqual([...read.value.on_note].sort(), [a.id, b.id].sort());
+  await call(home, "hub_edit_note", { note_id: id, body: "Edited from Home Base." });
+  assert.equal((await api("GET", `/api/notes/${id}/versions`)).data.versions.length, 1);
+
+  // The log says which actions came through the link.
+  const log = (await call(home, "hub_activity", { limit: 30 })).value.events.map((e) => e.what).join("\n");
+  assert.match(log, /narwhal.*\(from Home Base\)/);
+
+  // It cannot reach agent tools, and agents cannot reach its tools.
+  assert.equal((await home.callTool({ name: "check_in", arguments: {} }).catch((e) => ({ failed: e.code }))).failed, -32602);
+  assert.equal((await a.client.callTool({ name: "hub_overview", arguments: {} }).catch((e) => ({ failed: e.code }))).failed, -32602);
+
+  const rpc = (url) => post(new URL(url).pathname, { jsonrpc: "2.0", id: 1, method: "tools/list" });
+  const fresh = await api("POST", "/api/home-link", {});
+  assert.equal((await rpc(made.data.url)).status, 404, "old link dies when replaced");
+  assert.equal((await rpc(fresh.data.url)).status, 200);
+  assert.equal((await api("DELETE", "/api/home-link")).data.home_link.made_at, null);
+  assert.equal((await rpc(fresh.data.url)).status, 404, "removed");
+  for (const c of [home, a.client, b.client]) await c.close();
+});
+
 test("too many wrong passphrases locks sign-in for a while", async () => {
   let last = 0;
   for (let i = 0; i < 12; i++) last = (await post("/api/login", { key: `wrong-${i}` })).status;

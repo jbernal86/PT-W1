@@ -8,6 +8,8 @@ const S = {
   agents: [],
   notes: [],
   waiting: { tags: [], approvals: [] },
+  home: { made_at: null, last_seen_at: null },
+  homeLink: "",
   view: "home",
   noteId: null,
   detail: null, // { note, messages, tags, access }
@@ -193,6 +195,7 @@ async function refresh() {
   S.agents = data.agents;
   S.notes = data.notes;
   S.waiting = data.waiting;
+  S.home = data.home_link;
   drawInbox();
   drawNav();
   if (S.view === "waiting" || S.view === "agents" || S.view === "home") drawMain(true);
@@ -449,9 +452,27 @@ function agentsHtml() {
       <details class="steps"><summary>How to plug ${esc(a.name)} in</summary><ol>${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>
     </li>`;
   });
+  const hm = S.home;
+  const homeCard = `<section class="section" style="margin-top:0"><h2>Your Home Base</h2><div class="card">
+      <div class="row"><span class="mono k-owner" aria-hidden="true">HB</span><div class="grow"><b>Home Base</b><div class="soft small">${esc(!hm.made_at ? "Lets your Home Base page show this hub and act as you." : hm.last_seen_at ? `Last used ${ago(hm.last_seen_at)}` : "Link made. Waiting for Home Base to use it.")}</div></div>
+        <span class="pill ${hm.last_seen_at ? "on" : hm.made_at ? "wait" : ""}">${hm.last_seen_at ? "Connected" : hm.made_at ? "Link made" : "Not connected"}</span></div>
+      ${
+        S.homeLink
+          ? `<div class="linkbox"><input type="text" readonly value="${esc(S.homeLink)}" aria-label="Home Base link" data-select><button class="btn" data-act="copy-home">Copy</button></div>
+             <p class="note-warn">This link acts as you. It's shown only now. Add it in Claude as a custom connector and nowhere else. If it ever gets out, hit Replace link.</p>`
+          : ""
+      }
+      <div class="row"><button class="btn sm" data-act="home-link" data-has="${hm.made_at ? 1 : 0}">${hm.made_at ? "Replace link" : "Get Home Base link"}</button>
+        ${hm.made_at ? '<button class="btn sm bad" data-act="home-remove">Remove</button>' : ""}</div>
+      <details class="steps"><summary>How to hook up Home Base</summary><ol>
+        <li>In Claude, open Settings, then Connectors, then Add custom connector.</li>
+        <li>Name it exactly <b>AI Hub Home Base</b> and paste the link.</li>
+        <li>Open Home Base, go to AI team, and allow the connector when it asks.</li></ol></details>
+    </div></section>`;
   return `<header class="head"><div class="hd"><h1>Connect agents</h1>
       <p class="soft">Each AI gets its own link. You paste it inside that app once, and it works on the plan you already have. An agent only sees notes it's tagged on.</p></div></header>
-    <ul class="cards">${cards.join("")}</ul>
+    ${homeCard}
+    <section class="section"><h2>Your agents</h2><ul class="cards">${cards.join("")}</ul></section>
     <p class="soft small" style="margin-top:12px">Menus move. If a step doesn't match, look for “custom connector” or “MCP server” in that app's settings.</p>
     <section class="section"><h2>Add another agent</h2>
       <form class="addform" data-form="agent">
@@ -615,6 +636,22 @@ const acts = {
     S.links[a.id] = (await api("POST", `/api/agents/${a.id}/link`, {})).url;
     await refresh();
     drawMain();
+  },
+  async "home-link"(el) {
+    if (el.dataset.has === "1" && !confirm("Make a new Home Base link? The old one stops working right away.")) return;
+    S.homeLink = (await api("POST", "/api/home-link", {})).url;
+    await refresh();
+    drawMain();
+  },
+  async "home-remove"() {
+    if (!confirm("Remove the Home Base link? Home Base won't be able to show the hub until you make a new one.")) return;
+    await api("DELETE", "/api/home-link");
+    S.homeLink = "";
+    await refresh();
+    drawMain();
+  },
+  "copy-home"() {
+    copy(S.homeLink, "Link copied. Add it in Claude as a custom connector.");
   },
   "copy-link"(el) {
     copy(S.links[el.dataset.id], `Link copied. Paste it into ${who(el.dataset.id).name}.`);

@@ -12,7 +12,7 @@ async function readBody(request: Request): Promise<Body> {
   return data as Body;
 }
 
-function agentState(a: { enabled: number; link_made_at: number | null; last_seen_at: number | null }): string {
+export function agentState(a: { enabled: number; link_made_at: number | null; last_seen_at: number | null }): string {
   if (!a.enabled) return "off";
   if (!a.link_made_at) return "no_link";
   return a.last_seen_at ? "connected" : "link_made";
@@ -40,7 +40,8 @@ export async function handleApi(request: Request, env: Env, url: URL): Promise<R
 
   // ----- state -----
   if (seg[0] === "state" && method === "GET") {
-    const [agents, notes, mine, approvals, counts] = await Promise.all([
+    const [homeLink, agents, notes, mine, approvals, counts] = await Promise.all([
+      hub.homeLink(),
       hub.agents(),
       hub.listNotes(OWNER, { query: url.searchParams.get("q") ?? "", archived: url.searchParams.get("archived") === "1" }),
       hub.openTagsFor(OWNER),
@@ -52,6 +53,7 @@ export async function handleApi(request: Request, env: Env, url: URL): Promise<R
       agents: agents.map((a) => ({ ...a, state: agentState(a), open: counts[a.id] ?? 0 })),
       notes,
       waiting: { tags: mine, approvals },
+      home_link: homeLink,
       now: Date.now(),
     });
   }
@@ -97,6 +99,15 @@ export async function handleApi(request: Request, env: Env, url: URL): Promise<R
     const action = body.action;
     if (action !== "done" && action !== "reopen" && action !== "approve" && action !== "decline") throw new HubError("Unknown action.");
     return json({ tag: await hub.closeTag(OWNER, seg[1], action) });
+  }
+
+  // ----- the Home Base link -----
+  if (seg[0] === "home-link" && !seg[1]) {
+    if (method === "POST") return json({ url: `${url.origin}/mcp/${await hub.makeHomeLink()}` });
+    if (method === "DELETE") {
+      await hub.removeHomeLink();
+      return json({ home_link: await hub.homeLink() });
+    }
   }
 
   // ----- agents -----

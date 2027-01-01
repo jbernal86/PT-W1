@@ -1,4 +1,4 @@
-import { Env, HubError, LIMITS, OWNER, clip, escapeRegex, newId, newToken, sha256Hex } from "./util";
+import { Env, HubError, LIMITS, OWNER, clip, escapeRegex, newId, newToken, sha256Hex, safeEqual } from "./util";
 
 export interface Agent {
   id: string;
@@ -59,10 +59,67 @@ export class Hub {
     return this.env.OWNER_NAME || "Josh";
   }
 
+  /** Set when the owner is acting through the Home Base link, so the activity log says so. */
+  via = "";
+
   private event(actor: string, kind: string, noteId: string | null, detail: string, at = Date.now()) {
     return this.db
       .prepare("INSERT INTO events (at, actor, kind, note_id, detail) VALUES (?, ?, ?, ?, ?)")
-      .bind(at, actor, kind, noteId, detail);
+      .bind(at, actor, kind, noteId, actor === OWNER && this.via ? `${detail} (${this.via})` : detail);
+  }
+
+  // ---------- the owner's Home Base link ----------
+
+  private async setting(key: string): Promise<string | null> {
+    const r = await this.db.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first<{ value: string | null }>();
+    return r?.value ?? null;
+  }
+
+  private putSetting(key: string, value: string | null, at = Date.now()) {
+    return this.db
+      .prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+      .bind(key, value, at);
+  }
+
+  async homeLink(): Promise<{ made_at: number | null; last_seen_at: number | null }> {
+    const [made, seen] = await Promise.all([this.setting("home_link_made_at"), this.setting("home_link_seen_at")]);
+    return { made_at: made ? Number(made) : null, last_seen_at: seen ? Number(seen) : null };
+  }
+
+  async makeHomeLink(): Promise<string> {
+    const had = (await this.homeLink()).made_at;
+    const token = newToken();
+    const now = Date.now();
+    await this.db.batch([
+      this.putSetting("home_link_hash", await sha256Hex(token), now),
+      this.putSetting("home_link_made_at", String(now), now),
+      this.putSetting("home_link_seen_at", null, now),
+      this.event(OWNER, "link_made", null, `${had ? "replaced" : "made"} the Home Base link`, now),
+    ]);
+    return token;
+  }
+
+  async removeHomeLink(): Promise<void> {
+    const now = Date.now();
+    await this.db.batch([
+      this.putSetting("home_link_hash", null, now),
+      this.putSetting("home_link_made_at", null, now),
+      this.putSetting("home_link_seen_at", null, now),
+      this.event(OWNER, "link_removed", null, "removed the Home Base link", now),
+    ]);
+  }
+
+  async isHomeToken(token: string): Promise<boolean> {
+    if (!token || token.length < 20) return false;
+    const hash = await this.setting("home_link_hash");
+    return !!hash && safeEqual(hash, await sha256Hex(token));
+  }
+
+  async homeSeen(): Promise<void> {
+    const now = Date.now();
+    const stmts = [this.putSetting("home_link_seen_at", String(now), now)];
+    if (!(await this.homeLink()).last_seen_at) stmts.push(this.event(OWNER, "home_connected", null, "connected Home Base for the first time", now));
+    await this.db.batch(stmts);
   }
 
   // ---------- agents ----------
